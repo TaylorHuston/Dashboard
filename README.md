@@ -28,6 +28,8 @@ Run against a real vault only when intentional:
 DASHBOARD_VAULT_PATH=/Users/taylor/src/my-life/my-vault pnpm dev
 ```
 
+You can also change the active vault at runtime from the `Vault Path` control in the left sidebar. The server validates the directory before switching, keeps read-only/read-write mode unchanged, and leaves the previous vault active if the submitted path is invalid.
+
 The server is read-only by default. Enable writes explicitly:
 
 ```bash
