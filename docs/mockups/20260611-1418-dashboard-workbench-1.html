@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dashboard Mockup 1 - Command Center</title>
+  <style>
+    :root {
+      --bg: #111316;
+      --panel: #181b20;
+      --panel-2: #20242a;
+      --line: #303640;
+      --text: #f0eee7;
+      --muted: #9aa3ad;
+      --accent: #8d7cf6;
+      --green: #8fd6b5;
+      --gold: #d5bd79;
+      --red: #e48b96;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    button { font: inherit; }
+    .shell {
+      display: grid;
+      grid-template-columns: 72px 280px minmax(0, 1fr) 330px;
+      min-height: 100vh;
+    }
+    .rail {
+      border-right: 1px solid var(--line);
+      background: #0d0f12;
+      padding: 14px 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+    .mark {
+      width: 42px;
+      height: 42px;
+      border-radius: 10px;
+      display: grid;
+      place-items: center;
+      background: #23202f;
+      color: var(--accent);
+      font-weight: 800;
+      border: 1px solid #433d64;
+    }
+    .rail button {
+      width: 38px;
+      height: 38px;
+      border: 0;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--muted);
+    }
+    .rail button.active { background: var(--panel-2); color: var(--text); }
+    .sidebar {
+      border-right: 1px solid var(--line);
+      background: #14171b;
+      padding: 18px 14px;
+    }
+    .section-title {
+      margin: 18px 0 8px;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+    .search {
+      width: 100%;
+      height: 38px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #0f1115;
+      color: var(--muted);
+      padding: 0 12px;
+    }
+    .tree-item, .note-link {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      border: 0;
+      border-radius: 7px;
+      margin: 2px 0;
+      padding: 8px 9px;
+      background: transparent;
+      color: var(--text);
+      text-align: left;
+    }
+    .tree-item span, .note-link span { color: var(--muted); font-size: 12px; }
+    .tree-item.active, .note-link.active { background: #252a33; }
+    main {
+      padding: 22px;
+      min-width: 0;
+    }
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 18px;
+    }
+    h1 { margin: 0; font-size: 28px; letter-spacing: 0; }
+    .crumb { color: var(--muted); font-size: 13px; margin-top: 5px; }
+    .actions { display: flex; gap: 8px; }
+    .actions button, .save {
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      background: var(--panel);
+      color: var(--text);
+      padding: 8px 12px;
+    }
+    .actions .primary { background: #30294f; border-color: #5b4aa2; }
+    .dashboard-grid {
+      display: grid;
+      grid-template-columns: 1.2fr 0.8fr;
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+    .card {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--panel);
+      padding: 16px;
+    }
+    .card h2 { margin: 0 0 12px; font-size: 15px; }
+    .today-note {
+      min-height: 210px;
+      background: #12161b;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 16px;
+      font-family: "SFMono-Regular", Consolas, monospace;
+      line-height: 1.65;
+      color: #ddd7c8;
+    }
+    .tag { color: var(--accent); }
+    .task { display: flex; gap: 10px; padding: 8px 0; border-bottom: 1px solid #252b34; }
+    .box { width: 16px; height: 16px; border: 1px solid #59616b; border-radius: 4px; margin-top: 2px; }
+    .right {
+      border-left: 1px solid var(--line);
+      background: #14171b;
+      padding: 18px;
+    }
+    .metric-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .metric {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--panel);
+      padding: 14px;
+    }
+    .metric strong { display: block; font-size: 24px; }
+    .metric span { color: var(--muted); font-size: 12px; }
+    .plugin {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 0;
+      border-bottom: 1px solid #262c34;
+    }
+    .status { color: var(--green); font-size: 12px; }
+    @media (max-width: 980px) {
+      .shell { grid-template-columns: 56px 1fr; }
+      .sidebar, .right { display: none; }
+      .dashboard-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <nav class="rail" aria-label="Primary">
+      <div class="mark">D</div>
+      <button class="active" title="Dashboard">DB</button>
+      <button title="Files">FI</button>
+      <button title="Graph">GR</button>
+      <button title="Plugins">PL</button>
+      <button title="Settings">SE</button>
+    </nav>
+    <aside class="sidebar">
+      <input class="search" value="Search vault or run command">
+      <div class="section-title">Pinned</div>
+      <button class="tree-item active">Main Dashboard <span>home</span></button>
+      <button class="tree-item">Daily Note <span>today</span></button>
+      <button class="tree-item">06 Projects <span>42</span></button>
+      <div class="section-title">Vault</div>
+      <button class="note-link">01 Inbox <span>12</span></button>
+      <button class="note-link">02 Calendar <span>365</span></button>
+      <button class="note-link">06 Projects <span>31</span></button>
+      <button class="note-link">09 System <span>88</span></button>
+    </aside>
+    <main>
+      <div class="topbar">
+        <div>
+          <h1>Current Focus</h1>
+          <div class="crumb">my-vault / Main Dashboard.md</div>
+        </div>
+        <div class="actions">
+          <button>Command</button>
+          <button>Open in Obsidian</button>
+          <button class="primary">Save</button>
+        </div>
+      </div>
+      <div class="dashboard-grid">
+        <section class="card">
+          <h2>Today.md</h2>
+          <div class="today-note">
+            # Thursday<br>
+            - [ ] Review Dashboard scaffold<br>
+            - [ ] Decide first plugin surface<br>
+            - [x] Keep fixture vault read-only<br><br>
+            Next: <span class="tag">[[Dashboard]]</span> design pass
+          </div>
+        </section>
+        <section class="card">
+          <h2>Attention Today</h2>
+          <div class="task"><div class="box"></div><div>Sketch plugin permission model</div></div>
+          <div class="task"><div class="box"></div><div>Confirm CodeMirror extension strategy</div></div>
+          <div class="task"><div class="box"></div><div>Audit real-vault write guardrails</div></div>
+        </section>
+      </div>
+      <section class="card">
+        <h2>Recent Notes</h2>
+        <button class="note-link active">Dashboard project brief <span>2 min ago</span></button>
+        <button class="note-link">Task plan: local-first scaffold <span>14 min ago</span></button>
+        <button class="note-link">Today <span>1 hour ago</span></button>
+      </section>
+    </main>
+    <aside class="right">
+      <div class="metric-row">
+        <div class="metric"><strong>2,941</strong><span>notes indexed</span></div>
+        <div class="metric"><strong>128</strong><span>open tasks</span></div>
+      </div>
+      <section class="card">
+        <h2>Plugins</h2>
+        <div class="plugin"><span>Tasks</span><span class="status">active</span></div>
+        <div class="plugin"><span>Backlinks</span><span class="status">active</span></div>
+        <div class="plugin"><span>Dataview Preview</span><span>draft</span></div>
+      </section>
+    </aside>
+  </div>
+</body>
+</html>

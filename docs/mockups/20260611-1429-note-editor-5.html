@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Note Editor Mockup 5 - Power User Multi-Pane</title>
+  <style>
+    :root{color-scheme:dark;--bg:#101315;--panel:#161b1f;--panel2:#1e252b;--line:#2c363e;--text:#eef0ea;--muted:#9da8ad;--accent:#78d0c4;--blue:#80aef0;--rose:#db8ca0}
+    *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}button,input{font:inherit}button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+    .app{display:grid;grid-template-rows:44px 1fr 32px;min-height:100vh}.tabs{display:flex;align-items:center;gap:6px;border-bottom:1px solid var(--line);padding:0 10px;background:#0c1012}.tab{border:1px solid var(--line);border-bottom:0;border-radius:7px 7px 0 0;background:var(--panel);color:var(--muted);padding:7px 12px}.tab.active{background:var(--panel2);color:var(--text)}
+    .grid{display:grid;grid-template-columns:220px 1fr 38% 260px;min-height:0}.pane{min-width:0;overflow:auto;border-right:1px solid var(--line);background:var(--panel)}.pane:last-child{border-right:0}.pane-head{display:flex;justify-content:space-between;align-items:center;min-height:42px;border-bottom:1px solid var(--line);padding:0 10px;background:#14191d}.pane-head h2{margin:0;font-size:13px}.pane-head span{color:var(--muted);font-size:12px}
+    label{display:block;color:var(--muted);font-size:12px;margin:10px 10px 6px}.search{width:calc(100% - 20px);margin:0 10px 8px;height:32px;border:1px solid var(--line);border-radius:6px;background:#0c1012;color:var(--text);padding:0 9px}
+    .row{display:block;width:calc(100% - 12px);margin:2px 6px;border:0;border-radius:6px;background:transparent;color:var(--text);text-align:left;padding:7px 8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.row.active{background:#223039}.row small{display:block;color:var(--muted);overflow:hidden;text-overflow:ellipsis}
+    .source{background:#0d1113}.code{padding:18px 20px;font:13px/1.65 "SFMono-Regular",Consolas,monospace;color:#d8ded8;white-space:pre-wrap}.ln{display:inline-block;width:32px;color:#58666c;font-variant-numeric:tabular-nums}.wiki{color:var(--blue)}.task{color:var(--accent)}.warn{color:var(--rose)}
+    .preview{padding:22px;background:#11171a}.preview article{max-width:720px;margin:0 auto}.preview h1{font-size:30px;margin:0 0 12px}.preview p,.preview li{line-height:1.62;color:#d9ded8}.callout{border:1px solid #33565c;border-radius:8px;background:#102327;padding:12px}
+    .inspector{padding-bottom:20px}.card{border:1px solid var(--line);border-radius:7px;background:#11161a;margin:10px;padding:10px}.card h3{font-size:13px;margin:0 0 8px}.kv{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid #263038;padding:7px 0;color:var(--muted);font-size:12px}.kv strong{color:var(--text)}
+    .status{display:flex;justify-content:space-between;align-items:center;background:#0c1012;border-top:1px solid var(--line);color:var(--muted);font-size:12px;padding:0 10px}.status b{color:var(--accent)}
+    @media(max-width:1100px){.grid{grid-template-columns:220px 1fr}.preview,.inspector{display:none}}@media(max-width:720px){.grid{grid-template-columns:1fr}.files{display:none}.tabs{overflow:auto}}
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="tabs" aria-label="Open Notes"><button class="tab active">Dashboard.md</button><button class="tab">project-brief.md</button><button class="tab">Today.md</button><button class="tab">+</button></header>
+    <main class="grid">
+      <aside class="pane files"><div class="pane-head"><h2>Files</h2><span>220 px</span></div><label for="search">Search</label><input id="search" class="search" name="search" type="search" autocomplete="off" value="Dashboard"><button class="row active">Dashboard.md<small>06 Projects/Dashboard</small></button><button class="row">project-brief.md<small>06 Projects/Dashboard</small></button><button class="row">Today.md<small>02 Calendar</small></button></aside>
+      <section class="pane source"><div class="pane-head"><h2>Source</h2><span>Writable when opted in</span></div><div class="code"><span class="ln">1</span># Dashboard
+<span class="ln">2</span>
+<span class="ln">3</span>Local-first editor for <span class="wiki">[[my-vault]]</span>.
+<span class="ln">4</span>
+<span class="ln">5</span><span class="warn">&gt; [!warning]</span>
+<span class="ln">6</span><span class="warn">&gt; Writes are explicit and permissioned.</span>
+<span class="ln">7</span>
+<span class="ln">8</span>## Tasks
+<span class="ln">9</span><span class="task">- [ ]</span> Compare editor layouts
+<span class="ln">10</span><span class="task">- [ ]</span> Pick sidebar density
+<span class="ln">11</span><span class="task">- [x]</span> Keep raw Markdown visible</div></section>
+      <section class="pane preview"><div class="pane-head"><h2>Preview</h2><span>Live</span></div><article><h1>Dashboard</h1><p>Local-first editor for <a class="wiki">my-vault</a>.</p><div class="callout"><strong>Warning</strong><br>Writes are explicit and permissioned.</div><h2>Tasks</h2><ul><li>Compare editor layouts</li><li>Pick sidebar density</li><li><s>Keep raw Markdown visible</s></li></ul></article></section>
+      <aside class="pane inspector"><div class="pane-head"><h2>Inspector</h2><span>260 px</span></div><div class="card"><h3>Properties</h3><div class="kv"><span>Status</span><strong>Draft</strong></div><div class="kv"><span>Backlinks</span><strong>3</strong></div><div class="kv"><span>Tasks</span><strong>3</strong></div></div><div class="card"><h3>Commands</h3><button class="row">Open in Obsidian</button><button class="row">Copy Markdown Path</button><button class="row">Reveal in Finder</button></div></aside>
+    </main>
+    <footer class="status"><span>Dashboard.md · Ln 9 Col 7 · Markdown</span><span><b>Read-only</b> · API 4317 · Web 5173</span></footer>
+  </div>
+</body>
+</html>

@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dashboard Mockup 4 - Plugin Workbench</title>
+  <style>
+    :root {
+      --bg: #101215;
+      --panel: #181c21;
+      --panel-2: #20262d;
+      --line: #313944;
+      --text: #f1eee7;
+      --muted: #9aa5b1;
+      --accent: #ac8df8;
+      --green: #87d9b4;
+      --orange: #e0a36f;
+      --red: #e68591;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--text); font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    .shell { min-height: 100vh; display: grid; grid-template-columns: 300px minmax(0, 1fr); }
+    aside { border-right: 1px solid var(--line); background: #14171c; padding: 18px; }
+    h1, h2, h3, p { margin-top: 0; }
+    h1 { font-size: 26px; margin-bottom: 6px; }
+    h2 { font-size: 14px; text-transform: uppercase; color: var(--muted); margin: 22px 0 10px; }
+    .muted { color: var(--muted); }
+    .plugin-row {
+      display: grid;
+      grid-template-columns: 34px 1fr auto;
+      align-items: center;
+      gap: 10px;
+      border-radius: 8px;
+      padding: 9px;
+      margin-bottom: 4px;
+    }
+    .plugin-row.active { background: var(--panel-2); }
+    .icon {
+      width: 34px;
+      height: 34px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      display: grid;
+      place-items: center;
+      background: #101318;
+      color: var(--accent);
+      font-weight: 800;
+    }
+    .toggle { width: 38px; height: 22px; border-radius: 999px; background: #243d34; border: 1px solid #406d5b; position: relative; }
+    .toggle::after { content: ""; position: absolute; top: 3px; right: 4px; width: 14px; height: 14px; border-radius: 50%; background: var(--green); }
+    main { padding: 24px; min-width: 0; }
+    .top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 18px;
+    }
+    .actions { display: flex; gap: 8px; }
+    button { font: inherit; border: 1px solid var(--line); border-radius: 7px; background: var(--panel); color: var(--text); padding: 8px 12px; }
+    button.primary { background: #32284e; border-color: #5b4690; }
+    .grid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; }
+    .card { border: 1px solid var(--line); border-radius: 8px; background: var(--panel); padding: 16px; }
+    .permissions { display: grid; gap: 10px; }
+    .permission {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 12px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 12px;
+      background: #13171c;
+    }
+    .permission strong { display: block; margin-bottom: 4px; }
+    .permission p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.45; }
+    .scope { color: var(--green); font-size: 12px; font-weight: 700; }
+    .scope.warn { color: var(--orange); }
+    .panel-preview {
+      display: grid;
+      grid-template-columns: 260px 1fr;
+      min-height: 340px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      overflow: hidden;
+      background: #101318;
+      margin-top: 16px;
+    }
+    .mini-sidebar { border-right: 1px solid var(--line); padding: 12px; background: #151920; }
+    .mini-main { padding: 14px; }
+    .task {
+      display: flex;
+      gap: 10px;
+      border-bottom: 1px solid #29313b;
+      padding: 9px 0;
+      color: #ddd7ca;
+    }
+    .box { width: 15px; height: 15px; border: 1px solid #65707d; border-radius: 4px; margin-top: 3px; }
+    .event { border-left: 2px solid var(--accent); padding-left: 10px; margin-bottom: 12px; color: #d4ccbd; }
+    .event span { display: block; color: var(--muted); font-size: 12px; margin-top: 3px; }
+    .console {
+      background: #0d1013;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 12px;
+      font-family: "SFMono-Regular", Consolas, monospace;
+      color: #d8d1c3;
+      line-height: 1.6;
+      font-size: 13px;
+    }
+    @media (max-width: 920px) {
+      .shell { grid-template-columns: 1fr; }
+      aside { display: none; }
+      .grid, .panel-preview { grid-template-columns: 1fr; }
+      .mini-sidebar { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <aside>
+      <h1>Plugins</h1>
+      <p class="muted">Install local capabilities without giving them the whole vault.</p>
+      <h2>Enabled</h2>
+      <div class="plugin-row active"><div class="icon">T</div><div><strong>Tasks</strong><div class="muted">Panels and toggles</div></div><div class="toggle"></div></div>
+      <div class="plugin-row"><div class="icon">B</div><div><strong>Backlinks</strong><div class="muted">Index and preview</div></div><div class="toggle"></div></div>
+      <div class="plugin-row"><div class="icon">D</div><div><strong>Dataview</strong><div class="muted">Read-only render</div></div><div class="toggle"></div></div>
+      <h2>Drafts</h2>
+      <div class="plugin-row"><div class="icon">AI</div><div><strong>AI Review</strong><div class="muted">Needs permission model</div></div></div>
+      <div class="plugin-row"><div class="icon">G</div><div><strong>Graph Lens</strong><div class="muted">Canvas experiment</div></div></div>
+    </aside>
+    <main>
+      <div class="top">
+        <div>
+          <h1>Tasks Plugin</h1>
+          <p class="muted">A permissioned plugin that reads Markdown tasks and writes checkbox state only.</p>
+        </div>
+        <div class="actions">
+          <button>Disable</button>
+          <button>Open Manifest</button>
+          <button class="primary">Apply Changes</button>
+        </div>
+      </div>
+      <div class="grid">
+        <section class="card">
+          <h2>Permissions</h2>
+          <div class="permissions">
+            <div class="permission"><div><strong>Read Markdown files</strong><p>Scan notes for task syntax under allowed folders.</p></div><div class="scope">allowed</div></div>
+            <div class="permission"><div><strong>Write task checkboxes</strong><p>May change only `- [ ]` and `- [x]` markers on selected task lines.</p></div><div class="scope">allowed</div></div>
+            <div class="permission"><div><strong>Create notes</strong><p>Requested by plugin, not granted in current profile.</p></div><div class="scope warn">blocked</div></div>
+          </div>
+          <div class="panel-preview">
+            <div class="mini-sidebar">
+              <h2>Plugin Panel</h2>
+              <div class="task"><div class="box"></div><div>Review Dashboard brief</div></div>
+              <div class="task"><div class="box"></div><div>Decide graph surface</div></div>
+            </div>
+            <div class="mini-main">
+              <h2>Selected Task</h2>
+              <p>Source: <span class="muted">06 Projects/Dashboard/Dashboard.md:29</span></p>
+              <div class="console">operation: toggleTask<br>before: - [ ] Decide graph surface<br>after:  - [x] Decide graph surface<br>scope: single-line write</div>
+            </div>
+          </div>
+        </section>
+        <section class="card">
+          <h2>Activity</h2>
+          <div class="event">Read 2,941 Markdown files<span>Tasks plugin - 14:12</span></div>
+          <div class="event">Blocked note creation request<span>Permission boundary - 14:10</span></div>
+          <div class="event">Indexed 128 open tasks<span>Tasks plugin - 14:07</span></div>
+          <h2>Manifest</h2>
+          <div class="console">name: tasks<br>panels: task-list, task-inspector<br>commands: toggle-task<br>writes: task-checkbox-only</div>
+        </section>
+      </div>
+    </main>
+  </div>
+</body>
+</html>

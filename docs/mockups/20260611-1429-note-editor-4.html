@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Note Editor Mockup 4 - Focus Writing</title>
+  <style>
+    :root{color-scheme:dark;--bg:#0f1012;--panel:#18191d;--line:#2f3138;--text:#f4f0e8;--muted:#a3a0a0;--accent:#e0a875;--green:#91d6ab}
+    *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}button,input{font:inherit}button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+    .wrap{min-height:100vh;display:grid;grid-template-rows:48px 1fr 40px}.top{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding:0 16px;background:#121316}.left,.right{display:flex;align-items:center;gap:8px}.crumb{color:var(--muted);font-size:13px}
+    button{border:1px solid var(--line);border-radius:7px;background:var(--panel);color:var(--text);padding:7px 10px}.save{background:#3a2b21;border-color:#7a5638}
+    .canvas{display:grid;grid-template-columns:minmax(20px,1fr) minmax(320px,860px) minmax(20px,1fr);overflow:auto}.page{grid-column:2;padding:64px 28px 90px}.title{border:0;background:transparent;color:var(--text);font-size:42px;font-weight:750;line-height:1.08;width:100%;margin-bottom:20px}.title::selection{background:#5a3c25}.title:focus-visible{outline:2px solid var(--accent);border-radius:6px}
+    .properties{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:32px}.prop{border:1px solid var(--line);border-radius:999px;color:var(--muted);padding:4px 9px;font-size:12px}
+    .editor{font:16px/1.72 "SFMono-Regular",Consolas,monospace;color:#ded8cb;white-space:pre-wrap}.wiki{color:#d6b1ff}.task{color:var(--green)}.callout{display:block;border-left:3px solid var(--accent);padding-left:12px;color:#d8c3ad}
+    .bottom{display:flex;align-items:center;justify-content:space-between;border-top:1px solid var(--line);padding:0 16px;color:var(--muted);font-size:12px;background:#121316}.bottom span{font-variant-numeric:tabular-nums}
+    .floating{position:fixed;right:22px;top:72px;width:220px;border:1px solid var(--line);border-radius:8px;background:rgba(24,25,29,.94);padding:10px}.floating h2{margin:0 0 8px;font-size:12px;color:var(--muted);text-transform:uppercase}.floating a{display:block;color:var(--muted);text-decoration:none;padding:5px 0}
+    @media(max-width:900px){.floating{display:none}.top{align-items:flex-start;height:auto;min-height:54px;flex-direction:column;padding:10px 14px}.page{padding-top:36px}.title{font-size:34px}}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="top"><div class="left"><button>Sidebar</button><div><strong>Dashboard.md</strong><div class="crumb">Focus Mode · 06 Projects/Dashboard</div></div></div><div class="right"><button>Preview</button><button>Command</button><button class="save">Save Note</button></div></header>
+    <main class="canvas" aria-label="Focus Note Editor">
+      <article class="page">
+        <input class="title" name="note-title" aria-label="Note Title" value="Dashboard" autocomplete="off">
+        <div class="properties"><span class="prop">Read-only fixture</span><span class="prop">3 backlinks</span><span class="prop">Markdown source</span></div>
+        <div class="editor">Dashboard is a local-first app for working directly on top of <span class="wiki">[[my-vault]]</span>.
+
+<span class="callout">&gt; [!note] Focus mode keeps the interface quiet while still exposing save state, outline, and backlinks.</span>
+
+## Product Direction
+
+<span class="task">- [ ]</span> Preserve raw Markdown
+<span class="task">- [ ]</span> Keep real-vault writes explicit
+<span class="task">- [x]</span> Use CodeMirror for the primary editor
+
+## Next
+
+Choose one editing layout and iterate on details.</div>
+      </article>
+    </main>
+    <aside class="floating"><h2>Outline</h2><a href="#">Product Direction</a><a href="#">Next</a><h2>Linked</h2><a href="#">Project Brief</a><a href="#">Today</a></aside>
+    <footer class="bottom"><span>Saved 2 min ago</span><span>Words 48 · Lines 17 · UTF-8</span></footer>
+  </div>
+</body>
+</html>

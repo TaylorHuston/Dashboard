@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Note Editor Mockup 1 - Obsidian Dense Source</title>
+  <style>
+    :root { color-scheme: dark; --bg:#0f1115; --side:#14171d; --panel:#191d24; --line:#303743; --text:#eee9dd; --muted:#9ca6b2; --accent:#a78bfa; --green:#8bd8b4; --gold:#d7bd73; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; background: var(--bg); color: var(--text); font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    button, input { font: inherit; touch-action: manipulation; }
+    button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .app { display: grid; grid-template-columns: 48px 248px minmax(0, 1fr) 280px; min-height: 100vh; }
+    .rail { background:#0a0c10; border-right:1px solid var(--line); padding:10px 6px; display:flex; flex-direction:column; gap:8px; align-items:center; }
+    .rail button { width:36px; height:36px; border:0; border-radius:7px; background:transparent; color:var(--muted); }
+    .rail button.active { background:#252a34; color:var(--text); }
+    .files { background:var(--side); border-right:1px solid var(--line); padding:12px; min-width:0; }
+    .files label { display:block; color:var(--muted); font-size:12px; margin-bottom:6px; }
+    .search { width:100%; height:34px; border:1px solid var(--line); border-radius:7px; background:#0b0e12; color:var(--text); padding:0 10px; }
+    .group { margin-top:16px; }
+    .group h2 { margin:0 0 8px; color:var(--muted); font-size:12px; text-transform:uppercase; letter-spacing:0; }
+    .file { display:block; width:100%; border:0; border-radius:7px; background:transparent; color:var(--text); text-align:left; padding:7px 8px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .file small { display:block; color:var(--muted); overflow:hidden; text-overflow:ellipsis; }
+    .file.active { background:#252a34; }
+    .editor-shell { display:grid; grid-template-rows:50px 1fr 34px; min-width:0; }
+    .topbar { display:flex; justify-content:space-between; align-items:center; gap:12px; border-bottom:1px solid var(--line); padding:0 14px; background:#11141a; }
+    .title { min-width:0; }
+    .title strong { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .title span { color:var(--muted); font-size:12px; }
+    .actions { display:flex; gap:8px; }
+    .actions button { border:1px solid var(--line); border-radius:7px; background:var(--panel); color:var(--text); padding:7px 10px; }
+    .actions .save { background:#2b2544; border-color:#55478a; }
+    .editor { overflow:auto; background:#0f1115; padding:24px 0; }
+    .code { max-width:860px; margin:0 auto; padding:0 28px; color:#ddd6c6; font:14px/1.72 "SFMono-Regular", Consolas, monospace; white-space:pre-wrap; }
+    .ln { display:inline-block; width:34px; color:#606a77; user-select:none; font-variant-numeric:tabular-nums; }
+    .fm { color:var(--gold); } .link { color:var(--accent); } .task { color:var(--green); }
+    .status { display:flex; justify-content:space-between; gap:16px; border-top:1px solid var(--line); color:var(--muted); padding:8px 14px; font-size:12px; }
+    .outline { background:var(--side); border-left:1px solid var(--line); padding:14px; }
+    .outline h2 { margin:0 0 12px; font-size:14px; }
+    .outline a { display:block; color:var(--muted); text-decoration:none; padding:6px 0; border-bottom:1px solid #252b34; }
+    .pill { display:inline-block; border:1px solid var(--line); border-radius:999px; padding:3px 8px; margin:4px 4px 0 0; color:var(--muted); font-size:12px; }
+    @media (max-width: 1000px) { .app { grid-template-columns:48px 1fr; } .files,.outline { display:none; } }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <nav class="rail" aria-label="Primary Navigation">
+      <button class="active" aria-label="Notes">N</button><button aria-label="Search">S</button><button aria-label="Graph">G</button><button aria-label="Plugins">P</button>
+    </nav>
+    <aside class="files">
+      <label for="search">Search Vault</label><input id="search" class="search" type="search" name="search" autocomplete="off" value="Dashboard">
+      <section class="group"><h2>Open Notes</h2>
+        <button class="file active">Dashboard.md<small>06 Projects/Dashboard</small></button>
+        <button class="file">project-brief.md<small>06 Projects/Dashboard</small></button>
+        <button class="file">Today.md<small>02 Calendar/Daily</small></button>
+      </section>
+      <section class="group"><h2>Folders</h2>
+        <button class="file">01 Inbox</button><button class="file">02 Calendar</button><button class="file">06 Projects</button><button class="file">09 System</button>
+      </section>
+    </aside>
+    <main class="editor-shell">
+      <header class="topbar">
+        <div class="title"><strong>Dashboard.md</strong><span>Source Mode · Frontmatter preserved</span></div>
+        <div class="actions"><button>Preview</button><button>Open in Obsidian</button><button class="save">Save Note</button></div>
+      </header>
+      <section class="editor" aria-label="Markdown Editor">
+        <div class="code"><span class="ln">1</span><span class="fm">---</span>
+<span class="ln">2</span><span class="fm">created: 2026-06-11</span>
+<span class="ln">3</span><span class="fm">tags: [dashboard, vault]</span>
+<span class="ln">4</span><span class="fm">---</span>
+<span class="ln">5</span>
+<span class="ln">6</span># Dashboard
+<span class="ln">7</span>
+<span class="ln">8</span>Dashboard is a local-first workbench over <span class="link">[[my-vault]]</span>.
+<span class="ln">9</span>
+<span class="ln">10</span>## Product Direction
+<span class="ln">11</span><span class="task">- [ ]</span> Preserve Markdown source
+<span class="ln">12</span><span class="task">- [ ]</span> Add plugin-safe commands
+<span class="ln">13</span><span class="task">- [x]</span> Start with CodeMirror 6</div>
+      </section>
+      <footer class="status"><span>Ln 11, Col 7</span><span>Read-only fixture · 3 backlinks · UTF-8</span></footer>
+    </main>
+    <aside class="outline"><h2>Outline</h2><a href="#">Dashboard</a><a href="#">Product Direction</a><a href="#">MVP Ideas</a><h2>Tags</h2><span class="pill">dashboard</span><span class="pill">vault</span></aside>
+  </div>
+</body>
+</html>

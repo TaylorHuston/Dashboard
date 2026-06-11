@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dashboard Mockup 5 - Daily Operating View</title>
+  <style>
+    :root {
+      --bg: #0f1215;
+      --panel: #181c22;
+      --soft: #20262d;
+      --line: #303842;
+      --text: #f0ede5;
+      --muted: #99a4af;
+      --blue: #8db4ff;
+      --green: #8fd8b7;
+      --gold: #ddc071;
+      --rose: #e08b9a;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--text); font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    .page { min-height: 100vh; display: grid; grid-template-columns: 86px minmax(0, 1fr); }
+    .rail { background: #0b0d10; border-right: 1px solid var(--line); padding: 12px; display: flex; flex-direction: column; gap: 10px; align-items: center; }
+    .avatar { width: 44px; height: 44px; border-radius: 11px; background: #252b35; display: grid; place-items: center; font-weight: 800; color: var(--blue); }
+    .rail button { width: 42px; height: 42px; border: 0; border-radius: 9px; background: transparent; color: var(--muted); }
+    .rail button.active { background: var(--soft); color: var(--text); }
+    .main { padding: 20px; }
+    .header { display: flex; justify-content: space-between; gap: 20px; align-items: flex-start; margin-bottom: 18px; }
+    .header h1 { margin: 0 0 4px; font-size: 30px; }
+    .muted { color: var(--muted); }
+    .command { width: 360px; max-width: 100%; border: 1px solid var(--line); border-radius: 8px; background: #11151a; color: var(--muted); padding: 10px 12px; }
+    .grid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(320px, .75fr); gap: 16px; }
+    .stack { display: grid; gap: 16px; }
+    .card { border: 1px solid var(--line); border-radius: 8px; background: var(--panel); overflow: hidden; }
+    .card-head { min-height: 52px; border-bottom: 1px solid var(--line); padding: 12px 14px; display: flex; align-items: center; justify-content: space-between; }
+    .card h2 { margin: 0; font-size: 15px; }
+    .card-body { padding: 14px; }
+    .calendar { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+    .day { min-height: 74px; border: 1px solid #29313a; border-radius: 7px; background: #13171d; padding: 7px; color: var(--muted); }
+    .day.active { background: #1e2a40; border-color: #3e5f9f; color: var(--text); }
+    .day strong { display: block; margin-bottom: 10px; color: var(--text); }
+    .dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--green); margin-right: 4px; }
+    .daily-note {
+      min-height: 360px;
+      font-family: "SFMono-Regular", Consolas, monospace;
+      line-height: 1.65;
+      color: #ded8ca;
+      background: #11151a;
+      border: 1px solid #29313a;
+      border-radius: 8px;
+      padding: 14px;
+    }
+    .task-row, .project-row {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      gap: 10px;
+      align-items: center;
+      padding: 10px 0;
+      border-bottom: 1px solid #29313a;
+    }
+    .box { width: 16px; height: 16px; border: 1px solid #64707d; border-radius: 4px; }
+    .priority { color: var(--gold); font-size: 12px; }
+    .project-row { grid-template-columns: 1fr auto; }
+    .meter { width: 86px; height: 7px; border-radius: 999px; background: #29313a; overflow: hidden; }
+    .meter span { display: block; height: 100%; background: var(--blue); }
+    .toolbar { display: flex; gap: 8px; }
+    button { font: inherit; border: 1px solid var(--line); border-radius: 7px; background: var(--soft); color: var(--text); padding: 7px 10px; }
+    button.primary { background: #243653; border-color: #446395; }
+    @media (max-width: 960px) {
+      .page { grid-template-columns: 1fr; }
+      .rail { display: none; }
+      .grid { grid-template-columns: 1fr; }
+      .header { flex-direction: column; }
+    }
+    @media (max-width: 640px) {
+      .calendar { grid-template-columns: repeat(2, 1fr); }
+      .day { min-height: 58px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <nav class="rail" aria-label="Primary">
+      <div class="avatar">TH</div>
+      <button class="active">Day</button>
+      <button>Notes</button>
+      <button>Tasks</button>
+      <button>Graph</button>
+      <button>Plug</button>
+    </nav>
+    <main class="main">
+      <header class="header">
+        <div>
+          <h1>Thursday, June 11</h1>
+          <div class="muted">A daily operating view over the vault.</div>
+        </div>
+        <input class="command" value="Command, note, task, or date">
+      </header>
+      <section class="grid">
+        <div class="stack">
+          <section class="card">
+            <div class="card-head">
+              <h2>Week</h2>
+              <div class="toolbar"><button>Today</button><button>New note</button></div>
+            </div>
+            <div class="card-body">
+              <div class="calendar">
+                <div class="day"><strong>Mon 8</strong><span class="dot"></span>4 tasks</div>
+                <div class="day"><strong>Tue 9</strong><span class="dot"></span>brief</div>
+                <div class="day"><strong>Wed 10</strong><span class="dot"></span>deploy</div>
+                <div class="day active"><strong>Thu 11</strong><span class="dot"></span>Dashboard</div>
+                <div class="day"><strong>Fri 12</strong><span class="dot"></span>review</div>
+                <div class="day"><strong>Sat 13</strong>open</div>
+                <div class="day"><strong>Sun 14</strong>open</div>
+              </div>
+            </div>
+          </section>
+          <section class="card">
+            <div class="card-head">
+              <h2>Daily Note</h2>
+              <div class="toolbar"><button>Preview</button><button class="primary">Save</button></div>
+            </div>
+            <div class="card-body">
+              <div class="daily-note"># Thursday<br><br>## Focus<br>- Dashboard mockups<br>- Local-first plugin shell<br><br>## Notes<br>Keep the real vault explicit. Fixture mode should be the default.<br><br>## Tasks<br>- [ ] Pick visual direction<br>- [ ] Define first plugin<br>- [x] Scaffold prototype</div>
+            </div>
+          </section>
+        </div>
+        <aside class="stack">
+          <section class="card">
+            <div class="card-head"><h2>Attention Today</h2><button>Filter</button></div>
+            <div class="card-body">
+              <div class="task-row"><div class="box"></div><div>Choose Dashboard visual language</div><div class="priority">high</div></div>
+              <div class="task-row"><div class="box"></div><div>Sketch plugin permission scopes</div><div class="priority">med</div></div>
+              <div class="task-row"><div class="box"></div><div>Review CodeMirror extension needs</div><div class="priority">med</div></div>
+            </div>
+          </section>
+          <section class="card">
+            <div class="card-head"><h2>Active Projects</h2><button>All</button></div>
+            <div class="card-body">
+              <div class="project-row"><div><strong>Dashboard</strong><div class="muted">prototype</div></div><div class="meter"><span style="width:34%"></span></div></div>
+              <div class="project-row"><div><strong>So Quotable</strong><div class="muted">published</div></div><div class="meter"><span style="width:82%"></span></div></div>
+              <div class="project-row"><div><strong>49th Floor</strong><div class="muted">stories</div></div><div class="meter"><span style="width:64%"></span></div></div>
+            </div>
+          </section>
+          <section class="card">
+            <div class="card-head"><h2>Vault Signals</h2></div>
+            <div class="card-body">
+              <div class="project-row"><div>Recently edited</div><strong>18</strong></div>
+              <div class="project-row"><div>Unresolved links</div><strong>7</strong></div>
+              <div class="project-row"><div>Open task notes</div><strong>42</strong></div>
+            </div>
+          </section>
+        </aside>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

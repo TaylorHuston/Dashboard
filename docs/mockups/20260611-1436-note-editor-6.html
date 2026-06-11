@@ -1,0 +1,372 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Note Editor Mockup 6 - Flat Centered Page</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #111214;
+      --sidebar: #15171a;
+      --surface: #191b1f;
+      --editor: #1d1f23;
+      --line: #30333a;
+      --line-soft: #272a30;
+      --text: #eee9df;
+      --muted: #9d9a93;
+      --dim: #72706b;
+      --accent: #c7a15e;
+      --blue: #8faee6;
+      --green: #8bc9a4;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; background: var(--bg); color: var(--text); font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    button, input { font: inherit; touch-action: manipulation; }
+    button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .layout {
+      display: grid;
+      grid-template-columns: 270px minmax(0, 1fr) 300px;
+      min-height: 100vh;
+    }
+    .file-browser {
+      background: var(--sidebar);
+      border-right: 1px solid var(--line);
+      min-width: 0;
+      padding: 12px 10px;
+    }
+    .rightbar {
+      background: var(--sidebar);
+      border-left: 1px solid var(--line);
+      padding: 14px;
+      min-width: 0;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      height: 34px;
+      padding: 0 6px;
+      margin-bottom: 10px;
+    }
+    .brand strong { font-size: 15px; }
+    .mode { color: var(--green); font-size: 12px; }
+    label {
+      display: block;
+      margin: 0 0 5px 6px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+    .search {
+      width: 100%;
+      height: 34px;
+      border: 1px solid var(--line);
+      border-radius: 3px;
+      background: #101113;
+      color: var(--text);
+      padding: 0 9px;
+      margin-bottom: 12px;
+    }
+    .tree-section {
+      margin-top: 13px;
+    }
+    h2 {
+      margin: 0 0 7px 6px;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0;
+      text-transform: uppercase;
+    }
+    .file-row {
+      display: grid;
+      grid-template-columns: 18px minmax(0, 1fr);
+      align-items: center;
+      gap: 5px;
+      width: 100%;
+      border: 0;
+      border-radius: 2px;
+      background: transparent;
+      color: var(--text);
+      padding: 5px 6px;
+      text-align: left;
+    }
+    .file-row:hover { background: #202328; }
+    .file-row.active { background: #272a30; }
+    .file-row span:last-child {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .folder { color: var(--muted); font-weight: 650; }
+    .indent { padding-left: 20px; }
+    .main {
+      display: grid;
+      grid-template-rows: 48px minmax(0, 1fr) 34px;
+      min-width: 0;
+      background: var(--bg);
+    }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      border-bottom: 1px solid var(--line);
+      background: #131417;
+      padding: 0 16px;
+      min-width: 0;
+    }
+    .titleline {
+      min-width: 0;
+    }
+    .titleline strong {
+      display: block;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .titleline small {
+      color: var(--muted);
+      display: block;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .actions {
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .actions button {
+      border: 1px solid var(--line);
+      border-radius: 3px;
+      background: var(--surface);
+      color: var(--text);
+      padding: 6px 10px;
+    }
+    .actions .primary {
+      background: #2b2418;
+      border-color: #6a512a;
+      color: #f3d59c;
+    }
+    .editor-wrap {
+      overflow: auto;
+      padding: 42px 24px;
+    }
+    .document {
+      max-width: 780px;
+      min-height: 760px;
+      margin: 0 auto;
+      padding: 0 18px 80px;
+    }
+    .page-title {
+      margin: 0 0 11px;
+      border: 0;
+      background: transparent;
+      color: var(--text);
+      width: 100%;
+      font-size: 42px;
+      font-weight: 760;
+      line-height: 1.08;
+      text-wrap: balance;
+    }
+    .page-title:focus-visible {
+      border-radius: 3px;
+    }
+    .metadata-line {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding-bottom: 22px;
+      border-bottom: 1px solid var(--line-soft);
+      margin-bottom: 30px;
+      color: var(--dim);
+      font-size: 13px;
+    }
+    .metadata-line span::before {
+      content: "#";
+      color: var(--line);
+      margin-right: 3px;
+    }
+    .content {
+      color: #ddd6c7;
+      font-size: 15px;
+      line-height: 1.74;
+    }
+    .content p { margin: 0 0 18px; }
+    .content h3 {
+      margin: 32px 0 10px;
+      color: var(--text);
+      font-size: 19px;
+    }
+    .link { color: var(--blue); }
+    .task {
+      display: grid;
+      grid-template-columns: 18px minmax(0, 1fr);
+      gap: 10px;
+      align-items: start;
+      margin: 9px 0;
+    }
+    .box {
+      width: 15px;
+      height: 15px;
+      border: 1px solid #70695d;
+      border-radius: 2px;
+      margin-top: 6px;
+    }
+    .slash {
+      margin-top: 28px;
+      border-left: 2px solid var(--line);
+      padding: 8px 0 8px 12px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+    .status {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      border-top: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 12px;
+      padding: 0 16px;
+      font-variant-numeric: tabular-nums;
+    }
+    .panel {
+      border-bottom: 1px solid var(--line);
+      padding: 0 0 14px;
+      margin-bottom: 15px;
+    }
+    .panel h2 { margin-left: 0; }
+    .property {
+      display: grid;
+      grid-template-columns: 94px minmax(0, 1fr);
+      gap: 10px;
+      padding: 7px 0;
+      border-bottom: 1px solid var(--line-soft);
+      font-size: 13px;
+    }
+    .property span:first-child { color: var(--muted); }
+    .property span:last-child {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .backlink {
+      border-left: 2px solid var(--line);
+      padding: 7px 0 7px 10px;
+      margin-bottom: 8px;
+      color: #d8d2c7;
+      font-size: 13px;
+    }
+    .backlink small {
+      display: block;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    @media (max-width: 1120px) {
+      .layout { grid-template-columns: 250px minmax(0, 1fr); }
+      .rightbar { display: none; }
+    }
+    @media (max-width: 760px) {
+      .layout { grid-template-columns: 1fr; }
+      .file-browser { display: none; }
+      .topbar {
+        align-items: flex-start;
+        flex-direction: column;
+        height: auto;
+        padding: 10px 14px;
+      }
+      .editor-wrap { padding: 28px 14px; }
+      .document { padding-inline: 4px; }
+      .page-title { font-size: 34px; }
+      .status { flex-direction: column; align-items: flex-start; padding: 8px 14px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <aside class="file-browser" aria-label="File Browser">
+      <div class="brand"><strong>Dashboard</strong><span class="mode">Local</span></div>
+      <label for="file-search">Search Files</label>
+      <input id="file-search" class="search" name="file-search" type="search" autocomplete="off" value="Dashboard">
+
+      <section class="tree-section">
+        <h2>Vault</h2>
+        <button class="file-row"><span class="folder">▸</span><span>01 Inbox</span></button>
+        <button class="file-row"><span class="folder">▸</span><span>02 Calendar</span></button>
+        <button class="file-row"><span class="folder">▾</span><span>06 Projects</span></button>
+        <button class="file-row indent active"><span>·</span><span>Dashboard.md</span></button>
+        <button class="file-row indent"><span>·</span><span>project-brief.md</span></button>
+        <button class="file-row indent"><span>·</span><span>scaffold-local-first-prototype-task-plan.md</span></button>
+        <button class="file-row"><span class="folder">▸</span><span>09 System</span></button>
+      </section>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div class="titleline">
+          <strong>Dashboard.md</strong>
+          <small>06 Projects / Dashboard · Centered editor · Raw Markdown backed</small>
+        </div>
+        <div class="actions">
+          <button type="button">Raw</button>
+          <button type="button">History</button>
+          <button type="button" class="primary">Save Note</button>
+        </div>
+      </header>
+
+      <section class="editor-wrap" aria-label="Centered Note Editor">
+        <article class="document">
+          <input class="page-title" name="note-title" aria-label="Note Title" autocomplete="off" value="Dashboard">
+          <div class="metadata-line" aria-label="Inline Metadata">
+            <span>project</span>
+            <span>dashboard</span>
+            <span>vault</span>
+            <span>3 backlinks</span>
+          </div>
+          <div class="content">
+            <p>Dashboard is a local-first web workbench for working directly with <span class="link">[[my-vault]]</span> while keeping Markdown files as the source of truth.</p>
+            <h3>Product Direction</h3>
+            <div class="task"><span class="box"></span><span>Preserve raw Markdown and Obsidian syntax.</span></div>
+            <div class="task"><span class="box"></span><span>Make plugin writes explicit and permissioned.</span></div>
+            <div class="task"><span class="box"></span><span>Prefer CodeMirror for the primary editing surface.</span></div>
+            <div class="slash">Type “/” for blocks, “[[” for links, or “⌘ K” for commands.</div>
+          </div>
+        </article>
+      </section>
+
+      <footer class="status">
+        <span>Read-only fixture · Saved 2 min ago</span>
+        <span>Ln 12 · Words 42 · UTF-8</span>
+      </footer>
+    </main>
+
+    <aside class="rightbar" aria-label="Note Properties">
+      <section class="panel">
+        <h2>Properties</h2>
+        <div class="property"><span>Status</span><span>Draft</span></div>
+        <div class="property"><span>Created</span><span>2026-06-11</span></div>
+        <div class="property"><span>Modified</span><span>2026-06-11</span></div>
+        <div class="property"><span>Class</span><span>Folder</span></div>
+        <div class="property"><span>Tags</span><span>dashboard, vault</span></div>
+      </section>
+
+      <section class="panel">
+        <h2>Backlinks</h2>
+        <div class="backlink">Today.md<small>Dashboard design pass</small></div>
+        <div class="backlink">project-brief.md<small>local-first web workbench</small></div>
+        <div class="backlink">task-plan.md<small>CodeMirror editor surface</small></div>
+      </section>
+
+      <section class="panel">
+        <h2>Commands</h2>
+        <button class="file-row"><span>↗</span><span>Open in Obsidian</span></button>
+        <button class="file-row"><span>⌘</span><span>Copy Markdown Path</span></button>
+        <button class="file-row"><span>…</span><span>Reveal in Finder</span></button>
+      </section>
+    </aside>
+  </div>
+</body>
+</html>
