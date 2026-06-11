@@ -1,5 +1,6 @@
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import {
+  browseDirectory,
   getVaultSummary,
   listMarkdownNotes,
   listVaultTasks,
@@ -48,6 +49,23 @@ async function routeRequest(
 
   if (request.method === "GET" && url.pathname === "/api/vault/summary") {
     sendJson(response, { body: await getVaultSummary(state.vaultRoot, state.readonly) });
+    return;
+  }
+
+  if (request.method === "GET" && url.pathname === "/api/directories/browse") {
+    const directoryPath = url.searchParams.get("path");
+
+    if (!directoryPath) {
+      sendJson(response, { status: 400, body: { error: "Missing directory path" } });
+      return;
+    }
+
+    try {
+      sendJson(response, { body: await browseDirectory(directoryPath) });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Invalid directory path";
+      sendJson(response, { status: 400, body: { error: message } });
+    }
     return;
   }
 

@@ -1,8 +1,9 @@
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { chmod, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
+  browseDirectory,
   extractTasksFromMarkdown,
   listMarkdownNotes,
   readMarkdownNote,
@@ -15,11 +16,14 @@ let vaultRoot: string;
 
 beforeEach(async () => {
   vaultRoot = await mkdtemp(path.join(os.tmpdir(), "dashboard-vault-"));
+  await mkdir(path.join(vaultRoot, "Projects"));
+  await mkdir(path.join(vaultRoot, "Archive"));
   await writeFile(
     path.join(vaultRoot, "Today.md"),
     "---\ncreated: 2026-06-11\n---\n\n# Today\n\n- [ ] Ship scaffold\n",
     "utf8",
   );
+  await writeFile(path.join(vaultRoot, "draft.txt"), "not markdown\n", "utf8");
 });
 
 afterEach(async () => {
@@ -49,6 +53,89 @@ describe("vault path safety", () => {
     await expect(validateVaultRoot(path.join(vaultRoot, "Today.md"))).rejects.toThrow(
       "Vault path must be a directory",
     );
+  });
+});
+
+describe("directory browsing", () => {
+  it("lists one directory level with directories first", async () => {
+    const result = await browseDirectory(vaultRoot);
+
+    expect(result).toMatchObject({
+      path: path.resolve(vaultRoot),
+      parentPath: path.dirname(path.resolve(vaultRoot)),
+    });
+    expect(result.entries.map((entry) => entry.name)).toEqual([
+      "Archive",
+      "Projects",
+      "draft.txt",
+      "Today.md",
+    ]);
+    expect(result.entries.map((entry) => entry.kind)).toEqual([
+      "directory",
+      "directory",
+      "file",
+      "file",
+    ]);
+  });
+
+  it("marks only Markdown files as Markdown eligible", async () => {
+    const result = await browseDirectory(vaultRoot);
+
+    expect(result.entries).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          name: "Today.md",
+          path: path.join(vaultRoot, "Today.md"),
+          kind: "file",
+          isMarkdown: true,
+        }),
+        expect.objectContaining({
+          name: "draft.txt",
+          path: path.join(vaultRoot, "draft.txt"),
+          kind: "file",
+          isMarkdown: false,
+        }),
+        expect.objectContaining({
+          name: "Projects",
+          path: path.join(vaultRoot, "Projects"),
+          kind: "directory",
+          isMarkdown: false,
+        }),
+      ]),
+    );
+  });
+
+  it("does not recursively include nested files", async () => {
+    await writeFile(path.join(vaultRoot, "Projects", "Nested.md"), "# Nested\n", "utf8");
+
+    const result = await browseDirectory(vaultRoot);
+
+    expect(result.entries.map((entry) => entry.path)).not.toContain(
+      path.join(vaultRoot, "Projects", "Nested.md"),
+    );
+  });
+
+  it("rejects missing paths and files as browse roots", async () => {
+    await expect(browseDirectory(path.join(vaultRoot, "Missing"))).rejects.toThrow();
+    await expect(browseDirectory(path.join(vaultRoot, "Today.md"))).rejects.toThrow(
+      "Directory path must be a directory",
+    );
+  });
+
+  it("rejects unreadable browse roots when permissions allow simulation", async () => {
+    if (typeof process.getuid === "function" && process.getuid() === 0) {
+      return;
+    }
+
+    const blockedPath = path.join(vaultRoot, "Blocked");
+    await mkdir(blockedPath);
+    await chmod(blockedPath, 0o000);
+
+    try {
+      await expect(browseDirectory(blockedPath)).rejects.toThrow();
+    } finally {
+      await chmod(blockedPath, 0o700);
+    }
   });
 });
 

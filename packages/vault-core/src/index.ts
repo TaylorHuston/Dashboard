@@ -25,16 +25,82 @@ export interface VaultSummary {
   readonly: boolean;
 }
 
-export async function validateVaultRoot(vaultRoot: string): Promise<string> {
-  const resolvedRoot = path.resolve(vaultRoot);
+export interface DirectoryBrowseEntry {
+  name: string;
+  path: string;
+  kind: "directory" | "file";
+  isMarkdown: boolean;
+}
+
+export interface DirectoryBrowseResult {
+  path: string;
+  parentPath: string | null;
+  entries: DirectoryBrowseEntry[];
+}
+
+export async function validateReadableDirectory(
+  directoryPath: string,
+  label = "Directory path",
+): Promise<string> {
+  const resolvedRoot = path.resolve(directoryPath);
   const stat = await fs.stat(resolvedRoot);
 
   if (!stat.isDirectory()) {
-    throw new Error("Vault path must be a directory");
+    throw new Error(`${label} must be a directory`);
   }
 
   await fs.access(resolvedRoot, fsConstants.R_OK | fsConstants.X_OK);
   return resolvedRoot;
+}
+
+export async function validateVaultRoot(vaultRoot: string): Promise<string> {
+  return validateReadableDirectory(vaultRoot, "Vault path");
+}
+
+export async function browseDirectory(directoryPath: string): Promise<DirectoryBrowseResult> {
+  const resolvedPath = await validateReadableDirectory(directoryPath);
+  const parentPath = path.dirname(resolvedPath);
+  const entries = await fs.readdir(resolvedPath, { withFileTypes: true });
+
+  return {
+    path: resolvedPath,
+    parentPath: parentPath === resolvedPath ? null : parentPath,
+    entries: entries
+      .flatMap((entry): DirectoryBrowseEntry[] => {
+        const absolutePath = path.join(resolvedPath, entry.name);
+
+        if (entry.isDirectory()) {
+          return [
+            {
+              name: entry.name,
+              path: absolutePath,
+              kind: "directory",
+              isMarkdown: false,
+            },
+          ];
+        }
+
+        if (entry.isFile()) {
+          return [
+            {
+              name: entry.name,
+              path: absolutePath,
+              kind: "file",
+              isMarkdown: isMarkdownFile(entry.name),
+            },
+          ];
+        }
+
+        return [];
+      })
+      .sort((a, b) => {
+        if (a.kind !== b.kind) {
+          return a.kind === "directory" ? -1 : 1;
+        }
+
+        return a.name.localeCompare(b.name);
+      }),
+  };
 }
 
 export function resolveVaultPath(vaultRoot: string, relativePath = "."): string {

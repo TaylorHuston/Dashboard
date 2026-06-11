@@ -1,4 +1,4 @@
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import http from "node:http";
 import os from "node:os";
 import path from "node:path";
@@ -11,7 +11,9 @@ let otherVaultRoot: string;
 beforeEach(async () => {
   vaultRoot = await mkdtemp(path.join(os.tmpdir(), "dashboard-server-vault-"));
   otherVaultRoot = await mkdtemp(path.join(os.tmpdir(), "dashboard-server-other-vault-"));
+  await mkdir(path.join(vaultRoot, "Projects"));
   await writeFile(path.join(vaultRoot, "Daily.md"), "# Daily\n\n- [ ] Review\n", "utf8");
+  await writeFile(path.join(vaultRoot, "notes.txt"), "plain text\n", "utf8");
   await writeFile(path.join(otherVaultRoot, "Project.md"), "# Project\n\n- [ ] Switch\n", "utf8");
 });
 
@@ -79,6 +81,66 @@ describe("Dashboard API", () => {
 
       const readResponse = await fetch(`${baseUrl}/api/notes/read?path=Daily.md`);
       await expect(readResponse.json()).resolves.toMatchObject({ content: "# Changed\n" });
+    });
+  });
+
+  it("browses a valid directory without changing the active vault", async () => {
+    await withServer(true, async (baseUrl) => {
+      const browseResponse = await fetch(
+        `${baseUrl}/api/directories/browse?path=${encodeURIComponent(vaultRoot)}`,
+      );
+
+      expect(browseResponse.status).toBe(200);
+      await expect(browseResponse.json()).resolves.toMatchObject({
+        path: path.resolve(vaultRoot),
+        parentPath: path.dirname(path.resolve(vaultRoot)),
+        entries: [
+          {
+            name: "Projects",
+            path: path.join(vaultRoot, "Projects"),
+            kind: "directory",
+            isMarkdown: false,
+          },
+          {
+            name: "Daily.md",
+            path: path.join(vaultRoot, "Daily.md"),
+            kind: "file",
+            isMarkdown: true,
+          },
+          {
+            name: "notes.txt",
+            path: path.join(vaultRoot, "notes.txt"),
+            kind: "file",
+            isMarkdown: false,
+          },
+        ],
+      });
+
+      const summaryResponse = await fetch(`${baseUrl}/api/vault/summary`);
+      await expect(summaryResponse.json()).resolves.toMatchObject({
+        vaultRoot: path.resolve(vaultRoot),
+      });
+    });
+  });
+
+  it("rejects missing or invalid browse paths with clear 4xx responses", async () => {
+    await withServer(true, async (baseUrl) => {
+      const missingParameterResponse = await fetch(`${baseUrl}/api/directories/browse`);
+      expect(missingParameterResponse.status).toBe(400);
+      await expect(missingParameterResponse.json()).resolves.toMatchObject({
+        error: "Missing directory path",
+      });
+
+      const filePathResponse = await fetch(
+        `${baseUrl}/api/directories/browse?path=${encodeURIComponent(
+          path.join(vaultRoot, "Daily.md"),
+        )}`,
+      );
+
+      expect(filePathResponse.status).toBe(400);
+      await expect(filePathResponse.json()).resolves.toMatchObject({
+        error: "Directory path must be a directory",
+      });
     });
   });
 
