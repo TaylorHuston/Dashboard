@@ -1,0 +1,19 @@
+{
+  "name": "dashboard",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@11.5.2",
+  "scripts": {
+    "dev": "pnpm --parallel --filter @dashboard/server --filter @dashboard/web dev",
+    "dev:server": "pnpm --filter @dashboard/server dev",
+    "dev:web": "pnpm --filter @dashboard/web dev",
+    "build": "pnpm -r --if-present build",
+    "start": "pnpm --filter @dashboard/server start",
+    "test": "pnpm -r --if-present test",
+    "typecheck": "pnpm -r --if-present typecheck"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.3"
+  }
+}

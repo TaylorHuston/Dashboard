@@ -1,0 +1,283 @@
+:root {
+  color-scheme: dark;
+  font-family:
+    Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  background: #111417;
+  color: #f3f1ea;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+}
+
+button,
+input,
+textarea {
+  font: inherit;
+}
+
+button {
+  border: 1px solid #3b4148;
+  border-radius: 6px;
+  background: #20262c;
+  color: #f3f1ea;
+  cursor: pointer;
+}
+
+button:hover:not(:disabled) {
+  background: #2d343b;
+  border-color: #6b7480;
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+code {
+  color: #d5c28f;
+  font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  font-size: 0.82rem;
+}
+
+.app-shell {
+  min-height: 100vh;
+  padding: 24px;
+}
+
+.topbar {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: 16px;
+}
+
+.eyebrow {
+  margin: 0 0 6px;
+  color: #98a2ad;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: uppercase;
+}
+
+h1,
+h2,
+p {
+  margin-top: 0;
+}
+
+h1 {
+  margin-bottom: 0;
+  font-size: 2.3rem;
+  line-height: 1.05;
+}
+
+h2 {
+  margin-bottom: 0;
+  font-size: 1rem;
+}
+
+.runtime {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  color: #c0c7cf;
+  font-size: 0.9rem;
+}
+
+.badge {
+  border-radius: 999px;
+  padding: 3px 9px;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.badge-muted {
+  background: #403421;
+  color: #f1d18a;
+}
+
+.badge-live {
+  background: #193b31;
+  color: #91e0bf;
+}
+
+.status-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 40px;
+  margin-bottom: 16px;
+  color: #b4bdc7;
+}
+
+.error-banner {
+  margin-bottom: 16px;
+  border: 1px solid #904d56;
+  border-radius: 6px;
+  padding: 10px 12px;
+  background: #311d22;
+  color: #ffd3d8;
+}
+
+.workspace-grid {
+  display: grid;
+  grid-template-columns: minmax(220px, 280px) minmax(420px, 1fr) minmax(220px, 320px);
+  gap: 16px;
+  align-items: stretch;
+}
+
+.panel {
+  min-height: 620px;
+  border: 1px solid #303841;
+  border-radius: 8px;
+  background: #171c21;
+  overflow: hidden;
+}
+
+.panel-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 58px;
+  border-bottom: 1px solid #303841;
+  padding: 12px;
+}
+
+.panel-heading p {
+  margin: 4px 0 0;
+  color: #98a2ad;
+  font-size: 0.85rem;
+}
+
+.panel-heading button {
+  min-height: 34px;
+  padding: 0 12px;
+}
+
+.note-list nav,
+.tasks {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px;
+}
+
+.note-row,
+.task-row {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  border-color: transparent;
+  padding: 10px;
+  text-align: left;
+}
+
+.note-row.active {
+  border-color: #5d8fd8;
+  background: #243146;
+}
+
+.note-row small,
+.task-row small {
+  max-width: 100%;
+  overflow: hidden;
+  color: #98a2ad;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.task-row span {
+  color: #9ed5b8;
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.task-row.completed {
+  opacity: 0.65;
+}
+
+.task-row.completed strong {
+  text-decoration: line-through;
+}
+
+.editor-panel {
+  min-width: 0;
+}
+
+.markdown-editor {
+  height: calc(100% - 58px);
+  min-height: 562px;
+}
+
+.cm-editor {
+  height: 100%;
+  background: #111417;
+  color: #f3f1ea;
+  font-size: 0.95rem;
+}
+
+.cm-scroller {
+  font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  line-height: 1.6;
+}
+
+.cm-gutters {
+  background: #171c21;
+  color: #78828e;
+  border-right-color: #303841;
+}
+
+.cm-activeLine,
+.cm-activeLineGutter {
+  background: #20262c;
+}
+
+@media (max-width: 1080px) {
+  .workspace-grid {
+    grid-template-columns: 260px 1fr;
+  }
+
+  .task-list {
+    grid-column: 1 / -1;
+    min-height: 260px;
+  }
+}
+
+@media (max-width: 760px) {
+  .app-shell {
+    padding: 16px;
+  }
+
+  .topbar,
+  .status-row {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .runtime {
+    justify-content: flex-start;
+  }
+
+  .workspace-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .panel {
+    min-height: 320px;
+  }
+}
