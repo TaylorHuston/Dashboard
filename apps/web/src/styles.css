@@ -230,6 +230,7 @@ h2 {
 .section-heading button:hover,
 .actions button:hover:not(:disabled),
 .command-row:hover,
+.tree-row:hover,
 .file-row:hover,
 .directory-entry:hover,
 .task-row:hover {
@@ -242,7 +243,21 @@ h2 {
   flex-direction: column;
 }
 
-.file-row,
+.file-tree-root,
+.file-tree-group {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tree-item {
+  min-width: 0;
+}
+
+.tree-row,
 .command-row {
   display: grid;
   grid-template-columns: 18px minmax(0, 1fr);
@@ -257,12 +272,34 @@ h2 {
   text-align: left;
 }
 
+.tree-row {
+  min-height: 29px;
+  padding: 4px 6px 4px calc(6px + var(--tree-indent, 0px));
+}
+
+.directory-row {
+  color: #d8d2c7;
+}
+
 .file-row.active {
   background: #272a30;
 }
 
-.file-row strong,
-.file-row small,
+.tree-disclosure,
+.tree-file-marker {
+  color: var(--dim);
+  font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  font-size: 0.78rem;
+  line-height: 1;
+  text-align: center;
+}
+
+.tree-label {
+  min-width: 0;
+}
+
+.tree-row strong,
+.tree-row small,
 .command-row span:last-child {
   display: block;
   overflow: hidden;
@@ -270,7 +307,8 @@ h2 {
   white-space: nowrap;
 }
 
-.file-row strong {
+.tree-row strong {
+  font-size: 0.82rem;
   font-weight: 560;
 }
 

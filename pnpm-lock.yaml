@@ -36,6 +36,9 @@ importers:
       '@codemirror/view':
         specifier: ^6.39.4
         version: 6.43.1
+      '@dashboard/vault-core':
+        specifier: workspace:*
+        version: link:../../packages/vault-core
       codemirror:
         specifier: ^6.0.2
         version: 6.0.2

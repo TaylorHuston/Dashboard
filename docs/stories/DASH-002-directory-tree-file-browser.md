@@ -31,17 +31,18 @@ so that I can understand which directory each file belongs to and expand or coll
 
 | Path | Role | Recheck Trigger |
 |---|---|---|
-| `apps/web/src/App.tsx` | Planned primary | Recheck when the left sidebar file browser, directory tree model, selected file visibility, or expand/collapse state changes. |
-| `apps/web/src/styles.css` | Planned supporting | Recheck when tree indentation, selected/focused file rows, directory toggle states, or responsive sidebar layout changes. |
 | `apps/web/src/App.test.tsx` | Planned verification | Recheck if a web component test harness is added for directory tree rendering and interaction. |
 
 ## Implemented By
 
 | Path | Role | Recheck Trigger |
 |---|---|---|
-| `apps/web/src/App.tsx` | Current partial primary | Current implementation renders a flat Markdown note list; recheck while replacing it with the directory tree. |
-| `apps/web/src/styles.css` | Current partial supporting | Current styles support flat file rows; recheck while adding tree indentation, toggles, and focus states. |
-| `packages/vault-core/src/index.ts` | Supporting | `buildMarkdownNoteTree` converts flat Markdown note paths into sorted directory and file nodes; recheck when note path normalization or tree grouping changes. |
+| `apps/web/src/App.tsx` | Primary | Renders the expandable/collapsible Markdown directory tree, selected-file visibility, ancestor auto-expansion, and active-directory reset behavior. |
+| `apps/web/src/styles.css` | Supporting | Styles tree indentation, selected/focused file rows, directory toggle states, and compact sidebar layout. |
+| `apps/web/package.json` | Supporting | Declares the web app dependency on the browser-safe vault-core tree helper subpath. |
+| `packages/vault-core/src/markdown-note-tree.ts` | Supporting | `buildMarkdownNoteTree` converts flat Markdown note paths into sorted directory and file nodes; recheck when note path normalization or tree grouping changes. |
+| `packages/vault-core/src/index.ts` | Supporting | Re-exports the tree helper from the package root for existing server/test imports. |
+| `packages/vault-core/package.json` | Supporting | Exposes the browser-safe `./markdown-note-tree` subpath used by the web app. |
 | `packages/vault-core/src/index.test.ts` | Verification support | Recheck when tree grouping, sibling ordering, or Markdown-descendant-only directory behavior changes. |
 
 ## Planned Verification
@@ -49,20 +50,19 @@ so that I can understand which directory each file belongs to and expand or coll
 | Type | Test / Scenario | Proves | Status |
 |---|---|---|---|
 | Automated | `apps/web/src/App.test.tsx` - directory tree render and interaction cases | The left sidebar renders directories, nests files under the correct directory, toggles expansion without selecting a file, and keeps selected ancestors expanded. | Planned |
-| Manual | `/` with a fixture directory containing root and nested Markdown files | A user can expand/collapse folders, see alphabetized files under each folder, select nested files, refresh, and switch active directories without stale tree state. | Planned |
+| Manual | `/` with real fixture directories and active-directory switching | A user can expand/collapse folders, see alphabetized files under each folder, select nested files, refresh, and switch active directories without stale tree state. | Planned |
 
 ## Verified By
 
 | Type | Test / Scenario | Proves | Status |
 |---|---|---|---|
 | Automated | `packages/vault-core/src/index.test.ts` - `markdown note tree` cases | Flat Markdown note paths group into directory/file nodes, sibling nodes sort case-insensitively by displayed name, and directories only appear when they contain Markdown note paths. | Passing |
-| Manual | `TBD` | No current manual verification proves the directory tree behavior. | Not run |
+| Browser smoke | `/` with mocked nested Markdown API responses | Directory rows expand/collapse with `aria-expanded`, nested file selection loads the editor, selected ancestors remain expanded after refresh, and sibling files display alphabetically. | Passing |
 
 ## Verification Gaps
 
-- The current left sidebar is a flat Markdown note list, not a directory tree.
 - No web component test harness currently exists for rendering or interacting with the file browser tree.
-- Browser-level verification still needs a fixture with nested Markdown files and alphabetically checkable sibling files.
+- Browser-level verification still needs a real fixture/root-switch check without mocked API responses.
 
 ## Notes
 
@@ -70,3 +70,4 @@ so that I can understand which directory each file belongs to and expand or coll
 - Planning signal: `test_engineer` for tree model ordering, interaction tests, and browser verification with nested fixture content.
 - Planning signal: `building-components` accessibility guidance for semantic controls, keyboard access, focus states, and `aria-expanded` or equivalent tree semantics.
 - Keep the file browser scoped to Markdown notes for this story. Browsing arbitrary local non-Markdown files remains owned by the directory chooser story and future file-management stories.
+- The web app imports `@dashboard/vault-core/markdown-note-tree` instead of the package root so browser builds do not pull Node filesystem modules into the client bundle.

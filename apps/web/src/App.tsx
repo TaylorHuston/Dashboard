@@ -1,4 +1,5 @@
 import {
+  type CSSProperties,
   type KeyboardEvent,
   useCallback,
   useEffect,
@@ -6,6 +7,10 @@ import {
   useRef,
   useState,
 } from "react";
+import {
+  buildMarkdownNoteTree,
+  type MarkdownNoteTreeNode,
+} from "@dashboard/vault-core/markdown-note-tree";
 import { MarkdownEditor } from "./MarkdownEditor.js";
 
 interface NoteSummary {
@@ -93,6 +98,25 @@ function focusableElements(container: HTMLElement): HTMLElement[] {
   );
 }
 
+function ancestorDirectoryPaths(notePath: string): string[] {
+  const segments = notePath.split(/[\\/]+/).filter(Boolean);
+  const ancestors: string[] = [];
+  let directoryPath = "";
+
+  for (const segment of segments.slice(0, -1)) {
+    directoryPath = directoryPath ? `${directoryPath}/${segment}` : segment;
+    ancestors.push(directoryPath);
+  }
+
+  return ancestors;
+}
+
+function treeGroupId(directoryPath: string): string {
+  return `note-tree-${directoryPath.replace(/[^a-zA-Z0-9_-]/g, (character) =>
+    `-${character.charCodeAt(0).toString(16)}-`,
+  )}`;
+}
+
 export function App() {
   const [summary, setSummary] = useState<VaultSummary | null>(null);
   const [notes, setNotes] = useState<NoteSummary[]>([]);
@@ -109,6 +133,8 @@ export function App() {
   const [directoryBrowserError, setDirectoryBrowserError] = useState<string | null>(null);
   const [isDirectoryBrowserLoading, setIsDirectoryBrowserLoading] = useState(false);
   const [isConfirmingDirectory, setIsConfirmingDirectory] = useState(false);
+  const [expandedDirectories, setExpandedDirectories] = useState<Set<string>>(() => new Set());
+  const fileBrowserRef = useRef<HTMLElement | null>(null);
   const openDirectoryButtonRef = useRef<HTMLButtonElement | null>(null);
   const directoryDialogRef = useRef<HTMLDivElement | null>(null);
   const directoryBrowseRequestId = useRef(0);
@@ -125,6 +151,88 @@ export function App() {
       markdownFiles: entries.filter((entry) => entry.isMarkdown).length,
     };
   }, [directoryBrowser]);
+
+  const noteTree = useMemo(
+    () => buildMarkdownNoteTree(notes.map((note) => note.path)),
+    [notes],
+  );
+
+  const selectedAncestorDirectories = useMemo(
+    () => new Set(selectedPath ? ancestorDirectoryPaths(selectedPath) : []),
+    [selectedPath],
+  );
+
+  useEffect(() => {
+    setExpandedDirectories(new Set());
+  }, [summary?.vaultRoot]);
+
+  useEffect(() => {
+    if (!selectedPath) {
+      return;
+    }
+
+    const ancestors = ancestorDirectoryPaths(selectedPath);
+
+    if (ancestors.length === 0) {
+      return;
+    }
+
+    setExpandedDirectories((current) => {
+      let changed = false;
+      const next = new Set(current);
+
+      for (const ancestor of ancestors) {
+        if (!next.has(ancestor)) {
+          next.add(ancestor);
+          changed = true;
+        }
+      }
+
+      return changed ? next : current;
+    });
+  }, [selectedPath]);
+
+  const toggleDirectory = useCallback((directoryPath: string) => {
+    setExpandedDirectories((current) => {
+      const next = new Set(current);
+
+      if (next.has(directoryPath)) {
+        next.delete(directoryPath);
+      } else {
+        next.add(directoryPath);
+      }
+
+      return next;
+    });
+  }, []);
+
+  const scrollSelectedFileIntoView = useCallback(() => {
+    if (!selectedPath) {
+      return null;
+    }
+
+    return window.requestAnimationFrame(() => {
+      fileBrowserRef.current
+        ?.querySelector<HTMLElement>('.file-row[aria-current="true"]')
+        ?.scrollIntoView({ block: "nearest" });
+    });
+  }, [selectedPath]);
+
+  useEffect(() => {
+    const animationFrame = scrollSelectedFileIntoView();
+
+    return () => {
+      if (animationFrame !== null) {
+        window.cancelAnimationFrame(animationFrame);
+      }
+    };
+  }, [expandedDirectories, noteTree, scrollSelectedFileIntoView]);
+
+  useEffect(() => {
+    window.addEventListener("resize", scrollSelectedFileIntoView);
+
+    return () => window.removeEventListener("resize", scrollSelectedFileIntoView);
+  }, [scrollSelectedFileIntoView]);
 
   const refresh = useCallback(async (options: { resetSelection?: boolean } = {}) => {
     try {
@@ -258,6 +366,7 @@ export function App() {
       setSummary(nextSummary);
       setDirectoryMessage(`Active directory: ${nextSummary.vaultRoot}`);
       setStatus(`Loaded ${nextSummary.notes} notes from selected directory`);
+      setSelectedPath(null);
       setSelectedNote(null);
       setDraft("");
       setVaultRevision((current) => current + 1);
@@ -305,6 +414,67 @@ export function App() {
     }
   }
 
+  function renderNoteTree(nodes: MarkdownNoteTreeNode[], depth = 0) {
+    return nodes.map((node) => {
+      const depthStyle = { "--tree-indent": `${depth * 12}px` } as CSSProperties;
+
+      if (node.kind === "directory") {
+        const isExpanded =
+          expandedDirectories.has(node.path) || selectedAncestorDirectories.has(node.path);
+        const groupId = treeGroupId(node.path);
+
+        return (
+          <li key={node.path} className="tree-item">
+            <button
+              type="button"
+              className="tree-row directory-row"
+              style={depthStyle}
+              onClick={() => toggleDirectory(node.path)}
+              aria-expanded={isExpanded}
+              aria-controls={groupId}
+              aria-label={`${isExpanded ? "Collapse" : "Expand"} ${node.name}`}
+            >
+              <span className="tree-disclosure" aria-hidden="true">
+                {isExpanded ? "▾" : "▸"}
+              </span>
+              <span className="tree-label">
+                <strong>{node.name}</strong>
+              </span>
+            </button>
+            {isExpanded ? (
+              <ul id={groupId} className="file-tree-group">
+                {renderNoteTree(node.children, depth + 1)}
+              </ul>
+            ) : null}
+          </li>
+        );
+      }
+
+      const isSelected = node.path === selectedPath;
+
+      return (
+        <li key={node.path} className="tree-item">
+          <button
+            type="button"
+            className={isSelected ? "tree-row file-row active" : "tree-row file-row"}
+            style={depthStyle}
+            onClick={() => setSelectedPath(node.path)}
+            aria-current={isSelected ? "true" : undefined}
+          >
+            <span className="tree-file-marker" aria-hidden="true">
+              ·
+            </span>
+            <span className="tree-label">
+              <strong>{node.name}</strong>
+              <small>{node.path}</small>
+              {isSelected ? <span className="sr-only">Selected note</span> : null}
+            </span>
+          </button>
+        </li>
+      );
+    });
+  }
+
   async function saveNote() {
     if (!selectedNote) {
       return;
@@ -333,7 +503,7 @@ export function App() {
 
   return (
     <div className="app-shell">
-      <aside className="file-browser" aria-label="File browser">
+      <aside ref={fileBrowserRef} className="file-browser" aria-label="File browser">
         <div className="brand">
           <strong>Dashboard</strong>
           <span className={summary?.readonly ? "mode mode-readonly" : "mode mode-write"}>
@@ -383,20 +553,7 @@ export function App() {
             </button>
           </div>
           <nav className="file-tree" aria-label="Markdown notes">
-            {notes.map((note) => (
-              <button
-                key={note.path}
-                type="button"
-                className={note.path === selectedPath ? "file-row active" : "file-row"}
-                onClick={() => setSelectedPath(note.path)}
-              >
-                <span aria-hidden="true">·</span>
-                <span>
-                  <strong>{note.title}</strong>
-                  <small>{note.path}</small>
-                </span>
-              </button>
-            ))}
+            <ul className="file-tree-root">{renderNoteTree(noteTree)}</ul>
           </nav>
         </section>
       </aside>
