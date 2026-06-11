@@ -24,8 +24,7 @@ Generated from canonical story files. Do not edit by hand; update `docs/stories/
 
 | Route | Stories |
 |---|---|
-| `/tmp/dashboard-alt-vault` | `DASH-001` role: verified; status: in_progress |
-| `/tmp/dashboard-missing-vault` | `DASH-001` role: verified; status: in_progress |
+| None | None |
 
 ## Verification Entries To Stories
 

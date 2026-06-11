@@ -22,10 +22,7 @@
         "apps/server/src/http.test.ts",
         "packages/vault-core/src/index.test.ts"
       ],
-      "verification_routes": [
-        "/tmp/dashboard-alt-vault",
-        "/tmp/dashboard-missing-vault"
-      ],
+      "verification_routes": [],
       "verification_entries": [
         "keeps read-only mode unchanged when switching vaults",
         "rejects invalid vault roots without changing the active vault",
@@ -115,26 +112,7 @@
       }
     ]
   },
-  "routes": {
-    "/tmp/dashboard-alt-vault": [
-      {
-        "story_id": "DASH-001",
-        "title": "Select Vault Path",
-        "status": "in_progress",
-        "story_path": "docs/stories/DASH-001-select-vault-path.md",
-        "role": "verified"
-      }
-    ],
-    "/tmp/dashboard-missing-vault": [
-      {
-        "story_id": "DASH-001",
-        "title": "Select Vault Path",
-        "status": "in_progress",
-        "story_path": "docs/stories/DASH-001-select-vault-path.md",
-        "role": "verified"
-      }
-    ]
-  },
+  "routes": {},
   "verification_entries": {
     "keeps read-only mode unchanged when switching vaults": [
       {
