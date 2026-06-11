@@ -47,8 +47,7 @@ so that Dashboard can surface the Markdown files in that directory without requi
 
 | Type | Test / Scenario | Proves | Status |
 |---|---|---|---|
-| Manual | `/` - choose a directory through the modal browser | The user can open the modal, navigate local directories, confirm a directory, and see Markdown files/tasks/editor state reload from it. | Planned |
-| Manual | `/` - cancel or fail directory selection | Cancel leaves the active directory unchanged; invalid/unreadable selections show visible feedback and preserve the previous app state. | Planned |
+| `TBD` | `TBD` | `TBD` | No remaining planned verification. |
 
 ## Verified By
 
@@ -62,11 +61,13 @@ so that Dashboard can surface the Markdown files in that directory without requi
 | Automated | `apps/server/src/http.test.ts` - directory browser API cases | `GET /api/directories/browse?path=...` returns entries for valid directories, rejects missing or invalid paths with 400 errors, and does not change the active root while browsing. | Passing |
 | Manual | `/` - apply the alternate fixture directory path from the current manual path UI | The visible path, file browser, task list, selected note, note counters, and read-only state reload from the chosen directory without query-string navigation. | Passing for current manual-path behavior only |
 | Manual | `/` - enter a missing fixture directory path in the current manual path UI | The UI shows an inline error and keeps the previous active directory's note, task, and path state visible. | Passing for current manual-path behavior only |
+| Manual | `/` - choose a sibling temp directory through the modal browser | The user can open the modal, navigate to a sibling local directory, confirm it, and see the active directory, Markdown file list, task list, note counter, selected editor state, and read-only mode reload from that directory without URL navigation. | Passing |
+| Manual | `/` - cancel after browsing away from the active directory | Cancel closes the modal, restores focus to the Choose button, keeps the active directory unchanged, and keeps the previously loaded Markdown content visible. | Passing |
+| Manual | `/` - confirm a browsed directory that was removed before activation | The modal shows a visible filesystem error, stays open for correction, keeps the active directory unchanged, and preserves the previously loaded Markdown content. | Passing |
 
 ## Verification Gaps
 
-- The modal directory browser does not exist yet.
-- Browser verification has not yet proven the modal chooser happy path, cancel path, or error-preservation path.
+- None remaining for DASH-001 verification. Story lifecycle remains `in_progress` until the user confirms promotion to `implemented` or `verified`.
 
 ## Notes
 
