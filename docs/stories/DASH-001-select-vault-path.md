@@ -45,8 +45,7 @@ so that Dashboard can open the local Obsidian vault I choose without requiring a
 
 | Type | Test / Scenario | Proves | Status |
 |---|---|---|---|
-| Manual | `/` - choose a fixture vault from the UI | The visible vault path, file browser, task list, and selected note reload from the chosen vault. | Planned |
-| Manual | `/` - enter an invalid or unreadable path | The UI shows a clear error and keeps the previous vault active. | Planned |
+| `TBD` | `TBD` | `TBD` | No remaining planned verification. |
 
 ## Verified By
 
@@ -56,10 +55,12 @@ so that Dashboard can open the local Obsidian vault I choose without requiring a
 | Automated | `apps/server/src/http.test.ts` - `rejects invalid vault roots without changing the active vault` | Invalid submitted roots return an error and preserve the previous active root. | Passing |
 | Automated | `apps/server/src/http.test.ts` - `keeps read-only mode unchanged when switching vaults` | Runtime vault switching does not change write safety mode. | Passing |
 | Automated | `packages/vault-core/src/index.test.ts` - vault root validation cases | Vault root validation accepts an existing directory and rejects missing paths or files. | Passing |
+| Manual | `/` - choose `/tmp/dashboard-alt-vault` from the UI | The visible vault path, file browser, task list, selected note, note counters, and read-only state reload from the chosen vault without query-string navigation. | Passing |
+| Manual | `/` - enter `/tmp/dashboard-missing-vault` | The UI shows an inline error and keeps the previous active vault's note, task, and path state visible. | Passing |
 
 ## Verification Gaps
 
-- Browser verification is still required for the vault picker form flow.
+- None at this time; lifecycle promotion is pending explicit user confirmation.
 
 ## Notes
 
