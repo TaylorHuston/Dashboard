@@ -1,0 +1,72 @@
+---
+id: DASH-001
+status: in_progress
+created: 2026-06-11
+modified: 2026-06-11
+last_verified:
+---
+
+# Select Vault Path
+
+## Story
+
+As a user,
+I want to select the path to the vault I want to use in the UI,
+so that Dashboard can open the local Obsidian vault I choose without requiring a command-line restart or environment variable edit.
+
+## Acceptance Criteria
+
+- The UI shows the currently active vault path before a note is opened.
+- The user can choose or enter a local vault directory path from the UI.
+- After a valid vault path is selected, the app reloads vault summary, file browser, tasks, and editor state from that vault.
+- Invalid, missing, unreadable, or non-directory paths produce a clear error and leave the previously active vault unchanged.
+- The server validates selected paths before use and keeps note read/write operations scoped to the active vault root.
+- Read-only/read-write mode remains explicit and visible after changing vaults.
+- The selected path is local to the user's machine and is not sent to any external service.
+
+## Planned By
+
+| Path | Role | Recheck Trigger |
+|---|---|---|
+| `apps/web/src/App.tsx` | Planned primary | Recheck when the vault selection control, active vault state, reload behavior, or error handling changes. |
+| `apps/web/src/styles.css` | Planned supporting | Recheck when vault picker layout, current-path display, or validation states change. |
+| `apps/server/src/http.ts` | Planned primary | Recheck when vault selection, validation, or summary endpoints change. |
+| `apps/server/src/config.ts` | Planned supporting | Recheck when default vault, runtime vault state, or environment fallback behavior changes. |
+| `packages/vault-core/src/index.ts` | Planned primary | Recheck when vault root validation, path normalization, or directory checks change. |
+| `apps/server/src/http.test.ts` | Planned verification | Recheck when API validation or active vault switching behavior changes. |
+| `packages/vault-core/src/index.test.ts` | Planned verification | Recheck when path safety, directory validation, or vault-scoped file access changes. |
+
+## Implemented By
+
+| Path | Role | Recheck Trigger |
+|---|---|---|
+| `TBD` | TBD | This story is not implemented yet. |
+
+## Planned Verification
+
+| Type | Test / Scenario | Proves | Status |
+|---|---|---|---|
+| Automated | `apps/server/src/http.test.ts` - vault path selection API cases | Valid paths become active; invalid paths are rejected without changing the active vault. | Planned |
+| Automated | `packages/vault-core/src/index.test.ts` - vault root validation cases | Vault path validation accepts real directories and prevents path escape behavior. | Planned |
+| Manual | `/` - choose a fixture vault from the UI | The visible vault path, file browser, task list, and selected note reload from the chosen vault. | Planned |
+| Manual | `/` - enter an invalid or unreadable path | The UI shows a clear error and keeps the previous vault active. | Planned |
+
+## Verified By
+
+| Type | Test / Scenario | Proves | Status |
+|---|---|---|---|
+| `TBD` | `TBD` | `TBD` | Not run |
+
+## Verification Gaps
+
+- No implementation exists yet for choosing a vault path from the UI.
+- No automated tests currently cover runtime vault switching.
+- No browser verification exists yet for the vault picker flow.
+
+## Notes
+
+- Planning signal: `frontend_developer` for the file/path picker UI, visible active-vault state, and error presentation.
+- Planning signal: `backend_developer` for local API state management and server-side vault validation.
+- Planning signal: `test_engineer` for path validation, switching behavior, and browser verification.
+- Dashboard is local-first; this story should not introduce hosted account state, telemetry, or cloud sync.
+- Browser file picker support may vary by platform and permissions; implementation can start with explicit path entry if native directory selection is not reliable enough.

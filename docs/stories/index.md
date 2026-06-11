@@ -1,0 +1,34 @@
+# Story Index
+
+Generated from canonical story files. Do not edit by hand; update `docs/stories/*.md` and regenerate this index.
+
+## Stories
+
+| Story | Status | Source | Implemented Paths | Planned Paths | Verification Artifacts | Planned Verification |
+|---|---|---|---:|---:|---:|---:|
+| [`DASH-001`](DASH-001-select-vault-path.md) Select Vault Path | `in_progress` | `docs/stories/DASH-001-select-vault-path.md` | 0 | 7 | 0 | 3 |
+
+## File To Stories
+
+| Path | Stories |
+|---|---|
+| `/` | `DASH-001` role: planned-verification; status: in_progress |
+| `apps/server/src/config.ts` | `DASH-001` role: planned; status: in_progress |
+| `apps/server/src/http.test.ts` | `DASH-001` role: planned; status: in_progress<br>`DASH-001` role: planned-verification; status: in_progress |
+| `apps/server/src/http.ts` | `DASH-001` role: planned; status: in_progress |
+| `apps/web/src/App.tsx` | `DASH-001` role: planned; status: in_progress |
+| `apps/web/src/styles.css` | `DASH-001` role: planned; status: in_progress |
+| `packages/vault-core/src/index.test.ts` | `DASH-001` role: planned; status: in_progress<br>`DASH-001` role: planned-verification; status: in_progress |
+| `packages/vault-core/src/index.ts` | `DASH-001` role: planned; status: in_progress |
+
+## Routes To Stories
+
+| Route | Stories |
+|---|---|
+| None | None |
+
+## Verification Entries To Stories
+
+| Test Entry | Stories |
+|---|---|
+| None | None |
