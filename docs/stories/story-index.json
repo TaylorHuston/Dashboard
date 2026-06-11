@@ -11,14 +11,12 @@
       "implemented_by": [
         "apps/server/src/http.test.ts",
         "apps/server/src/http.ts",
+        "apps/web/src/App.tsx",
+        "apps/web/src/styles.css",
         "packages/vault-core/src/index.test.ts",
         "packages/vault-core/src/index.ts"
       ],
-      "planned_by": [
-        "apps/server/src/config.ts",
-        "apps/web/src/App.tsx",
-        "apps/web/src/styles.css"
-      ],
+      "planned_by": [],
       "verification_paths": [
         "apps/server/src/http.test.ts",
         "packages/vault-core/src/index.test.ts"
@@ -44,15 +42,6 @@
         "status": "in_progress",
         "story_path": "docs/stories/DASH-001-select-vault-path.md",
         "role": "planned-verification"
-      }
-    ],
-    "apps/server/src/config.ts": [
-      {
-        "story_id": "DASH-001",
-        "title": "Select Vault Path",
-        "status": "in_progress",
-        "story_path": "docs/stories/DASH-001-select-vault-path.md",
-        "role": "planned"
       }
     ],
     "apps/server/src/http.test.ts": [
@@ -86,7 +75,7 @@
         "title": "Select Vault Path",
         "status": "in_progress",
         "story_path": "docs/stories/DASH-001-select-vault-path.md",
-        "role": "planned"
+        "role": "implemented"
       }
     ],
     "apps/web/src/styles.css": [
@@ -95,7 +84,7 @@
         "title": "Select Vault Path",
         "status": "in_progress",
         "story_path": "docs/stories/DASH-001-select-vault-path.md",
-        "role": "planned"
+        "role": "implemented"
       }
     ],
     "packages/vault-core/src/index.test.ts": [

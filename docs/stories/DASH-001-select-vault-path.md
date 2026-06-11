@@ -28,9 +28,7 @@ so that Dashboard can open the local Obsidian vault I choose without requiring a
 
 | Path | Role | Recheck Trigger |
 |---|---|---|
-| `apps/web/src/App.tsx` | Planned primary | Recheck when the vault selection control, active vault state, reload behavior, or error handling changes. |
-| `apps/web/src/styles.css` | Planned supporting | Recheck when vault picker layout, current-path display, or validation states change. |
-| `apps/server/src/config.ts` | Planned supporting | Recheck when default vault, runtime vault state, or environment fallback behavior changes. |
+| `TBD` | TBD | No remaining planned implementation files are known. |
 
 ## Implemented By
 
@@ -38,6 +36,8 @@ so that Dashboard can open the local Obsidian vault I choose without requiring a
 |---|---|---|
 | `apps/server/src/http.ts` | Primary | Recheck when vault selection, validation, or summary endpoints change. |
 | `packages/vault-core/src/index.ts` | Primary | Recheck when vault root validation, path normalization, or directory checks change. |
+| `apps/web/src/App.tsx` | Primary | Recheck when the vault selection control, active vault state, reload behavior, or error handling changes. |
+| `apps/web/src/styles.css` | Supporting | Recheck when vault picker layout, current-path display, or validation states change. |
 | `apps/server/src/http.test.ts` | Supporting | Recheck when API validation or active vault switching behavior changes. |
 | `packages/vault-core/src/index.test.ts` | Supporting | Recheck when path safety, directory validation, or vault-scoped file access changes. |
 
@@ -59,8 +59,7 @@ so that Dashboard can open the local Obsidian vault I choose without requiring a
 
 ## Verification Gaps
 
-- No implementation exists yet for choosing a vault path from the UI.
-- No browser verification exists yet for the vault picker flow.
+- Browser verification is still required for the vault picker form flow.
 
 ## Notes
 
