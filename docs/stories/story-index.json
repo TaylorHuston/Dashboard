@@ -36,24 +36,27 @@
     {
       "id": "DASH-002",
       "title": "Browse Markdown Files as Directory Tree",
-      "status": "planned",
+      "status": "in_progress",
       "path": "docs/stories/DASH-002-directory-tree-file-browser.md",
       "implemented_by": [
         "apps/web/src/App.tsx",
         "apps/web/src/styles.css",
+        "packages/vault-core/src/index.test.ts",
         "packages/vault-core/src/index.ts"
       ],
       "planned_by": [
-        "apps/web/src/App.test.tsx",
+        "apps/web/src/App.test.tsx"
+      ],
+      "verification_paths": [
         "packages/vault-core/src/index.test.ts"
       ],
-      "verification_paths": [],
       "verification_routes": [],
-      "verification_entries": [],
+      "verification_entries": [
+        "markdown note tree"
+      ],
       "planned_verification_paths": [
         "/",
-        "apps/web/src/App.test.tsx",
-        "packages/vault-core/src/index.test.ts"
+        "apps/web/src/App.test.tsx"
       ],
       "planned_verification_routes": [],
       "planned_verification_entries": []
@@ -71,7 +74,7 @@
       {
         "story_id": "DASH-002",
         "title": "Browse Markdown Files as Directory Tree",
-        "status": "planned",
+        "status": "in_progress",
         "story_path": "docs/stories/DASH-002-directory-tree-file-browser.md",
         "role": "planned-verification"
       }
@@ -105,14 +108,14 @@
       {
         "story_id": "DASH-002",
         "title": "Browse Markdown Files as Directory Tree",
-        "status": "planned",
+        "status": "in_progress",
         "story_path": "docs/stories/DASH-002-directory-tree-file-browser.md",
         "role": "planned"
       },
       {
         "story_id": "DASH-002",
         "title": "Browse Markdown Files as Directory Tree",
-        "status": "planned",
+        "status": "in_progress",
         "story_path": "docs/stories/DASH-002-directory-tree-file-browser.md",
         "role": "planned-verification"
       }
@@ -128,7 +131,7 @@
       {
         "story_id": "DASH-002",
         "title": "Browse Markdown Files as Directory Tree",
-        "status": "planned",
+        "status": "in_progress",
         "story_path": "docs/stories/DASH-002-directory-tree-file-browser.md",
         "role": "implemented"
       }
@@ -144,7 +147,7 @@
       {
         "story_id": "DASH-002",
         "title": "Browse Markdown Files as Directory Tree",
-        "status": "planned",
+        "status": "in_progress",
         "story_path": "docs/stories/DASH-002-directory-tree-file-browser.md",
         "role": "implemented"
       }
@@ -167,16 +170,16 @@
       {
         "story_id": "DASH-002",
         "title": "Browse Markdown Files as Directory Tree",
-        "status": "planned",
+        "status": "in_progress",
         "story_path": "docs/stories/DASH-002-directory-tree-file-browser.md",
-        "role": "planned"
+        "role": "implemented"
       },
       {
         "story_id": "DASH-002",
         "title": "Browse Markdown Files as Directory Tree",
-        "status": "planned",
+        "status": "in_progress",
         "story_path": "docs/stories/DASH-002-directory-tree-file-browser.md",
-        "role": "planned-verification"
+        "role": "verified"
       }
     ],
     "packages/vault-core/src/index.ts": [
@@ -190,7 +193,7 @@
       {
         "story_id": "DASH-002",
         "title": "Browse Markdown Files as Directory Tree",
-        "status": "planned",
+        "status": "in_progress",
         "story_path": "docs/stories/DASH-002-directory-tree-file-browser.md",
         "role": "implemented"
       }
@@ -213,6 +216,15 @@
         "title": "Choose Markdown Directory in UI",
         "status": "in_progress",
         "story_path": "docs/stories/DASH-001-select-vault-path.md",
+        "role": "verified"
+      }
+    ],
+    "markdown note tree": [
+      {
+        "story_id": "DASH-002",
+        "title": "Browse Markdown Files as Directory Tree",
+        "status": "in_progress",
+        "story_path": "docs/stories/DASH-002-directory-tree-file-browser.md",
         "role": "verified"
       }
     ],

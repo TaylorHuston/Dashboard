@@ -1,6 +1,6 @@
 ---
 id: DASH-002
-status: planned
+status: in_progress
 created: 2026-06-11
 modified: 2026-06-11
 last_verified:
@@ -33,8 +33,6 @@ so that I can understand which directory each file belongs to and expand or coll
 |---|---|---|
 | `apps/web/src/App.tsx` | Planned primary | Recheck when the left sidebar file browser, directory tree model, selected file visibility, or expand/collapse state changes. |
 | `apps/web/src/styles.css` | Planned supporting | Recheck when tree indentation, selected/focused file rows, directory toggle states, or responsive sidebar layout changes. |
-| `packages/vault-core/src/index.ts` | Planned supporting | Recheck if note listing sort order, note path normalization, or reusable tree-building helpers are added outside the web app. |
-| `packages/vault-core/src/index.test.ts` | Planned verification | Recheck if tree-building or note sorting helpers are added in `vault-core`. |
 | `apps/web/src/App.test.tsx` | Planned verification | Recheck if a web component test harness is added for directory tree rendering and interaction. |
 
 ## Implemented By
@@ -43,13 +41,13 @@ so that I can understand which directory each file belongs to and expand or coll
 |---|---|---|
 | `apps/web/src/App.tsx` | Current partial primary | Current implementation renders a flat Markdown note list; recheck while replacing it with the directory tree. |
 | `apps/web/src/styles.css` | Current partial supporting | Current styles support flat file rows; recheck while adding tree indentation, toggles, and focus states. |
-| `packages/vault-core/src/index.ts` | Current supporting | Current `listMarkdownNotes` returns flat Markdown paths sorted by full relative path; recheck if the tree model depends on backend ordering. |
+| `packages/vault-core/src/index.ts` | Supporting | `buildMarkdownNoteTree` converts flat Markdown note paths into sorted directory and file nodes; recheck when note path normalization or tree grouping changes. |
+| `packages/vault-core/src/index.test.ts` | Verification support | Recheck when tree grouping, sibling ordering, or Markdown-descendant-only directory behavior changes. |
 
 ## Planned Verification
 
 | Type | Test / Scenario | Proves | Status |
 |---|---|---|---|
-| Automated | `packages/vault-core/src/index.test.ts` - nested Markdown note ordering or tree helper cases | Nested notes can be grouped by directory and files within a directory sort alphabetically in a predictable order. | Planned |
 | Automated | `apps/web/src/App.test.tsx` - directory tree render and interaction cases | The left sidebar renders directories, nests files under the correct directory, toggles expansion without selecting a file, and keeps selected ancestors expanded. | Planned |
 | Manual | `/` with a fixture directory containing root and nested Markdown files | A user can expand/collapse folders, see alphabetized files under each folder, select nested files, refresh, and switch active directories without stale tree state. | Planned |
 
@@ -57,7 +55,7 @@ so that I can understand which directory each file belongs to and expand or coll
 
 | Type | Test / Scenario | Proves | Status |
 |---|---|---|---|
-| Automated | `TBD` | No current automated verification proves the directory tree behavior. | Not run |
+| Automated | `packages/vault-core/src/index.test.ts` - `markdown note tree` cases | Flat Markdown note paths group into directory/file nodes, sibling nodes sort case-insensitively by displayed name, and directories only appear when they contain Markdown note paths. | Passing |
 | Manual | `TBD` | No current manual verification proves the directory tree behavior. | Not run |
 
 ## Verification Gaps

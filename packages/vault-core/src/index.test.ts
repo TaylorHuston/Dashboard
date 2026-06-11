@@ -3,6 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
+  buildMarkdownNoteTree,
   browseDirectory,
   extractTasksFromMarkdown,
   listMarkdownNotes,
@@ -136,6 +137,134 @@ describe("directory browsing", () => {
     } finally {
       await chmod(blockedPath, 0o700);
     }
+  });
+});
+
+describe("markdown note tree", () => {
+  it("groups flat Markdown note paths into directory and file nodes", () => {
+    expect(
+      buildMarkdownNoteTree([
+        "Projects/Alpha.md",
+        "Projects/Plans/Roadmap.md",
+        "Archive/2026/Review.md",
+        "Today.md",
+      ]),
+    ).toEqual([
+      {
+        kind: "directory",
+        name: "Archive",
+        path: "Archive",
+        children: [
+          {
+            kind: "directory",
+            name: "2026",
+            path: "Archive/2026",
+            children: [
+              {
+                kind: "file",
+                name: "Review.md",
+                path: "Archive/2026/Review.md",
+              },
+            ],
+          },
+        ],
+      },
+      {
+        kind: "directory",
+        name: "Projects",
+        path: "Projects",
+        children: [
+          {
+            kind: "file",
+            name: "Alpha.md",
+            path: "Projects/Alpha.md",
+          },
+          {
+            kind: "directory",
+            name: "Plans",
+            path: "Projects/Plans",
+            children: [
+              {
+                kind: "file",
+                name: "Roadmap.md",
+                path: "Projects/Plans/Roadmap.md",
+              },
+            ],
+          },
+        ],
+      },
+      {
+        kind: "file",
+        name: "Today.md",
+        path: "Today.md",
+      },
+    ]);
+  });
+
+  it("orders sibling nodes case-insensitively by displayed name", () => {
+    const tree = buildMarkdownNoteTree([
+      "Projects/beta.md",
+      "Inbox/Note.md",
+      "Projects/Alpha.md",
+      "Zeta.md",
+      "alpha.md",
+      "Projects/charlie.md",
+    ]);
+
+    expect(tree.map((node) => node.name)).toEqual([
+      "alpha.md",
+      "Inbox",
+      "Projects",
+      "Zeta.md",
+    ]);
+
+    const projects = tree.find(
+      (node) => node.kind === "directory" && node.path === "Projects",
+    );
+
+    expect(projects?.kind).toBe("directory");
+    if (!projects || projects.kind !== "directory") {
+      throw new Error("Expected Projects directory node");
+    }
+    expect(projects.children.map((node) => node.name)).toEqual([
+      "Alpha.md",
+      "beta.md",
+      "charlie.md",
+    ]);
+  });
+
+  it("only includes directories that contain Markdown note paths", () => {
+    const tree = buildMarkdownNoteTree([
+      "Projects/Alpha.md",
+      "Projects/Plans/Roadmap.md",
+    ]);
+
+    expect(tree).toEqual([
+      {
+        kind: "directory",
+        name: "Projects",
+        path: "Projects",
+        children: [
+          {
+            kind: "file",
+            name: "Alpha.md",
+            path: "Projects/Alpha.md",
+          },
+          {
+            kind: "directory",
+            name: "Plans",
+            path: "Projects/Plans",
+            children: [
+              {
+                kind: "file",
+                name: "Roadmap.md",
+                path: "Projects/Plans/Roadmap.md",
+              },
+            ],
+          },
+        ],
+      },
+    ]);
   });
 });
 
