@@ -44,6 +44,7 @@ button {
 
 button:focus-visible,
 input:focus-visible,
+.directory-dialog:focus-visible,
 .cm-editor.cm-focused {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
@@ -135,7 +136,7 @@ label {
   padding: 0 9px;
 }
 
-.vault-form {
+.directory-panel {
   display: grid;
   gap: 6px;
   margin: 0 0 14px;
@@ -143,24 +144,21 @@ label {
   padding-bottom: 13px;
 }
 
-.vault-input-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 6px;
+.directory-panel-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
 }
 
-.vault-input-row input {
-  min-width: 0;
-  height: 34px;
-  border: 1px solid var(--line);
-  border-radius: 3px;
-  background: #101113;
-  color: var(--text);
-  padding: 0 9px;
+.directory-panel-heading h2 {
+  margin-left: 6px;
 }
 
-.vault-input-row button,
-.vault-reset {
+.directory-panel-heading button,
+.dialog-actions button,
+.dialog-close,
+.directory-toolbar button {
   border: 1px solid var(--line);
   border-radius: 3px;
   background: var(--surface);
@@ -169,22 +167,29 @@ label {
   font-size: 0.78rem;
 }
 
-.vault-input-row button:hover:not(:disabled),
-.vault-reset:hover:not(:disabled) {
+.directory-panel-heading button:hover:not(:disabled),
+.dialog-actions button:hover:not(:disabled),
+.dialog-close:hover:not(:disabled),
+.directory-toolbar button:hover:not(:disabled) {
   background: #202328;
 }
 
-.vault-status {
+.active-directory-path {
+  display: block;
+  width: 100%;
+  border: 1px solid var(--line-soft);
+  border-radius: 3px;
+  background: #101113;
+  padding: 7px 8px;
+}
+
+.directory-status {
   overflow: hidden;
   color: var(--muted);
   font-size: 0.72rem;
   line-height: 1.35;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.vault-reset {
-  justify-self: start;
 }
 
 .tree-section {
@@ -226,6 +231,7 @@ h2 {
 .actions button:hover:not(:disabled),
 .command-row:hover,
 .file-row:hover,
+.directory-entry:hover,
 .task-row:hover {
   background: #202328;
 }
@@ -318,7 +324,8 @@ h2 {
   gap: 6px;
 }
 
-.actions .primary {
+.actions .primary,
+.dialog-actions .primary {
   background: #2b2418;
   border-color: #6a512a;
   color: #f3d59c;
@@ -513,6 +520,170 @@ h2 {
   margin-bottom: 2px;
 }
 
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  background: rgb(0 0 0 / 0.62);
+  padding: 18px;
+}
+
+.directory-dialog {
+  display: grid;
+  grid-template-rows: auto auto auto minmax(180px, 1fr) auto auto;
+  gap: 12px;
+  width: min(760px, 100%);
+  max-height: min(720px, calc(100vh - 36px));
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--sidebar);
+  box-shadow: 0 18px 60px rgb(0 0 0 / 0.48);
+  padding: 14px;
+}
+
+.dialog-header,
+.directory-toolbar,
+.dialog-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+}
+
+.dialog-title-group {
+  min-width: 0;
+}
+
+.dialog-header h2 {
+  color: var(--text);
+  font-size: 1rem;
+  text-transform: none;
+}
+
+.dialog-close {
+  flex-shrink: 0;
+}
+
+.directory-current {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+
+.directory-current span,
+.directory-browser-counts {
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.directory-current code {
+  display: block;
+  width: 100%;
+  border: 1px solid var(--line-soft);
+  border-radius: 3px;
+  background: #101113;
+  padding: 8px 9px;
+}
+
+.directory-toolbar {
+  flex-wrap: wrap;
+}
+
+.directory-list {
+  min-height: 0;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: #111214;
+}
+
+.directory-list ul {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+}
+
+.directory-entry {
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 42px;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: var(--text);
+  padding: 6px 8px;
+  text-align: left;
+}
+
+.directory-entry-file {
+  color: var(--muted);
+}
+
+.entry-kind {
+  color: var(--dim);
+  font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  font-size: 0.68rem;
+  font-weight: 700;
+}
+
+.directory-entry strong,
+.directory-entry small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.directory-entry strong {
+  font-size: 0.84rem;
+  font-weight: 560;
+}
+
+.directory-entry small {
+  color: var(--muted);
+  font-size: 0.72rem;
+}
+
+.directory-error {
+  border: 1px solid #70414a;
+  border-radius: 4px;
+  background: #27191d;
+  color: #f0c2ca;
+  padding: 8px 10px;
+  font-size: 0.82rem;
+}
+
+.directory-empty {
+  margin: 0;
+  padding: 14px;
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.dialog-actions {
+  justify-content: flex-end;
+}
+
 @media (max-width: 1120px) {
   .app-shell {
     grid-template-columns: 250px minmax(0, 1fr);
@@ -529,7 +700,10 @@ h2 {
   }
 
   .file-browser {
-    display: none;
+    max-height: 44vh;
+    overflow: auto;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
   }
 
   .editor-shell {
@@ -564,5 +738,25 @@ h2 {
     align-items: flex-start;
     flex-direction: column;
     padding: 8px 14px;
+  }
+
+  .modal-backdrop {
+    align-items: stretch;
+    padding: 10px;
+  }
+
+  .directory-dialog {
+    max-height: calc(100vh - 20px);
+  }
+
+  .dialog-header,
+  .dialog-actions {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .dialog-close,
+  .dialog-actions button {
+    width: 100%;
   }
 }

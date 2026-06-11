@@ -30,8 +30,7 @@ so that Dashboard can surface the Markdown files in that directory without requi
 
 | Path | Role | Recheck Trigger |
 |---|---|---|
-| `apps/web/src/App.tsx` | Planned primary | Recheck when the sidebar path form is replaced with the modal directory browser, confirm/cancel behavior, active directory state, or reload behavior. |
-| `apps/web/src/styles.css` | Planned supporting | Recheck when modal layout, directory rows, path breadcrumbs, focus states, or validation states change. |
+| `TBD` | TBD | No remaining planned implementation files are known. |
 
 ## Implemented By
 
@@ -41,8 +40,8 @@ so that Dashboard can surface the Markdown files in that directory without requi
 | `packages/vault-core/src/index.ts` | Primary support | Recheck when directory browsing, local directory validation, path normalization, Markdown listing, or root-scoped read/write behavior changes. |
 | `apps/server/src/http.test.ts` | Verification support | Recheck when API tests for directory listing, invalid directory handling, or active root switching change. |
 | `packages/vault-core/src/index.test.ts` | Verification support | Recheck when directory validation, one-level browsing, Markdown eligibility, or Markdown-only file surfacing tests change. |
-| `apps/web/src/App.tsx` | Partial support | Recheck when current active directory state, Markdown list reload behavior, or manual path entry changes before the modal directory browser is implemented. |
-| `apps/web/src/styles.css` | Partial support | Recheck when current directory/path selection layout changes before the modal directory browser is implemented. |
+| `apps/web/src/App.tsx` | Primary | Recheck when the modal directory browser, confirm/cancel behavior, active directory state, or reload behavior changes. |
+| `apps/web/src/styles.css` | Supporting | Recheck when modal layout, directory rows, path breadcrumbs, focus states, or validation states change. |
 
 ## Planned Verification
 
@@ -67,8 +66,7 @@ so that Dashboard can surface the Markdown files in that directory without requi
 ## Verification Gaps
 
 - The modal directory browser does not exist yet.
-- Automated tests do not yet cover modal parent navigation or modal confirm/cancel behavior.
-- Browser verification has not yet proven the modal chooser flow.
+- Browser verification has not yet proven the modal chooser happy path, cancel path, or error-preservation path.
 
 ## Notes
 
@@ -76,4 +74,4 @@ so that Dashboard can surface the Markdown files in that directory without requi
 - Planning signal: `backend_developer` for local directory browsing, API state management, and server-side directory validation.
 - Planning signal: `test_engineer` for directory browsing, Markdown-only surfacing, path validation, switching behavior, and browser verification.
 - Dashboard is local-first; this story should not introduce hosted account state, telemetry, or cloud sync.
-- Current implementation uses explicit local path entry. The desired implementation is a modal file browser for choosing a local directory.
+- Current implementation uses an in-app modal file browser for choosing a local directory. A native OS directory picker is out of scope for this story.

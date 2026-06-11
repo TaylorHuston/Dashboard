@@ -1,4 +1,11 @@
-import { type FormEvent, useCallback, useEffect, useMemo, useState } from "react";
+import {
+  type KeyboardEvent,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { MarkdownEditor } from "./MarkdownEditor.js";
 
 interface NoteSummary {
@@ -25,6 +32,28 @@ interface VaultSummary {
   readonly: boolean;
 }
 
+interface DirectoryBrowseEntry {
+  name: string;
+  path: string;
+  kind: "directory" | "file";
+  isMarkdown: boolean;
+}
+
+interface DirectoryBrowseResult {
+  path: string;
+  parentPath: string | null;
+  entries: DirectoryBrowseEntry[];
+}
+
+const focusableSelector = [
+  "button:not([disabled])",
+  "input:not([disabled])",
+  "textarea:not([disabled])",
+  "select:not([disabled])",
+  "a[href]",
+  '[tabindex]:not([tabindex="-1"])',
+].join(",");
+
 async function getJson<T>(url: string): Promise<T> {
   const response = await fetch(url);
 
@@ -44,6 +73,26 @@ async function readApiError(response: Response): Promise<string> {
   }
 }
 
+async function browseDirectoryPath(directoryPath: string): Promise<DirectoryBrowseResult> {
+  const response = await fetch(`/api/directories/browse?path=${encodeURIComponent(directoryPath)}`);
+
+  if (!response.ok) {
+    throw new Error(await readApiError(response));
+  }
+
+  return response.json() as Promise<DirectoryBrowseResult>;
+}
+
+function errorMessage(error: unknown, fallback: string): string {
+  return error instanceof Error ? error.message : fallback;
+}
+
+function focusableElements(container: HTMLElement): HTMLElement[] {
+  return Array.from(container.querySelectorAll<HTMLElement>(focusableSelector)).filter(
+    (element) => !element.hasAttribute("disabled") && element.getAttribute("aria-hidden") !== "true",
+  );
+}
+
 export function App() {
   const [summary, setSummary] = useState<VaultSummary | null>(null);
   const [notes, setNotes] = useState<NoteSummary[]>([]);
@@ -51,17 +100,31 @@ export function App() {
   const [selectedPath, setSelectedPath] = useState<string | null>(null);
   const [selectedNote, setSelectedNote] = useState<MarkdownNote | null>(null);
   const [draft, setDraft] = useState("");
-  const [status, setStatus] = useState("Loading fixture vault...");
+  const [status, setStatus] = useState("Loading local directory...");
   const [error, setError] = useState<string | null>(null);
-  const [vaultPathInput, setVaultPathInput] = useState("");
-  const [vaultMessage, setVaultMessage] = useState("Loading vault path...");
+  const [directoryMessage, setDirectoryMessage] = useState("Loading active directory...");
   const [vaultRevision, setVaultRevision] = useState(0);
-  const [isApplyingVault, setIsApplyingVault] = useState(false);
+  const [isDirectoryBrowserOpen, setIsDirectoryBrowserOpen] = useState(false);
+  const [directoryBrowser, setDirectoryBrowser] = useState<DirectoryBrowseResult | null>(null);
+  const [directoryBrowserError, setDirectoryBrowserError] = useState<string | null>(null);
+  const [isDirectoryBrowserLoading, setIsDirectoryBrowserLoading] = useState(false);
+  const [isConfirmingDirectory, setIsConfirmingDirectory] = useState(false);
+  const openDirectoryButtonRef = useRef<HTMLButtonElement | null>(null);
+  const directoryDialogRef = useRef<HTMLDivElement | null>(null);
+  const directoryBrowseRequestId = useRef(0);
 
   const selectedChanged = useMemo(
     () => Boolean(selectedNote && selectedNote.content !== draft),
     [draft, selectedNote],
   );
+
+  const directoryCounts = useMemo(() => {
+    const entries = directoryBrowser?.entries ?? [];
+    return {
+      directories: entries.filter((entry) => entry.kind === "directory").length,
+      markdownFiles: entries.filter((entry) => entry.isMarkdown).length,
+    };
+  }, [directoryBrowser]);
 
   const refresh = useCallback(async (options: { resetSelection?: boolean } = {}) => {
     try {
@@ -72,8 +135,7 @@ export function App() {
       ]);
 
       setSummary(nextSummary);
-      setVaultPathInput(nextSummary.vaultRoot);
-      setVaultMessage(`Active vault: ${nextSummary.vaultRoot}`);
+      setDirectoryMessage(`Active directory: ${nextSummary.vaultRoot}`);
       setNotes(nextNotes);
       setTasks(nextTasks);
       setSelectedPath((current) =>
@@ -85,12 +147,12 @@ export function App() {
         setDraft("");
       }
 
-      setStatus(`Loaded ${nextNotes.length} notes from local vault`);
+      setStatus(`Loaded ${nextNotes.length} notes from local directory`);
       setError(null);
     } catch (currentError) {
-      setError(currentError instanceof Error ? currentError.message : "Failed to load vault");
+      setError(errorMessage(currentError, "Failed to load directory"));
       setStatus("Local API unavailable");
-      setVaultMessage("Vault path unavailable");
+      setDirectoryMessage("Active directory unavailable");
     }
   }, []);
 
@@ -110,28 +172,82 @@ export function App() {
         setError(null);
       })
       .catch((currentError: unknown) => {
-        setError(currentError instanceof Error ? currentError.message : "Failed to read note");
+        setError(errorMessage(currentError, "Failed to read note"));
       });
   }, [selectedPath, vaultRevision]);
 
-  async function applyVaultPath(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  const browseDirectory = useCallback(async (directoryPath: string) => {
+    const requestId = directoryBrowseRequestId.current + 1;
+    directoryBrowseRequestId.current = requestId;
+    setIsDirectoryBrowserLoading(true);
+    setDirectoryBrowserError(null);
 
-    const nextPath = vaultPathInput.trim();
+    try {
+      const result = await browseDirectoryPath(directoryPath);
 
-    if (!nextPath) {
-      setVaultMessage("Enter a local vault directory path.");
+      if (directoryBrowseRequestId.current === requestId) {
+        setDirectoryBrowser(result);
+      }
+    } catch (currentError) {
+      if (directoryBrowseRequestId.current === requestId) {
+        setDirectoryBrowserError(errorMessage(currentError, "Failed to browse directory"));
+      }
+    } finally {
+      if (directoryBrowseRequestId.current === requestId) {
+        setIsDirectoryBrowserLoading(false);
+      }
+    }
+  }, []);
+
+  const closeDirectoryBrowser = useCallback(
+    (options: { force?: boolean } = {}) => {
+      if (isConfirmingDirectory && !options.force) {
+        return;
+      }
+
+      directoryBrowseRequestId.current += 1;
+      setIsDirectoryBrowserOpen(false);
+      setIsDirectoryBrowserLoading(false);
+      setDirectoryBrowserError(null);
+      window.setTimeout(() => openDirectoryButtonRef.current?.focus(), 0);
+    },
+    [isConfirmingDirectory],
+  );
+
+  const openDirectoryBrowser = useCallback(() => {
+    if (!summary) {
       return;
     }
 
-    setIsApplyingVault(true);
-    setVaultMessage("Applying vault path...");
+    setDirectoryBrowser(null);
+    setDirectoryBrowserError(null);
+    setIsDirectoryBrowserOpen(true);
+    void browseDirectory(summary.vaultRoot);
+  }, [browseDirectory, summary]);
+
+  useEffect(() => {
+    if (!isDirectoryBrowserOpen) {
+      return;
+    }
+
+    const focusTimer = window.setTimeout(() => directoryDialogRef.current?.focus(), 0);
+
+    return () => window.clearTimeout(focusTimer);
+  }, [isDirectoryBrowserOpen]);
+
+  async function confirmBrowsedDirectory() {
+    if (!directoryBrowser) {
+      return;
+    }
+
+    setIsConfirmingDirectory(true);
+    setDirectoryBrowserError(null);
 
     try {
       const response = await fetch("/api/vault/root", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ path: nextPath }),
+        body: JSON.stringify({ path: directoryBrowser.path }),
       });
 
       if (!response.ok) {
@@ -140,18 +256,52 @@ export function App() {
 
       const nextSummary = (await response.json()) as VaultSummary;
       setSummary(nextSummary);
-      setVaultPathInput(nextSummary.vaultRoot);
-      setVaultMessage(`Active vault: ${nextSummary.vaultRoot}`);
-      setStatus(`Loaded ${nextSummary.notes} notes from selected vault`);
+      setDirectoryMessage(`Active directory: ${nextSummary.vaultRoot}`);
+      setStatus(`Loaded ${nextSummary.notes} notes from selected directory`);
+      setSelectedNote(null);
+      setDraft("");
       setVaultRevision((current) => current + 1);
+      closeDirectoryBrowser({ force: true });
       await refresh({ resetSelection: true });
     } catch (currentError) {
-      setVaultMessage(
-        currentError instanceof Error ? currentError.message : "Failed to apply vault path",
-      );
+      setDirectoryBrowserError(errorMessage(currentError, "Failed to apply directory"));
       setError(null);
     } finally {
-      setIsApplyingVault(false);
+      setIsConfirmingDirectory(false);
+    }
+  }
+
+  function handleDirectoryDialogKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      closeDirectoryBrowser();
+      return;
+    }
+
+    if (event.key !== "Tab" || !directoryDialogRef.current) {
+      return;
+    }
+
+    const elements = focusableElements(directoryDialogRef.current);
+
+    if (elements.length === 0) {
+      event.preventDefault();
+      directoryDialogRef.current.focus();
+      return;
+    }
+
+    const first = elements[0];
+    const last = elements[elements.length - 1];
+
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+      return;
+    }
+
+    if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
     }
   }
 
@@ -177,7 +327,7 @@ export function App() {
       setStatus(`Saved ${saved.path}`);
       await refresh();
     } catch (currentError) {
-      setError(currentError instanceof Error ? currentError.message : "Failed to save note");
+      setError(errorMessage(currentError, "Failed to save note"));
     }
   }
 
@@ -202,44 +352,32 @@ export function App() {
           readOnly
         />
 
-        <form className="vault-form" onSubmit={(event) => void applyVaultPath(event)}>
-          <label htmlFor="vault-path">Vault Path</label>
-          <div className="vault-input-row">
-            <input
-              id="vault-path"
-              name="vault-path"
-              type="text"
-              autoComplete="off"
-              value={vaultPathInput}
-              onChange={(event) => setVaultPathInput(event.target.value)}
-              aria-describedby="vault-path-status"
-              disabled={isApplyingVault}
-            />
-            <button type="submit" disabled={isApplyingVault}>
-              {isApplyingVault ? "Applying" : "Apply"}
-            </button>
-          </div>
-          <div id="vault-path-status" className="vault-status" aria-live="polite">
-            {vaultMessage}
-          </div>
-          {summary ? (
+        <section className="directory-panel" aria-labelledby="active-directory-heading">
+          <div className="directory-panel-heading">
+            <h2 id="active-directory-heading">Active Directory</h2>
             <button
-              className="vault-reset"
+              ref={openDirectoryButtonRef}
               type="button"
-              onClick={() => {
-                setVaultPathInput(summary.vaultRoot);
-                setVaultMessage(`Active vault: ${summary.vaultRoot}`);
-              }}
-              disabled={isApplyingVault}
+              onClick={openDirectoryBrowser}
+              disabled={!summary}
+              aria-haspopup="dialog"
+              aria-expanded={isDirectoryBrowserOpen}
+              aria-controls="directory-browser-dialog"
             >
-              Reset
+              Choose
             </button>
-          ) : null}
-        </form>
+          </div>
+          <code className="active-directory-path" title={summary?.vaultRoot}>
+            {summary?.vaultRoot ?? "Loading directory..."}
+          </code>
+          <div className="directory-status" aria-live="polite">
+            {directoryMessage}
+          </div>
+        </section>
 
         <section className="tree-section">
           <div className="section-heading">
-            <h2>Vault</h2>
+            <h2>Markdown Files</h2>
             <button type="button" onClick={() => void refresh()}>
               Refresh
             </button>
@@ -267,7 +405,7 @@ export function App() {
         <header className="topbar">
           <div className="titleline">
             <strong>{selectedNote?.title ?? "No Note Selected"}</strong>
-            <small>{selectedNote?.path ?? "Select a Markdown note from the vault."}</small>
+            <small>{selectedNote?.path ?? "Select a Markdown note from the directory."}</small>
             {summary ? <small>{summary.vaultRoot}</small> : null}
           </div>
           <div className="actions">
@@ -290,8 +428,8 @@ export function App() {
           <div className="document">
             <div className="page-title">{selectedNote?.title ?? "Dashboard"}</div>
             <div className="metadata-line" aria-label="Note metadata">
-              <span>{summary?.readonly ? "read-only fixture" : "read-write"}</span>
-              <span>{summary ? `${summary.notes} notes` : "no vault"}</span>
+              <span>{summary?.readonly ? "read-only" : "read-write"}</span>
+              <span>{summary ? `${summary.notes} notes` : "no directory"}</span>
               <span>{summary ? `${summary.tasks} tasks` : "tasks pending"}</span>
             </div>
             <MarkdownEditor value={draft} onChange={setDraft} />
@@ -358,6 +496,137 @@ export function App() {
           </button>
         </section>
       </aside>
+
+      {isDirectoryBrowserOpen ? (
+        <div className="modal-backdrop">
+          <div
+            id="directory-browser-dialog"
+            ref={directoryDialogRef}
+            className="directory-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="directory-dialog-title"
+            aria-describedby="directory-dialog-description"
+            tabIndex={-1}
+            onKeyDown={handleDirectoryDialogKeyDown}
+          >
+            <div className="dialog-header">
+              <div className="dialog-title-group">
+                <h2 id="directory-dialog-title">Choose Directory</h2>
+                <p id="directory-dialog-description" className="sr-only">
+                  Browse local directories and confirm the directory that should become active.
+                </p>
+              </div>
+              <button
+                className="dialog-close"
+                type="button"
+                onClick={() => closeDirectoryBrowser()}
+                disabled={isConfirmingDirectory}
+                aria-label="Close directory browser"
+              >
+                Close
+              </button>
+            </div>
+
+            <div className="directory-current">
+              <span>Browsing</span>
+              <code title={directoryBrowser?.path}>
+                {directoryBrowser?.path ?? summary?.vaultRoot ?? "Loading directory..."}
+              </code>
+            </div>
+
+            <div className="directory-toolbar">
+              <button
+                type="button"
+                onClick={() => {
+                  if (directoryBrowser?.parentPath) {
+                    void browseDirectory(directoryBrowser.parentPath);
+                  }
+                }}
+                disabled={
+                  !directoryBrowser?.parentPath ||
+                  isDirectoryBrowserLoading ||
+                  isConfirmingDirectory
+                }
+              >
+                Parent Directory
+              </button>
+              <span className="directory-browser-counts" aria-live="polite">
+                {isDirectoryBrowserLoading
+                  ? "Loading..."
+                  : `${directoryCounts.directories} directories, ${directoryCounts.markdownFiles} Markdown files`}
+              </span>
+            </div>
+
+            <div className="directory-list" aria-busy={isDirectoryBrowserLoading}>
+              {directoryBrowser?.entries.length === 0 && !isDirectoryBrowserLoading ? (
+                <p className="directory-empty">No entries found.</p>
+              ) : null}
+              {!directoryBrowser && isDirectoryBrowserLoading ? (
+                <p className="directory-empty">Loading directory...</p>
+              ) : null}
+              {directoryBrowser ? (
+                <ul aria-label="Directory contents">
+                  {directoryBrowser.entries.map((entry) => (
+                    <li key={entry.path}>
+                      {entry.kind === "directory" ? (
+                        <button
+                          type="button"
+                          className="directory-entry"
+                          onClick={() => void browseDirectory(entry.path)}
+                          disabled={isDirectoryBrowserLoading || isConfirmingDirectory}
+                        >
+                          <span className="entry-kind" aria-hidden="true">
+                            DIR
+                          </span>
+                          <span>
+                            <strong>{entry.name}</strong>
+                            <small>{entry.path}</small>
+                          </span>
+                        </button>
+                      ) : (
+                        <div className="directory-entry directory-entry-file">
+                          <span className="entry-kind" aria-hidden="true">
+                            {entry.isMarkdown ? "MD" : "FILE"}
+                          </span>
+                          <span>
+                            <strong>{entry.name}</strong>
+                            <small>{entry.isMarkdown ? "Markdown file" : entry.path}</small>
+                          </span>
+                        </div>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+            </div>
+
+            {directoryBrowserError ? (
+              <div className="directory-error" role="alert">
+                {directoryBrowserError}
+              </div>
+            ) : null}
+
+            <div className="dialog-actions">
+              <button
+                type="button"
+                onClick={() => closeDirectoryBrowser()}
+                disabled={isConfirmingDirectory}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="primary"
+                onClick={() => void confirmBrowsedDirectory()}
+                disabled={!directoryBrowser || isDirectoryBrowserLoading || isConfirmingDirectory}
+              >
+                {isConfirmingDirectory ? "Confirming" : "Use Directory"}
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }
