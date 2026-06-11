@@ -4,6 +4,7 @@ import {
   listMarkdownNotes,
   listVaultTasks,
   readMarkdownNote,
+  validateVaultRoot,
   writeMarkdownNote,
 } from "@dashboard/vault-core";
 import type { ServerConfig } from "./config.js";
@@ -36,22 +37,42 @@ function readBody(request: IncomingMessage): Promise<string> {
 async function routeRequest(
   request: IncomingMessage,
   response: ServerResponse,
-  config: ServerConfig,
+  state: ServerConfig,
 ): Promise<void> {
   const url = new URL(request.url ?? "/", `http://${request.headers.host ?? "localhost"}`);
 
   if (request.method === "GET" && url.pathname === "/api/health") {
-    sendJson(response, { body: { ok: true, readonly: config.readonly } });
+    sendJson(response, { body: { ok: true, readonly: state.readonly } });
     return;
   }
 
   if (request.method === "GET" && url.pathname === "/api/vault/summary") {
-    sendJson(response, { body: await getVaultSummary(config.vaultRoot, config.readonly) });
+    sendJson(response, { body: await getVaultSummary(state.vaultRoot, state.readonly) });
+    return;
+  }
+
+  if (request.method === "PUT" && url.pathname === "/api/vault/root") {
+    const payload = JSON.parse(await readBody(request)) as { path?: string };
+
+    if (!payload.path || typeof payload.path !== "string") {
+      sendJson(response, { status: 400, body: { error: "Expected vault path" } });
+      return;
+    }
+
+    try {
+      state.vaultRoot = await validateVaultRoot(payload.path);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Invalid vault path";
+      sendJson(response, { status: 400, body: { error: message } });
+      return;
+    }
+
+    sendJson(response, { body: await getVaultSummary(state.vaultRoot, state.readonly) });
     return;
   }
 
   if (request.method === "GET" && url.pathname === "/api/notes") {
-    sendJson(response, { body: await listMarkdownNotes(config.vaultRoot) });
+    sendJson(response, { body: await listMarkdownNotes(state.vaultRoot) });
     return;
   }
 
@@ -63,12 +84,12 @@ async function routeRequest(
       return;
     }
 
-    sendJson(response, { body: await readMarkdownNote(config.vaultRoot, notePath) });
+    sendJson(response, { body: await readMarkdownNote(state.vaultRoot, notePath) });
     return;
   }
 
   if (request.method === "PUT" && url.pathname === "/api/notes/write") {
-    if (config.readonly) {
+    if (state.readonly) {
       sendJson(response, { status: 403, body: { error: "Server is running in read-only mode" } });
       return;
     }
@@ -81,13 +102,13 @@ async function routeRequest(
     }
 
     sendJson(response, {
-      body: await writeMarkdownNote(config.vaultRoot, payload.path, payload.content),
+      body: await writeMarkdownNote(state.vaultRoot, payload.path, payload.content),
     });
     return;
   }
 
   if (request.method === "GET" && url.pathname === "/api/tasks") {
-    sendJson(response, { body: await listVaultTasks(config.vaultRoot) });
+    sendJson(response, { body: await listVaultTasks(state.vaultRoot) });
     return;
   }
 
@@ -95,8 +116,10 @@ async function routeRequest(
 }
 
 export function createDashboardServer(config: ServerConfig) {
+  const state: ServerConfig = { ...config };
+
   return createServer((request, response) => {
-    routeRequest(request, response, config).catch((error: unknown) => {
+    routeRequest(request, response, state).catch((error: unknown) => {
       const message = error instanceof Error ? error.message : "Unknown server error";
       sendJson(response, { status: 500, body: { error: message } });
     });

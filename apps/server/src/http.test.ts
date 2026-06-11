@@ -6,14 +6,20 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createDashboardServer } from "./http.js";
 
 let vaultRoot: string;
+let otherVaultRoot: string;
 
 beforeEach(async () => {
   vaultRoot = await mkdtemp(path.join(os.tmpdir(), "dashboard-server-vault-"));
+  otherVaultRoot = await mkdtemp(path.join(os.tmpdir(), "dashboard-server-other-vault-"));
   await writeFile(path.join(vaultRoot, "Daily.md"), "# Daily\n\n- [ ] Review\n", "utf8");
+  await writeFile(path.join(otherVaultRoot, "Project.md"), "# Project\n\n- [ ] Switch\n", "utf8");
 });
 
 afterEach(async () => {
-  await rm(vaultRoot, { force: true, recursive: true });
+  await Promise.all([
+    rm(vaultRoot, { force: true, recursive: true }),
+    rm(otherVaultRoot, { force: true, recursive: true }),
+  ]);
 });
 
 async function withServer<T>(readonly: boolean, run: (baseUrl: string) => Promise<T>): Promise<T> {
@@ -73,6 +79,59 @@ describe("Dashboard API", () => {
 
       const readResponse = await fetch(`${baseUrl}/api/notes/read?path=Daily.md`);
       await expect(readResponse.json()).resolves.toMatchObject({ content: "# Changed\n" });
+    });
+  });
+
+  it("switches the active vault root after validating the path", async () => {
+    await withServer(true, async (baseUrl) => {
+      const response = await fetch(`${baseUrl}/api/vault/root`, {
+        method: "PUT",
+        body: JSON.stringify({ path: otherVaultRoot }),
+      });
+
+      expect(response.status).toBe(200);
+      await expect(response.json()).resolves.toMatchObject({
+        vaultRoot: path.resolve(otherVaultRoot),
+        notes: 1,
+        readonly: true,
+      });
+
+      const notesResponse = await fetch(`${baseUrl}/api/notes`);
+      await expect(notesResponse.json()).resolves.toMatchObject([
+        { path: "Project.md", title: "Project" },
+      ]);
+    });
+  });
+
+  it("rejects invalid vault roots without changing the active vault", async () => {
+    await withServer(true, async (baseUrl) => {
+      const response = await fetch(`${baseUrl}/api/vault/root`, {
+        method: "PUT",
+        body: JSON.stringify({ path: path.join(vaultRoot, "Missing") }),
+      });
+
+      expect(response.status).toBe(400);
+
+      const summaryResponse = await fetch(`${baseUrl}/api/vault/summary`);
+      await expect(summaryResponse.json()).resolves.toMatchObject({
+        vaultRoot: path.resolve(vaultRoot),
+      });
+    });
+  });
+
+  it("keeps read-only mode unchanged when switching vaults", async () => {
+    await withServer(true, async (baseUrl) => {
+      await fetch(`${baseUrl}/api/vault/root`, {
+        method: "PUT",
+        body: JSON.stringify({ path: otherVaultRoot }),
+      });
+
+      const response = await fetch(`${baseUrl}/api/notes/write`, {
+        method: "PUT",
+        body: JSON.stringify({ path: "Project.md", content: "# Changed\n" }),
+      });
+
+      expect(response.status).toBe(403);
     });
   });
 });

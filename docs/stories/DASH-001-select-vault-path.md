@@ -30,24 +30,21 @@ so that Dashboard can open the local Obsidian vault I choose without requiring a
 |---|---|---|
 | `apps/web/src/App.tsx` | Planned primary | Recheck when the vault selection control, active vault state, reload behavior, or error handling changes. |
 | `apps/web/src/styles.css` | Planned supporting | Recheck when vault picker layout, current-path display, or validation states change. |
-| `apps/server/src/http.ts` | Planned primary | Recheck when vault selection, validation, or summary endpoints change. |
 | `apps/server/src/config.ts` | Planned supporting | Recheck when default vault, runtime vault state, or environment fallback behavior changes. |
-| `packages/vault-core/src/index.ts` | Planned primary | Recheck when vault root validation, path normalization, or directory checks change. |
-| `apps/server/src/http.test.ts` | Planned verification | Recheck when API validation or active vault switching behavior changes. |
-| `packages/vault-core/src/index.test.ts` | Planned verification | Recheck when path safety, directory validation, or vault-scoped file access changes. |
 
 ## Implemented By
 
 | Path | Role | Recheck Trigger |
 |---|---|---|
-| `TBD` | TBD | This story is not implemented yet. |
+| `apps/server/src/http.ts` | Primary | Recheck when vault selection, validation, or summary endpoints change. |
+| `packages/vault-core/src/index.ts` | Primary | Recheck when vault root validation, path normalization, or directory checks change. |
+| `apps/server/src/http.test.ts` | Supporting | Recheck when API validation or active vault switching behavior changes. |
+| `packages/vault-core/src/index.test.ts` | Supporting | Recheck when path safety, directory validation, or vault-scoped file access changes. |
 
 ## Planned Verification
 
 | Type | Test / Scenario | Proves | Status |
 |---|---|---|---|
-| Automated | `apps/server/src/http.test.ts` - vault path selection API cases | Valid paths become active; invalid paths are rejected without changing the active vault. | Planned |
-| Automated | `packages/vault-core/src/index.test.ts` - vault root validation cases | Vault path validation accepts real directories and prevents path escape behavior. | Planned |
 | Manual | `/` - choose a fixture vault from the UI | The visible vault path, file browser, task list, and selected note reload from the chosen vault. | Planned |
 | Manual | `/` - enter an invalid or unreadable path | The UI shows a clear error and keeps the previous vault active. | Planned |
 
@@ -55,12 +52,14 @@ so that Dashboard can open the local Obsidian vault I choose without requiring a
 
 | Type | Test / Scenario | Proves | Status |
 |---|---|---|---|
-| `TBD` | `TBD` | `TBD` | Not run |
+| Automated | `apps/server/src/http.test.ts` - `switches the active vault root after validating the path` | A valid submitted vault root becomes active and note listing reads from the new root. | Passing |
+| Automated | `apps/server/src/http.test.ts` - `rejects invalid vault roots without changing the active vault` | Invalid submitted roots return an error and preserve the previous active root. | Passing |
+| Automated | `apps/server/src/http.test.ts` - `keeps read-only mode unchanged when switching vaults` | Runtime vault switching does not change write safety mode. | Passing |
+| Automated | `packages/vault-core/src/index.test.ts` - vault root validation cases | Vault root validation accepts an existing directory and rejects missing paths or files. | Passing |
 
 ## Verification Gaps
 
 - No implementation exists yet for choosing a vault path from the UI.
-- No automated tests currently cover runtime vault switching.
 - No browser verification exists yet for the vault picker flow.
 
 ## Notes

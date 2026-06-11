@@ -1,4 +1,4 @@
-import { promises as fs } from "node:fs";
+import { constants as fsConstants, promises as fs } from "node:fs";
 import path from "node:path";
 
 export interface NoteSummary {
@@ -23,6 +23,18 @@ export interface VaultSummary {
   notes: number;
   tasks: number;
   readonly: boolean;
+}
+
+export async function validateVaultRoot(vaultRoot: string): Promise<string> {
+  const resolvedRoot = path.resolve(vaultRoot);
+  const stat = await fs.stat(resolvedRoot);
+
+  if (!stat.isDirectory()) {
+    throw new Error("Vault path must be a directory");
+  }
+
+  await fs.access(resolvedRoot, fsConstants.R_OK | fsConstants.X_OK);
+  return resolvedRoot;
 }
 
 export function resolveVaultPath(vaultRoot: string, relativePath = "."): string {

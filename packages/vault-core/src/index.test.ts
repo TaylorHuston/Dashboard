@@ -7,6 +7,7 @@ import {
   listMarkdownNotes,
   readMarkdownNote,
   resolveVaultPath,
+  validateVaultRoot,
   writeMarkdownNote,
 } from "./index.js";
 
@@ -33,6 +34,20 @@ describe("vault path safety", () => {
   it("rejects paths outside the vault", () => {
     expect(() => resolveVaultPath(vaultRoot, "../secrets.md")).toThrow(
       "Path escapes vault root",
+    );
+  });
+
+  it("validates an existing vault directory", async () => {
+    await expect(validateVaultRoot(vaultRoot)).resolves.toBe(path.resolve(vaultRoot));
+  });
+
+  it("rejects a missing vault path", async () => {
+    await expect(validateVaultRoot(path.join(vaultRoot, "Missing"))).rejects.toThrow();
+  });
+
+  it("rejects a file as a vault root", async () => {
+    await expect(validateVaultRoot(path.join(vaultRoot, "Today.md"))).rejects.toThrow(
+      "Vault path must be a directory",
     );
   });
 });
