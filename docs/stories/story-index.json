@@ -5,18 +5,19 @@
   "stories": [
     {
       "id": "DASH-001",
-      "title": "Select Vault Path",
+      "title": "Choose Markdown Directory in UI",
       "status": "in_progress",
       "path": "docs/stories/DASH-001-select-vault-path.md",
       "implemented_by": [
-        "apps/server/src/http.test.ts",
         "apps/server/src/http.ts",
         "apps/web/src/App.tsx",
         "apps/web/src/styles.css",
-        "packages/vault-core/src/index.test.ts",
         "packages/vault-core/src/index.ts"
       ],
-      "planned_by": [],
+      "planned_by": [
+        "apps/server/src/http.test.ts",
+        "packages/vault-core/src/index.test.ts"
+      ],
       "verification_paths": [
         "/",
         "apps/server/src/http.test.ts",
@@ -37,7 +38,7 @@
     "/": [
       {
         "story_id": "DASH-001",
-        "title": "Select Vault Path",
+        "title": "Choose Markdown Directory in UI",
         "status": "in_progress",
         "story_path": "docs/stories/DASH-001-select-vault-path.md",
         "role": "verified"
@@ -46,14 +47,14 @@
     "apps/server/src/http.test.ts": [
       {
         "story_id": "DASH-001",
-        "title": "Select Vault Path",
+        "title": "Choose Markdown Directory in UI",
         "status": "in_progress",
         "story_path": "docs/stories/DASH-001-select-vault-path.md",
-        "role": "implemented"
+        "role": "planned"
       },
       {
         "story_id": "DASH-001",
-        "title": "Select Vault Path",
+        "title": "Choose Markdown Directory in UI",
         "status": "in_progress",
         "story_path": "docs/stories/DASH-001-select-vault-path.md",
         "role": "verified"
@@ -62,7 +63,7 @@
     "apps/server/src/http.ts": [
       {
         "story_id": "DASH-001",
-        "title": "Select Vault Path",
+        "title": "Choose Markdown Directory in UI",
         "status": "in_progress",
         "story_path": "docs/stories/DASH-001-select-vault-path.md",
         "role": "implemented"
@@ -71,7 +72,7 @@
     "apps/web/src/App.tsx": [
       {
         "story_id": "DASH-001",
-        "title": "Select Vault Path",
+        "title": "Choose Markdown Directory in UI",
         "status": "in_progress",
         "story_path": "docs/stories/DASH-001-select-vault-path.md",
         "role": "implemented"
@@ -80,7 +81,7 @@
     "apps/web/src/styles.css": [
       {
         "story_id": "DASH-001",
-        "title": "Select Vault Path",
+        "title": "Choose Markdown Directory in UI",
         "status": "in_progress",
         "story_path": "docs/stories/DASH-001-select-vault-path.md",
         "role": "implemented"
@@ -89,14 +90,14 @@
     "packages/vault-core/src/index.test.ts": [
       {
         "story_id": "DASH-001",
-        "title": "Select Vault Path",
+        "title": "Choose Markdown Directory in UI",
         "status": "in_progress",
         "story_path": "docs/stories/DASH-001-select-vault-path.md",
-        "role": "implemented"
+        "role": "planned"
       },
       {
         "story_id": "DASH-001",
-        "title": "Select Vault Path",
+        "title": "Choose Markdown Directory in UI",
         "status": "in_progress",
         "story_path": "docs/stories/DASH-001-select-vault-path.md",
         "role": "verified"
@@ -105,7 +106,7 @@
     "packages/vault-core/src/index.ts": [
       {
         "story_id": "DASH-001",
-        "title": "Select Vault Path",
+        "title": "Choose Markdown Directory in UI",
         "status": "in_progress",
         "story_path": "docs/stories/DASH-001-select-vault-path.md",
         "role": "implemented"
@@ -117,7 +118,7 @@
     "keeps read-only mode unchanged when switching vaults": [
       {
         "story_id": "DASH-001",
-        "title": "Select Vault Path",
+        "title": "Choose Markdown Directory in UI",
         "status": "in_progress",
         "story_path": "docs/stories/DASH-001-select-vault-path.md",
         "role": "verified"
@@ -126,7 +127,7 @@
     "rejects invalid vault roots without changing the active vault": [
       {
         "story_id": "DASH-001",
-        "title": "Select Vault Path",
+        "title": "Choose Markdown Directory in UI",
         "status": "in_progress",
         "story_path": "docs/stories/DASH-001-select-vault-path.md",
         "role": "verified"
@@ -135,7 +136,7 @@
     "switches the active vault root after validating the path": [
       {
         "story_id": "DASH-001",
-        "title": "Select Vault Path",
+        "title": "Choose Markdown Directory in UI",
         "status": "in_progress",
         "story_path": "docs/stories/DASH-001-select-vault-path.md",
         "role": "verified"
