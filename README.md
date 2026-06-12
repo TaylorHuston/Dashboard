@@ -8,12 +8,14 @@ The app defaults to a small fixture vault under `test/fixtures/vault` so develop
 
 - Browse Markdown notes in a directory-first expandable tree.
 - Switch the active Markdown directory from the UI with the `Choose` directory browser.
-- View and edit the selected note's raw Markdown draft in CodeMirror.
-- Toggle between raw Markdown and a local rendered Markdown preview.
+- View and edit the selected note's Markdown draft in CodeMirror.
+- Toggle between raw Markdown and a source-preserving rendered edit mode.
+- Save changed notes explicitly through the local API when the server is running in read-write mode.
+- Keep unsaved drafts protected when selecting another file, refreshing, or changing the active directory.
 - Inspect top-level YAML frontmatter properties in the right properties panel.
 - Preserve Obsidian-oriented syntax such as wiki links, embeds, Dataview blocks, and task checkbox lines as raw Markdown.
 
-Explicit save UI, unsaved-change protection, and dedicated task management are not part of the current Dashboard surface yet.
+Dedicated task management is not part of the current Dashboard surface.
 
 ## Install
 
@@ -54,12 +56,13 @@ pnpm test
 pnpm typecheck
 pnpm build
 pnpm test:e2e
+pnpm test:e2e:write
 ```
 
 ## Workspace Shape
 
 ```text
-apps/web                  Vite React UI with CodeMirror and local Markdown preview
+apps/web                  Vite React UI with CodeMirror and local Markdown editing
 apps/server               Local Node API for vault access
 packages/vault-core       Vault path safety, Markdown note access, YAML parsing, and tree helpers
 test/fixtures/vault       Safe development fixture vault

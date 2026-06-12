@@ -83,7 +83,7 @@ test.describe("Dashboard fixture vault", () => {
     await expect(page.locator(".markdown-editor-rendered .cm-task-checkbox")).toHaveCount(2);
     await expect(page.locator(".markdown-editor-rendered")).toContainText("[[Today]]");
     await expect(page.locator(".markdown-editor-rendered")).toContainText("![[Example.png]]");
-    await expect(page.locator(".markdown-editor-rendered .cm-rendered-frontmatter")).toContainText(
+    await expect(page.locator(".markdown-editor-rendered .cm-rendered-frontmatter").filter({ hasText: "created" })).toContainText(
       "created: 2026-06-11",
     );
   });
@@ -105,7 +105,7 @@ test.describe("Dashboard fixture vault", () => {
     await page.keyboard.type("Draft preview line");
 
     await page.getByRole("button", { name: "Rendered" }).click();
-    await expect(page.getByLabel("Rendered Markdown")).toContainText("Draft preview line");
+    await expect(page.locator(".markdown-editor-rendered")).toContainText("Draft preview line");
     await page.getByRole("button", { name: "Raw" }).click();
     await expect(page.getByLabel("Markdown editor")).toContainText("Draft preview line");
     expect(writeRequests).toBe(0);

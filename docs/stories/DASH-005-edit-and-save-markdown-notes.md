@@ -32,9 +32,7 @@ so that I can update local Markdown notes from Dashboard without leaving the app
 
 | Path | Role | Recheck Trigger |
 |---|---|---|
-| `tests/e2e/dashboard-fixture.spec.ts` | Planned verification | Add any remaining regression browser scenarios discovered during final verification. |
-| `apps/server/src/http.test.ts` | Planned verification | Recheck write API behavior for successful saves and read-only blocking. |
-| `packages/vault-core/src/index.test.ts` | Planned verification | Recheck Markdown write preservation, path safety, and YAML parsing after saves. |
+| `TBD` | `TBD` | No planned implementation files remain for this story. |
 
 ## Implemented By
 
@@ -49,6 +47,7 @@ so that I can update local Markdown notes from Dashboard without leaving the app
 | `apps/server/src/http.ts` | Current partial support | Existing `PUT /api/notes/write` endpoint can save Markdown when the server is not read-only. |
 | `packages/vault-core/src/index.ts` | Current partial support | Existing `writeMarkdownNote` preserves raw content writes under the active directory root. |
 | `tests/e2e/dashboard-fixture.spec.ts` | Current verification support | Covers raw edit dirty-state save, explicit local API write, post-save baseline reset, and persistence after reload in write mode. |
+| `README.md` | Current supporting | Documents the implemented edit, save, draft-protection, and write-mode test workflows. |
 
 ## Planned Verification
 
@@ -59,8 +58,8 @@ so that I can update local Markdown notes from Dashboard without leaving the app
 | Automated browser | `tests/e2e/dashboard-fixture.spec.ts` - read-only save blocked scenario | Read-only mode blocks writes clearly while preserving the draft. | Implemented |
 | Automated browser | `tests/e2e/dashboard-fixture.spec.ts` - save failure scenario | Failed saves preserve unsaved edits and show a recoverable error. | Implemented |
 | Automated browser | `tests/e2e/dashboard-fixture.spec.ts` - unsaved navigation protection scenario | File changes, refreshes, and directory changes cannot silently discard unsaved drafts. | Implemented |
-| Automated | `apps/server/src/http.test.ts` - note write cases | The local API saves Markdown only when write mode is enabled and blocks writes in read-only mode. | Planned |
-| Automated | `packages/vault-core/src/index.test.ts` - Markdown write preservation cases | Saved content preserves Markdown syntax and remains scoped to the active root. | Planned |
+| Automated | `apps/server/src/http.test.ts` - note write cases | The local API saves Markdown only when write mode is enabled and blocks writes in read-only mode. | Implemented |
+| Automated | `packages/vault-core/src/index.test.ts` - Markdown write preservation cases | Saved content preserves Markdown syntax and remains scoped to the active root. | Implemented |
 
 ## Verified By
 
@@ -72,10 +71,14 @@ so that I can update local Markdown notes from Dashboard without leaving the app
 | Automated browser | `tests/e2e/dashboard-fixture.spec.ts` - `protects unsaved edits when selecting another file` | File selection prompts before discarding an unsaved draft, supports cancel, and proceeds only after explicit discard. | Passing via `pnpm exec playwright test --grep "protects unsaved"` |
 | Automated browser | `tests/e2e/dashboard-fixture.spec.ts` - `protects unsaved edits when refreshing or changing directory` | Refresh and active-directory changes prompt before discarding an unsaved draft and preserve the draft when canceled. | Passing via `pnpm exec playwright test --grep "protects unsaved"` |
 | Automated browser | `tests/e2e/dashboard-fixture.spec.ts` - `edits rendered Markdown presentation while preserving raw source` | Rendered mode remains editable, shows live Markdown presentation affordances, preserves exact raw source after switching back to raw, and does not write on mode switch. | Passing via `pnpm exec playwright test --grep "rendered|unsupported"` |
+| Automated | `apps/server/src/http.test.ts` - `blocks writes in read-only mode`, `allows writes when read-write mode is explicit` | The local API enforces read-only mode and returns saved note content in write mode. | Passing via `pnpm test` |
+| Automated | `packages/vault-core/src/index.test.ts` - `preserves frontmatter when writing raw content` | Vault-core writes exact raw Markdown content under the active root. | Passing via `pnpm test` |
+| Automated browser | Full read-only browser suite | Existing directory selection, tree browsing, properties, rendered/raw behavior, read-only blocking, draft protection, and empty states still pass. | Passing via `pnpm test:e2e` |
+| Automated browser | Full write-mode browser suite | Write-mode save success and save failure recovery pass against an isolated fixture copy. | Passing via `pnpm test:e2e:write` |
 
 ## Verification Gaps
 
-- Full-suite regression still needs to run after all implementation phases.
+- No known verification gaps remain. Lifecycle promotion to `implemented` is pending explicit user confirmation.
 
 ## Notes
 
@@ -89,3 +92,4 @@ so that I can update local Markdown notes from Dashboard without leaving the app
 - Read-only save blocking and failed-save recovery are implemented and covered by Playwright.
 - Unsaved-change protection is implemented for file selection, refresh, and active-directory changes and covered by Playwright.
 - Rendered edit mode uses CodeMirror live-preview decorations instead of a separate rich-text editor stack, preserving the raw Markdown source as the single draft.
+- promotion_pending: implemented - implementation and automated verification are complete; lifecycle promotion is awaiting explicit user confirmation.
