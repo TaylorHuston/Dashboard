@@ -483,6 +483,30 @@ h2 {
   margin-bottom: 7px;
 }
 
+.property-group {
+  display: grid;
+  gap: 2px;
+  padding: 5px 0 12px;
+}
+
+.property-group + .property-group {
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+
+.property-group h3 {
+  margin: 0 0 5px;
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: uppercase;
+}
+
+.property-group-secondary {
+  color: var(--dim);
+}
+
 .property {
   display: grid;
   grid-template-columns: 94px minmax(0, 1fr);
@@ -496,11 +520,22 @@ h2 {
   color: var(--muted);
 }
 
-.property span:last-child {
-  overflow: hidden;
+.property-value {
   color: var(--text);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.property-empty {
+  margin: 0;
+  border-bottom: 1px solid var(--line-soft);
+  padding: 7px 0;
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.property-error .property-value {
+  color: #f0c2ca;
 }
 
 .task-row {

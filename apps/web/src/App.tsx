@@ -19,8 +19,23 @@ interface NoteSummary {
   updatedAt: string;
 }
 
+type MarkdownNoteYamlValue =
+  | string
+  | number
+  | boolean
+  | null
+  | MarkdownNoteYamlValue[]
+  | { [key: string]: MarkdownNoteYamlValue };
+
+interface MarkdownNoteYamlProperty {
+  name: string;
+  value: MarkdownNoteYamlValue;
+}
+
 interface MarkdownNote extends NoteSummary {
   content: string;
+  yamlProperties: MarkdownNoteYamlProperty[];
+  yamlParseError: string | null;
 }
 
 interface VaultTask {
@@ -115,6 +130,22 @@ function treeGroupId(directoryPath: string): string {
   return `note-tree-${directoryPath.replace(/[^a-zA-Z0-9_-]/g, (character) =>
     `-${character.charCodeAt(0).toString(16)}-`,
   )}`;
+}
+
+function formatYamlPropertyValue(value: MarkdownNoteYamlValue): string {
+  if (value === null) {
+    return "null";
+  }
+
+  if (Array.isArray(value)) {
+    return value.map((item) => formatYamlPropertyValue(item)).join(", ");
+  }
+
+  if (typeof value === "object") {
+    return JSON.stringify(value);
+  }
+
+  return String(value);
 }
 
 export function App() {
@@ -602,21 +633,49 @@ export function App() {
       <aside className="rightbar" aria-label="Note properties">
         <section className="panel">
           <h2>Properties</h2>
-          <div className="property">
-            <span>Status</span>
-            <span>{selectedChanged ? "Unsaved" : "Saved"}</span>
+
+          <div className="property-group" aria-labelledby="note-yaml-properties-heading">
+            <h3 id="note-yaml-properties-heading">Note YAML</h3>
+            {selectedNote?.yamlParseError ? (
+              <div className="property property-error" role="status">
+                <span>YAML error</span>
+                <span className="property-value">{selectedNote.yamlParseError}</span>
+              </div>
+            ) : null}
+            {!selectedNote?.yamlParseError && selectedNote?.yamlProperties.length ? (
+              selectedNote.yamlProperties.map((property) => (
+                <div className="property" key={`${property.name}-${formatYamlPropertyValue(property.value)}`}>
+                  <span>{property.name}</span>
+                  <span className="property-value">{formatYamlPropertyValue(property.value)}</span>
+                </div>
+              ))
+            ) : null}
+            {!selectedNote?.yamlParseError && selectedNote && selectedNote.yamlProperties.length === 0 ? (
+              <p className="property-empty">No YAML properties</p>
+            ) : null}
+            {!selectedNote ? <p className="property-empty">No note selected</p> : null}
           </div>
-          <div className="property">
-            <span>Mode</span>
-            <span>{summary?.readonly ? "Read-only" : "Read-write"}</span>
-          </div>
-          <div className="property">
-            <span>Path</span>
-            <span>{selectedNote?.path ?? "None"}</span>
-          </div>
-          <div className="property">
-            <span>Updated</span>
-            <span>{selectedNote ? new Date(selectedNote.updatedAt).toLocaleString() : "Unknown"}</span>
+
+          <div className="property-group property-group-secondary" aria-labelledby="app-metadata-heading">
+            <h3 id="app-metadata-heading">App Metadata</h3>
+            <div className="property">
+              <span>Status</span>
+              <span className="property-value">{selectedChanged ? "Unsaved" : "Saved"}</span>
+            </div>
+            <div className="property">
+              <span>Mode</span>
+              <span className="property-value">{summary?.readonly ? "Read-only" : "Read-write"}</span>
+            </div>
+            <div className="property">
+              <span>Path</span>
+              <span className="property-value">{selectedNote?.path ?? "None"}</span>
+            </div>
+            <div className="property">
+              <span>Updated</span>
+              <span className="property-value">
+                {selectedNote ? new Date(selectedNote.updatedAt).toLocaleString() : "Unknown"}
+              </span>
+            </div>
           </div>
         </section>
 
