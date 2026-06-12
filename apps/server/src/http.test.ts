@@ -84,6 +84,46 @@ describe("Dashboard API", () => {
     });
   });
 
+  it("returns YAML properties and parse errors when reading notes", async () => {
+    await writeFile(
+      path.join(vaultRoot, "Properties.md"),
+      "---\ncreated: 2026-06-12\ntags: [dashboard, vault]\n---\n# Properties\n",
+      "utf8",
+    );
+    await writeFile(
+      path.join(vaultRoot, "Broken.md"),
+      "---\ntags: [dashboard\n---\n# Broken\n",
+      "utf8",
+    );
+
+    await withServer(true, async (baseUrl) => {
+      const response = await fetch(
+        `${baseUrl}/api/notes/read?path=${encodeURIComponent("Properties.md")}`,
+      );
+
+      expect(response.status).toBe(200);
+      await expect(response.json()).resolves.toMatchObject({
+        path: "Properties.md",
+        yamlParseError: null,
+        yamlProperties: [
+          { name: "created", value: "2026-06-12" },
+          { name: "tags", value: ["dashboard", "vault"] },
+        ],
+      });
+
+      const brokenResponse = await fetch(
+        `${baseUrl}/api/notes/read?path=${encodeURIComponent("Broken.md")}`,
+      );
+
+      expect(brokenResponse.status).toBe(200);
+      await expect(brokenResponse.json()).resolves.toMatchObject({
+        path: "Broken.md",
+        yamlProperties: [],
+        yamlParseError: expect.any(String),
+      });
+    });
+  });
+
   it("browses a valid directory without changing the active vault", async () => {
     await withServer(true, async (baseUrl) => {
       const browseResponse = await fetch(

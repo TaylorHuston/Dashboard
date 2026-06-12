@@ -7,6 +7,7 @@ import {
   browseDirectory,
   extractTasksFromMarkdown,
   listMarkdownNotes,
+  parseMarkdownYamlProperties,
   readMarkdownNote,
   resolveVaultPath,
   validateVaultRoot,
@@ -283,6 +284,80 @@ describe("markdown notes", () => {
 
     await expect(readMarkdownNote(vaultRoot, "Today.md")).resolves.toMatchObject({
       content: updated,
+    });
+  });
+
+  it("returns ordered YAML properties when reading a Markdown note", async () => {
+    await writeFile(
+      path.join(vaultRoot, "Properties.md"),
+      [
+        "---",
+        "created: 2026-06-12",
+        "label: \"false\"",
+        "published: true",
+        "rating: 4",
+        "empty:",
+        "tags:",
+        "  - dashboard",
+        "  - vault",
+        "nested:",
+        "  owner: Taylor",
+        "  count: 2",
+        "inline: { status: active }",
+        "---",
+        "",
+        "# Properties",
+        "",
+      ].join("\n"),
+      "utf8",
+    );
+
+    await expect(readMarkdownNote(vaultRoot, "Properties.md")).resolves.toMatchObject({
+      content: expect.stringContaining("# Properties"),
+      yamlParseError: null,
+      yamlProperties: [
+        { name: "created", value: "2026-06-12" },
+        { name: "label", value: "false" },
+        { name: "published", value: true },
+        { name: "rating", value: 4 },
+        { name: "empty", value: null },
+        { name: "tags", value: ["dashboard", "vault"] },
+        { name: "nested", value: { owner: "Taylor", count: 2 } },
+        { name: "inline", value: { status: "active" } },
+      ],
+    });
+  });
+
+  it("returns an empty YAML property list for notes without frontmatter or with empty frontmatter", async () => {
+    await writeFile(path.join(vaultRoot, "Plain.md"), "# Plain\n", "utf8");
+    await writeFile(path.join(vaultRoot, "Empty.md"), "---\n---\n# Empty\n", "utf8");
+
+    await expect(readMarkdownNote(vaultRoot, "Plain.md")).resolves.toMatchObject({
+      yamlProperties: [],
+      yamlParseError: null,
+    });
+    await expect(readMarkdownNote(vaultRoot, "Empty.md")).resolves.toMatchObject({
+      yamlProperties: [],
+      yamlParseError: null,
+    });
+  });
+
+  it("reports invalid YAML frontmatter without throwing", () => {
+    expect(parseMarkdownYamlProperties("---\nfoo: [unterminated\n---\n# Broken\n")).toMatchObject({
+      yamlProperties: [],
+      yamlParseError: expect.stringContaining("Flow sequence"),
+    });
+  });
+
+  it("reports missing frontmatter closing delimiters without parsing body delimiters", () => {
+    expect(parseMarkdownYamlProperties("---\ntitle: Missing\n# Body\n")).toMatchObject({
+      yamlProperties: [],
+      yamlParseError: "YAML frontmatter is missing a closing delimiter",
+    });
+
+    expect(parseMarkdownYamlProperties("# Body\n\n---\ntitle: Body block\n---\n")).toMatchObject({
+      yamlProperties: [],
+      yamlParseError: null,
     });
   });
 });

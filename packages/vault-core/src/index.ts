@@ -1,5 +1,6 @@
 import { constants as fsConstants, promises as fs } from "node:fs";
 import path from "node:path";
+import { isMap, isScalar, parseDocument } from "yaml";
 
 export * from "./markdown-note-tree.js";
 
@@ -9,8 +10,23 @@ export interface NoteSummary {
   updatedAt: string;
 }
 
+export type MarkdownNoteYamlValue =
+  | string
+  | number
+  | boolean
+  | null
+  | MarkdownNoteYamlValue[]
+  | { [key: string]: MarkdownNoteYamlValue };
+
+export interface MarkdownNoteYamlProperty {
+  name: string;
+  value: MarkdownNoteYamlValue;
+}
+
 export interface MarkdownNote extends NoteSummary {
   content: string;
+  yamlProperties: MarkdownNoteYamlProperty[];
+  yamlParseError: string | null;
 }
 
 export interface VaultTask {
@@ -129,6 +145,107 @@ export function noteTitleFromPath(notePath: string): string {
   return path.basename(notePath, path.extname(notePath));
 }
 
+function normalizeYamlValue(value: unknown): MarkdownNoteYamlValue {
+  if (
+    value === null ||
+    typeof value === "string" ||
+    typeof value === "number" ||
+    typeof value === "boolean"
+  ) {
+    return value;
+  }
+
+  if (value instanceof Date) {
+    return value.toISOString();
+  }
+
+  if (Array.isArray(value)) {
+    return value.map((item) => normalizeYamlValue(item));
+  }
+
+  if (typeof value === "object") {
+    return Object.fromEntries(
+      Object.entries(value as Record<string, unknown>).map(([key, nestedValue]) => [
+        key,
+        normalizeYamlValue(nestedValue),
+      ]),
+    );
+  }
+
+  return String(value);
+}
+
+function frontmatterBlock(content: string): string | null {
+  const openingDelimiter = /^---[ \t]*(?:\r?\n)/.exec(content);
+
+  if (!openingDelimiter) {
+    return null;
+  }
+
+  const rest = content.slice(openingDelimiter[0].length);
+  const closingDelimiter = /(?:^|\r?\n)---[ \t]*(?:\r?\n|$)/.exec(rest);
+
+  if (!closingDelimiter || closingDelimiter.index === undefined) {
+    return null;
+  }
+
+  return rest.slice(0, closingDelimiter.index);
+}
+
+export function parseMarkdownYamlProperties(content: string): {
+  yamlProperties: MarkdownNoteYamlProperty[];
+  yamlParseError: string | null;
+} {
+  const block = frontmatterBlock(content);
+
+  if (block === null) {
+    if (content.startsWith("---\n") || content.startsWith("---\r\n")) {
+      return {
+        yamlProperties: [],
+        yamlParseError: "YAML frontmatter is missing a closing delimiter",
+      };
+    }
+
+    return { yamlProperties: [], yamlParseError: null };
+  }
+
+  if (block.trim() === "") {
+    return { yamlProperties: [], yamlParseError: null };
+  }
+
+  const document = parseDocument(block, { prettyErrors: false });
+
+  if (document.errors.length > 0) {
+    return {
+      yamlProperties: [],
+      yamlParseError: document.errors[0]?.message ?? "Invalid YAML frontmatter",
+    };
+  }
+
+  if (!isMap(document.contents)) {
+    return { yamlProperties: [], yamlParseError: null };
+  }
+
+  const parsed = document.toJS() as Record<string, unknown> | null;
+
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+    return { yamlProperties: [], yamlParseError: null };
+  }
+
+  return {
+    yamlProperties: document.contents.items.map((item) => {
+      const key = isScalar(item.key) ? item.key.value : item.key?.toString();
+      const name = String(key ?? "");
+
+      return {
+        name,
+        value: normalizeYamlValue(parsed[name]),
+      };
+    }),
+    yamlParseError: null,
+  };
+}
+
 export async function listMarkdownNotes(vaultRoot: string): Promise<NoteSummary[]> {
   const notes: NoteSummary[] = [];
 
@@ -186,6 +303,7 @@ export async function readMarkdownNote(
     title: noteTitleFromPath(notePath),
     updatedAt: stat.mtime.toISOString(),
     content,
+    ...parseMarkdownYamlProperties(content),
   };
 }
 
