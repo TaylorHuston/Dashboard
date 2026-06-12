@@ -178,6 +178,57 @@ test.describe("Dashboard fixture vault", () => {
     await expect(page.getByRole("button", { name: "Save" })).toBeVisible();
   });
 
+  test("protects unsaved edits when selecting another file", async ({ page }) => {
+    await page.goto("/");
+
+    const notesTree = page.getByRole("navigation", { name: "Markdown notes" });
+    const dashboardFile = notesTree.getByRole("button", { name: /Dashboard\.md/ });
+    await dashboardFile.click();
+    await page.locator(".cm-content").click();
+    await page.keyboard.press("End");
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("Selection guard draft");
+
+    await notesTree.getByRole("button", { name: /Today\.md/ }).click();
+    const dialog = page.getByRole("dialog", { name: "Unsaved Changes" });
+    await expect(dialog).toBeVisible();
+    await dialog.getByRole("button", { name: "Keep Editing" }).click();
+    await expect(dialog).toBeHidden();
+    await expect(dashboardFile).toHaveAttribute("aria-current", "true");
+    await expect(page.getByLabel("Markdown editor")).toContainText("Selection guard draft");
+
+    await notesTree.getByRole("button", { name: /Today\.md/ }).click();
+    await page.getByRole("dialog", { name: "Unsaved Changes" }).getByRole("button", { name: "Discard Changes" }).click();
+    await expect(notesTree.getByRole("button", { name: /Today\.md/ })).toHaveAttribute("aria-current", "true");
+    await expect(page.getByLabel("Markdown editor")).not.toContainText("Selection guard draft");
+  });
+
+  test("protects unsaved edits when refreshing or changing directory", async ({ page }) => {
+    await page.goto("/");
+
+    const notesTree = page.getByRole("navigation", { name: "Markdown notes" });
+    await notesTree.getByRole("button", { name: /Dashboard\.md/ }).click();
+    await page.locator(".cm-content").click();
+    await page.keyboard.press("End");
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("Refresh guard draft");
+
+    await page.getByRole("button", { name: "Refresh" }).click();
+    let dialog = page.getByRole("dialog", { name: "Unsaved Changes" });
+    await expect(dialog).toBeVisible();
+    await expect(dialog).toContainText("refresh the file list");
+    await dialog.getByRole("button", { name: "Keep Editing" }).click();
+    await expect(page.getByLabel("Markdown editor")).toContainText("Refresh guard draft");
+
+    await page.getByRole("button", { name: "Choose" }).click();
+    await page.getByRole("dialog", { name: "Choose Directory" }).getByRole("button", { name: "Use Directory" }).click();
+    dialog = page.getByRole("dialog", { name: "Unsaved Changes" });
+    await expect(dialog).toBeVisible();
+    await expect(dialog).toContainText("change the active directory");
+    await dialog.getByRole("button", { name: "Keep Editing" }).click();
+    await expect(page.getByLabel("Markdown editor")).toContainText("Refresh guard draft");
+  });
+
   test("keeps mode switching keyboard accessible and selected note stable", async ({ page }) => {
     await page.goto("/");
 

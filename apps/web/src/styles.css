@@ -653,6 +653,30 @@ h2 {
   padding: 14px;
 }
 
+.discard-dialog {
+  display: grid;
+  gap: 14px;
+  width: min(380px, 100%);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--sidebar);
+  box-shadow: 0 18px 60px rgb(0 0 0 / 0.48);
+  padding: 18px;
+}
+
+.discard-dialog h2 {
+  color: var(--text);
+  font-size: 0.95rem;
+  text-transform: none;
+}
+
+.discard-dialog p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.86rem;
+  line-height: 1.45;
+}
+
 .dialog-header,
 .directory-toolbar,
 .dialog-actions {
@@ -781,6 +805,12 @@ h2 {
 
 .dialog-actions {
   justify-content: flex-end;
+}
+
+.dialog-actions .danger {
+  border-color: #70414a;
+  background: #27191d;
+  color: #f0c2ca;
 }
 
 @media (max-width: 1120px) {

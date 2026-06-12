@@ -78,6 +78,8 @@ Generated from canonical story files. Do not edit by hand; update `docs/stories/
 | `markdown note tree` | `DASH-002` role: verified; status: verified |
 | `markdown notes` | `DASH-002` role: verified; status: verified |
 | `node_modules` | `DASH-002` role: verified; status: verified |
+| `protects unsaved edits when refreshing or changing directory` | `DASH-005` role: verified; status: in_progress |
+| `protects unsaved edits when selecting another file` | `DASH-005` role: verified; status: in_progress |
 | `PUT /api/vault/root` | `DASH-002` role: verified; status: verified |
 | `raw edit and explicit save persists through the local API @write` | `DASH-005` role: verified; status: in_progress |
 | `rejects invalid vault roots without changing the active vault` | `DASH-001` role: verified; status: verified |

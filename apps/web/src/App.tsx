@@ -61,6 +61,11 @@ interface DirectoryBrowseResult {
 type EditorMode = "raw" | "rendered";
 type SaveState = "idle" | "saving" | "saved" | "error";
 
+interface PendingDiscardAction {
+  actionLabel: string;
+  run: () => void | Promise<void>;
+}
+
 const focusableSelector = [
   "button:not([disabled])",
   "input:not([disabled])",
@@ -163,6 +168,7 @@ export function App() {
   const [isDirectoryBrowserLoading, setIsDirectoryBrowserLoading] = useState(false);
   const [isConfirmingDirectory, setIsConfirmingDirectory] = useState(false);
   const [expandedDirectories, setExpandedDirectories] = useState<Set<string>>(() => new Set());
+  const [pendingDiscardAction, setPendingDiscardAction] = useState<PendingDiscardAction | null>(null);
   const fileBrowserRef = useRef<HTMLElement | null>(null);
   const openDirectoryButtonRef = useRef<HTMLButtonElement | null>(null);
   const directoryDialogRef = useRef<HTMLDivElement | null>(null);
@@ -286,6 +292,31 @@ export function App() {
     }
   }, []);
 
+  const requestDraftDiscard = useCallback(
+    (actionLabel: string, run: () => void | Promise<void>) => {
+      if (hasUnsavedChanges) {
+        setPendingDiscardAction({ actionLabel, run });
+        return;
+      }
+
+      void run();
+    },
+    [hasUnsavedChanges],
+  );
+
+  async function discardDraftAndRunPendingAction() {
+    const pending = pendingDiscardAction;
+
+    if (!pending) {
+      return;
+    }
+
+    setPendingDiscardAction(null);
+    setSaveState("idle");
+    setSaveMessage("");
+    await pending.run();
+  }
+
   useEffect(() => {
     void refresh();
   }, [refresh]);
@@ -368,7 +399,7 @@ export function App() {
     return () => window.clearTimeout(focusTimer);
   }, [isDirectoryBrowserOpen]);
 
-  async function confirmBrowsedDirectory() {
+  async function applyBrowsedDirectory() {
     if (!directoryBrowser) {
       return;
     }
@@ -405,6 +436,10 @@ export function App() {
     } finally {
       setIsConfirmingDirectory(false);
     }
+  }
+
+  function confirmBrowsedDirectory() {
+    requestDraftDiscard("change the active directory", () => applyBrowsedDirectory());
   }
 
   function handleDirectoryDialogKeyDown(event: KeyboardEvent<HTMLDivElement>) {
@@ -531,7 +566,7 @@ export function App() {
             type="button"
             className={isSelected ? "tree-row file-row active" : "tree-row file-row"}
             style={depthStyle}
-            onClick={() => setSelectedPath(node.path)}
+            onClick={() => requestDraftDiscard(`open ${node.name}`, () => setSelectedPath(node.path))}
             aria-current={isSelected ? "true" : undefined}
           >
             <span className="tree-file-marker" aria-hidden="true">
@@ -591,7 +626,7 @@ export function App() {
         <section className="tree-section">
           <div className="section-heading">
             <h2>Markdown Files</h2>
-            <button type="button" onClick={() => void refresh()}>
+            <button type="button" onClick={() => requestDraftDiscard("refresh the file list", () => refresh())}>
               Refresh
             </button>
           </div>
@@ -815,10 +850,39 @@ export function App() {
               <button
                 type="button"
                 className="primary"
-                onClick={() => void confirmBrowsedDirectory()}
+                onClick={confirmBrowsedDirectory}
                 disabled={!directoryBrowser || isDirectoryBrowserLoading || isConfirmingDirectory}
               >
                 {isConfirmingDirectory ? "Confirming" : "Use Directory"}
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {pendingDiscardAction ? (
+        <div className="modal-backdrop">
+          <div
+            className="discard-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="discard-dialog-title"
+            aria-describedby="discard-dialog-description"
+          >
+            <h2 id="discard-dialog-title">Unsaved Changes</h2>
+            <p id="discard-dialog-description">
+              Discard your current draft to {pendingDiscardAction.actionLabel}?
+            </p>
+            <div className="dialog-actions">
+              <button type="button" onClick={() => setPendingDiscardAction(null)}>
+                Keep Editing
+              </button>
+              <button
+                type="button"
+                className="danger"
+                onClick={() => void discardDraftAndRunPendingAction()}
+              >
+                Discard Changes
               </button>
             </div>
           </div>

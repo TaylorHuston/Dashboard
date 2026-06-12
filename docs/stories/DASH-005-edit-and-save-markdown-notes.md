@@ -32,7 +32,7 @@ so that I can update local Markdown notes from Dashboard without leaving the app
 
 | Path | Role | Recheck Trigger |
 |---|---|---|
-| `apps/web/src/App.tsx` | Planned primary | Add rendered editing and unsaved-change navigation protection. |
+| `apps/web/src/App.tsx` | Planned primary | Add rendered editing. |
 | `apps/web/src/MarkdownPreview.tsx` | Planned primary | Replace or extend preview-only rendered mode with rendered editing behavior that reflects typed Markdown as the user edits. |
 | `tests/e2e/dashboard-fixture.spec.ts` | Planned verification | Add browser scenarios for rendered editing, read-only blocking, save failure, and unsaved-change protection. |
 | `apps/server/src/http.test.ts` | Planned verification | Recheck write API behavior for successful saves and read-only blocking. |
@@ -60,7 +60,7 @@ so that I can update local Markdown notes from Dashboard without leaving the app
 | Automated browser | `tests/e2e/dashboard-fixture.spec.ts` - rendered edit scenario | Rendered edit mode accepts Markdown syntax and renders the current typed content while editing. | Planned |
 | Automated browser | `tests/e2e/dashboard-fixture.spec.ts` - read-only save blocked scenario | Read-only mode blocks writes clearly while preserving the draft. | Implemented |
 | Automated browser | `tests/e2e/dashboard-fixture.spec.ts` - save failure scenario | Failed saves preserve unsaved edits and show a recoverable error. | Implemented |
-| Automated browser | `tests/e2e/dashboard-fixture.spec.ts` - unsaved navigation protection scenario | File changes, refreshes, and directory changes cannot silently discard unsaved drafts. | Planned |
+| Automated browser | `tests/e2e/dashboard-fixture.spec.ts` - unsaved navigation protection scenario | File changes, refreshes, and directory changes cannot silently discard unsaved drafts. | Implemented |
 | Automated | `apps/server/src/http.test.ts` - note write cases | The local API saves Markdown only when write mode is enabled and blocks writes in read-only mode. | Planned |
 | Automated | `packages/vault-core/src/index.test.ts` - Markdown write preservation cases | Saved content preserves Markdown syntax and remains scoped to the active root. | Planned |
 
@@ -71,11 +71,12 @@ so that I can update local Markdown notes from Dashboard without leaving the app
 | Automated browser | `tests/e2e/dashboard-fixture.spec.ts` - `raw edit and explicit save persists through the local API @write` | Raw Markdown edits can be typed, saved explicitly through the local API, hidden again after the saved baseline updates, and remain visible after reload. | Passing via `pnpm test:e2e:write` |
 | Automated browser | `tests/e2e/dashboard-fixture.spec.ts` - `blocks save in read-only mode without writing` | Read-only mode blocks explicit saves before any write request while preserving the local draft. | Passing via `pnpm exec playwright test --grep "read-only"` |
 | Automated browser | `tests/e2e/dashboard-fixture.spec.ts` - `keeps unsaved draft visible after save failure @write` | Failed local API saves keep the draft visible, leave the save action available, and show the server error. | Passing via `DASHBOARD_READONLY=false pnpm exec playwright test --grep "save failure|raw edit"` |
+| Automated browser | `tests/e2e/dashboard-fixture.spec.ts` - `protects unsaved edits when selecting another file` | File selection prompts before discarding an unsaved draft, supports cancel, and proceeds only after explicit discard. | Passing via `pnpm exec playwright test --grep "protects unsaved"` |
+| Automated browser | `tests/e2e/dashboard-fixture.spec.ts` - `protects unsaved edits when refreshing or changing directory` | Refresh and active-directory changes prompt before discarding an unsaved draft and preserve the draft when canceled. | Passing via `pnpm exec playwright test --grep "protects unsaved"` |
 
 ## Verification Gaps
 
 - No current verification covers rendered-mode editing; current rendered mode is preview-only.
-- No current verification covers unsaved-change protection when switching files, refreshing, or changing directories.
 
 ## Notes
 
@@ -87,3 +88,4 @@ so that I can update local Markdown notes from Dashboard without leaving the app
 - Implementation started on `feature/dash-005-edit-and-save-markdown`.
 - Raw edit dirty-state and save success are implemented and covered by write-mode Playwright against an isolated fixture copy.
 - Read-only save blocking and failed-save recovery are implemented and covered by Playwright.
+- Unsaved-change protection is implemented for file selection, refresh, and active-directory changes and covered by Playwright.
