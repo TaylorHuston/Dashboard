@@ -3,7 +3,6 @@ import {
   browseDirectory,
   getVaultSummary,
   listMarkdownNotes,
-  listVaultTasks,
   readMarkdownNote,
   validateVaultRoot,
   writeMarkdownNote,
@@ -122,11 +121,6 @@ async function routeRequest(
     sendJson(response, {
       body: await writeMarkdownNote(state.vaultRoot, payload.path, payload.content),
     });
-    return;
-  }
-
-  if (request.method === "GET" && url.pathname === "/api/tasks") {
-    sendJson(response, { body: await listVaultTasks(state.vaultRoot) });
     return;
   }
 

@@ -1,14 +1,22 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 
+const rawPort = process.env.DASHBOARD_WEB_PORT ?? "5173";
+const port = Number(rawPort);
+const apiUrl = process.env.DASHBOARD_API_URL ?? "http://127.0.0.1:4317";
+
+if (!Number.isInteger(port) || port < 1 || port > 65535) {
+  throw new Error(`Invalid DASHBOARD_WEB_PORT: expected integer 1-65535, got ${rawPort}`);
+}
+
 export default defineConfig({
   plugins: [react()],
   server: {
-    port: 5173,
+    port,
     strictPort: true,
     proxy: {
       "/api": {
-        target: "http://127.0.0.1:4317",
+        target: apiUrl,
         changeOrigin: true,
       },
     },

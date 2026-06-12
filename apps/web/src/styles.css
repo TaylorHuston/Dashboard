@@ -484,15 +484,27 @@ h2 {
 }
 
 .cm-gutters {
-  background: transparent;
+  background: transparent !important;
   color: var(--dim);
   border-right: 1px solid var(--line-soft);
   font-variant-numeric: tabular-nums;
 }
 
+.cm-gutter,
+.cm-gutterElement {
+  background: transparent !important;
+}
+
 .cm-activeLine,
 .cm-activeLineGutter {
-  background: #181b20;
+  background: transparent !important;
+}
+
+.cm-editor .cm-line span {
+  color: inherit !important;
+  font-style: normal !important;
+  font-weight: inherit !important;
+  text-decoration: none !important;
 }
 
 .cm-cursor {

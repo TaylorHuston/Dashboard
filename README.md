@@ -49,6 +49,6 @@ pnpm build
 ```text
 apps/web             Vite React UI with CodeMirror
 apps/server          Local Node API for vault access
-packages/vault-core  Vault path safety, Markdown notes, and task parsing
+packages/vault-core  Vault path safety and Markdown note access
 test/fixtures/vault  Safe development fixture vault
 ```

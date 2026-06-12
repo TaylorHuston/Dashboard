@@ -29,17 +29,9 @@ export interface MarkdownNote extends NoteSummary {
   yamlParseError: string | null;
 }
 
-export interface VaultTask {
-  path: string;
-  line: number;
-  text: string;
-  completed: boolean;
-}
-
 export interface VaultSummary {
   vaultRoot: string;
   notes: number;
-  tasks: number;
   readonly: boolean;
 }
 
@@ -143,6 +135,18 @@ export function isMarkdownFile(filePath: string): boolean {
 
 export function noteTitleFromPath(notePath: string): string {
   return path.basename(notePath, path.extname(notePath));
+}
+
+const ignoredMarkdownDirectoryNames = new Set([
+  "node_modules",
+  "dist",
+  "build",
+  "coverage",
+  "_site",
+]);
+
+function shouldSkipMarkdownDirectory(directoryName: string): boolean {
+  return directoryName.startsWith(".") || ignoredMarkdownDirectoryNames.has(directoryName);
 }
 
 function normalizeYamlValue(value: unknown): MarkdownNoteYamlValue {
@@ -253,7 +257,7 @@ export async function listMarkdownNotes(vaultRoot: string): Promise<NoteSummary[
     const entries = await fs.readdir(directory, { withFileTypes: true });
 
     for (const entry of entries) {
-      if (entry.name.startsWith(".")) {
+      if (entry.isDirectory() && shouldSkipMarkdownDirectory(entry.name)) {
         continue;
       }
 
@@ -321,52 +325,15 @@ export async function writeMarkdownNote(
   return readMarkdownNote(vaultRoot, notePath);
 }
 
-export function extractTasksFromMarkdown(pathname: string, content: string): VaultTask[] {
-  return content
-    .split(/\r?\n/)
-    .flatMap((line, index) => {
-      const match = /^(\s*)- \[([ xX])\] (.+)$/.exec(line);
-
-      if (!match) {
-        return [];
-      }
-
-      return [
-        {
-          path: pathname,
-          line: index + 1,
-          text: match[3],
-          completed: match[2].toLowerCase() === "x",
-        },
-      ];
-    });
-}
-
-export async function listVaultTasks(vaultRoot: string): Promise<VaultTask[]> {
-  const notes = await listMarkdownNotes(vaultRoot);
-  const tasks = await Promise.all(
-    notes.map(async (note) => {
-      const content = await fs.readFile(resolveVaultPath(vaultRoot, note.path), "utf8");
-      return extractTasksFromMarkdown(note.path, content);
-    }),
-  );
-
-  return tasks.flat();
-}
-
 export async function getVaultSummary(
   vaultRoot: string,
   readonly: boolean,
 ): Promise<VaultSummary> {
-  const [notes, tasks] = await Promise.all([
-    listMarkdownNotes(vaultRoot),
-    listVaultTasks(vaultRoot),
-  ]);
+  const notes = await listMarkdownNotes(vaultRoot);
 
   return {
     vaultRoot: path.resolve(vaultRoot),
     notes: notes.length,
-    tasks: tasks.length,
     readonly,
   };
 }

@@ -5,7 +5,6 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   buildMarkdownNoteTree,
   browseDirectory,
-  extractTasksFromMarkdown,
   listMarkdownNotes,
   parseMarkdownYamlProperties,
   readMarkdownNote,
@@ -176,11 +175,6 @@ describe("markdown note tree", () => {
         path: "Projects",
         children: [
           {
-            kind: "file",
-            name: "Alpha.md",
-            path: "Projects/Alpha.md",
-          },
-          {
             kind: "directory",
             name: "Plans",
             path: "Projects/Plans",
@@ -192,6 +186,11 @@ describe("markdown note tree", () => {
               },
             ],
           },
+          {
+            kind: "file",
+            name: "Alpha.md",
+            path: "Projects/Alpha.md",
+          },
         ],
       },
       {
@@ -202,9 +201,10 @@ describe("markdown note tree", () => {
     ]);
   });
 
-  it("orders sibling nodes case-insensitively by displayed name", () => {
+  it("orders sibling directories first and then files case-insensitively by displayed name", () => {
     const tree = buildMarkdownNoteTree([
       "Projects/beta.md",
+      "Projects/Plans/Roadmap.md",
       "Inbox/Note.md",
       "Projects/Alpha.md",
       "Zeta.md",
@@ -213,9 +213,9 @@ describe("markdown note tree", () => {
     ]);
 
     expect(tree.map((node) => node.name)).toEqual([
-      "alpha.md",
       "Inbox",
       "Projects",
+      "alpha.md",
       "Zeta.md",
     ]);
 
@@ -228,6 +228,7 @@ describe("markdown note tree", () => {
       throw new Error("Expected Projects directory node");
     }
     expect(projects.children.map((node) => node.name)).toEqual([
+      "Plans",
       "Alpha.md",
       "beta.md",
       "charlie.md",
@@ -247,10 +248,34 @@ describe("markdown note tree", () => {
         path: "Projects",
         children: [
           {
+            kind: "directory",
+            name: "Plans",
+            path: "Projects/Plans",
+            children: [
+              {
+                kind: "file",
+                name: "Roadmap.md",
+                path: "Projects/Plans/Roadmap.md",
+              },
+            ],
+          },
+          {
             kind: "file",
             name: "Alpha.md",
             path: "Projects/Alpha.md",
           },
+        ],
+      },
+    ]);
+  });
+
+  it("normalizes file node paths to forward slashes", () => {
+    expect(buildMarkdownNoteTree(["Projects\\Plans\\Roadmap.md"])).toEqual([
+      {
+        kind: "directory",
+        name: "Projects",
+        path: "Projects",
+        children: [
           {
             kind: "directory",
             name: "Plans",
@@ -271,6 +296,17 @@ describe("markdown note tree", () => {
 
 describe("markdown notes", () => {
   it("lists Markdown notes", async () => {
+    await expect(listMarkdownNotes(vaultRoot)).resolves.toMatchObject([
+      { path: "Today.md", title: "Today" },
+    ]);
+  });
+
+  it("skips dependency and generated directories when listing Markdown notes", async () => {
+    await mkdir(path.join(vaultRoot, "node_modules"));
+    await mkdir(path.join(vaultRoot, "dist"));
+    await writeFile(path.join(vaultRoot, "node_modules", "README.md"), "# Dependency\n", "utf8");
+    await writeFile(path.join(vaultRoot, "dist", "Generated.md"), "# Generated\n", "utf8");
+
     await expect(listMarkdownNotes(vaultRoot)).resolves.toMatchObject([
       { path: "Today.md", title: "Today" },
     ]);
@@ -359,16 +395,5 @@ describe("markdown notes", () => {
       yamlProperties: [],
       yamlParseError: null,
     });
-  });
-});
-
-describe("tasks", () => {
-  it("extracts Markdown task checkboxes", () => {
-    expect(
-      extractTasksFromMarkdown("Today.md", "- [ ] Open\n- [x] Done\nPlain text"),
-    ).toEqual([
-      { path: "Today.md", line: 1, text: "Open", completed: false },
-      { path: "Today.md", line: 2, text: "Done", completed: true },
-    ]);
   });
 });

@@ -51,10 +51,12 @@ export function buildMarkdownNoteTree(notePaths: readonly string[]): MarkdownNot
       parent = directory;
     }
 
+    const normalizedPath = segments.join("/");
+
     parent.children.push({
       kind: "file",
       name: segments[segments.length - 1],
-      path: notePath,
+      path: normalizedPath,
     });
   }
 
@@ -76,6 +78,10 @@ function compareMarkdownNoteTreeNodes(
   left: MarkdownNoteTreeNode,
   right: MarkdownNoteTreeNode,
 ): number {
+  if (left.kind !== right.kind) {
+    return left.kind === "directory" ? -1 : 1;
+  }
+
   const byName = left.name.localeCompare(right.name, undefined, { sensitivity: "base" });
 
   if (byName !== 0) {
@@ -86,10 +92,6 @@ function compareMarkdownNoteTreeNodes(
 
   if (byExactName !== 0) {
     return byExactName;
-  }
-
-  if (left.kind !== right.kind) {
-    return left.kind === "directory" ? -1 : 1;
   }
 
   return left.path.localeCompare(right.path);

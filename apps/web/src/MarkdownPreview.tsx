@@ -7,11 +7,13 @@ interface MarkdownPreviewProps {
 }
 
 function stripLeadingYamlFrontmatter(content: string): string {
-  if (!content.startsWith("---\n") && !content.startsWith("---\r\n")) {
+  const openingDelimiter = /^---(\r?\n)/.exec(content);
+
+  if (!openingDelimiter) {
     return content;
   }
 
-  const lineEnding = content.includes("\r\n") ? "\r\n" : "\n";
+  const lineEnding = openingDelimiter[1];
   const closingDelimiter = `${lineEnding}---${lineEnding}`;
   const closingIndex = content.indexOf(closingDelimiter, 3);
 
