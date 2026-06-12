@@ -175,6 +175,9 @@
       ],
       "verification_routes": [],
       "verification_entries": [
+        "blocks save in read-only mode without writing",
+        "DASHBOARD_READONLY=false pnpm exec playwright test --grep \"save failure|raw edit\"",
+        "keeps unsaved draft visible after save failure @write",
         "raw edit and explicit save persists through the local API @write"
       ],
       "planned_verification_paths": [
@@ -731,12 +734,30 @@
         "role": "verified"
       }
     ],
+    "blocks save in read-only mode without writing": [
+      {
+        "story_id": "DASH-005",
+        "title": "Edit and Save Markdown Notes",
+        "status": "in_progress",
+        "story_path": "docs/stories/DASH-005-edit-and-save-markdown-notes.md",
+        "role": "verified"
+      }
+    ],
     "Choose": [
       {
         "story_id": "DASH-002",
         "title": "Browse Markdown Files as Directory Tree",
         "status": "verified",
         "story_path": "docs/stories/DASH-002-directory-tree-file-browser.md",
+        "role": "verified"
+      }
+    ],
+    "DASHBOARD_READONLY=false pnpm exec playwright test --grep \"save failure|raw edit\"": [
+      {
+        "story_id": "DASH-005",
+        "title": "Edit and Save Markdown Notes",
+        "status": "in_progress",
+        "story_path": "docs/stories/DASH-005-edit-and-save-markdown-notes.md",
         "role": "verified"
       }
     ],
@@ -809,6 +830,15 @@
         "title": "Choose Markdown Directory in UI",
         "status": "verified",
         "story_path": "docs/stories/DASH-001-select-vault-path.md",
+        "role": "verified"
+      }
+    ],
+    "keeps unsaved draft visible after save failure @write": [
+      {
+        "story_id": "DASH-005",
+        "title": "Edit and Save Markdown Notes",
+        "status": "in_progress",
+        "story_path": "docs/stories/DASH-005-edit-and-save-markdown-notes.md",
         "role": "verified"
       }
     ],

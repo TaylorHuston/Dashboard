@@ -62,7 +62,9 @@ Generated from canonical story files. Do not edit by hand; update `docs/stories/
 | `---` | `DASH-003` role: verified; status: verified |
 | `Areas` | `DASH-002` role: verified; status: verified |
 | `aria-expanded` | `DASH-002` role: verified; status: verified |
+| `blocks save in read-only mode without writing` | `DASH-005` role: verified; status: in_progress |
 | `Choose` | `DASH-002` role: verified; status: verified |
+| `DASHBOARD_READONLY=false pnpm exec playwright test --grep "save failure\|raw edit"` | `DASH-005` role: verified; status: in_progress |
 | `Deep` | `DASH-002` role: verified; status: verified |
 | `dist` | `DASH-002` role: verified; status: verified |
 | `GET /api/directories/browse?path=...` | `DASH-001` role: verified; status: verified |
@@ -71,6 +73,7 @@ Generated from canonical story files. Do not edit by hand; update `docs/stories/
 | `GET /api/notes/read?path=Dashboard.md` | `DASH-003` role: verified; status: verified |
 | `keeps mode switching keyboard accessible and selected note stable` | `DASH-004` role: verified; status: in_progress |
 | `keeps read-only mode unchanged when switching vaults` | `DASH-001` role: verified; status: verified |
+| `keeps unsaved draft visible after save failure @write` | `DASH-005` role: verified; status: in_progress |
 | `keeps unsupported Obsidian syntax readable and raw mode available` | `DASH-004` role: verified; status: in_progress |
 | `markdown note tree` | `DASH-002` role: verified; status: verified |
 | `markdown notes` | `DASH-002` role: verified; status: verified |

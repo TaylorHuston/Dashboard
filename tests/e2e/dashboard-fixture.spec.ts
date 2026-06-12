@@ -132,6 +132,52 @@ test.describe("Dashboard fixture vault", () => {
     await expect(page.getByLabel("Markdown editor")).toContainText(savedLine);
   });
 
+  test("blocks save in read-only mode without writing", async ({ page }) => {
+    let writeRequests = 0;
+    await page.route("**/api/notes/write", async (route) => {
+      writeRequests += 1;
+      await route.fulfill({ status: 500, body: "Unexpected read-only write" });
+    });
+
+    await page.goto("/");
+
+    const notesTree = page.getByRole("navigation", { name: "Markdown notes" });
+    await notesTree.getByRole("button", { name: /Dashboard\.md/ }).click();
+    await page.locator(".cm-content").click();
+    await page.keyboard.press("End");
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("Read-only draft");
+
+    await page.getByRole("button", { name: "Save" }).click();
+    await expect(page.getByText("Read-only mode blocks saving.")).toBeVisible();
+    await expect(page.getByLabel("Markdown editor")).toContainText("Read-only draft");
+    expect(writeRequests).toBe(0);
+  });
+
+  test("keeps unsaved draft visible after save failure @write", async ({ page }) => {
+    await page.route("**/api/notes/write", async (route) => {
+      await route.fulfill({
+        contentType: "application/json",
+        status: 500,
+        body: JSON.stringify({ error: "Simulated save failure" }),
+      });
+    });
+
+    await page.goto("/");
+
+    const notesTree = page.getByRole("navigation", { name: "Markdown notes" });
+    await notesTree.getByRole("button", { name: /Dashboard\.md/ }).click();
+    await page.locator(".cm-content").click();
+    await page.keyboard.press("End");
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("Failed save draft");
+
+    await page.getByRole("button", { name: "Save" }).click();
+    await expect(page.getByText("Simulated save failure")).toBeVisible();
+    await expect(page.getByLabel("Markdown editor")).toContainText("Failed save draft");
+    await expect(page.getByRole("button", { name: "Save" })).toBeVisible();
+  });
+
   test("keeps mode switching keyboard accessible and selected note stable", async ({ page }) => {
     await page.goto("/");
 
