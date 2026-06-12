@@ -11,9 +11,12 @@
     "build": "pnpm -r --if-present build",
     "start": "pnpm --filter @dashboard/server start",
     "test": "pnpm -r --if-present test",
+    "test:e2e": "playwright test",
+    "test:e2e:ui": "playwright test --ui",
     "typecheck": "pnpm -r --if-present typecheck"
   },
   "devDependencies": {
+    "@playwright/test": "1.60.0",
     "typescript": "^5.9.3"
   }
 }

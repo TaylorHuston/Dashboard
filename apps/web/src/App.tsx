@@ -38,17 +38,9 @@ interface MarkdownNote extends NoteSummary {
   yamlParseError: string | null;
 }
 
-interface VaultTask {
-  path: string;
-  line: number;
-  text: string;
-  completed: boolean;
-}
-
 interface VaultSummary {
   vaultRoot: string;
   notes: number;
-  tasks: number;
   readonly: boolean;
 }
 
@@ -64,6 +56,8 @@ interface DirectoryBrowseResult {
   parentPath: string | null;
   entries: DirectoryBrowseEntry[];
 }
+
+type EditorMode = "raw" | "rendered";
 
 const focusableSelector = [
   "button:not([disabled])",
@@ -151,13 +145,12 @@ function formatYamlPropertyValue(value: MarkdownNoteYamlValue): string {
 export function App() {
   const [summary, setSummary] = useState<VaultSummary | null>(null);
   const [notes, setNotes] = useState<NoteSummary[]>([]);
-  const [tasks, setTasks] = useState<VaultTask[]>([]);
   const [selectedPath, setSelectedPath] = useState<string | null>(null);
   const [selectedNote, setSelectedNote] = useState<MarkdownNote | null>(null);
   const [draft, setDraft] = useState("");
+  const [editorMode, setEditorMode] = useState<EditorMode>("raw");
   const [status, setStatus] = useState("Loading local directory...");
   const [error, setError] = useState<string | null>(null);
-  const [directoryMessage, setDirectoryMessage] = useState("Loading active directory...");
   const [vaultRevision, setVaultRevision] = useState(0);
   const [isDirectoryBrowserOpen, setIsDirectoryBrowserOpen] = useState(false);
   const [directoryBrowser, setDirectoryBrowser] = useState<DirectoryBrowseResult | null>(null);
@@ -170,10 +163,6 @@ export function App() {
   const directoryDialogRef = useRef<HTMLDivElement | null>(null);
   const directoryBrowseRequestId = useRef(0);
 
-  const selectedChanged = useMemo(
-    () => Boolean(selectedNote && selectedNote.content !== draft),
-    [draft, selectedNote],
-  );
   const selectedYamlProperties = selectedNote?.yamlProperties ?? [];
   const selectedYamlParseError = selectedNote?.yamlParseError ?? null;
 
@@ -188,11 +177,6 @@ export function App() {
   const noteTree = useMemo(
     () => buildMarkdownNoteTree(notes.map((note) => note.path)),
     [notes],
-  );
-
-  const selectedAncestorDirectories = useMemo(
-    () => new Set(selectedPath ? ancestorDirectoryPaths(selectedPath) : []),
-    [selectedPath],
   );
 
   useEffect(() => {
@@ -259,7 +243,7 @@ export function App() {
         window.cancelAnimationFrame(animationFrame);
       }
     };
-  }, [expandedDirectories, noteTree, scrollSelectedFileIntoView]);
+  }, [selectedPath, scrollSelectedFileIntoView]);
 
   useEffect(() => {
     window.addEventListener("resize", scrollSelectedFileIntoView);
@@ -269,16 +253,13 @@ export function App() {
 
   const refresh = useCallback(async (options: { resetSelection?: boolean } = {}) => {
     try {
-      const [nextSummary, nextNotes, nextTasks] = await Promise.all([
+      const [nextSummary, nextNotes] = await Promise.all([
         getJson<VaultSummary>("/api/vault/summary"),
         getJson<NoteSummary[]>("/api/notes"),
-        getJson<VaultTask[]>("/api/tasks"),
       ]);
 
       setSummary(nextSummary);
-      setDirectoryMessage(`Active directory: ${nextSummary.vaultRoot}`);
       setNotes(nextNotes);
-      setTasks(nextTasks);
       setSelectedPath((current) =>
         options.resetSelection ? nextNotes[0]?.path ?? null : current ?? nextNotes[0]?.path ?? null,
       );
@@ -293,7 +274,6 @@ export function App() {
     } catch (currentError) {
       setError(errorMessage(currentError, "Failed to load directory"));
       setStatus("Local API unavailable");
-      setDirectoryMessage("Active directory unavailable");
     }
   }, []);
 
@@ -397,7 +377,6 @@ export function App() {
 
       const nextSummary = (await response.json()) as VaultSummary;
       setSummary(nextSummary);
-      setDirectoryMessage(`Active directory: ${nextSummary.vaultRoot}`);
       setStatus(`Loaded ${nextSummary.notes} notes from selected directory`);
       setSelectedPath(null);
       setSelectedNote(null);
@@ -452,8 +431,7 @@ export function App() {
       const depthStyle = { "--tree-indent": `${depth * 12}px` } as CSSProperties;
 
       if (node.kind === "directory") {
-        const isExpanded =
-          expandedDirectories.has(node.path) || selectedAncestorDirectories.has(node.path);
+        const isExpanded = expandedDirectories.has(node.path);
         const groupId = treeGroupId(node.path);
 
         return (
@@ -499,39 +477,12 @@ export function App() {
             </span>
             <span className="tree-label">
               <strong>{node.name}</strong>
-              <small>{node.path}</small>
               {isSelected ? <span className="sr-only">Selected note</span> : null}
             </span>
           </button>
         </li>
       );
     });
-  }
-
-  async function saveNote() {
-    if (!selectedNote) {
-      return;
-    }
-
-    try {
-      const response = await fetch("/api/notes/write", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ path: selectedNote.path, content: draft }),
-      });
-
-      if (!response.ok) {
-        throw new Error(await readApiError(response));
-      }
-
-      const saved = (await response.json()) as MarkdownNote;
-      setSelectedNote(saved);
-      setDraft(saved.content);
-      setStatus(`Saved ${saved.path}`);
-      await refresh();
-    } catch (currentError) {
-      setError(errorMessage(currentError, "Failed to save note"));
-    }
   }
 
   return (
@@ -543,17 +494,6 @@ export function App() {
             {summary?.readonly ? "Read-only" : "Read-write"}
           </span>
         </div>
-
-        <label htmlFor="file-search">Search Files</label>
-        <input
-          id="file-search"
-          className="search"
-          name="file-search"
-          type="search"
-          autoComplete="off"
-          value={selectedNote?.title ?? ""}
-          readOnly
-        />
 
         <section className="directory-panel" aria-labelledby="active-directory-heading">
           <div className="directory-panel-heading">
@@ -573,10 +513,18 @@ export function App() {
           <code className="active-directory-path" title={summary?.vaultRoot}>
             {summary?.vaultRoot ?? "Loading directory..."}
           </code>
-          <div className="directory-status" aria-live="polite">
-            {directoryMessage}
-          </div>
         </section>
+
+        <label htmlFor="file-search">Search Files</label>
+        <input
+          id="file-search"
+          className="search"
+          name="file-search"
+          type="search"
+          autoComplete="off"
+          value={selectedNote?.title ?? ""}
+          readOnly
+        />
 
         <section className="tree-section">
           <div className="section-heading">
@@ -592,26 +540,6 @@ export function App() {
       </aside>
 
       <main className="editor-shell">
-        <header className="topbar">
-          <div className="titleline">
-            <strong>{selectedNote?.title ?? "No Note Selected"}</strong>
-            <small>{selectedNote?.path ?? "Select a Markdown note from the directory."}</small>
-            {summary ? <small>{summary.vaultRoot}</small> : null}
-          </div>
-          <div className="actions">
-            <button type="button">Raw</button>
-            <button type="button">History</button>
-            <button
-              type="button"
-              className="primary"
-              disabled={!selectedChanged || summary?.readonly}
-              onClick={() => void saveNote()}
-            >
-              Save Note
-            </button>
-          </div>
-        </header>
-
         {error ? <div className="error-banner">{error}</div> : null}
 
         <section className="editor-wrap" aria-label="Markdown editor">
@@ -620,9 +548,32 @@ export function App() {
             <div className="metadata-line" aria-label="Note metadata">
               <span>{summary?.readonly ? "read-only" : "read-write"}</span>
               <span>{summary ? `${summary.notes} notes` : "no directory"}</span>
-              <span>{summary ? `${summary.tasks} tasks` : "tasks pending"}</span>
             </div>
-            <MarkdownEditor value={draft} onChange={setDraft} />
+            <div className="editor-mode-toggle" role="group" aria-label="Editor view mode">
+              <button
+                type="button"
+                className={editorMode === "raw" ? "active" : undefined}
+                aria-pressed={editorMode === "raw"}
+                onClick={() => setEditorMode("raw")}
+              >
+                Raw
+              </button>
+              <button
+                type="button"
+                className={editorMode === "rendered" ? "active" : undefined}
+                aria-pressed={editorMode === "rendered"}
+                onClick={() => setEditorMode("rendered")}
+              >
+                Rendered
+              </button>
+            </div>
+            {editorMode === "raw" ? (
+              <MarkdownEditor value={draft} onChange={setDraft} />
+            ) : (
+              <pre className="markdown-preview markdown-preview-raw" aria-label="Rendered Markdown">
+                {draft}
+              </pre>
+            )}
           </div>
         </section>
 
@@ -657,61 +608,6 @@ export function App() {
             ) : null}
             {!selectedNote ? <p className="property-empty">No note selected</p> : null}
           </div>
-
-          <div className="property-group property-group-secondary" aria-labelledby="app-metadata-heading">
-            <h3 id="app-metadata-heading">App Metadata</h3>
-            <div className="property">
-              <span>Status</span>
-              <span className="property-value">{selectedChanged ? "Unsaved" : "Saved"}</span>
-            </div>
-            <div className="property">
-              <span>Mode</span>
-              <span className="property-value">{summary?.readonly ? "Read-only" : "Read-write"}</span>
-            </div>
-            <div className="property">
-              <span>Path</span>
-              <span className="property-value">{selectedNote?.path ?? "None"}</span>
-            </div>
-            <div className="property">
-              <span>Updated</span>
-              <span className="property-value">
-                {selectedNote ? new Date(selectedNote.updatedAt).toLocaleString() : "Unknown"}
-              </span>
-            </div>
-          </div>
-        </section>
-
-        <section className="panel">
-          <h2>Tasks</h2>
-          <div className="tasks">
-            {tasks.length === 0 ? <p>No Markdown tasks found.</p> : null}
-            {tasks.map((task) => (
-              <button
-                key={`${task.path}:${task.line}`}
-                type="button"
-                className={task.completed ? "task-row completed" : "task-row"}
-                onClick={() => setSelectedPath(task.path)}
-              >
-                <span>{task.completed ? "Done" : "Open"}</span>
-                <strong>{task.text}</strong>
-                <small>
-                  {task.path}:{task.line}
-                </small>
-              </button>
-            ))}
-          </div>
-        </section>
-
-        <section className="panel">
-          <h2>Commands</h2>
-          <button className="command-row" type="button">
-            <span aria-hidden="true">↗</span>
-            <span>Open in Obsidian</span>
-          </button>
-          <button className="command-row" type="button">
-            <span aria-hidden="true">⌘</span>
-            <span>Copy Markdown Path</span>
-          </button>
         </section>
       </aside>
 
