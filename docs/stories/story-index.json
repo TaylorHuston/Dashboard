@@ -6,7 +6,7 @@
     {
       "id": "DASH-001",
       "title": "Choose Markdown Directory in UI",
-      "status": "in_progress",
+      "status": "verified",
       "path": "docs/stories/DASH-001-select-vault-path.md",
       "implemented_by": [
         "apps/server/src/http.test.ts",
@@ -36,7 +36,7 @@
     {
       "id": "DASH-002",
       "title": "Browse Markdown Files as Directory Tree",
-      "status": "in_progress",
+      "status": "verified",
       "path": "docs/stories/DASH-002-directory-tree-file-browser.md",
       "implemented_by": [
         "apps/web/package.json",
@@ -85,7 +85,7 @@
     {
       "id": "DASH-003",
       "title": "Show Note YAML Properties",
-      "status": "in_progress",
+      "status": "verified",
       "path": "docs/stories/DASH-003-note-yaml-properties.md",
       "implemented_by": [
         "apps/server/src/http.ts",
@@ -119,6 +119,36 @@
       "planned_verification_paths": [],
       "planned_verification_routes": [],
       "planned_verification_entries": []
+    },
+    {
+      "id": "DASH-004",
+      "title": "Toggle Rendered and Raw Markdown",
+      "status": "in_progress",
+      "path": "docs/stories/DASH-004-toggle-rendered-and-raw-markdown.md",
+      "implemented_by": [
+        "apps/web/package.json",
+        "apps/web/src/App.tsx",
+        "apps/web/src/MarkdownPreview.tsx",
+        "apps/web/src/styles.css",
+        "test/fixtures/vault/Dashboard.md",
+        "test/fixtures/vault/Today.md"
+      ],
+      "planned_by": [],
+      "verification_paths": [
+        "tests/e2e/dashboard-fixture.spec.ts"
+      ],
+      "verification_routes": [],
+      "verification_entries": [
+        "keeps mode switching keyboard accessible and selected note stable",
+        "keeps unsupported Obsidian syntax readable and raw mode available",
+        "renders the selected note as readable Markdown",
+        "renders unsaved raw draft changes without writing to disk",
+        "shows a raw and rendered editor mode toggle with raw source active by default",
+        "shows empty states in both editor modes when no note is selected"
+      ],
+      "planned_verification_paths": [],
+      "planned_verification_routes": [],
+      "planned_verification_entries": []
     }
   ],
   "files": {
@@ -126,21 +156,21 @@
       {
         "story_id": "DASH-001",
         "title": "Choose Markdown Directory in UI",
-        "status": "in_progress",
+        "status": "verified",
         "story_path": "docs/stories/DASH-001-select-vault-path.md",
         "role": "verified"
       },
       {
         "story_id": "DASH-002",
         "title": "Browse Markdown Files as Directory Tree",
-        "status": "in_progress",
+        "status": "verified",
         "story_path": "docs/stories/DASH-002-directory-tree-file-browser.md",
         "role": "verified"
       },
       {
         "story_id": "DASH-003",
         "title": "Show Note YAML Properties",
-        "status": "in_progress",
+        "status": "verified",
         "story_path": "docs/stories/DASH-003-note-yaml-properties.md",
         "role": "verified"
       }
@@ -149,7 +179,7 @@
       {
         "story_id": "DASH-002",
         "title": "Browse Markdown Files as Directory Tree",
-        "status": "in_progress",
+        "status": "verified",
         "story_path": "docs/stories/DASH-002-directory-tree-file-browser.md",
         "role": "verified"
       }
@@ -158,21 +188,21 @@
       {
         "story_id": "DASH-001",
         "title": "Choose Markdown Directory in UI",
-        "status": "in_progress",
+        "status": "verified",
         "story_path": "docs/stories/DASH-001-select-vault-path.md",
         "role": "implemented"
       },
       {
         "story_id": "DASH-001",
         "title": "Choose Markdown Directory in UI",
-        "status": "in_progress",
+        "status": "verified",
         "story_path": "docs/stories/DASH-001-select-vault-path.md",
         "role": "verified"
       },
       {
         "story_id": "DASH-003",
         "title": "Show Note YAML Properties",
-        "status": "in_progress",
+        "status": "verified",
         "story_path": "docs/stories/DASH-003-note-yaml-properties.md",
         "role": "verified"
       }
@@ -181,14 +211,14 @@
       {
         "story_id": "DASH-001",
         "title": "Choose Markdown Directory in UI",
-        "status": "in_progress",
+        "status": "verified",
         "story_path": "docs/stories/DASH-001-select-vault-path.md",
         "role": "implemented"
       },
       {
         "story_id": "DASH-003",
         "title": "Show Note YAML Properties",
-        "status": "in_progress",
+        "status": "verified",
         "story_path": "docs/stories/DASH-003-note-yaml-properties.md",
         "role": "implemented"
       }
@@ -197,8 +227,15 @@
       {
         "story_id": "DASH-002",
         "title": "Browse Markdown Files as Directory Tree",
-        "status": "in_progress",
+        "status": "verified",
         "story_path": "docs/stories/DASH-002-directory-tree-file-browser.md",
+        "role": "implemented"
+      },
+      {
+        "story_id": "DASH-004",
+        "title": "Toggle Rendered and Raw Markdown",
+        "status": "in_progress",
+        "story_path": "docs/stories/DASH-004-toggle-rendered-and-raw-markdown.md",
         "role": "implemented"
       }
     ],
@@ -206,22 +243,38 @@
       {
         "story_id": "DASH-001",
         "title": "Choose Markdown Directory in UI",
-        "status": "in_progress",
+        "status": "verified",
         "story_path": "docs/stories/DASH-001-select-vault-path.md",
         "role": "implemented"
       },
       {
         "story_id": "DASH-002",
         "title": "Browse Markdown Files as Directory Tree",
-        "status": "in_progress",
+        "status": "verified",
         "story_path": "docs/stories/DASH-002-directory-tree-file-browser.md",
         "role": "implemented"
       },
       {
         "story_id": "DASH-003",
         "title": "Show Note YAML Properties",
-        "status": "in_progress",
+        "status": "verified",
         "story_path": "docs/stories/DASH-003-note-yaml-properties.md",
+        "role": "implemented"
+      },
+      {
+        "story_id": "DASH-004",
+        "title": "Toggle Rendered and Raw Markdown",
+        "status": "in_progress",
+        "story_path": "docs/stories/DASH-004-toggle-rendered-and-raw-markdown.md",
+        "role": "implemented"
+      }
+    ],
+    "apps/web/src/MarkdownPreview.tsx": [
+      {
+        "story_id": "DASH-004",
+        "title": "Toggle Rendered and Raw Markdown",
+        "status": "in_progress",
+        "story_path": "docs/stories/DASH-004-toggle-rendered-and-raw-markdown.md",
         "role": "implemented"
       }
     ],
@@ -229,22 +282,29 @@
       {
         "story_id": "DASH-001",
         "title": "Choose Markdown Directory in UI",
-        "status": "in_progress",
+        "status": "verified",
         "story_path": "docs/stories/DASH-001-select-vault-path.md",
         "role": "implemented"
       },
       {
         "story_id": "DASH-002",
         "title": "Browse Markdown Files as Directory Tree",
-        "status": "in_progress",
+        "status": "verified",
         "story_path": "docs/stories/DASH-002-directory-tree-file-browser.md",
         "role": "implemented"
       },
       {
         "story_id": "DASH-003",
         "title": "Show Note YAML Properties",
-        "status": "in_progress",
+        "status": "verified",
         "story_path": "docs/stories/DASH-003-note-yaml-properties.md",
+        "role": "implemented"
+      },
+      {
+        "story_id": "DASH-004",
+        "title": "Toggle Rendered and Raw Markdown",
+        "status": "in_progress",
+        "story_path": "docs/stories/DASH-004-toggle-rendered-and-raw-markdown.md",
         "role": "implemented"
       }
     ],
@@ -252,7 +312,7 @@
       {
         "story_id": "DASH-002",
         "title": "Browse Markdown Files as Directory Tree",
-        "status": "in_progress",
+        "status": "verified",
         "story_path": "docs/stories/DASH-002-directory-tree-file-browser.md",
         "role": "verified"
       }
@@ -261,7 +321,7 @@
       {
         "story_id": "DASH-002",
         "title": "Browse Markdown Files as Directory Tree",
-        "status": "in_progress",
+        "status": "verified",
         "story_path": "docs/stories/DASH-002-directory-tree-file-browser.md",
         "role": "verified"
       }
@@ -270,7 +330,7 @@
       {
         "story_id": "DASH-003",
         "title": "Show Note YAML Properties",
-        "status": "in_progress",
+        "status": "verified",
         "story_path": "docs/stories/DASH-003-note-yaml-properties.md",
         "role": "verified"
       }
@@ -279,7 +339,7 @@
       {
         "story_id": "DASH-003",
         "title": "Show Note YAML Properties",
-        "status": "in_progress",
+        "status": "verified",
         "story_path": "docs/stories/DASH-003-note-yaml-properties.md",
         "role": "verified"
       }
@@ -288,7 +348,7 @@
       {
         "story_id": "DASH-002",
         "title": "Browse Markdown Files as Directory Tree",
-        "status": "in_progress",
+        "status": "verified",
         "story_path": "docs/stories/DASH-002-directory-tree-file-browser.md",
         "role": "implemented"
       }
@@ -297,14 +357,14 @@
       {
         "story_id": "DASH-002",
         "title": "Browse Markdown Files as Directory Tree",
-        "status": "in_progress",
+        "status": "verified",
         "story_path": "docs/stories/DASH-002-directory-tree-file-browser.md",
         "role": "implemented"
       },
       {
         "story_id": "DASH-003",
         "title": "Show Note YAML Properties",
-        "status": "in_progress",
+        "status": "verified",
         "story_path": "docs/stories/DASH-003-note-yaml-properties.md",
         "role": "implemented"
       }
@@ -313,35 +373,35 @@
       {
         "story_id": "DASH-001",
         "title": "Choose Markdown Directory in UI",
-        "status": "in_progress",
+        "status": "verified",
         "story_path": "docs/stories/DASH-001-select-vault-path.md",
         "role": "implemented"
       },
       {
         "story_id": "DASH-001",
         "title": "Choose Markdown Directory in UI",
-        "status": "in_progress",
+        "status": "verified",
         "story_path": "docs/stories/DASH-001-select-vault-path.md",
         "role": "verified"
       },
       {
         "story_id": "DASH-002",
         "title": "Browse Markdown Files as Directory Tree",
-        "status": "in_progress",
+        "status": "verified",
         "story_path": "docs/stories/DASH-002-directory-tree-file-browser.md",
         "role": "implemented"
       },
       {
         "story_id": "DASH-002",
         "title": "Browse Markdown Files as Directory Tree",
-        "status": "in_progress",
+        "status": "verified",
         "story_path": "docs/stories/DASH-002-directory-tree-file-browser.md",
         "role": "verified"
       },
       {
         "story_id": "DASH-003",
         "title": "Show Note YAML Properties",
-        "status": "in_progress",
+        "status": "verified",
         "story_path": "docs/stories/DASH-003-note-yaml-properties.md",
         "role": "verified"
       }
@@ -350,21 +410,21 @@
       {
         "story_id": "DASH-001",
         "title": "Choose Markdown Directory in UI",
-        "status": "in_progress",
+        "status": "verified",
         "story_path": "docs/stories/DASH-001-select-vault-path.md",
         "role": "implemented"
       },
       {
         "story_id": "DASH-002",
         "title": "Browse Markdown Files as Directory Tree",
-        "status": "in_progress",
+        "status": "verified",
         "story_path": "docs/stories/DASH-002-directory-tree-file-browser.md",
         "role": "implemented"
       },
       {
         "story_id": "DASH-003",
         "title": "Show Note YAML Properties",
-        "status": "in_progress",
+        "status": "verified",
         "story_path": "docs/stories/DASH-003-note-yaml-properties.md",
         "role": "implemented"
       }
@@ -373,7 +433,7 @@
       {
         "story_id": "DASH-002",
         "title": "Browse Markdown Files as Directory Tree",
-        "status": "in_progress",
+        "status": "verified",
         "story_path": "docs/stories/DASH-002-directory-tree-file-browser.md",
         "role": "implemented"
       }
@@ -382,7 +442,7 @@
       {
         "story_id": "DASH-002",
         "title": "Browse Markdown Files as Directory Tree",
-        "status": "in_progress",
+        "status": "verified",
         "story_path": "docs/stories/DASH-002-directory-tree-file-browser.md",
         "role": "verified"
       }
@@ -391,7 +451,7 @@
       {
         "story_id": "DASH-002",
         "title": "Browse Markdown Files as Directory Tree",
-        "status": "in_progress",
+        "status": "verified",
         "story_path": "docs/stories/DASH-002-directory-tree-file-browser.md",
         "role": "verified"
       }
@@ -400,7 +460,7 @@
       {
         "story_id": "DASH-002",
         "title": "Browse Markdown Files as Directory Tree",
-        "status": "in_progress",
+        "status": "verified",
         "story_path": "docs/stories/DASH-002-directory-tree-file-browser.md",
         "role": "implemented"
       }
@@ -409,14 +469,14 @@
       {
         "story_id": "DASH-002",
         "title": "Browse Markdown Files as Directory Tree",
-        "status": "in_progress",
+        "status": "verified",
         "story_path": "docs/stories/DASH-002-directory-tree-file-browser.md",
         "role": "verified"
       },
       {
         "story_id": "DASH-003",
         "title": "Show Note YAML Properties",
-        "status": "in_progress",
+        "status": "verified",
         "story_path": "docs/stories/DASH-003-note-yaml-properties.md",
         "role": "verified"
       }
@@ -425,7 +485,7 @@
       {
         "story_id": "DASH-002",
         "title": "Browse Markdown Files as Directory Tree",
-        "status": "in_progress",
+        "status": "verified",
         "story_path": "docs/stories/DASH-002-directory-tree-file-browser.md",
         "role": "implemented"
       }
@@ -434,7 +494,7 @@
       {
         "story_id": "DASH-002",
         "title": "Browse Markdown Files as Directory Tree",
-        "status": "in_progress",
+        "status": "verified",
         "story_path": "docs/stories/DASH-002-directory-tree-file-browser.md",
         "role": "implemented"
       }
@@ -443,7 +503,7 @@
       {
         "story_id": "DASH-002",
         "title": "Browse Markdown Files as Directory Tree",
-        "status": "in_progress",
+        "status": "verified",
         "story_path": "docs/stories/DASH-002-directory-tree-file-browser.md",
         "role": "implemented"
       }
@@ -452,16 +512,43 @@
       {
         "story_id": "DASH-003",
         "title": "Show Note YAML Properties",
-        "status": "in_progress",
+        "status": "verified",
         "story_path": "docs/stories/DASH-003-note-yaml-properties.md",
         "role": "implemented"
+      }
+    ],
+    "test/fixtures/vault/Dashboard.md": [
+      {
+        "story_id": "DASH-004",
+        "title": "Toggle Rendered and Raw Markdown",
+        "status": "in_progress",
+        "story_path": "docs/stories/DASH-004-toggle-rendered-and-raw-markdown.md",
+        "role": "implemented"
+      }
+    ],
+    "test/fixtures/vault/Today.md": [
+      {
+        "story_id": "DASH-004",
+        "title": "Toggle Rendered and Raw Markdown",
+        "status": "in_progress",
+        "story_path": "docs/stories/DASH-004-toggle-rendered-and-raw-markdown.md",
+        "role": "implemented"
+      }
+    ],
+    "tests/e2e/dashboard-fixture.spec.ts": [
+      {
+        "story_id": "DASH-004",
+        "title": "Toggle Rendered and Raw Markdown",
+        "status": "in_progress",
+        "story_path": "docs/stories/DASH-004-toggle-rendered-and-raw-markdown.md",
+        "role": "verified"
       }
     ],
     "Today.md": [
       {
         "story_id": "DASH-003",
         "title": "Show Note YAML Properties",
-        "status": "in_progress",
+        "status": "verified",
         "story_path": "docs/stories/DASH-003-note-yaml-properties.md",
         "role": "verified"
       }
@@ -472,7 +559,7 @@
       {
         "story_id": "DASH-002",
         "title": "Browse Markdown Files as Directory Tree",
-        "status": "in_progress",
+        "status": "verified",
         "story_path": "docs/stories/DASH-002-directory-tree-file-browser.md",
         "role": "verified"
       }
@@ -483,7 +570,7 @@
       {
         "story_id": "DASH-003",
         "title": "Show Note YAML Properties",
-        "status": "in_progress",
+        "status": "verified",
         "story_path": "docs/stories/DASH-003-note-yaml-properties.md",
         "role": "verified"
       }
@@ -492,7 +579,7 @@
       {
         "story_id": "DASH-002",
         "title": "Browse Markdown Files as Directory Tree",
-        "status": "in_progress",
+        "status": "verified",
         "story_path": "docs/stories/DASH-002-directory-tree-file-browser.md",
         "role": "verified"
       }
@@ -501,7 +588,7 @@
       {
         "story_id": "DASH-002",
         "title": "Browse Markdown Files as Directory Tree",
-        "status": "in_progress",
+        "status": "verified",
         "story_path": "docs/stories/DASH-002-directory-tree-file-browser.md",
         "role": "verified"
       }
@@ -510,7 +597,7 @@
       {
         "story_id": "DASH-002",
         "title": "Browse Markdown Files as Directory Tree",
-        "status": "in_progress",
+        "status": "verified",
         "story_path": "docs/stories/DASH-002-directory-tree-file-browser.md",
         "role": "verified"
       }
@@ -519,7 +606,7 @@
       {
         "story_id": "DASH-002",
         "title": "Browse Markdown Files as Directory Tree",
-        "status": "in_progress",
+        "status": "verified",
         "story_path": "docs/stories/DASH-002-directory-tree-file-browser.md",
         "role": "verified"
       }
@@ -528,7 +615,7 @@
       {
         "story_id": "DASH-002",
         "title": "Browse Markdown Files as Directory Tree",
-        "status": "in_progress",
+        "status": "verified",
         "story_path": "docs/stories/DASH-002-directory-tree-file-browser.md",
         "role": "verified"
       }
@@ -537,7 +624,7 @@
       {
         "story_id": "DASH-001",
         "title": "Choose Markdown Directory in UI",
-        "status": "in_progress",
+        "status": "verified",
         "story_path": "docs/stories/DASH-001-select-vault-path.md",
         "role": "verified"
       }
@@ -546,7 +633,7 @@
       {
         "story_id": "DASH-002",
         "title": "Browse Markdown Files as Directory Tree",
-        "status": "in_progress",
+        "status": "verified",
         "story_path": "docs/stories/DASH-002-directory-tree-file-browser.md",
         "role": "verified"
       }
@@ -555,7 +642,7 @@
       {
         "story_id": "DASH-003",
         "title": "Show Note YAML Properties",
-        "status": "in_progress",
+        "status": "verified",
         "story_path": "docs/stories/DASH-003-note-yaml-properties.md",
         "role": "verified"
       }
@@ -564,8 +651,17 @@
       {
         "story_id": "DASH-003",
         "title": "Show Note YAML Properties",
-        "status": "in_progress",
+        "status": "verified",
         "story_path": "docs/stories/DASH-003-note-yaml-properties.md",
+        "role": "verified"
+      }
+    ],
+    "keeps mode switching keyboard accessible and selected note stable": [
+      {
+        "story_id": "DASH-004",
+        "title": "Toggle Rendered and Raw Markdown",
+        "status": "in_progress",
+        "story_path": "docs/stories/DASH-004-toggle-rendered-and-raw-markdown.md",
         "role": "verified"
       }
     ],
@@ -573,8 +669,17 @@
       {
         "story_id": "DASH-001",
         "title": "Choose Markdown Directory in UI",
-        "status": "in_progress",
+        "status": "verified",
         "story_path": "docs/stories/DASH-001-select-vault-path.md",
+        "role": "verified"
+      }
+    ],
+    "keeps unsupported Obsidian syntax readable and raw mode available": [
+      {
+        "story_id": "DASH-004",
+        "title": "Toggle Rendered and Raw Markdown",
+        "status": "in_progress",
+        "story_path": "docs/stories/DASH-004-toggle-rendered-and-raw-markdown.md",
         "role": "verified"
       }
     ],
@@ -582,7 +687,7 @@
       {
         "story_id": "DASH-002",
         "title": "Browse Markdown Files as Directory Tree",
-        "status": "in_progress",
+        "status": "verified",
         "story_path": "docs/stories/DASH-002-directory-tree-file-browser.md",
         "role": "verified"
       }
@@ -591,7 +696,7 @@
       {
         "story_id": "DASH-002",
         "title": "Browse Markdown Files as Directory Tree",
-        "status": "in_progress",
+        "status": "verified",
         "story_path": "docs/stories/DASH-002-directory-tree-file-browser.md",
         "role": "verified"
       }
@@ -600,7 +705,7 @@
       {
         "story_id": "DASH-002",
         "title": "Browse Markdown Files as Directory Tree",
-        "status": "in_progress",
+        "status": "verified",
         "story_path": "docs/stories/DASH-002-directory-tree-file-browser.md",
         "role": "verified"
       }
@@ -609,7 +714,7 @@
       {
         "story_id": "DASH-002",
         "title": "Browse Markdown Files as Directory Tree",
-        "status": "in_progress",
+        "status": "verified",
         "story_path": "docs/stories/DASH-002-directory-tree-file-browser.md",
         "role": "verified"
       }
@@ -618,8 +723,26 @@
       {
         "story_id": "DASH-001",
         "title": "Choose Markdown Directory in UI",
-        "status": "in_progress",
+        "status": "verified",
         "story_path": "docs/stories/DASH-001-select-vault-path.md",
+        "role": "verified"
+      }
+    ],
+    "renders the selected note as readable Markdown": [
+      {
+        "story_id": "DASH-004",
+        "title": "Toggle Rendered and Raw Markdown",
+        "status": "in_progress",
+        "story_path": "docs/stories/DASH-004-toggle-rendered-and-raw-markdown.md",
+        "role": "verified"
+      }
+    ],
+    "renders unsaved raw draft changes without writing to disk": [
+      {
+        "story_id": "DASH-004",
+        "title": "Toggle Rendered and Raw Markdown",
+        "status": "in_progress",
+        "story_path": "docs/stories/DASH-004-toggle-rendered-and-raw-markdown.md",
         "role": "verified"
       }
     ],
@@ -627,7 +750,7 @@
       {
         "story_id": "DASH-003",
         "title": "Show Note YAML Properties",
-        "status": "in_progress",
+        "status": "verified",
         "story_path": "docs/stories/DASH-003-note-yaml-properties.md",
         "role": "verified"
       }
@@ -636,7 +759,7 @@
       {
         "story_id": "DASH-003",
         "title": "Show Note YAML Properties",
-        "status": "in_progress",
+        "status": "verified",
         "story_path": "docs/stories/DASH-003-note-yaml-properties.md",
         "role": "verified"
       }
@@ -645,7 +768,7 @@
       {
         "story_id": "DASH-003",
         "title": "Show Note YAML Properties",
-        "status": "in_progress",
+        "status": "verified",
         "story_path": "docs/stories/DASH-003-note-yaml-properties.md",
         "role": "verified"
       }
@@ -654,7 +777,7 @@
       {
         "story_id": "DASH-003",
         "title": "Show Note YAML Properties",
-        "status": "in_progress",
+        "status": "verified",
         "story_path": "docs/stories/DASH-003-note-yaml-properties.md",
         "role": "verified"
       }
@@ -663,8 +786,26 @@
       {
         "story_id": "DASH-003",
         "title": "Show Note YAML Properties",
-        "status": "in_progress",
+        "status": "verified",
         "story_path": "docs/stories/DASH-003-note-yaml-properties.md",
+        "role": "verified"
+      }
+    ],
+    "shows a raw and rendered editor mode toggle with raw source active by default": [
+      {
+        "story_id": "DASH-004",
+        "title": "Toggle Rendered and Raw Markdown",
+        "status": "in_progress",
+        "story_path": "docs/stories/DASH-004-toggle-rendered-and-raw-markdown.md",
+        "role": "verified"
+      }
+    ],
+    "shows empty states in both editor modes when no note is selected": [
+      {
+        "story_id": "DASH-004",
+        "title": "Toggle Rendered and Raw Markdown",
+        "status": "in_progress",
+        "story_path": "docs/stories/DASH-004-toggle-rendered-and-raw-markdown.md",
         "role": "verified"
       }
     ],
@@ -672,7 +813,7 @@
       {
         "story_id": "DASH-001",
         "title": "Choose Markdown Directory in UI",
-        "status": "in_progress",
+        "status": "verified",
         "story_path": "docs/stories/DASH-001-select-vault-path.md",
         "role": "verified"
       }

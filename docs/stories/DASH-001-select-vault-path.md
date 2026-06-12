@@ -1,9 +1,9 @@
 ---
 id: DASH-001
-status: in_progress
+status: verified
 created: 2026-06-11
-modified: 2026-06-11
-last_verified:
+modified: 2026-06-12
+last_verified: 2026-06-12
 ---
 
 # Choose Markdown Directory in UI
@@ -20,7 +20,7 @@ so that Dashboard can surface the Markdown files in that directory without requi
 - The user can open a modal file browser from the UI to inspect local directories.
 - The modal lets the user navigate into and out of directories without activating a new root until they explicitly confirm a directory.
 - The user can choose any readable local directory, whether or not it is an Obsidian vault.
-- After a valid directory is confirmed, the app reloads the Markdown file list, task list, selected editor state, and summary from that directory.
+- After a valid directory is confirmed, the app reloads the Markdown file list, selected editor state, and summary from that directory.
 - Invalid, missing, unreadable, or non-directory selections produce a clear error and leave the previously active directory unchanged.
 - The server validates selected directories before use and keeps Markdown read/write operations scoped to the active directory root.
 - Read-only/read-write mode remains explicit and visible after changing vaults.
@@ -59,15 +59,15 @@ so that Dashboard can surface the Markdown files in that directory without requi
 | Automated | `packages/vault-core/src/index.test.ts` - vault root validation cases | Vault root validation accepts an existing directory and rejects missing paths or files. | Passing |
 | Automated | `packages/vault-core/src/index.test.ts` - directory browsing cases | One-level browsing returns child directories and files with parent path, absolute paths, Markdown eligibility, directory-first sorting, non-recursive behavior, and invalid/unreadable root rejection. | Passing |
 | Automated | `apps/server/src/http.test.ts` - directory browser API cases | `GET /api/directories/browse?path=...` returns entries for valid directories, rejects missing or invalid paths with 400 errors, and does not change the active root while browsing. | Passing |
-| Manual | `/` - apply the alternate fixture directory path from the current manual path UI | The visible path, file browser, task list, selected note, note counters, and read-only state reload from the chosen directory without query-string navigation. | Passing for current manual-path behavior only |
-| Manual | `/` - enter a missing fixture directory path in the current manual path UI | The UI shows an inline error and keeps the previous active directory's note, task, and path state visible. | Passing for current manual-path behavior only |
-| Manual | `/` - choose a sibling temp directory through the modal browser | The user can open the modal, navigate to a sibling local directory, confirm it, and see the active directory, Markdown file list, task list, note counter, selected editor state, and read-only mode reload from that directory without URL navigation. | Passing |
+| Manual | `/` - apply the alternate fixture directory path from the current manual path UI | The visible path, file browser, selected note, note counters, and read-only state reload from the chosen directory without query-string navigation. | Passing for current manual-path behavior only |
+| Manual | `/` - enter a missing fixture directory path in the current manual path UI | The UI shows an inline error and keeps the previous active directory's note and path state visible. | Passing for current manual-path behavior only |
+| Manual | `/` - choose a sibling temp directory through the modal browser | The user can open the modal, navigate to a sibling local directory, confirm it, and see the active directory, Markdown file list, note counter, selected editor state, and read-only mode reload from that directory without URL navigation. | Passing |
 | Manual | `/` - cancel after browsing away from the active directory | Cancel closes the modal, restores focus to the Choose button, keeps the active directory unchanged, and keeps the previously loaded Markdown content visible. | Passing |
 | Manual | `/` - confirm a browsed directory that was removed before activation | The modal shows a visible filesystem error, stays open for correction, keeps the active directory unchanged, and preserves the previously loaded Markdown content. | Passing |
 
 ## Verification Gaps
 
-- None remaining for DASH-001 verification. Story lifecycle remains `in_progress` until the user confirms promotion to `implemented` or `verified`.
+- None remaining for DASH-001 verification.
 
 ## Notes
 

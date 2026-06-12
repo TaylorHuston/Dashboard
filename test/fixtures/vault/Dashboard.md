@@ -12,3 +12,5 @@ This note is safe fixture content for local Dashboard development.
 - [ ] Confirm CodeMirror preserves raw Markdown.
 
 See also [[Today]].
+
+![[Example.png]]

@@ -38,7 +38,7 @@ test.describe("Dashboard fixture vault", () => {
 
     await expect(page.getByText("Roadmap").first()).toBeVisible();
     await expect(page.getByText("This deeply nested fixture note")).toBeVisible();
-    await expect(page.getByText("Areas/Deep/Roadmap.md")).toBeVisible();
+    await expect(notesTree.getByRole("button", { name: /Roadmap\.md/ })).toHaveAttribute("aria-current", "true");
   });
 
   test("opens and closes the directory chooser safely", async ({ page }) => {
@@ -68,6 +68,7 @@ test.describe("Dashboard fixture vault", () => {
     await expect(modeToggle.getByRole("button", { name: "Rendered" })).toHaveAttribute("aria-pressed", "false");
     await expect(page.getByLabel("Markdown editor")).toContainText("---");
     await expect(page.getByLabel("Markdown editor")).toContainText("[[Today]]");
+    await expect(page.getByLabel("Markdown editor")).toContainText("![[Example.png]]");
   });
 
   test("renders the selected note as readable Markdown", async ({ page }) => {
@@ -82,6 +83,7 @@ test.describe("Dashboard fixture vault", () => {
     await expect(preview.getByRole("heading", { name: "Dashboard Fixture" })).toBeVisible();
     await expect(preview.locator("input[type='checkbox']")).toHaveCount(2);
     await expect(preview).toContainText("[[Today]]");
+    await expect(preview).toContainText("![[Example.png]]");
     await expect(preview).not.toContainText("created: 2026-06-11");
   });
 

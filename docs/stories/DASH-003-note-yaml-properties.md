@@ -1,9 +1,9 @@
 ---
 id: DASH-003
-status: in_progress
+status: verified
 created: 2026-06-12
 modified: 2026-06-12
-last_verified:
+last_verified: 2026-06-12
 ---
 
 # Show Note YAML Properties
@@ -24,7 +24,7 @@ so that I can understand the note's Obsidian metadata without reading the raw fr
 - Navigating to a different note replaces the Properties section with that note's YAML properties and does not leave stale properties from the previous note.
 - Notes without YAML frontmatter show a clear empty state in the Properties section.
 - Invalid or unsupported YAML frontmatter does not prevent the note from opening; the Properties section shows a clear parsing error while the editor still shows the raw Markdown.
-- The Properties section distinguishes note YAML properties from Dashboard app state such as save status, read/write mode, relative path, and filesystem updated time.
+- The Properties section shows note YAML properties only; Dashboard app state such as save status, read/write mode, relative path, and filesystem updated time is not shown there for now.
 - YAML property display is local-only and does not send note metadata to any external service.
 
 ## Planned By
@@ -40,8 +40,8 @@ so that I can understand the note's Obsidian metadata without reading the raw fr
 | `packages/vault-core/src/index.ts` | Primary | Parses leading Markdown YAML frontmatter into ordered property entries and returns non-blocking parse errors from `readMarkdownNote`. Recheck when note reading, frontmatter parsing, YAML value normalization, or parse-error behavior changes. |
 | `packages/vault-core/package.json` | Supporting | Declares the `yaml` parser dependency used by frontmatter parsing. Recheck when parser dependency choices or package boundaries change. |
 | `apps/server/src/http.ts` | Supporting | `GET /api/notes/read` returns the extended `MarkdownNote` response from vault-core. Recheck when the note-read API response shape changes. |
-| `apps/web/src/App.tsx` | Primary | Renders selected note YAML properties, empty state, parse-error state, value formatting, and separate app metadata in the Properties panel. Recheck when selected note state or the Properties panel changes. |
-| `apps/web/src/styles.css` | Supporting | Styles grouped note YAML properties, app metadata, wrapped values, empty states, and parse-error states. Recheck when the right sidebar or Properties panel layout changes. |
+| `apps/web/src/App.tsx` | Primary | Renders selected note YAML properties, empty state, parse-error state, and value formatting in the Properties panel. Recheck when selected note state or the Properties panel changes. |
+| `apps/web/src/styles.css` | Supporting | Styles note YAML properties, wrapped values, empty states, and parse-error states. Recheck when the right sidebar or Properties panel layout changes. |
 | `test/fixtures/vault/Broken-YAML.md` | Fixture support | Provides invalid frontmatter for local browser/manual verification. Recheck when fixture-backed Properties panel scenarios change. |
 
 ## Planned Verification
@@ -60,17 +60,16 @@ so that I can understand the note's Obsidian metadata without reading the raw fr
 | Automated | `packages/vault-core/src/index.test.ts` - `reports missing frontmatter closing delimiters without parsing body delimiters` | Missing closing delimiters produce a parse error, and later Markdown body `---` blocks are not treated as frontmatter. | Passing |
 | Automated | `apps/server/src/http.test.ts` - `returns YAML properties and parse errors when reading notes` | `GET /api/notes/read` returns parsed YAML property data and parse-error metadata in the note response. | Passing |
 | Manual API smoke | `GET /api/notes/read?path=Dashboard.md`, `Today.md`, and `Broken-YAML.md` against fixture dev server | Fixture-backed local API returns YAML rows, explicit empty properties, and parse-error metadata for the three UI states without touching the real vault. | Passing |
-| Browser smoke | `/` with `test/fixtures/vault` notes `Dashboard.md`, `Today.md`, and `Broken-YAML.md` | The Properties panel shows ordered YAML rows for a frontmatter note, replaces them with the empty state for a no-frontmatter note, shows a parse error for invalid YAML, keeps raw Markdown visible, and separates note YAML from app metadata. | Passing |
+| Browser smoke | `/` with `test/fixtures/vault` notes `Dashboard.md`, `Today.md`, and `Broken-YAML.md` | The Properties panel shows ordered YAML rows for a frontmatter note, replaces them with the empty state for a no-frontmatter note, shows a parse error for invalid YAML, keeps raw Markdown visible, and omits Dashboard app metadata from the panel. | Passing |
 
 ## Verification Gaps
 
-- None remaining for DASH-003 behavior. Story lifecycle remains `in_progress` until the user explicitly confirms promotion to `verified`.
+- None remaining for DASH-003 behavior.
 
 ## Notes
 
 - Planning signal: `backend_developer` for parsing frontmatter safely inside local Markdown note reads and exposing structured metadata through the local API.
-- Planning signal: `frontend_developer` for Properties panel rendering, empty/error states, and separating note metadata from Dashboard app state.
+- Planning signal: `frontend_developer` for Properties panel rendering, empty/error states, and keeping the panel focused on note YAML only.
 - Planning signal: `test_engineer` for parser fixtures, API response coverage, and browser verification of note navigation updates.
 - This story should preserve raw Markdown content exactly; displaying YAML properties must not rewrite frontmatter.
-- Implementation note: selected note YAML properties are returned by the local note-read API and rendered separately from Dashboard app metadata in the right sidebar.
-- `promotion_pending: verified` - automated, local API, and browser smoke verification cover the current acceptance criteria; awaiting explicit lifecycle confirmation.
+- Implementation note: selected note YAML properties are returned by the local note-read API and rendered in the right sidebar without the previous App Metadata group.
