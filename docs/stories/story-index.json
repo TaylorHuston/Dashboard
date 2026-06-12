@@ -149,6 +149,35 @@
       "planned_verification_paths": [],
       "planned_verification_routes": [],
       "planned_verification_entries": []
+    },
+    {
+      "id": "DASH-005",
+      "title": "Edit and Save Markdown Notes",
+      "status": "in_progress",
+      "path": "docs/stories/DASH-005-edit-and-save-markdown-notes.md",
+      "implemented_by": [
+        "apps/server/src/http.ts",
+        "apps/web/src/App.tsx",
+        "apps/web/src/MarkdownEditor.tsx",
+        "apps/web/src/MarkdownPreview.tsx",
+        "packages/vault-core/src/index.ts"
+      ],
+      "planned_by": [
+        "apps/server/src/http.test.ts",
+        "apps/web/src/styles.css",
+        "packages/vault-core/src/index.test.ts",
+        "tests/e2e/dashboard-fixture.spec.ts"
+      ],
+      "verification_paths": [],
+      "verification_routes": [],
+      "verification_entries": [],
+      "planned_verification_paths": [
+        "apps/server/src/http.test.ts",
+        "packages/vault-core/src/index.test.ts",
+        "tests/e2e/dashboard-fixture.spec.ts"
+      ],
+      "planned_verification_routes": [],
+      "planned_verification_entries": []
     }
   ],
   "files": {
@@ -205,6 +234,20 @@
         "status": "verified",
         "story_path": "docs/stories/DASH-003-note-yaml-properties.md",
         "role": "verified"
+      },
+      {
+        "story_id": "DASH-005",
+        "title": "Edit and Save Markdown Notes",
+        "status": "in_progress",
+        "story_path": "docs/stories/DASH-005-edit-and-save-markdown-notes.md",
+        "role": "planned"
+      },
+      {
+        "story_id": "DASH-005",
+        "title": "Edit and Save Markdown Notes",
+        "status": "in_progress",
+        "story_path": "docs/stories/DASH-005-edit-and-save-markdown-notes.md",
+        "role": "planned-verification"
       }
     ],
     "apps/server/src/http.ts": [
@@ -220,6 +263,13 @@
         "title": "Show Note YAML Properties",
         "status": "verified",
         "story_path": "docs/stories/DASH-003-note-yaml-properties.md",
+        "role": "implemented"
+      },
+      {
+        "story_id": "DASH-005",
+        "title": "Edit and Save Markdown Notes",
+        "status": "in_progress",
+        "story_path": "docs/stories/DASH-005-edit-and-save-markdown-notes.md",
         "role": "implemented"
       }
     ],
@@ -267,6 +317,22 @@
         "status": "in_progress",
         "story_path": "docs/stories/DASH-004-toggle-rendered-and-raw-markdown.md",
         "role": "implemented"
+      },
+      {
+        "story_id": "DASH-005",
+        "title": "Edit and Save Markdown Notes",
+        "status": "in_progress",
+        "story_path": "docs/stories/DASH-005-edit-and-save-markdown-notes.md",
+        "role": "implemented"
+      }
+    ],
+    "apps/web/src/MarkdownEditor.tsx": [
+      {
+        "story_id": "DASH-005",
+        "title": "Edit and Save Markdown Notes",
+        "status": "in_progress",
+        "story_path": "docs/stories/DASH-005-edit-and-save-markdown-notes.md",
+        "role": "implemented"
       }
     ],
     "apps/web/src/MarkdownPreview.tsx": [
@@ -275,6 +341,13 @@
         "title": "Toggle Rendered and Raw Markdown",
         "status": "in_progress",
         "story_path": "docs/stories/DASH-004-toggle-rendered-and-raw-markdown.md",
+        "role": "implemented"
+      },
+      {
+        "story_id": "DASH-005",
+        "title": "Edit and Save Markdown Notes",
+        "status": "in_progress",
+        "story_path": "docs/stories/DASH-005-edit-and-save-markdown-notes.md",
         "role": "implemented"
       }
     ],
@@ -306,6 +379,13 @@
         "status": "in_progress",
         "story_path": "docs/stories/DASH-004-toggle-rendered-and-raw-markdown.md",
         "role": "implemented"
+      },
+      {
+        "story_id": "DASH-005",
+        "title": "Edit and Save Markdown Notes",
+        "status": "in_progress",
+        "story_path": "docs/stories/DASH-005-edit-and-save-markdown-notes.md",
+        "role": "planned"
       }
     ],
     "Areas/Deep/Roadmap.md": [
@@ -404,6 +484,20 @@
         "status": "verified",
         "story_path": "docs/stories/DASH-003-note-yaml-properties.md",
         "role": "verified"
+      },
+      {
+        "story_id": "DASH-005",
+        "title": "Edit and Save Markdown Notes",
+        "status": "in_progress",
+        "story_path": "docs/stories/DASH-005-edit-and-save-markdown-notes.md",
+        "role": "planned"
+      },
+      {
+        "story_id": "DASH-005",
+        "title": "Edit and Save Markdown Notes",
+        "status": "in_progress",
+        "story_path": "docs/stories/DASH-005-edit-and-save-markdown-notes.md",
+        "role": "planned-verification"
       }
     ],
     "packages/vault-core/src/index.ts": [
@@ -426,6 +520,13 @@
         "title": "Show Note YAML Properties",
         "status": "verified",
         "story_path": "docs/stories/DASH-003-note-yaml-properties.md",
+        "role": "implemented"
+      },
+      {
+        "story_id": "DASH-005",
+        "title": "Edit and Save Markdown Notes",
+        "status": "in_progress",
+        "story_path": "docs/stories/DASH-005-edit-and-save-markdown-notes.md",
         "role": "implemented"
       }
     ],
@@ -542,6 +643,20 @@
         "status": "in_progress",
         "story_path": "docs/stories/DASH-004-toggle-rendered-and-raw-markdown.md",
         "role": "verified"
+      },
+      {
+        "story_id": "DASH-005",
+        "title": "Edit and Save Markdown Notes",
+        "status": "in_progress",
+        "story_path": "docs/stories/DASH-005-edit-and-save-markdown-notes.md",
+        "role": "planned"
+      },
+      {
+        "story_id": "DASH-005",
+        "title": "Edit and Save Markdown Notes",
+        "status": "in_progress",
+        "story_path": "docs/stories/DASH-005-edit-and-save-markdown-notes.md",
+        "role": "planned-verification"
       }
     ],
     "Today.md": [
