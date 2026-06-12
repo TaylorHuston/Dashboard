@@ -1,7 +1,7 @@
 {
   "schema_version": 3,
   "source": "docs/stories/*.md",
-  "generated_by": ".agents/skills/story-plan/scripts/story-index.mjs",
+  "generated_by": "story-index.mjs",
   "stories": [
     {
       "id": "DASH-001",
@@ -56,19 +56,66 @@
       "verification_paths": [
         "/",
         "Alpha.md",
+        "Areas/Deep/Roadmap.md",
         "beta.md",
         "packages/vault-core/src/index.test.ts",
         "Roadmap.md",
         "test/fixtures/alternate-vault",
         "test/fixtures/vault"
       ],
-      "verification_routes": [],
+      "verification_routes": [
+        "/Users/taylor/src/my-life/my-vault"
+      ],
       "verification_entries": [
+        "Areas",
         "aria-expanded",
         "Choose",
-        "markdown note tree"
+        "Deep",
+        "dist",
+        "GET /api/notes",
+        "markdown note tree",
+        "markdown notes",
+        "node_modules",
+        "PUT /api/vault/root"
       ],
       "planned_verification_paths": [],
+      "planned_verification_routes": [],
+      "planned_verification_entries": []
+    },
+    {
+      "id": "DASH-003",
+      "title": "Show Note YAML Properties",
+      "status": "in_progress",
+      "path": "docs/stories/DASH-003-note-yaml-properties.md",
+      "implemented_by": [
+        "apps/server/src/http.ts",
+        "apps/web/src/App.tsx",
+        "apps/web/src/styles.css",
+        "packages/vault-core/package.json",
+        "packages/vault-core/src/index.ts",
+        "test/fixtures/vault/Broken-YAML.md"
+      ],
+      "planned_by": [],
+      "verification_paths": [
+        "apps/server/src/http.test.ts",
+        "Broken-YAML.md",
+        "packages/vault-core/src/index.test.ts",
+        "Today.md"
+      ],
+      "verification_routes": [],
+      "verification_entries": [
+        "---",
+        "GET /api/notes/read",
+        "GET /api/notes/read?path=Dashboard.md",
+        "reports invalid YAML frontmatter without throwing",
+        "reports missing frontmatter closing delimiters without parsing body delimiters",
+        "returns an empty YAML property list for notes without frontmatter or with empty frontmatter",
+        "returns ordered YAML properties when reading a Markdown note",
+        "returns YAML properties and parse errors when reading notes"
+      ],
+      "planned_verification_paths": [
+        "/"
+      ],
       "planned_verification_routes": [],
       "planned_verification_entries": []
     }
@@ -88,6 +135,13 @@
         "status": "in_progress",
         "story_path": "docs/stories/DASH-002-directory-tree-file-browser.md",
         "role": "verified"
+      },
+      {
+        "story_id": "DASH-003",
+        "title": "Show Note YAML Properties",
+        "status": "in_progress",
+        "story_path": "docs/stories/DASH-003-note-yaml-properties.md",
+        "role": "planned-verification"
       }
     ],
     "Alpha.md": [
@@ -113,6 +167,13 @@
         "status": "in_progress",
         "story_path": "docs/stories/DASH-001-select-vault-path.md",
         "role": "verified"
+      },
+      {
+        "story_id": "DASH-003",
+        "title": "Show Note YAML Properties",
+        "status": "in_progress",
+        "story_path": "docs/stories/DASH-003-note-yaml-properties.md",
+        "role": "verified"
       }
     ],
     "apps/server/src/http.ts": [
@@ -121,6 +182,13 @@
         "title": "Choose Markdown Directory in UI",
         "status": "in_progress",
         "story_path": "docs/stories/DASH-001-select-vault-path.md",
+        "role": "implemented"
+      },
+      {
+        "story_id": "DASH-003",
+        "title": "Show Note YAML Properties",
+        "status": "in_progress",
+        "story_path": "docs/stories/DASH-003-note-yaml-properties.md",
         "role": "implemented"
       }
     ],
@@ -147,6 +215,13 @@
         "status": "in_progress",
         "story_path": "docs/stories/DASH-002-directory-tree-file-browser.md",
         "role": "implemented"
+      },
+      {
+        "story_id": "DASH-003",
+        "title": "Show Note YAML Properties",
+        "status": "in_progress",
+        "story_path": "docs/stories/DASH-003-note-yaml-properties.md",
+        "role": "implemented"
       }
     ],
     "apps/web/src/styles.css": [
@@ -163,6 +238,22 @@
         "status": "in_progress",
         "story_path": "docs/stories/DASH-002-directory-tree-file-browser.md",
         "role": "implemented"
+      },
+      {
+        "story_id": "DASH-003",
+        "title": "Show Note YAML Properties",
+        "status": "in_progress",
+        "story_path": "docs/stories/DASH-003-note-yaml-properties.md",
+        "role": "implemented"
+      }
+    ],
+    "Areas/Deep/Roadmap.md": [
+      {
+        "story_id": "DASH-002",
+        "title": "Browse Markdown Files as Directory Tree",
+        "status": "in_progress",
+        "story_path": "docs/stories/DASH-002-directory-tree-file-browser.md",
+        "role": "verified"
       }
     ],
     "beta.md": [
@@ -171,6 +262,15 @@
         "title": "Browse Markdown Files as Directory Tree",
         "status": "in_progress",
         "story_path": "docs/stories/DASH-002-directory-tree-file-browser.md",
+        "role": "verified"
+      }
+    ],
+    "Broken-YAML.md": [
+      {
+        "story_id": "DASH-003",
+        "title": "Show Note YAML Properties",
+        "status": "in_progress",
+        "story_path": "docs/stories/DASH-003-note-yaml-properties.md",
         "role": "verified"
       }
     ],
@@ -189,6 +289,13 @@
         "title": "Browse Markdown Files as Directory Tree",
         "status": "in_progress",
         "story_path": "docs/stories/DASH-002-directory-tree-file-browser.md",
+        "role": "implemented"
+      },
+      {
+        "story_id": "DASH-003",
+        "title": "Show Note YAML Properties",
+        "status": "in_progress",
+        "story_path": "docs/stories/DASH-003-note-yaml-properties.md",
         "role": "implemented"
       }
     ],
@@ -220,6 +327,13 @@
         "status": "in_progress",
         "story_path": "docs/stories/DASH-002-directory-tree-file-browser.md",
         "role": "verified"
+      },
+      {
+        "story_id": "DASH-003",
+        "title": "Show Note YAML Properties",
+        "status": "in_progress",
+        "story_path": "docs/stories/DASH-003-note-yaml-properties.md",
+        "role": "verified"
       }
     ],
     "packages/vault-core/src/index.ts": [
@@ -235,6 +349,13 @@
         "title": "Browse Markdown Files as Directory Tree",
         "status": "in_progress",
         "story_path": "docs/stories/DASH-002-directory-tree-file-browser.md",
+        "role": "implemented"
+      },
+      {
+        "story_id": "DASH-003",
+        "title": "Show Note YAML Properties",
+        "status": "in_progress",
+        "story_path": "docs/stories/DASH-003-note-yaml-properties.md",
         "role": "implemented"
       }
     ],
@@ -309,10 +430,56 @@
         "story_path": "docs/stories/DASH-002-directory-tree-file-browser.md",
         "role": "implemented"
       }
+    ],
+    "test/fixtures/vault/Broken-YAML.md": [
+      {
+        "story_id": "DASH-003",
+        "title": "Show Note YAML Properties",
+        "status": "in_progress",
+        "story_path": "docs/stories/DASH-003-note-yaml-properties.md",
+        "role": "implemented"
+      }
+    ],
+    "Today.md": [
+      {
+        "story_id": "DASH-003",
+        "title": "Show Note YAML Properties",
+        "status": "in_progress",
+        "story_path": "docs/stories/DASH-003-note-yaml-properties.md",
+        "role": "verified"
+      }
     ]
   },
-  "routes": {},
+  "routes": {
+    "/Users/taylor/src/my-life/my-vault": [
+      {
+        "story_id": "DASH-002",
+        "title": "Browse Markdown Files as Directory Tree",
+        "status": "in_progress",
+        "story_path": "docs/stories/DASH-002-directory-tree-file-browser.md",
+        "role": "verified"
+      }
+    ]
+  },
   "verification_entries": {
+    "---": [
+      {
+        "story_id": "DASH-003",
+        "title": "Show Note YAML Properties",
+        "status": "in_progress",
+        "story_path": "docs/stories/DASH-003-note-yaml-properties.md",
+        "role": "verified"
+      }
+    ],
+    "Areas": [
+      {
+        "story_id": "DASH-002",
+        "title": "Browse Markdown Files as Directory Tree",
+        "status": "in_progress",
+        "story_path": "docs/stories/DASH-002-directory-tree-file-browser.md",
+        "role": "verified"
+      }
+    ],
     "aria-expanded": [
       {
         "story_id": "DASH-002",
@@ -331,12 +498,57 @@
         "role": "verified"
       }
     ],
+    "Deep": [
+      {
+        "story_id": "DASH-002",
+        "title": "Browse Markdown Files as Directory Tree",
+        "status": "in_progress",
+        "story_path": "docs/stories/DASH-002-directory-tree-file-browser.md",
+        "role": "verified"
+      }
+    ],
+    "dist": [
+      {
+        "story_id": "DASH-002",
+        "title": "Browse Markdown Files as Directory Tree",
+        "status": "in_progress",
+        "story_path": "docs/stories/DASH-002-directory-tree-file-browser.md",
+        "role": "verified"
+      }
+    ],
     "GET /api/directories/browse?path=...": [
       {
         "story_id": "DASH-001",
         "title": "Choose Markdown Directory in UI",
         "status": "in_progress",
         "story_path": "docs/stories/DASH-001-select-vault-path.md",
+        "role": "verified"
+      }
+    ],
+    "GET /api/notes": [
+      {
+        "story_id": "DASH-002",
+        "title": "Browse Markdown Files as Directory Tree",
+        "status": "in_progress",
+        "story_path": "docs/stories/DASH-002-directory-tree-file-browser.md",
+        "role": "verified"
+      }
+    ],
+    "GET /api/notes/read": [
+      {
+        "story_id": "DASH-003",
+        "title": "Show Note YAML Properties",
+        "status": "in_progress",
+        "story_path": "docs/stories/DASH-003-note-yaml-properties.md",
+        "role": "verified"
+      }
+    ],
+    "GET /api/notes/read?path=Dashboard.md": [
+      {
+        "story_id": "DASH-003",
+        "title": "Show Note YAML Properties",
+        "status": "in_progress",
+        "story_path": "docs/stories/DASH-003-note-yaml-properties.md",
         "role": "verified"
       }
     ],
@@ -358,12 +570,84 @@
         "role": "verified"
       }
     ],
+    "markdown notes": [
+      {
+        "story_id": "DASH-002",
+        "title": "Browse Markdown Files as Directory Tree",
+        "status": "in_progress",
+        "story_path": "docs/stories/DASH-002-directory-tree-file-browser.md",
+        "role": "verified"
+      }
+    ],
+    "node_modules": [
+      {
+        "story_id": "DASH-002",
+        "title": "Browse Markdown Files as Directory Tree",
+        "status": "in_progress",
+        "story_path": "docs/stories/DASH-002-directory-tree-file-browser.md",
+        "role": "verified"
+      }
+    ],
+    "PUT /api/vault/root": [
+      {
+        "story_id": "DASH-002",
+        "title": "Browse Markdown Files as Directory Tree",
+        "status": "in_progress",
+        "story_path": "docs/stories/DASH-002-directory-tree-file-browser.md",
+        "role": "verified"
+      }
+    ],
     "rejects invalid vault roots without changing the active vault": [
       {
         "story_id": "DASH-001",
         "title": "Choose Markdown Directory in UI",
         "status": "in_progress",
         "story_path": "docs/stories/DASH-001-select-vault-path.md",
+        "role": "verified"
+      }
+    ],
+    "reports invalid YAML frontmatter without throwing": [
+      {
+        "story_id": "DASH-003",
+        "title": "Show Note YAML Properties",
+        "status": "in_progress",
+        "story_path": "docs/stories/DASH-003-note-yaml-properties.md",
+        "role": "verified"
+      }
+    ],
+    "reports missing frontmatter closing delimiters without parsing body delimiters": [
+      {
+        "story_id": "DASH-003",
+        "title": "Show Note YAML Properties",
+        "status": "in_progress",
+        "story_path": "docs/stories/DASH-003-note-yaml-properties.md",
+        "role": "verified"
+      }
+    ],
+    "returns an empty YAML property list for notes without frontmatter or with empty frontmatter": [
+      {
+        "story_id": "DASH-003",
+        "title": "Show Note YAML Properties",
+        "status": "in_progress",
+        "story_path": "docs/stories/DASH-003-note-yaml-properties.md",
+        "role": "verified"
+      }
+    ],
+    "returns ordered YAML properties when reading a Markdown note": [
+      {
+        "story_id": "DASH-003",
+        "title": "Show Note YAML Properties",
+        "status": "in_progress",
+        "story_path": "docs/stories/DASH-003-note-yaml-properties.md",
+        "role": "verified"
+      }
+    ],
+    "returns YAML properties and parse errors when reading notes": [
+      {
+        "story_id": "DASH-003",
+        "title": "Show Note YAML Properties",
+        "status": "in_progress",
+        "story_path": "docs/stories/DASH-003-note-yaml-properties.md",
         "role": "verified"
       }
     ],

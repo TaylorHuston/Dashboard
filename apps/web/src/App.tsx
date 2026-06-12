@@ -174,6 +174,8 @@ export function App() {
     () => Boolean(selectedNote && selectedNote.content !== draft),
     [draft, selectedNote],
   );
+  const selectedYamlProperties = selectedNote?.yamlProperties ?? [];
+  const selectedYamlParseError = selectedNote?.yamlParseError ?? null;
 
   const directoryCounts = useMemo(() => {
     const entries = directoryBrowser?.entries ?? [];
@@ -636,21 +638,21 @@ export function App() {
 
           <div className="property-group" aria-labelledby="note-yaml-properties-heading">
             <h3 id="note-yaml-properties-heading">Note YAML</h3>
-            {selectedNote?.yamlParseError ? (
+            {selectedYamlParseError ? (
               <div className="property property-error" role="status">
                 <span>YAML error</span>
-                <span className="property-value">{selectedNote.yamlParseError}</span>
+                <span className="property-value">{selectedYamlParseError}</span>
               </div>
             ) : null}
-            {!selectedNote?.yamlParseError && selectedNote?.yamlProperties.length ? (
-              selectedNote.yamlProperties.map((property) => (
+            {!selectedYamlParseError && selectedYamlProperties.length ? (
+              selectedYamlProperties.map((property) => (
                 <div className="property" key={`${property.name}-${formatYamlPropertyValue(property.value)}`}>
                   <span>{property.name}</span>
                   <span className="property-value">{formatYamlPropertyValue(property.value)}</span>
                 </div>
               ))
             ) : null}
-            {!selectedNote?.yamlParseError && selectedNote && selectedNote.yamlProperties.length === 0 ? (
+            {!selectedYamlParseError && selectedNote && selectedYamlProperties.length === 0 ? (
               <p className="property-empty">No YAML properties</p>
             ) : null}
             {!selectedNote ? <p className="property-empty">No note selected</p> : null}
