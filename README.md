@@ -1,8 +1,19 @@
 # Dashboard
 
-Dashboard is a local-first web workbench for Markdown directories, including Obsidian vaults. It runs as a Vite React UI plus a local Node API that reads, indexes, and safely writes Markdown files under a configured local directory root.
+Dashboard is a local-first web workbench for Markdown directories, including Obsidian vaults. It runs as a Vite React UI plus a local Node API that reads, indexes, and can safely write Markdown files under a configured local directory root.
 
 The app defaults to a small fixture vault under `test/fixtures/vault` so development and tests do not touch a real vault unless explicitly configured.
+
+## Current Features
+
+- Browse Markdown notes in a directory-first expandable tree.
+- Switch the active Markdown directory from the UI with the `Choose` directory browser.
+- View and edit the selected note's raw Markdown draft in CodeMirror.
+- Toggle between raw Markdown and a local rendered Markdown preview.
+- Inspect top-level YAML frontmatter properties in the right properties panel.
+- Preserve Obsidian-oriented syntax such as wiki links, embeds, Dataview blocks, and task checkbox lines as raw Markdown.
+
+Explicit save UI, unsaved-change protection, and dedicated task management are not part of the current Dashboard surface yet.
 
 ## Install
 
@@ -42,13 +53,16 @@ DASHBOARD_READONLY=false DASHBOARD_VAULT_PATH=/path/to/vault pnpm dev
 pnpm test
 pnpm typecheck
 pnpm build
+pnpm test:e2e
 ```
 
 ## Workspace Shape
 
 ```text
-apps/web             Vite React UI with CodeMirror
-apps/server          Local Node API for vault access
-packages/vault-core  Vault path safety and Markdown note access
-test/fixtures/vault  Safe development fixture vault
+apps/web                  Vite React UI with CodeMirror and local Markdown preview
+apps/server               Local Node API for vault access
+packages/vault-core       Vault path safety, Markdown note access, YAML parsing, and tree helpers
+test/fixtures/vault       Safe development fixture vault
+test/fixtures/alternate-vault  Safe fixture for directory-switching checks
+tests/e2e                 Playwright fixture-backed browser tests
 ```
