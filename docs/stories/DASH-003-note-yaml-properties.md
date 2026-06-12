@@ -72,3 +72,4 @@ so that I can understand the note's Obsidian metadata without reading the raw fr
 - Planning signal: `test_engineer` for parser fixtures, API response coverage, and browser verification of note navigation updates.
 - This story should preserve raw Markdown content exactly; displaying YAML properties must not rewrite frontmatter.
 - Implementation note: selected note YAML properties are returned by the local note-read API and rendered separately from Dashboard app metadata in the right sidebar.
+- `promotion_pending: implemented` - code and API verification support the current acceptance criteria, but browser-level UI verification remains pending before verified promotion.
