@@ -46,23 +46,29 @@
         "packages/vault-core/package.json",
         "packages/vault-core/src/index.test.ts",
         "packages/vault-core/src/index.ts",
-        "packages/vault-core/src/markdown-note-tree.ts"
+        "packages/vault-core/src/markdown-note-tree.ts",
+        "test/fixtures/alternate-vault/Other.md",
+        "test/fixtures/vault/Areas/Alpha.md",
+        "test/fixtures/vault/Areas/beta.md",
+        "test/fixtures/vault/Areas/Deep/Roadmap.md"
       ],
-      "planned_by": [
-        "apps/web/src/App.test.tsx"
-      ],
+      "planned_by": [],
       "verification_paths": [
         "/",
-        "packages/vault-core/src/index.test.ts"
+        "Alpha.md",
+        "beta.md",
+        "packages/vault-core/src/index.test.ts",
+        "Roadmap.md",
+        "test/fixtures/alternate-vault",
+        "test/fixtures/vault"
       ],
       "verification_routes": [],
       "verification_entries": [
         "aria-expanded",
+        "Choose",
         "markdown note tree"
       ],
-      "planned_verification_paths": [
-        "apps/web/src/App.test.tsx"
-      ],
+      "planned_verification_paths": [],
       "planned_verification_routes": [],
       "planned_verification_entries": []
     }
@@ -76,6 +82,15 @@
         "story_path": "docs/stories/DASH-001-select-vault-path.md",
         "role": "verified"
       },
+      {
+        "story_id": "DASH-002",
+        "title": "Browse Markdown Files as Directory Tree",
+        "status": "in_progress",
+        "story_path": "docs/stories/DASH-002-directory-tree-file-browser.md",
+        "role": "verified"
+      }
+    ],
+    "Alpha.md": [
       {
         "story_id": "DASH-002",
         "title": "Browse Markdown Files as Directory Tree",
@@ -118,22 +133,6 @@
         "role": "implemented"
       }
     ],
-    "apps/web/src/App.test.tsx": [
-      {
-        "story_id": "DASH-002",
-        "title": "Browse Markdown Files as Directory Tree",
-        "status": "in_progress",
-        "story_path": "docs/stories/DASH-002-directory-tree-file-browser.md",
-        "role": "planned"
-      },
-      {
-        "story_id": "DASH-002",
-        "title": "Browse Markdown Files as Directory Tree",
-        "status": "in_progress",
-        "story_path": "docs/stories/DASH-002-directory-tree-file-browser.md",
-        "role": "planned-verification"
-      }
-    ],
     "apps/web/src/App.tsx": [
       {
         "story_id": "DASH-001",
@@ -164,6 +163,15 @@
         "status": "in_progress",
         "story_path": "docs/stories/DASH-002-directory-tree-file-browser.md",
         "role": "implemented"
+      }
+    ],
+    "beta.md": [
+      {
+        "story_id": "DASH-002",
+        "title": "Browse Markdown Files as Directory Tree",
+        "status": "in_progress",
+        "story_path": "docs/stories/DASH-002-directory-tree-file-browser.md",
+        "role": "verified"
       }
     ],
     "markdown-note-tree": [
@@ -238,11 +246,83 @@
         "story_path": "docs/stories/DASH-002-directory-tree-file-browser.md",
         "role": "implemented"
       }
+    ],
+    "Roadmap.md": [
+      {
+        "story_id": "DASH-002",
+        "title": "Browse Markdown Files as Directory Tree",
+        "status": "in_progress",
+        "story_path": "docs/stories/DASH-002-directory-tree-file-browser.md",
+        "role": "verified"
+      }
+    ],
+    "test/fixtures/alternate-vault": [
+      {
+        "story_id": "DASH-002",
+        "title": "Browse Markdown Files as Directory Tree",
+        "status": "in_progress",
+        "story_path": "docs/stories/DASH-002-directory-tree-file-browser.md",
+        "role": "verified"
+      }
+    ],
+    "test/fixtures/alternate-vault/Other.md": [
+      {
+        "story_id": "DASH-002",
+        "title": "Browse Markdown Files as Directory Tree",
+        "status": "in_progress",
+        "story_path": "docs/stories/DASH-002-directory-tree-file-browser.md",
+        "role": "implemented"
+      }
+    ],
+    "test/fixtures/vault": [
+      {
+        "story_id": "DASH-002",
+        "title": "Browse Markdown Files as Directory Tree",
+        "status": "in_progress",
+        "story_path": "docs/stories/DASH-002-directory-tree-file-browser.md",
+        "role": "verified"
+      }
+    ],
+    "test/fixtures/vault/Areas/Alpha.md": [
+      {
+        "story_id": "DASH-002",
+        "title": "Browse Markdown Files as Directory Tree",
+        "status": "in_progress",
+        "story_path": "docs/stories/DASH-002-directory-tree-file-browser.md",
+        "role": "implemented"
+      }
+    ],
+    "test/fixtures/vault/Areas/beta.md": [
+      {
+        "story_id": "DASH-002",
+        "title": "Browse Markdown Files as Directory Tree",
+        "status": "in_progress",
+        "story_path": "docs/stories/DASH-002-directory-tree-file-browser.md",
+        "role": "implemented"
+      }
+    ],
+    "test/fixtures/vault/Areas/Deep/Roadmap.md": [
+      {
+        "story_id": "DASH-002",
+        "title": "Browse Markdown Files as Directory Tree",
+        "status": "in_progress",
+        "story_path": "docs/stories/DASH-002-directory-tree-file-browser.md",
+        "role": "implemented"
+      }
     ]
   },
   "routes": {},
   "verification_entries": {
     "aria-expanded": [
+      {
+        "story_id": "DASH-002",
+        "title": "Browse Markdown Files as Directory Tree",
+        "status": "in_progress",
+        "story_path": "docs/stories/DASH-002-directory-tree-file-browser.md",
+        "role": "verified"
+      }
+    ],
+    "Choose": [
       {
         "story_id": "DASH-002",
         "title": "Browse Markdown Files as Directory Tree",

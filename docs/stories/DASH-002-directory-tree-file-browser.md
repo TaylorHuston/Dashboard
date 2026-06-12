@@ -31,7 +31,7 @@ so that I can understand which directory each file belongs to and expand or coll
 
 | Path | Role | Recheck Trigger |
 |---|---|---|
-| `apps/web/src/App.test.tsx` | Planned verification | Recheck if a web component test harness is added for directory tree rendering and interaction. |
+| `TBD` | TBD | No remaining planned implementation files are known. |
 
 ## Implemented By
 
@@ -44,13 +44,16 @@ so that I can understand which directory each file belongs to and expand or coll
 | `packages/vault-core/src/index.ts` | Supporting | Re-exports the tree helper from the package root for existing server/test imports. |
 | `packages/vault-core/package.json` | Supporting | Exposes the browser-safe `./markdown-note-tree` subpath used by the web app. |
 | `packages/vault-core/src/index.test.ts` | Verification support | Recheck when tree grouping, sibling ordering, or Markdown-descendant-only directory behavior changes. |
+| `test/fixtures/vault/Areas/Alpha.md` | Fixture support | Recheck when browser smoke fixture ordering changes. |
+| `test/fixtures/vault/Areas/beta.md` | Fixture support | Recheck when browser smoke fixture ordering changes. |
+| `test/fixtures/vault/Areas/Deep/Roadmap.md` | Fixture support | Recheck when nested selected-file visibility fixtures change. |
+| `test/fixtures/alternate-vault/Other.md` | Fixture support | Recheck when active-directory switch reset fixtures change. |
 
 ## Planned Verification
 
 | Type | Test / Scenario | Proves | Status |
 |---|---|---|---|
-| Automated | `apps/web/src/App.test.tsx` - directory tree render and interaction cases | The left sidebar renders directories, nests files under the correct directory, toggles expansion without selecting a file, and keeps selected ancestors expanded. | Planned |
-| Manual | `/` with real fixture directories and active-directory switching | A user can expand/collapse folders, see alphabetized files under each folder, select nested files, refresh, and switch active directories without stale tree state. | Planned |
+| `TBD` | `TBD` | `TBD` | No remaining planned verification. |
 
 ## Verified By
 
@@ -58,11 +61,11 @@ so that I can understand which directory each file belongs to and expand or coll
 |---|---|---|---|
 | Automated | `packages/vault-core/src/index.test.ts` - `markdown note tree` cases | Flat Markdown note paths group into directory/file nodes, sibling nodes sort case-insensitively by displayed name, and directories only appear when they contain Markdown note paths. | Passing |
 | Browser smoke | `/` with mocked nested Markdown API responses | Directory rows expand/collapse with `aria-expanded`, nested file selection loads the editor, selected ancestors remain expanded after refresh, and sibling files display alphabetically. | Passing |
+| Browser smoke | `/` with `test/fixtures/vault` and `test/fixtures/alternate-vault` | Real local API fixture files render as a tree, `Roadmap.md` loads from a nested directory, `Alpha.md` sorts before `beta.md`, Refresh preserves selected ancestor expansion, and switching roots through `Choose` clears stale directory expansion/selection. | Passing |
 
 ## Verification Gaps
 
-- No web component test harness currently exists for rendering or interacting with the file browser tree.
-- Browser-level verification still needs a real fixture/root-switch check without mocked API responses.
+- None remaining for DASH-002 behavior. Story lifecycle remains `in_progress` until the user explicitly confirms promotion to `implemented` or `verified`.
 
 ## Notes
 
@@ -71,3 +74,4 @@ so that I can understand which directory each file belongs to and expand or coll
 - Planning signal: `building-components` accessibility guidance for semantic controls, keyboard access, focus states, and `aria-expanded` or equivalent tree semantics.
 - Keep the file browser scoped to Markdown notes for this story. Browsing arbitrary local non-Markdown files remains owned by the directory chooser story and future file-management stories.
 - The web app imports `@dashboard/vault-core/markdown-note-tree` instead of the package root so browser builds do not pull Node filesystem modules into the client bundle.
+- No in-repo web component test harness exists yet; browser-level Playwright smoke checks covered the required UI interaction behavior for this story.
