@@ -22,6 +22,16 @@ pnpm build
 
 `pnpm dev` defaults to `test/fixtures/vault`. Do not point the app at a real vault unless the user explicitly asks or the task requires it.
 
+## Branch Policy
+
+- `main` is the stable integration branch.
+- Do not do feature or bug-fix implementation work directly on `main` unless the user explicitly asks for a direct commit.
+- Work branches branch from `main`.
+- Use `feature/<story-or-feature-slug>` for story or user-facing feature work.
+- Use `bug/<issue-or-fix-slug>` for defect fixes.
+- Use `task/<maintenance-slug>` for maintenance, docs, tooling, process, infrastructure, and other non-feature work.
+- Do not use `codex/` branches unless the user explicitly asks for that branch name.
+
 ## Vault Safety
 
 - Keep `/Users/taylor/src/my-life/my-vault` read-only unless the user explicitly asks for real-vault write testing.
