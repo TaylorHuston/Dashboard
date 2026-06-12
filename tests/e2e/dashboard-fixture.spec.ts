@@ -110,6 +110,28 @@ test.describe("Dashboard fixture vault", () => {
     expect(writeRequests).toBe(0);
   });
 
+  test("raw edit and explicit save persists through the local API @write", async ({ page }) => {
+    await page.goto("/");
+
+    const notesTree = page.getByRole("navigation", { name: "Markdown notes" });
+    await notesTree.getByRole("button", { name: /Dashboard\.md/ }).click();
+
+    const savedLine = `Saved from Playwright ${Date.now()}`;
+    await page.locator(".cm-content").click();
+    await page.keyboard.press("End");
+    await page.keyboard.press("Enter");
+    await page.keyboard.type(savedLine);
+
+    await expect(page.getByRole("button", { name: "Save" })).toBeVisible();
+    await page.getByRole("button", { name: "Save" }).click();
+    await expect(page.getByText("Saved.")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Save" })).toBeHidden();
+
+    await page.reload();
+    await notesTree.getByRole("button", { name: /Dashboard\.md/ }).click();
+    await expect(page.getByLabel("Markdown editor")).toContainText(savedLine);
+  });
+
   test("keeps mode switching keyboard accessible and selected note stable", async ({ page }) => {
     await page.goto("/");
 

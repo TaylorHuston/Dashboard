@@ -10,7 +10,7 @@ Generated from canonical story files. Do not edit by hand; update `docs/stories/
 | [`DASH-002`](DASH-002-directory-tree-file-browser.md) Browse Markdown Files as Directory Tree | `verified` | `docs/stories/DASH-002-directory-tree-file-browser.md` | 12 | 0 | 8 | 0 |
 | [`DASH-003`](DASH-003-note-yaml-properties.md) Show Note YAML Properties | `verified` | `docs/stories/DASH-003-note-yaml-properties.md` | 6 | 0 | 7 | 0 |
 | [`DASH-004`](DASH-004-toggle-rendered-and-raw-markdown.md) Toggle Rendered and Raw Markdown | `in_progress` | `docs/stories/DASH-004-toggle-rendered-and-raw-markdown.md` | 6 | 0 | 1 | 0 |
-| [`DASH-005`](DASH-005-edit-and-save-markdown-notes.md) Edit and Save Markdown Notes | `in_progress` | `docs/stories/DASH-005-edit-and-save-markdown-notes.md` | 5 | 4 | 0 | 3 |
+| [`DASH-005`](DASH-005-edit-and-save-markdown-notes.md) Edit and Save Markdown Notes | `in_progress` | `docs/stories/DASH-005-edit-and-save-markdown-notes.md` | 9 | 2 | 1 | 2 |
 
 ## File To Stories
 
@@ -24,16 +24,18 @@ Generated from canonical story files. Do not edit by hand; update `docs/stories/
 | `apps/web/src/App.tsx` | `DASH-001` role: implemented; status: verified<br>`DASH-002` role: implemented; status: verified<br>`DASH-003` role: implemented; status: verified<br>`DASH-004` role: implemented; status: in_progress<br>`DASH-005` role: implemented; status: in_progress |
 | `apps/web/src/MarkdownEditor.tsx` | `DASH-005` role: implemented; status: in_progress |
 | `apps/web/src/MarkdownPreview.tsx` | `DASH-004` role: implemented; status: in_progress<br>`DASH-005` role: implemented; status: in_progress |
-| `apps/web/src/styles.css` | `DASH-001` role: implemented; status: verified<br>`DASH-002` role: implemented; status: verified<br>`DASH-003` role: implemented; status: verified<br>`DASH-004` role: implemented; status: in_progress<br>`DASH-005` role: planned; status: in_progress |
+| `apps/web/src/styles.css` | `DASH-001` role: implemented; status: verified<br>`DASH-002` role: implemented; status: verified<br>`DASH-003` role: implemented; status: verified<br>`DASH-004` role: implemented; status: in_progress<br>`DASH-005` role: implemented; status: in_progress |
 | `Areas/Deep/Roadmap.md` | `DASH-002` role: verified; status: verified |
 | `beta.md` | `DASH-002` role: verified; status: verified |
 | `Broken-YAML.md` | `DASH-003` role: verified; status: verified |
 | `Dashboard.md` | `DASH-003` role: verified; status: verified |
 | `markdown-note-tree` | `DASH-002` role: implemented; status: verified |
+| `package.json` | `DASH-005` role: implemented; status: in_progress |
 | `packages/vault-core/package.json` | `DASH-002` role: implemented; status: verified<br>`DASH-003` role: implemented; status: verified |
 | `packages/vault-core/src/index.test.ts` | `DASH-001` role: implemented; status: verified<br>`DASH-001` role: verified; status: verified<br>`DASH-002` role: implemented; status: verified<br>`DASH-002` role: verified; status: verified<br>`DASH-003` role: verified; status: verified<br>`DASH-005` role: planned; status: in_progress<br>`DASH-005` role: planned-verification; status: in_progress |
 | `packages/vault-core/src/index.ts` | `DASH-001` role: implemented; status: verified<br>`DASH-002` role: implemented; status: verified<br>`DASH-003` role: implemented; status: verified<br>`DASH-005` role: implemented; status: in_progress |
 | `packages/vault-core/src/markdown-note-tree.ts` | `DASH-002` role: implemented; status: verified |
+| `playwright.config.ts` | `DASH-005` role: implemented; status: in_progress |
 | `Roadmap.md` | `DASH-002` role: verified; status: verified |
 | `test/fixtures/alternate-vault` | `DASH-002` role: verified; status: verified |
 | `test/fixtures/alternate-vault/Other.md` | `DASH-002` role: implemented; status: verified |
@@ -44,7 +46,7 @@ Generated from canonical story files. Do not edit by hand; update `docs/stories/
 | `test/fixtures/vault/Broken-YAML.md` | `DASH-003` role: implemented; status: verified |
 | `test/fixtures/vault/Dashboard.md` | `DASH-004` role: implemented; status: in_progress |
 | `test/fixtures/vault/Today.md` | `DASH-004` role: implemented; status: in_progress |
-| `tests/e2e/dashboard-fixture.spec.ts` | `DASH-004` role: verified; status: in_progress<br>`DASH-005` role: planned; status: in_progress<br>`DASH-005` role: planned-verification; status: in_progress |
+| `tests/e2e/dashboard-fixture.spec.ts` | `DASH-004` role: verified; status: in_progress<br>`DASH-005` role: implemented; status: in_progress<br>`DASH-005` role: verified; status: in_progress |
 | `Today.md` | `DASH-003` role: verified; status: verified |
 
 ## Routes To Stories
@@ -74,6 +76,7 @@ Generated from canonical story files. Do not edit by hand; update `docs/stories/
 | `markdown notes` | `DASH-002` role: verified; status: verified |
 | `node_modules` | `DASH-002` role: verified; status: verified |
 | `PUT /api/vault/root` | `DASH-002` role: verified; status: verified |
+| `raw edit and explicit save persists through the local API @write` | `DASH-005` role: verified; status: in_progress |
 | `rejects invalid vault roots without changing the active vault` | `DASH-001` role: verified; status: verified |
 | `renders the selected note as readable Markdown` | `DASH-004` role: verified; status: in_progress |
 | `renders unsaved raw draft changes without writing to disk` | `DASH-004` role: verified; status: in_progress |

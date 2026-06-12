@@ -385,6 +385,36 @@ h2 {
   color: var(--text);
 }
 
+.save-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 34px;
+  margin: -4px 0 12px;
+}
+
+.save-button {
+  border: 1px solid #6a512a;
+  border-radius: 3px;
+  background: #2b2418;
+  color: #f3d59c;
+  padding: 6px 12px;
+  font-size: 0.78rem;
+}
+
+.save-button:hover:not(:disabled) {
+  background: #352b1c;
+}
+
+.save-message {
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+.save-message-error {
+  color: var(--danger);
+}
+
 .markdown-editor {
   min-height: 560px;
 }

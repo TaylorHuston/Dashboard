@@ -32,13 +32,9 @@ so that I can update local Markdown notes from Dashboard without leaving the app
 
 | Path | Role | Recheck Trigger |
 |---|---|---|
-| `apps/web/src/App.tsx` | Planned primary | Add edit mode state, dirty-state tracking, save action wiring, read-only save blocking, save error handling, and unsaved-change navigation protection. |
-| `apps/web/src/MarkdownEditor.tsx` | Planned primary | Extend raw editing behavior when draft synchronization, focus, or editor command behavior changes. |
+| `apps/web/src/App.tsx` | Planned primary | Add rendered editing and unsaved-change navigation protection. |
 | `apps/web/src/MarkdownPreview.tsx` | Planned primary | Replace or extend preview-only rendered mode with rendered editing behavior that reflects typed Markdown as the user edits. |
-| `apps/web/src/styles.css` | Planned supporting | Style edit mode, dirty/saved/error states, save controls, and rendered editing affordances. |
-| `apps/server/src/http.ts` | Planned supporting | Recheck if the note write API response shape, read-only behavior, or write error handling changes. |
-| `packages/vault-core/src/index.ts` | Planned supporting | Recheck if Markdown write safety, path validation, or post-save note parsing changes. |
-| `tests/e2e/dashboard-fixture.spec.ts` | Planned verification | Add browser scenarios for raw editing, rendered editing, save success, read-only blocking, save failure, and unsaved-change protection. |
+| `tests/e2e/dashboard-fixture.spec.ts` | Planned verification | Add browser scenarios for rendered editing, read-only blocking, save failure, and unsaved-change protection. |
 | `apps/server/src/http.test.ts` | Planned verification | Recheck write API behavior for successful saves and read-only blocking. |
 | `packages/vault-core/src/index.test.ts` | Planned verification | Recheck Markdown write preservation, path safety, and YAML parsing after saves. |
 
@@ -46,17 +42,21 @@ so that I can update local Markdown notes from Dashboard without leaving the app
 
 | Path | Role | Recheck Trigger |
 |---|---|---|
-| `apps/web/src/App.tsx` | Current partial support | Currently owns selected-note draft state and raw/rendered mode switching, but does not yet expose explicit save or unsaved-change protection. |
-| `apps/web/src/MarkdownEditor.tsx` | Current partial support | Currently allows raw CodeMirror draft edits for the selected note. |
+| `apps/web/src/App.tsx` | Current primary | Owns selected-note draft state, saved-content baseline, dirty-state derivation, save action wiring, API save success handling, and raw/rendered mode switching. |
+| `apps/web/src/MarkdownEditor.tsx` | Current primary | Allows controlled raw CodeMirror draft edits for the selected note. |
+| `apps/web/src/styles.css` | Current supporting | Styles the compact save action and save state messaging. |
+| `package.json` | Current supporting | Provides `test:e2e:write` for isolated write-mode browser tests. |
+| `playwright.config.ts` | Current supporting | Copies the fixture vault to an ignored temporary write-mode root when `DASHBOARD_READONLY=false`. |
 | `apps/web/src/MarkdownPreview.tsx` | Current partial support | Currently renders Markdown from the draft as a preview, but is not itself editable. |
 | `apps/server/src/http.ts` | Current partial support | Existing `PUT /api/notes/write` endpoint can save Markdown when the server is not read-only. |
 | `packages/vault-core/src/index.ts` | Current partial support | Existing `writeMarkdownNote` preserves raw content writes under the active directory root. |
+| `tests/e2e/dashboard-fixture.spec.ts` | Current verification support | Covers raw edit dirty-state save, explicit local API write, post-save baseline reset, and persistence after reload in write mode. |
 
 ## Planned Verification
 
 | Type | Test / Scenario | Proves | Status |
 |---|---|---|---|
-| Automated browser | `tests/e2e/dashboard-fixture.spec.ts` - raw edit and save scenario | Raw Markdown edits can be typed, saved explicitly, and remain visible after reload. | Planned |
+| Automated browser | `tests/e2e/dashboard-fixture.spec.ts` - raw edit and save scenario | Raw Markdown edits can be typed, saved explicitly, and remain visible after reload. | Implemented |
 | Automated browser | `tests/e2e/dashboard-fixture.spec.ts` - rendered edit scenario | Rendered edit mode accepts Markdown syntax and renders the current typed content while editing. | Planned |
 | Automated browser | `tests/e2e/dashboard-fixture.spec.ts` - read-only save blocked scenario | Read-only mode blocks writes clearly while preserving the draft. | Planned |
 | Automated browser | `tests/e2e/dashboard-fixture.spec.ts` - save failure scenario | Failed saves preserve unsaved edits and show a recoverable error. | Planned |
@@ -68,12 +68,12 @@ so that I can update local Markdown notes from Dashboard without leaving the app
 
 | Type | Test / Scenario | Proves | Status |
 |---|---|---|---|
-| `TBD` | `TBD` | No verification exists yet for the complete edit-and-save user path. | Not run |
+| Automated browser | `tests/e2e/dashboard-fixture.spec.ts` - `raw edit and explicit save persists through the local API @write` | Raw Markdown edits can be typed, saved explicitly through the local API, hidden again after the saved baseline updates, and remain visible after reload. | Passing via `pnpm test:e2e:write` |
 
 ## Verification Gaps
 
-- No current verification covers explicit save from the web UI.
 - No current verification covers rendered-mode editing; current rendered mode is preview-only.
+- No current verification covers read-only save blocking or failed-save recovery from the web UI.
 - No current verification covers unsaved-change protection when switching files, refreshing, or changing directories.
 
 ## Notes
@@ -84,3 +84,4 @@ so that I can update local Markdown notes from Dashboard without leaving the app
 - Planning signal: `building-components` for accessible editor controls, save button states, and keyboard-friendly editing workflows.
 - This story extends DASH-004. DASH-004 owns viewing and toggling between raw/rendered modes; DASH-005 owns edit mode, explicit save, rendered editing, and draft-loss protection.
 - Implementation started on `feature/dash-005-edit-and-save-markdown`.
+- Raw edit dirty-state and save success are implemented and covered by write-mode Playwright against an isolated fixture copy.

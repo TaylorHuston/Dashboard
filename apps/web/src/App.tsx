@@ -59,6 +59,7 @@ interface DirectoryBrowseResult {
 }
 
 type EditorMode = "raw" | "rendered";
+type SaveState = "idle" | "saving" | "saved" | "error";
 
 const focusableSelector = [
   "button:not([disabled])",
@@ -149,7 +150,10 @@ export function App() {
   const [selectedPath, setSelectedPath] = useState<string | null>(null);
   const [selectedNote, setSelectedNote] = useState<MarkdownNote | null>(null);
   const [draft, setDraft] = useState("");
+  const [savedContent, setSavedContent] = useState("");
   const [editorMode, setEditorMode] = useState<EditorMode>("raw");
+  const [saveState, setSaveState] = useState<SaveState>("idle");
+  const [saveMessage, setSaveMessage] = useState("");
   const [status, setStatus] = useState("Loading local directory...");
   const [error, setError] = useState<string | null>(null);
   const [vaultRevision, setVaultRevision] = useState(0);
@@ -166,6 +170,7 @@ export function App() {
 
   const selectedYamlProperties = selectedNote?.yamlProperties ?? [];
   const selectedYamlParseError = selectedNote?.yamlParseError ?? null;
+  const hasUnsavedChanges = Boolean(selectedNote && draft !== savedContent);
 
   const directoryCounts = useMemo(() => {
     const entries = directoryBrowser?.entries ?? [];
@@ -268,6 +273,9 @@ export function App() {
       if (options.resetSelection && nextNotes.length === 0) {
         setSelectedNote(null);
         setDraft("");
+        setSavedContent("");
+        setSaveState("idle");
+        setSaveMessage("");
       }
 
       setStatus(`Loaded ${nextNotes.length} notes from local directory`);
@@ -291,6 +299,9 @@ export function App() {
       .then((note) => {
         setSelectedNote(note);
         setDraft(note.content);
+        setSavedContent(note.content);
+        setSaveState("idle");
+        setSaveMessage("");
         setError(null);
       })
       .catch((currentError: unknown) => {
@@ -382,6 +393,9 @@ export function App() {
       setSelectedPath(null);
       setSelectedNote(null);
       setDraft("");
+      setSavedContent("");
+      setSaveState("idle");
+      setSaveMessage("");
       setVaultRevision((current) => current + 1);
       closeDirectoryBrowser({ force: true });
       await refresh({ resetSelection: true });
@@ -424,6 +438,53 @@ export function App() {
     if (!event.shiftKey && document.activeElement === last) {
       event.preventDefault();
       first.focus();
+    }
+  }
+
+  function handleDraftChange(nextDraft: string) {
+    setDraft(nextDraft);
+    if (saveState === "saved") {
+      setSaveState("idle");
+      setSaveMessage("");
+    }
+  }
+
+  async function saveDraft() {
+    if (!selectedNote || saveState === "saving" || !hasUnsavedChanges) {
+      return;
+    }
+
+    if (summary?.readonly) {
+      setSaveState("error");
+      setSaveMessage("Read-only mode blocks saving.");
+      return;
+    }
+
+    setSaveState("saving");
+    setSaveMessage("Saving...");
+
+    try {
+      const response = await fetch("/api/notes/write", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ path: selectedNote.path, content: draft }),
+      });
+
+      if (!response.ok) {
+        throw new Error(await readApiError(response));
+      }
+
+      const savedNote = (await response.json()) as MarkdownNote;
+      setSelectedNote(savedNote);
+      setDraft(savedNote.content);
+      setSavedContent(savedNote.content);
+      setSaveState("saved");
+      setSaveMessage("Saved.");
+      setStatus(`Saved ${savedNote.path}`);
+      setError(null);
+    } catch (currentError) {
+      setSaveState("error");
+      setSaveMessage(errorMessage(currentError, "Failed to save note"));
     }
   }
 
@@ -568,9 +629,26 @@ export function App() {
                 Rendered
               </button>
             </div>
+            <div className="save-toolbar" aria-live="polite">
+              {selectedNote && hasUnsavedChanges ? (
+                <button
+                  type="button"
+                  className="save-button"
+                  onClick={() => void saveDraft()}
+                  disabled={saveState === "saving"}
+                >
+                  {saveState === "saving" ? "Saving" : "Save"}
+                </button>
+              ) : null}
+              {saveMessage ? (
+                <span className={saveState === "error" ? "save-message save-message-error" : "save-message"}>
+                  {saveMessage}
+                </span>
+              ) : null}
+            </div>
             {editorMode === "raw" ? (
               selectedNote ? (
-                <MarkdownEditor value={draft} onChange={setDraft} />
+                <MarkdownEditor value={draft} onChange={handleDraftChange} />
               ) : (
                 <div className="markdown-editor markdown-editor-empty" aria-label="Raw Markdown">
                   No note selected
