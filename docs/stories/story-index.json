@@ -97,9 +97,12 @@
       ],
       "planned_by": [],
       "verification_paths": [
+        "/",
         "apps/server/src/http.test.ts",
         "Broken-YAML.md",
+        "Dashboard.md",
         "packages/vault-core/src/index.test.ts",
+        "test/fixtures/vault",
         "Today.md"
       ],
       "verification_routes": [],
@@ -113,9 +116,7 @@
         "returns ordered YAML properties when reading a Markdown note",
         "returns YAML properties and parse errors when reading notes"
       ],
-      "planned_verification_paths": [
-        "/"
-      ],
+      "planned_verification_paths": [],
       "planned_verification_routes": [],
       "planned_verification_entries": []
     }
@@ -141,7 +142,7 @@
         "title": "Show Note YAML Properties",
         "status": "in_progress",
         "story_path": "docs/stories/DASH-003-note-yaml-properties.md",
-        "role": "planned-verification"
+        "role": "verified"
       }
     ],
     "Alpha.md": [
@@ -266,6 +267,15 @@
       }
     ],
     "Broken-YAML.md": [
+      {
+        "story_id": "DASH-003",
+        "title": "Show Note YAML Properties",
+        "status": "in_progress",
+        "story_path": "docs/stories/DASH-003-note-yaml-properties.md",
+        "role": "verified"
+      }
+    ],
+    "Dashboard.md": [
       {
         "story_id": "DASH-003",
         "title": "Show Note YAML Properties",
@@ -401,6 +411,13 @@
         "title": "Browse Markdown Files as Directory Tree",
         "status": "in_progress",
         "story_path": "docs/stories/DASH-002-directory-tree-file-browser.md",
+        "role": "verified"
+      },
+      {
+        "story_id": "DASH-003",
+        "title": "Show Note YAML Properties",
+        "status": "in_progress",
+        "story_path": "docs/stories/DASH-003-note-yaml-properties.md",
         "role": "verified"
       }
     ],

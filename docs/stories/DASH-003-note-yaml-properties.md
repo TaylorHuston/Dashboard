@@ -48,7 +48,7 @@ so that I can understand the note's Obsidian metadata without reading the raw fr
 
 | Type | Test / Scenario | Proves | Status |
 |---|---|---|---|
-| Manual | `/` - select notes with YAML frontmatter, no frontmatter, and invalid frontmatter | The Properties section updates on navigation, shows all note YAML properties, handles empty and error states, and keeps the editor usable. | Planned |
+| `TBD` | `TBD` | `TBD` | No remaining planned verification. |
 
 ## Verified By
 
@@ -60,10 +60,11 @@ so that I can understand the note's Obsidian metadata without reading the raw fr
 | Automated | `packages/vault-core/src/index.test.ts` - `reports missing frontmatter closing delimiters without parsing body delimiters` | Missing closing delimiters produce a parse error, and later Markdown body `---` blocks are not treated as frontmatter. | Passing |
 | Automated | `apps/server/src/http.test.ts` - `returns YAML properties and parse errors when reading notes` | `GET /api/notes/read` returns parsed YAML property data and parse-error metadata in the note response. | Passing |
 | Manual API smoke | `GET /api/notes/read?path=Dashboard.md`, `Today.md`, and `Broken-YAML.md` against fixture dev server | Fixture-backed local API returns YAML rows, explicit empty properties, and parse-error metadata for the three UI states without touching the real vault. | Passing |
+| Browser smoke | `/` with `test/fixtures/vault` notes `Dashboard.md`, `Today.md`, and `Broken-YAML.md` | The Properties panel shows ordered YAML rows for a frontmatter note, replaces them with the empty state for a no-frontmatter note, shows a parse error for invalid YAML, keeps raw Markdown visible, and separates note YAML from app metadata. | Passing |
 
 ## Verification Gaps
 
-- Browser automation was unavailable in the current session after the in-app browser plugin refreshed and reported `Browser is not available: iab`. UI behavior still needs browser verification for selected-note navigation, visible YAML rows, empty state, parse-error state, value wrapping, and app metadata separation.
+- None remaining for DASH-003 behavior. Story lifecycle remains `in_progress` until the user explicitly confirms promotion to `verified`.
 
 ## Notes
 
@@ -72,4 +73,4 @@ so that I can understand the note's Obsidian metadata without reading the raw fr
 - Planning signal: `test_engineer` for parser fixtures, API response coverage, and browser verification of note navigation updates.
 - This story should preserve raw Markdown content exactly; displaying YAML properties must not rewrite frontmatter.
 - Implementation note: selected note YAML properties are returned by the local note-read API and rendered separately from Dashboard app metadata in the right sidebar.
-- `promotion_pending: implemented` - code and API verification support the current acceptance criteria, but browser-level UI verification remains pending before verified promotion.
+- `promotion_pending: verified` - automated, local API, and browser smoke verification cover the current acceptance criteria; awaiting explicit lifecycle confirmation.
