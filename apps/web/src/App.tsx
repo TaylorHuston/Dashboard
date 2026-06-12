@@ -569,7 +569,13 @@ export function App() {
               </button>
             </div>
             {editorMode === "raw" ? (
-              <MarkdownEditor value={draft} onChange={setDraft} />
+              selectedNote ? (
+                <MarkdownEditor value={draft} onChange={setDraft} />
+              ) : (
+                <div className="markdown-editor markdown-editor-empty" aria-label="Raw Markdown">
+                  No note selected
+                </div>
+              )
             ) : (
               <MarkdownPreview content={draft} hasNote={Boolean(selectedNote)} />
             )}

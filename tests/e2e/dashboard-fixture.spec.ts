@@ -84,4 +84,72 @@ test.describe("Dashboard fixture vault", () => {
     await expect(preview).toContainText("[[Today]]");
     await expect(preview).not.toContainText("created: 2026-06-11");
   });
+
+  test("renders unsaved raw draft changes without writing to disk", async ({ page }) => {
+    let writeRequests = 0;
+    await page.route("**/api/notes/write", async (route) => {
+      writeRequests += 1;
+      await route.fulfill({ status: 500, body: "Unexpected write during mode switch" });
+    });
+
+    await page.goto("/");
+
+    const notesTree = page.getByRole("navigation", { name: "Markdown notes" });
+    await notesTree.getByRole("button", { name: /Dashboard\.md/ }).click();
+    await page.locator(".cm-content").click();
+    await page.keyboard.press("End");
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("Draft preview line");
+
+    await page.getByRole("button", { name: "Rendered" }).click();
+    await expect(page.getByLabel("Rendered Markdown")).toContainText("Draft preview line");
+    await page.getByRole("button", { name: "Raw" }).click();
+    await expect(page.getByLabel("Markdown editor")).toContainText("Draft preview line");
+    expect(writeRequests).toBe(0);
+  });
+
+  test("keeps mode switching keyboard accessible and selected note stable", async ({ page }) => {
+    await page.goto("/");
+
+    const notesTree = page.getByRole("navigation", { name: "Markdown notes" });
+    const dashboardFile = notesTree.getByRole("button", { name: /Dashboard\.md/ });
+    await dashboardFile.click();
+
+    const renderedButton = page.getByRole("button", { name: "Rendered" });
+    await renderedButton.focus();
+    await expect(renderedButton).toBeFocused();
+    await page.keyboard.press("Enter");
+
+    await expect(renderedButton).toHaveAttribute("aria-pressed", "true");
+    await expect(dashboardFile).toHaveAttribute("aria-current", "true");
+    await expect(page.getByLabel("Note YAML").getByText("created", { exact: true })).toBeVisible();
+  });
+
+  test("keeps unsupported Obsidian syntax readable and raw mode available", async ({ page }) => {
+    await page.goto("/");
+
+    const notesTree = page.getByRole("navigation", { name: "Markdown notes" });
+    await notesTree.getByRole("button", { name: /Today\.md/ }).click();
+    await page.getByRole("button", { name: "Rendered" }).click();
+
+    const preview = page.getByLabel("Rendered Markdown");
+    await expect(preview).toContainText("TABLE file.mtime AS Updated");
+    await page.getByRole("button", { name: "Raw" }).click();
+    await expect(page.getByLabel("Markdown editor")).toContainText("```dataview");
+  });
+
+  test("shows empty states in both editor modes when no note is selected", async ({ page }) => {
+    await page.route("**/api/notes", async (route) => {
+      await route.fulfill({
+        contentType: "application/json",
+        body: "[]",
+      });
+    });
+
+    await page.goto("/");
+
+    await expect(page.getByLabel("Raw Markdown")).toContainText("No note selected");
+    await page.getByRole("button", { name: "Rendered" }).click();
+    await expect(page.getByLabel("Rendered Markdown")).toContainText("No note selected");
+  });
 });

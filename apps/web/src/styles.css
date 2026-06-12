@@ -389,6 +389,10 @@ h2 {
   min-height: 560px;
 }
 
+.markdown-editor-empty {
+  color: var(--muted);
+}
+
 .markdown-preview {
   min-height: 560px;
   margin: 0;
