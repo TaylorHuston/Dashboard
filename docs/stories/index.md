@@ -67,6 +67,7 @@ Generated from canonical story files. Do not edit by hand; update `docs/stories/
 | `DASHBOARD_READONLY=false pnpm exec playwright test --grep "save failure\|raw edit"` | `DASH-005` role: verified; status: in_progress |
 | `Deep` | `DASH-002` role: verified; status: verified |
 | `dist` | `DASH-002` role: verified; status: verified |
+| `edits rendered Markdown presentation while preserving raw source` | `DASH-005` role: verified; status: in_progress |
 | `GET /api/directories/browse?path=...` | `DASH-001` role: verified; status: verified |
 | `GET /api/notes` | `DASH-002` role: verified; status: verified |
 | `GET /api/notes/read` | `DASH-003` role: verified; status: verified |

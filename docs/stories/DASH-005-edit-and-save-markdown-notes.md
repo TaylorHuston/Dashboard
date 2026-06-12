@@ -32,9 +32,7 @@ so that I can update local Markdown notes from Dashboard without leaving the app
 
 | Path | Role | Recheck Trigger |
 |---|---|---|
-| `apps/web/src/App.tsx` | Planned primary | Add rendered editing. |
-| `apps/web/src/MarkdownPreview.tsx` | Planned primary | Replace or extend preview-only rendered mode with rendered editing behavior that reflects typed Markdown as the user edits. |
-| `tests/e2e/dashboard-fixture.spec.ts` | Planned verification | Add browser scenarios for rendered editing, read-only blocking, save failure, and unsaved-change protection. |
+| `tests/e2e/dashboard-fixture.spec.ts` | Planned verification | Add any remaining regression browser scenarios discovered during final verification. |
 | `apps/server/src/http.test.ts` | Planned verification | Recheck write API behavior for successful saves and read-only blocking. |
 | `packages/vault-core/src/index.test.ts` | Planned verification | Recheck Markdown write preservation, path safety, and YAML parsing after saves. |
 
@@ -43,11 +41,11 @@ so that I can update local Markdown notes from Dashboard without leaving the app
 | Path | Role | Recheck Trigger |
 |---|---|---|
 | `apps/web/src/App.tsx` | Current primary | Owns selected-note draft state, saved-content baseline, dirty-state derivation, save action wiring, API save success handling, and raw/rendered mode switching. |
-| `apps/web/src/MarkdownEditor.tsx` | Current primary | Allows controlled raw CodeMirror draft edits for the selected note. |
+| `apps/web/src/MarkdownEditor.tsx` | Current primary | Allows controlled raw CodeMirror draft edits and rendered live-preview editing using source-preserving decorations. |
 | `apps/web/src/styles.css` | Current supporting | Styles the compact save action and save state messaging. |
 | `package.json` | Current supporting | Provides `test:e2e:write` for isolated write-mode browser tests. |
 | `playwright.config.ts` | Current supporting | Copies the fixture vault to an ignored temporary write-mode root when `DASHBOARD_READONLY=false`. |
-| `apps/web/src/MarkdownPreview.tsx` | Current partial support | Currently renders Markdown from the draft as a preview, but is not itself editable. |
+| `apps/web/src/MarkdownPreview.tsx` | Current supporting | Provides rendered empty states when no note is selected. |
 | `apps/server/src/http.ts` | Current partial support | Existing `PUT /api/notes/write` endpoint can save Markdown when the server is not read-only. |
 | `packages/vault-core/src/index.ts` | Current partial support | Existing `writeMarkdownNote` preserves raw content writes under the active directory root. |
 | `tests/e2e/dashboard-fixture.spec.ts` | Current verification support | Covers raw edit dirty-state save, explicit local API write, post-save baseline reset, and persistence after reload in write mode. |
@@ -57,7 +55,7 @@ so that I can update local Markdown notes from Dashboard without leaving the app
 | Type | Test / Scenario | Proves | Status |
 |---|---|---|---|
 | Automated browser | `tests/e2e/dashboard-fixture.spec.ts` - raw edit and save scenario | Raw Markdown edits can be typed, saved explicitly, and remain visible after reload. | Implemented |
-| Automated browser | `tests/e2e/dashboard-fixture.spec.ts` - rendered edit scenario | Rendered edit mode accepts Markdown syntax and renders the current typed content while editing. | Planned |
+| Automated browser | `tests/e2e/dashboard-fixture.spec.ts` - rendered edit scenario | Rendered edit mode accepts Markdown syntax and renders the current typed content while editing. | Implemented |
 | Automated browser | `tests/e2e/dashboard-fixture.spec.ts` - read-only save blocked scenario | Read-only mode blocks writes clearly while preserving the draft. | Implemented |
 | Automated browser | `tests/e2e/dashboard-fixture.spec.ts` - save failure scenario | Failed saves preserve unsaved edits and show a recoverable error. | Implemented |
 | Automated browser | `tests/e2e/dashboard-fixture.spec.ts` - unsaved navigation protection scenario | File changes, refreshes, and directory changes cannot silently discard unsaved drafts. | Implemented |
@@ -73,10 +71,11 @@ so that I can update local Markdown notes from Dashboard without leaving the app
 | Automated browser | `tests/e2e/dashboard-fixture.spec.ts` - `keeps unsaved draft visible after save failure @write` | Failed local API saves keep the draft visible, leave the save action available, and show the server error. | Passing via `DASHBOARD_READONLY=false pnpm exec playwright test --grep "save failure|raw edit"` |
 | Automated browser | `tests/e2e/dashboard-fixture.spec.ts` - `protects unsaved edits when selecting another file` | File selection prompts before discarding an unsaved draft, supports cancel, and proceeds only after explicit discard. | Passing via `pnpm exec playwright test --grep "protects unsaved"` |
 | Automated browser | `tests/e2e/dashboard-fixture.spec.ts` - `protects unsaved edits when refreshing or changing directory` | Refresh and active-directory changes prompt before discarding an unsaved draft and preserve the draft when canceled. | Passing via `pnpm exec playwright test --grep "protects unsaved"` |
+| Automated browser | `tests/e2e/dashboard-fixture.spec.ts` - `edits rendered Markdown presentation while preserving raw source` | Rendered mode remains editable, shows live Markdown presentation affordances, preserves exact raw source after switching back to raw, and does not write on mode switch. | Passing via `pnpm exec playwright test --grep "rendered|unsupported"` |
 
 ## Verification Gaps
 
-- No current verification covers rendered-mode editing; current rendered mode is preview-only.
+- Full-suite regression still needs to run after all implementation phases.
 
 ## Notes
 
@@ -89,3 +88,4 @@ so that I can update local Markdown notes from Dashboard without leaving the app
 - Raw edit dirty-state and save success are implemented and covered by write-mode Playwright against an isolated fixture copy.
 - Read-only save blocking and failed-save recovery are implemented and covered by Playwright.
 - Unsaved-change protection is implemented for file selection, refresh, and active-directory changes and covered by Playwright.
+- Rendered edit mode uses CodeMirror live-preview decorations instead of a separate rich-text editor stack, preserving the raw Markdown source as the single draft.

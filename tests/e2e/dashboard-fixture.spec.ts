@@ -78,13 +78,14 @@ test.describe("Dashboard fixture vault", () => {
     await notesTree.getByRole("button", { name: /Dashboard\.md/ }).click();
     await page.getByRole("button", { name: "Rendered" }).click();
 
-    const preview = page.getByLabel("Rendered Markdown");
     await expect(page.getByRole("button", { name: "Rendered" })).toHaveAttribute("aria-pressed", "true");
-    await expect(preview.getByRole("heading", { name: "Dashboard Fixture" })).toBeVisible();
-    await expect(preview.locator("input[type='checkbox']")).toHaveCount(2);
-    await expect(preview).toContainText("[[Today]]");
-    await expect(preview).toContainText("![[Example.png]]");
-    await expect(preview).not.toContainText("created: 2026-06-11");
+    await expect(page.locator(".markdown-editor-rendered .cm-rendered-h1")).toContainText("# Dashboard Fixture");
+    await expect(page.locator(".markdown-editor-rendered .cm-task-checkbox")).toHaveCount(2);
+    await expect(page.locator(".markdown-editor-rendered")).toContainText("[[Today]]");
+    await expect(page.locator(".markdown-editor-rendered")).toContainText("![[Example.png]]");
+    await expect(page.locator(".markdown-editor-rendered .cm-rendered-frontmatter")).toContainText(
+      "created: 2026-06-11",
+    );
   });
 
   test("renders unsaved raw draft changes without writing to disk", async ({ page }) => {
@@ -253,10 +254,44 @@ test.describe("Dashboard fixture vault", () => {
     await notesTree.getByRole("button", { name: /Today\.md/ }).click();
     await page.getByRole("button", { name: "Rendered" }).click();
 
-    const preview = page.getByLabel("Rendered Markdown");
-    await expect(preview).toContainText("TABLE file.mtime AS Updated");
+    await expect(page.locator(".markdown-editor-rendered")).toContainText("TABLE file.mtime AS Updated");
     await page.getByRole("button", { name: "Raw" }).click();
     await expect(page.getByLabel("Markdown editor")).toContainText("```dataview");
+  });
+
+  test("edits rendered Markdown presentation while preserving raw source", async ({ page }) => {
+    let writeRequests = 0;
+    await page.route("**/api/notes/write", async (route) => {
+      writeRequests += 1;
+      await route.fulfill({ status: 500, body: "Unexpected write during rendered edit" });
+    });
+
+    await page.goto("/");
+
+    const notesTree = page.getByRole("navigation", { name: "Markdown notes" });
+    await notesTree.getByRole("button", { name: /Dashboard\.md/ }).click();
+    await page.getByRole("button", { name: "Rendered" }).click();
+    await page.locator(".cm-content").click();
+    await page.keyboard.press("End");
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("## Rendered Heading");
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("**bold text** and `code text`");
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("- [ ] rendered task");
+
+    await expect(page.locator(".markdown-editor-rendered .cm-rendered-h2")).toContainText(
+      "## Rendered Heading",
+    );
+    await expect(page.locator(".markdown-editor-rendered .cm-rendered-strong")).toContainText("bold text");
+    await expect(page.locator(".markdown-editor-rendered .cm-rendered-code")).toContainText("code text");
+    await expect(page.locator(".markdown-editor-rendered .cm-task-checkbox")).toHaveCount(3);
+
+    await page.getByRole("button", { name: "Raw" }).click();
+    await expect(page.getByLabel("Markdown editor")).toContainText("## Rendered Heading");
+    await expect(page.getByLabel("Markdown editor")).toContainText("**bold text** and `code text`");
+    await expect(page.getByLabel("Markdown editor")).toContainText("- [ ] rendered task");
+    expect(writeRequests).toBe(0);
   });
 
   test("shows empty states in both editor modes when no note is selected", async ({ page }) => {
