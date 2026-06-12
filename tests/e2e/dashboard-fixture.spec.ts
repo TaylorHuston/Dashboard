@@ -69,4 +69,19 @@ test.describe("Dashboard fixture vault", () => {
     await expect(page.getByLabel("Markdown editor")).toContainText("---");
     await expect(page.getByLabel("Markdown editor")).toContainText("[[Today]]");
   });
+
+  test("renders the selected note as readable Markdown", async ({ page }) => {
+    await page.goto("/");
+
+    const notesTree = page.getByRole("navigation", { name: "Markdown notes" });
+    await notesTree.getByRole("button", { name: /Dashboard\.md/ }).click();
+    await page.getByRole("button", { name: "Rendered" }).click();
+
+    const preview = page.getByLabel("Rendered Markdown");
+    await expect(page.getByRole("button", { name: "Rendered" })).toHaveAttribute("aria-pressed", "true");
+    await expect(preview.getByRole("heading", { name: "Dashboard Fixture" })).toBeVisible();
+    await expect(preview.locator("input[type='checkbox']")).toHaveCount(2);
+    await expect(preview).toContainText("[[Today]]");
+    await expect(preview).not.toContainText("created: 2026-06-11");
+  });
 });

@@ -10,18 +10,20 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
-    "@dashboard/vault-core": "workspace:*",
     "@codemirror/lang-markdown": "^6.3.4",
     "@codemirror/view": "^6.39.4",
+    "@dashboard/vault-core": "workspace:*",
     "codemirror": "^6.0.2",
     "react": "^19.2.3",
-    "react-dom": "^19.2.3"
+    "react-dom": "^19.2.3",
+    "react-markdown": "^10.1.0",
+    "remark-gfm": "^4.0.1"
   },
   "devDependencies": {
     "@types/react": "^19.2.7",
     "@types/react-dom": "^19.2.3",
     "@vitejs/plugin-react": "^5.1.2",
-    "vite": "^8.0.10",
-    "typescript": "^5.9.3"
+    "typescript": "^5.9.3",
+    "vite": "^8.0.10"
   }
 }

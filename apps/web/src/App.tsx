@@ -12,6 +12,7 @@ import {
   type MarkdownNoteTreeNode,
 } from "@dashboard/vault-core/markdown-note-tree";
 import { MarkdownEditor } from "./MarkdownEditor.js";
+import { MarkdownPreview } from "./MarkdownPreview.js";
 
 interface NoteSummary {
   path: string;
@@ -570,9 +571,7 @@ export function App() {
             {editorMode === "raw" ? (
               <MarkdownEditor value={draft} onChange={setDraft} />
             ) : (
-              <pre className="markdown-preview markdown-preview-raw" aria-label="Rendered Markdown">
-                {draft}
-              </pre>
+              <MarkdownPreview content={draft} hasNote={Boolean(selectedNote)} />
             )}
           </div>
         </section>
