@@ -52,7 +52,7 @@ function renderedMarkdownDecorations(view: EditorView): DecorationSet {
           ),
         );
         decorations.push(
-          Decoration.mark({ class: "cm-rendered-markdown-token" }).range(
+          Decoration.replace({ class: "cm-rendered-markdown-token" }).range(
             line.from,
             line.from + heading[0].length,
           ),
@@ -61,23 +61,31 @@ function renderedMarkdownDecorations(view: EditorView): DecorationSet {
 
       for (const match of lineText.matchAll(/\*\*([^*\n]+)\*\*/g)) {
         if (match.index !== undefined) {
+          const start = line.from + match.index;
+          const end = start + match[0].length;
           decorations.push(
             Decoration.mark({ class: "cm-rendered-strong" }).range(
-              line.from + match.index,
-              line.from + match.index + match[0].length,
+              start + 2,
+              end - 2,
             ),
           );
+          decorations.push(Decoration.replace({ class: "cm-rendered-markdown-token" }).range(start, start + 2));
+          decorations.push(Decoration.replace({ class: "cm-rendered-markdown-token" }).range(end - 2, end));
         }
       }
 
       for (const match of lineText.matchAll(/`([^`\n]+)`/g)) {
         if (match.index !== undefined) {
+          const start = line.from + match.index;
+          const end = start + match[0].length;
           decorations.push(
             Decoration.mark({ class: "cm-rendered-code" }).range(
-              line.from + match.index,
-              line.from + match.index + match[0].length,
+              start + 1,
+              end - 1,
             ),
           );
+          decorations.push(Decoration.replace({ class: "cm-rendered-markdown-token" }).range(start, start + 1));
+          decorations.push(Decoration.replace({ class: "cm-rendered-markdown-token" }).range(end - 1, end));
         }
       }
 

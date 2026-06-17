@@ -12,12 +12,13 @@
     "start": "pnpm --filter @dashboard/server start",
     "test": "pnpm -r --if-present test",
     "test:e2e": "playwright test --grep-invert @write",
-    "test:e2e:write": "DASHBOARD_READONLY=false playwright test --grep @write",
+    "test:e2e:write": "cross-env DASHBOARD_READONLY=false playwright test --grep @write",
     "test:e2e:ui": "playwright test --ui",
     "typecheck": "pnpm -r --if-present typecheck"
   },
   "devDependencies": {
     "@playwright/test": "1.60.0",
+    "cross-env": "^10.1.0",
     "typescript": "^5.9.3"
   }
 }

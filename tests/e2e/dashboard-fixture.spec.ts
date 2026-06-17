@@ -1,4 +1,10 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
+
+async function replaceEditorSource(page: Page, content: string) {
+  await page.locator(".cm-content").click();
+  await page.keyboard.press(process.platform === "darwin" ? "Meta+A" : "Control+A");
+  await page.keyboard.insertText(content);
+}
 
 test.describe("Dashboard fixture vault", () => {
   test("loads the fixture vault without touching the real vault", async ({ page }) => {
@@ -79,7 +85,8 @@ test.describe("Dashboard fixture vault", () => {
     await page.getByRole("button", { name: "Rendered" }).click();
 
     await expect(page.getByRole("button", { name: "Rendered" })).toHaveAttribute("aria-pressed", "true");
-    await expect(page.locator(".markdown-editor-rendered .cm-rendered-h1")).toContainText("# Dashboard Fixture");
+    await expect(page.locator(".markdown-editor-rendered .cm-rendered-h1")).toContainText("Dashboard Fixture");
+    await expect(page.locator(".markdown-editor-rendered .cm-rendered-h1")).not.toContainText("#");
     await expect(page.locator(".markdown-editor-rendered .cm-task-checkbox")).toHaveCount(2);
     await expect(page.locator(".markdown-editor-rendered")).toContainText("[[Today]]");
     await expect(page.locator(".markdown-editor-rendered")).toContainText("![[Example.png]]");
@@ -118,19 +125,57 @@ test.describe("Dashboard fixture vault", () => {
     await notesTree.getByRole("button", { name: /Dashboard\.md/ }).click();
 
     const savedLine = `Saved from Playwright ${Date.now()}`;
-    await page.locator(".cm-content").click();
-    await page.keyboard.press("End");
-    await page.keyboard.press("Enter");
-    await page.keyboard.type(savedLine);
+    const savedSource = [
+      "---",
+      "created: 2026-06-11",
+      "status: edited",
+      "tags:",
+      "  - dashboard",
+      "  - dash-005",
+      "---",
+      "",
+      "# Dashboard Fixture",
+      "",
+      savedLine,
+      "",
+      "- [ ] Verify exact task syntax.",
+      "",
+      "See also [[Today]].",
+      "",
+      "![[Example.png]]",
+      "",
+      "```dataview",
+      "TABLE file.mtime AS Updated",
+      'FROM "06 Projects"',
+      "```",
+      "",
+    ].join("\n");
+    await replaceEditorSource(page, savedSource);
 
     await expect(page.getByRole("button", { name: "Save" })).toBeVisible();
     await page.getByRole("button", { name: "Save" }).click();
     await expect(page.getByText("Saved.")).toBeVisible();
     await expect(page.getByRole("button", { name: "Save" })).toBeHidden();
+    await expect(page.getByText(`Saved Dashboard.md`)).toBeVisible();
+    await expect(page.getByLabel("Note YAML").getByText("status", { exact: true })).toBeVisible();
+    await expect(page.getByLabel("Note YAML").getByText("edited", { exact: true })).toBeVisible();
+    await expect(page.getByLabel("Note YAML").getByText("dashboard, dash-005", { exact: true })).toBeVisible();
+
+    await page.getByRole("button", { name: "Rendered" }).click();
+    await expect(page.locator(".markdown-editor-rendered")).toContainText(savedLine);
+    await expect(page.locator(".markdown-editor-rendered")).toContainText("[[Today]]");
+    await expect(page.locator(".markdown-editor-rendered")).toContainText("![[Example.png]]");
+    await expect(page.locator(".markdown-editor-rendered")).toContainText("TABLE file.mtime AS Updated");
+    await expect(page.locator(".markdown-editor-rendered .cm-task-checkbox")).toHaveCount(1);
 
     await page.reload();
     await notesTree.getByRole("button", { name: /Dashboard\.md/ }).click();
     await expect(page.getByLabel("Markdown editor")).toContainText(savedLine);
+    await expect(page.getByLabel("Markdown editor")).toContainText("- [ ] Verify exact task syntax.");
+    await expect(page.getByLabel("Markdown editor")).toContainText("[[Today]]");
+    await expect(page.getByLabel("Markdown editor")).toContainText("![[Example.png]]");
+    await expect(page.getByLabel("Markdown editor")).toContainText("```dataview");
+    await expect(page.getByLabel("Note YAML").getByText("edited", { exact: true })).toBeVisible();
   });
 
   test("blocks save in read-only mode without writing", async ({ page }) => {
@@ -281,10 +326,17 @@ test.describe("Dashboard fixture vault", () => {
     await page.keyboard.type("- [ ] rendered task");
 
     await expect(page.locator(".markdown-editor-rendered .cm-rendered-h2")).toContainText(
-      "## Rendered Heading",
+      "Rendered Heading",
     );
+    await expect(page.locator(".markdown-editor-rendered .cm-rendered-h2")).not.toContainText("##");
     await expect(page.locator(".markdown-editor-rendered .cm-rendered-strong")).toContainText("bold text");
+    await expect(page.locator(".markdown-editor-rendered .cm-rendered-strong")).not.toContainText("**");
+    await expect(page.locator(".markdown-editor-rendered .cm-rendered-strong")).toHaveCSS(
+      "font-weight",
+      "850",
+    );
     await expect(page.locator(".markdown-editor-rendered .cm-rendered-code")).toContainText("code text");
+    await expect(page.locator(".markdown-editor-rendered .cm-rendered-code")).not.toContainText("`");
     await expect(page.locator(".markdown-editor-rendered .cm-task-checkbox")).toHaveCount(3);
 
     await page.getByRole("button", { name: "Raw" }).click();

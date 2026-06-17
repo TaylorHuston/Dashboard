@@ -2,7 +2,7 @@
 id: DASH-E001
 status: active
 created: 2026-06-12
-modified: 2026-06-12
+modified: 2026-06-14
 stories:
   - DASH-001
   - DASH-002
@@ -64,13 +64,11 @@ Dashboard should let a user choose a local Markdown directory, understand its fi
 
 ## Open Decisions
 
-- Whether DASH-005's rendered editing requirement should be implemented with CodeMirror extensions, a Markdown editor package, or a custom composition over the current preview.
-- Whether unsaved-change protection should remain inside DASH-005 or split into a separate draft-safety story if it grows beyond edit/save scope.
 - Whether file search/filtering belongs to the basic editing experience or a later navigation Epic.
 - What Markdown rendering scope is required for Obsidian-specific syntax in the rendered/raw toggle story.
 
 ## Notes
 
 - Stories remain the authoritative source for implemented behavior, verification evidence, and remaining story-level gaps.
-- This Epic remains active because DASH-005 is in progress, core save behavior is not implemented, and DASH-004 lifecycle promotion is pending explicit confirmation.
+- This Epic remains active because DASH-004 and DASH-005 lifecycle promotion are pending explicit confirmation, even though automated verification evidence is recorded in the Stories.
 - Included foundation stories are verified; use DASH-004 for rendered/raw viewing and DASH-005 for edit mode, explicit save, rendered editing, and unsaved-change protection.

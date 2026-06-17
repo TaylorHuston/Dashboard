@@ -541,6 +541,21 @@ h2 {
   border-left-color: var(--accent);
 }
 
+.markdown-editor-rendered .cm-scroller {
+  font-family:
+    ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  line-height: 1.72;
+}
+
+.markdown-editor-rendered .cm-content {
+  caret-color: #f3d59c;
+}
+
+.markdown-editor-rendered .cm-cursor,
+.markdown-editor-rendered .cm-dropCursor {
+  border-left: 2px solid #f3d59c !important;
+}
+
 .markdown-editor-rendered .cm-rendered-frontmatter {
   color: var(--dim);
   opacity: 0.55;
@@ -574,7 +589,14 @@ h2 {
 
 .markdown-editor-rendered .cm-rendered-strong {
   color: var(--text) !important;
-  font-weight: 760 !important;
+  font-family:
+    ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important;
+  font-weight: 850 !important;
+}
+
+.markdown-editor-rendered .cm-line span.cm-rendered-strong {
+  color: var(--text) !important;
+  font-weight: 850 !important;
 }
 
 .markdown-editor-rendered .cm-rendered-code {
@@ -582,7 +604,12 @@ h2 {
   border-radius: 3px;
   background: #101113;
   color: #f2d49a !important;
+  font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace !important;
   padding: 0 3px;
+}
+
+.markdown-editor-rendered .cm-line span.cm-rendered-code {
+  color: #f2d49a !important;
 }
 
 .cm-task-checkbox {
