@@ -385,6 +385,36 @@ h2 {
   color: var(--text);
 }
 
+.save-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 34px;
+  margin: -4px 0 12px;
+}
+
+.save-button {
+  border: 1px solid #6a512a;
+  border-radius: 3px;
+  background: #2b2418;
+  color: #f3d59c;
+  padding: 6px 12px;
+  font-size: 0.78rem;
+}
+
+.save-button:hover:not(:disabled) {
+  background: #352b1c;
+}
+
+.save-message {
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+.save-message-error {
+  color: var(--danger);
+}
+
 .markdown-editor {
   min-height: 560px;
 }
@@ -511,6 +541,92 @@ h2 {
   border-left-color: var(--accent);
 }
 
+.markdown-editor-rendered .cm-scroller {
+  font-family:
+    ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  line-height: 1.72;
+}
+
+.markdown-editor-rendered .cm-content {
+  caret-color: #f3d59c;
+}
+
+.markdown-editor-rendered .cm-cursor,
+.markdown-editor-rendered .cm-dropCursor {
+  border-left: 2px solid #f3d59c !important;
+}
+
+.markdown-editor-rendered .cm-rendered-frontmatter {
+  color: var(--dim);
+  opacity: 0.55;
+}
+
+.markdown-editor-rendered .cm-rendered-heading {
+  color: var(--text);
+  font-family:
+    ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-weight: 760;
+}
+
+.markdown-editor-rendered .cm-rendered-h1 {
+  font-size: 1.8rem;
+}
+
+.markdown-editor-rendered .cm-rendered-h2 {
+  font-size: 1.35rem;
+}
+
+.markdown-editor-rendered .cm-rendered-h3,
+.markdown-editor-rendered .cm-rendered-h4,
+.markdown-editor-rendered .cm-rendered-h5,
+.markdown-editor-rendered .cm-rendered-h6 {
+  font-size: 1.08rem;
+}
+
+.markdown-editor-rendered .cm-rendered-markdown-token {
+  color: var(--dim) !important;
+}
+
+.markdown-editor-rendered .cm-rendered-strong {
+  color: var(--text) !important;
+  font-family:
+    ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important;
+  font-weight: 850 !important;
+}
+
+.markdown-editor-rendered .cm-line span.cm-rendered-strong {
+  color: var(--text) !important;
+  font-weight: 850 !important;
+}
+
+.markdown-editor-rendered .cm-rendered-code {
+  border: 1px solid var(--line-soft);
+  border-radius: 3px;
+  background: #101113;
+  color: #f2d49a !important;
+  font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace !important;
+  padding: 0 3px;
+}
+
+.markdown-editor-rendered .cm-line span.cm-rendered-code {
+  color: #f2d49a !important;
+}
+
+.cm-task-checkbox {
+  display: inline-block;
+  width: 0.82rem;
+  height: 0.82rem;
+  margin-right: 2px;
+  border: 1px solid var(--muted);
+  border-radius: 2px;
+  vertical-align: -0.08rem;
+}
+
+.cm-task-checkbox.checked {
+  background: var(--green);
+  border-color: var(--green);
+}
+
 .status-row {
   display: flex;
   align-items: center;
@@ -621,6 +737,30 @@ h2 {
   background: var(--sidebar);
   box-shadow: 0 18px 60px rgb(0 0 0 / 0.48);
   padding: 14px;
+}
+
+.discard-dialog {
+  display: grid;
+  gap: 14px;
+  width: min(380px, 100%);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--sidebar);
+  box-shadow: 0 18px 60px rgb(0 0 0 / 0.48);
+  padding: 18px;
+}
+
+.discard-dialog h2 {
+  color: var(--text);
+  font-size: 0.95rem;
+  text-transform: none;
+}
+
+.discard-dialog p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.86rem;
+  line-height: 1.45;
 }
 
 .dialog-header,
@@ -751,6 +891,12 @@ h2 {
 
 .dialog-actions {
   justify-content: flex-end;
+}
+
+.dialog-actions .danger {
+  border-color: #70414a;
+  background: #27191d;
+  color: #f0c2ca;
 }
 
 @media (max-width: 1120px) {

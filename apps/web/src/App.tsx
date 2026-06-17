@@ -59,6 +59,12 @@ interface DirectoryBrowseResult {
 }
 
 type EditorMode = "raw" | "rendered";
+type SaveState = "idle" | "saving" | "saved" | "error";
+
+interface PendingDiscardAction {
+  actionLabel: string;
+  run: () => void | Promise<void>;
+}
 
 const focusableSelector = [
   "button:not([disabled])",
@@ -149,7 +155,10 @@ export function App() {
   const [selectedPath, setSelectedPath] = useState<string | null>(null);
   const [selectedNote, setSelectedNote] = useState<MarkdownNote | null>(null);
   const [draft, setDraft] = useState("");
+  const [savedContent, setSavedContent] = useState("");
   const [editorMode, setEditorMode] = useState<EditorMode>("raw");
+  const [saveState, setSaveState] = useState<SaveState>("idle");
+  const [saveMessage, setSaveMessage] = useState("");
   const [status, setStatus] = useState("Loading local directory...");
   const [error, setError] = useState<string | null>(null);
   const [vaultRevision, setVaultRevision] = useState(0);
@@ -159,6 +168,7 @@ export function App() {
   const [isDirectoryBrowserLoading, setIsDirectoryBrowserLoading] = useState(false);
   const [isConfirmingDirectory, setIsConfirmingDirectory] = useState(false);
   const [expandedDirectories, setExpandedDirectories] = useState<Set<string>>(() => new Set());
+  const [pendingDiscardAction, setPendingDiscardAction] = useState<PendingDiscardAction | null>(null);
   const fileBrowserRef = useRef<HTMLElement | null>(null);
   const openDirectoryButtonRef = useRef<HTMLButtonElement | null>(null);
   const directoryDialogRef = useRef<HTMLDivElement | null>(null);
@@ -166,6 +176,7 @@ export function App() {
 
   const selectedYamlProperties = selectedNote?.yamlProperties ?? [];
   const selectedYamlParseError = selectedNote?.yamlParseError ?? null;
+  const hasUnsavedChanges = Boolean(selectedNote && draft !== savedContent);
 
   const directoryCounts = useMemo(() => {
     const entries = directoryBrowser?.entries ?? [];
@@ -268,6 +279,9 @@ export function App() {
       if (options.resetSelection && nextNotes.length === 0) {
         setSelectedNote(null);
         setDraft("");
+        setSavedContent("");
+        setSaveState("idle");
+        setSaveMessage("");
       }
 
       setStatus(`Loaded ${nextNotes.length} notes from local directory`);
@@ -277,6 +291,31 @@ export function App() {
       setStatus("Local API unavailable");
     }
   }, []);
+
+  const requestDraftDiscard = useCallback(
+    (actionLabel: string, run: () => void | Promise<void>) => {
+      if (hasUnsavedChanges) {
+        setPendingDiscardAction({ actionLabel, run });
+        return;
+      }
+
+      void run();
+    },
+    [hasUnsavedChanges],
+  );
+
+  async function discardDraftAndRunPendingAction() {
+    const pending = pendingDiscardAction;
+
+    if (!pending) {
+      return;
+    }
+
+    setPendingDiscardAction(null);
+    setSaveState("idle");
+    setSaveMessage("");
+    await pending.run();
+  }
 
   useEffect(() => {
     void refresh();
@@ -291,6 +330,9 @@ export function App() {
       .then((note) => {
         setSelectedNote(note);
         setDraft(note.content);
+        setSavedContent(note.content);
+        setSaveState("idle");
+        setSaveMessage("");
         setError(null);
       })
       .catch((currentError: unknown) => {
@@ -357,7 +399,7 @@ export function App() {
     return () => window.clearTimeout(focusTimer);
   }, [isDirectoryBrowserOpen]);
 
-  async function confirmBrowsedDirectory() {
+  async function applyBrowsedDirectory() {
     if (!directoryBrowser) {
       return;
     }
@@ -382,6 +424,9 @@ export function App() {
       setSelectedPath(null);
       setSelectedNote(null);
       setDraft("");
+      setSavedContent("");
+      setSaveState("idle");
+      setSaveMessage("");
       setVaultRevision((current) => current + 1);
       closeDirectoryBrowser({ force: true });
       await refresh({ resetSelection: true });
@@ -391,6 +436,10 @@ export function App() {
     } finally {
       setIsConfirmingDirectory(false);
     }
+  }
+
+  function confirmBrowsedDirectory() {
+    requestDraftDiscard("change the active directory", () => applyBrowsedDirectory());
   }
 
   function handleDirectoryDialogKeyDown(event: KeyboardEvent<HTMLDivElement>) {
@@ -424,6 +473,53 @@ export function App() {
     if (!event.shiftKey && document.activeElement === last) {
       event.preventDefault();
       first.focus();
+    }
+  }
+
+  function handleDraftChange(nextDraft: string) {
+    setDraft(nextDraft);
+    if (saveState === "saved") {
+      setSaveState("idle");
+      setSaveMessage("");
+    }
+  }
+
+  async function saveDraft() {
+    if (!selectedNote || saveState === "saving" || !hasUnsavedChanges) {
+      return;
+    }
+
+    if (summary?.readonly) {
+      setSaveState("error");
+      setSaveMessage("Read-only mode blocks saving.");
+      return;
+    }
+
+    setSaveState("saving");
+    setSaveMessage("Saving...");
+
+    try {
+      const response = await fetch("/api/notes/write", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ path: selectedNote.path, content: draft }),
+      });
+
+      if (!response.ok) {
+        throw new Error(await readApiError(response));
+      }
+
+      const savedNote = (await response.json()) as MarkdownNote;
+      setSelectedNote(savedNote);
+      setDraft(savedNote.content);
+      setSavedContent(savedNote.content);
+      setSaveState("saved");
+      setSaveMessage("Saved.");
+      setStatus(`Saved ${savedNote.path}`);
+      setError(null);
+    } catch (currentError) {
+      setSaveState("error");
+      setSaveMessage(errorMessage(currentError, "Failed to save note"));
     }
   }
 
@@ -470,7 +566,7 @@ export function App() {
             type="button"
             className={isSelected ? "tree-row file-row active" : "tree-row file-row"}
             style={depthStyle}
-            onClick={() => setSelectedPath(node.path)}
+            onClick={() => requestDraftDiscard(`open ${node.name}`, () => setSelectedPath(node.path))}
             aria-current={isSelected ? "true" : undefined}
           >
             <span className="tree-file-marker" aria-hidden="true">
@@ -530,7 +626,7 @@ export function App() {
         <section className="tree-section">
           <div className="section-heading">
             <h2>Markdown Files</h2>
-            <button type="button" onClick={() => void refresh()}>
+            <button type="button" onClick={() => requestDraftDiscard("refresh the file list", () => refresh())}>
               Refresh
             </button>
           </div>
@@ -568,16 +664,42 @@ export function App() {
                 Rendered
               </button>
             </div>
+            <div className="save-toolbar" aria-live="polite">
+              {selectedNote && hasUnsavedChanges ? (
+                <button
+                  type="button"
+                  className="save-button"
+                  onClick={() => void saveDraft()}
+                  disabled={saveState === "saving"}
+                >
+                  {saveState === "saving" ? "Saving" : "Save"}
+                </button>
+              ) : null}
+              {saveMessage ? (
+                <span className={saveState === "error" ? "save-message save-message-error" : "save-message"}>
+                  {saveMessage}
+                </span>
+              ) : null}
+            </div>
             {editorMode === "raw" ? (
               selectedNote ? (
-                <MarkdownEditor value={draft} onChange={setDraft} />
+                <MarkdownEditor key="raw" value={draft} onChange={handleDraftChange} presentationMode="raw" />
               ) : (
                 <div className="markdown-editor markdown-editor-empty" aria-label="Raw Markdown">
                   No note selected
                 </div>
               )
             ) : (
-              <MarkdownPreview content={draft} hasNote={Boolean(selectedNote)} />
+              selectedNote ? (
+                <MarkdownEditor
+                  key="rendered"
+                  value={draft}
+                  onChange={handleDraftChange}
+                  presentationMode="rendered"
+                />
+              ) : (
+                <MarkdownPreview content={draft} hasNote={false} />
+              )
             )}
           </div>
         </section>
@@ -737,10 +859,39 @@ export function App() {
               <button
                 type="button"
                 className="primary"
-                onClick={() => void confirmBrowsedDirectory()}
+                onClick={confirmBrowsedDirectory}
                 disabled={!directoryBrowser || isDirectoryBrowserLoading || isConfirmingDirectory}
               >
                 {isConfirmingDirectory ? "Confirming" : "Use Directory"}
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {pendingDiscardAction ? (
+        <div className="modal-backdrop">
+          <div
+            className="discard-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="discard-dialog-title"
+            aria-describedby="discard-dialog-description"
+          >
+            <h2 id="discard-dialog-title">Unsaved Changes</h2>
+            <p id="discard-dialog-description">
+              Discard your current draft to {pendingDiscardAction.actionLabel}?
+            </p>
+            <div className="dialog-actions">
+              <button type="button" onClick={() => setPendingDiscardAction(null)}>
+                Keep Editing
+              </button>
+              <button
+                type="button"
+                className="danger"
+                onClick={() => void discardDraftAndRunPendingAction()}
+              >
+                Discard Changes
               </button>
             </div>
           </div>

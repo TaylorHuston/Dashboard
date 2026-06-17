@@ -1,17 +1,14 @@
 import { defineConfig, devices } from "@playwright/test";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { fixtureVaultPath, readonlyMode } from "./playwright.paths.js";
 
 const webPort = Number(process.env.DASHBOARD_WEB_PORT ?? "5174");
 const serverPort = Number(process.env.DASHBOARD_SERVER_PORT ?? "4318");
 const baseURL = process.env.PLAYWRIGHT_BASE_URL ?? `http://127.0.0.1:${webPort}`;
 const apiURL = process.env.PLAYWRIGHT_API_URL ?? `http://127.0.0.1:${serverPort}/api/vault/summary`;
-const projectRoot = path.dirname(fileURLToPath(import.meta.url));
-const fixtureVaultPath =
-  process.env.DASHBOARD_VAULT_PATH ?? path.join(projectRoot, "test", "fixtures", "vault");
 
 export default defineConfig({
   testDir: "./tests/e2e",
+  globalSetup: "./playwright.global-setup.ts",
   timeout: 30_000,
   expect: {
     timeout: 10_000,
@@ -28,13 +25,22 @@ export default defineConfig({
   },
   webServer: [
     {
-      command: `DASHBOARD_READONLY=true DASHBOARD_SERVER_PORT=${serverPort} DASHBOARD_VAULT_PATH=${fixtureVaultPath} pnpm dev:server`,
+      command: "pnpm dev:server",
+      env: {
+        DASHBOARD_READONLY: readonlyMode,
+        DASHBOARD_SERVER_PORT: String(serverPort),
+        DASHBOARD_VAULT_PATH: fixtureVaultPath,
+      },
       url: apiURL,
       reuseExistingServer: false,
       timeout: 120_000,
     },
     {
-      command: `DASHBOARD_WEB_PORT=${webPort} DASHBOARD_API_URL=http://127.0.0.1:${serverPort} pnpm --filter @dashboard/web exec vite --host 127.0.0.1 --port ${webPort}`,
+      command: `pnpm --filter @dashboard/web exec vite --host 127.0.0.1 --port ${webPort}`,
+      env: {
+        DASHBOARD_API_URL: `http://127.0.0.1:${serverPort}`,
+        DASHBOARD_WEB_PORT: String(webPort),
+      },
       url: baseURL,
       reuseExistingServer: false,
       timeout: 120_000,
