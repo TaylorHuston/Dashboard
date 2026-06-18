@@ -1,8 +1,8 @@
 ---
 id: DASH-005
-status: in_progress
+status: implemented
 created: 2026-06-12
-modified: 2026-06-12
+modified: 2026-06-17
 last_verified:
 ---
 
@@ -78,7 +78,7 @@ so that I can update local Markdown notes from Dashboard without leaving the app
 
 ## Verification Gaps
 
-- No known verification gaps remain. Lifecycle promotion to `implemented` is pending explicit user confirmation.
+- No known verification gaps remain. Awaiting Taylor acceptance before promotion to `verified`.
 
 ## Notes
 
@@ -92,4 +92,4 @@ so that I can update local Markdown notes from Dashboard without leaving the app
 - Read-only save blocking and failed-save recovery are implemented and covered by Playwright.
 - Unsaved-change protection is implemented for file selection, refresh, and active-directory changes and covered by Playwright.
 - Rendered edit mode uses CodeMirror live-preview decorations instead of a separate rich-text editor stack, preserving the raw Markdown source as the single draft.
-- promotion_pending: implemented - implementation and automated verification are complete; lifecycle promotion is awaiting explicit user confirmation.
+- Implementation and automated verification are complete; awaiting Taylor acceptance before promotion to `verified`.

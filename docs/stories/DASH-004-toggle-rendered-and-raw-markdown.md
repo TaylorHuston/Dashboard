@@ -1,8 +1,8 @@
 ---
 id: DASH-004
-status: in_progress
+status: implemented
 created: 2026-06-12
-modified: 2026-06-12
+modified: 2026-06-17
 last_verified:
 ---
 
@@ -73,4 +73,4 @@ so that I can either read the note comfortably or inspect and edit the exact Mar
 - This story should not add autosave or implicit writes; saving Markdown remains a separate editing/write-safety concern.
 - Implementation note: rendered mode uses local `react-markdown` with GFM support, renders from the current draft, strips leading YAML frontmatter for reading mode, and does not enable raw HTML execution.
 - Implementation note: Obsidian-specific wiki links, embeds, and Dataview blocks are kept visible as readable text/source-like content; full Obsidian semantic rendering is intentionally deferred.
-- `promotion_pending: verified` - Playwright browser coverage, typecheck, build, unit/API regression, and story-index checks cover the current acceptance criteria; awaiting explicit lifecycle confirmation.
+- Implementation and automated verification evidence cover the current acceptance criteria; awaiting Taylor acceptance before promotion to `verified`.

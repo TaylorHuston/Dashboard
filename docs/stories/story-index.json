@@ -123,7 +123,7 @@
     {
       "id": "DASH-004",
       "title": "Toggle Rendered and Raw Markdown",
-      "status": "in_progress",
+      "status": "implemented",
       "path": "docs/stories/DASH-004-toggle-rendered-and-raw-markdown.md",
       "implemented_by": [
         "apps/web/package.json",
@@ -153,7 +153,7 @@
     {
       "id": "DASH-005",
       "title": "Edit and Save Markdown Notes",
-      "status": "in_progress",
+      "status": "implemented",
       "path": "docs/stories/DASH-005-edit-and-save-markdown-notes.md",
       "implemented_by": [
         "apps/server/src/http.ts",
@@ -249,7 +249,7 @@
       {
         "story_id": "DASH-005",
         "title": "Edit and Save Markdown Notes",
-        "status": "in_progress",
+        "status": "implemented",
         "story_path": "docs/stories/DASH-005-edit-and-save-markdown-notes.md",
         "role": "verified"
       }
@@ -272,7 +272,7 @@
       {
         "story_id": "DASH-005",
         "title": "Edit and Save Markdown Notes",
-        "status": "in_progress",
+        "status": "implemented",
         "story_path": "docs/stories/DASH-005-edit-and-save-markdown-notes.md",
         "role": "implemented"
       }
@@ -288,7 +288,7 @@
       {
         "story_id": "DASH-004",
         "title": "Toggle Rendered and Raw Markdown",
-        "status": "in_progress",
+        "status": "implemented",
         "story_path": "docs/stories/DASH-004-toggle-rendered-and-raw-markdown.md",
         "role": "implemented"
       }
@@ -318,14 +318,14 @@
       {
         "story_id": "DASH-004",
         "title": "Toggle Rendered and Raw Markdown",
-        "status": "in_progress",
+        "status": "implemented",
         "story_path": "docs/stories/DASH-004-toggle-rendered-and-raw-markdown.md",
         "role": "implemented"
       },
       {
         "story_id": "DASH-005",
         "title": "Edit and Save Markdown Notes",
-        "status": "in_progress",
+        "status": "implemented",
         "story_path": "docs/stories/DASH-005-edit-and-save-markdown-notes.md",
         "role": "implemented"
       }
@@ -334,7 +334,7 @@
       {
         "story_id": "DASH-005",
         "title": "Edit and Save Markdown Notes",
-        "status": "in_progress",
+        "status": "implemented",
         "story_path": "docs/stories/DASH-005-edit-and-save-markdown-notes.md",
         "role": "implemented"
       }
@@ -343,14 +343,14 @@
       {
         "story_id": "DASH-004",
         "title": "Toggle Rendered and Raw Markdown",
-        "status": "in_progress",
+        "status": "implemented",
         "story_path": "docs/stories/DASH-004-toggle-rendered-and-raw-markdown.md",
         "role": "implemented"
       },
       {
         "story_id": "DASH-005",
         "title": "Edit and Save Markdown Notes",
-        "status": "in_progress",
+        "status": "implemented",
         "story_path": "docs/stories/DASH-005-edit-and-save-markdown-notes.md",
         "role": "implemented"
       }
@@ -380,14 +380,14 @@
       {
         "story_id": "DASH-004",
         "title": "Toggle Rendered and Raw Markdown",
-        "status": "in_progress",
+        "status": "implemented",
         "story_path": "docs/stories/DASH-004-toggle-rendered-and-raw-markdown.md",
         "role": "implemented"
       },
       {
         "story_id": "DASH-005",
         "title": "Edit and Save Markdown Notes",
-        "status": "in_progress",
+        "status": "implemented",
         "story_path": "docs/stories/DASH-005-edit-and-save-markdown-notes.md",
         "role": "implemented"
       }
@@ -441,7 +441,7 @@
       {
         "story_id": "DASH-005",
         "title": "Edit and Save Markdown Notes",
-        "status": "in_progress",
+        "status": "implemented",
         "story_path": "docs/stories/DASH-005-edit-and-save-markdown-notes.md",
         "role": "implemented"
       }
@@ -501,7 +501,7 @@
       {
         "story_id": "DASH-005",
         "title": "Edit and Save Markdown Notes",
-        "status": "in_progress",
+        "status": "implemented",
         "story_path": "docs/stories/DASH-005-edit-and-save-markdown-notes.md",
         "role": "verified"
       }
@@ -531,7 +531,7 @@
       {
         "story_id": "DASH-005",
         "title": "Edit and Save Markdown Notes",
-        "status": "in_progress",
+        "status": "implemented",
         "story_path": "docs/stories/DASH-005-edit-and-save-markdown-notes.md",
         "role": "implemented"
       }
@@ -549,7 +549,7 @@
       {
         "story_id": "DASH-005",
         "title": "Edit and Save Markdown Notes",
-        "status": "in_progress",
+        "status": "implemented",
         "story_path": "docs/stories/DASH-005-edit-and-save-markdown-notes.md",
         "role": "implemented"
       }
@@ -558,7 +558,7 @@
       {
         "story_id": "DASH-005",
         "title": "Edit and Save Markdown Notes",
-        "status": "in_progress",
+        "status": "implemented",
         "story_path": "docs/stories/DASH-005-edit-and-save-markdown-notes.md",
         "role": "implemented"
       }
@@ -646,7 +646,7 @@
       {
         "story_id": "DASH-004",
         "title": "Toggle Rendered and Raw Markdown",
-        "status": "in_progress",
+        "status": "implemented",
         "story_path": "docs/stories/DASH-004-toggle-rendered-and-raw-markdown.md",
         "role": "implemented"
       }
@@ -655,7 +655,7 @@
       {
         "story_id": "DASH-004",
         "title": "Toggle Rendered and Raw Markdown",
-        "status": "in_progress",
+        "status": "implemented",
         "story_path": "docs/stories/DASH-004-toggle-rendered-and-raw-markdown.md",
         "role": "implemented"
       }
@@ -664,21 +664,21 @@
       {
         "story_id": "DASH-004",
         "title": "Toggle Rendered and Raw Markdown",
-        "status": "in_progress",
+        "status": "implemented",
         "story_path": "docs/stories/DASH-004-toggle-rendered-and-raw-markdown.md",
         "role": "verified"
       },
       {
         "story_id": "DASH-005",
         "title": "Edit and Save Markdown Notes",
-        "status": "in_progress",
+        "status": "implemented",
         "story_path": "docs/stories/DASH-005-edit-and-save-markdown-notes.md",
         "role": "implemented"
       },
       {
         "story_id": "DASH-005",
         "title": "Edit and Save Markdown Notes",
-        "status": "in_progress",
+        "status": "implemented",
         "story_path": "docs/stories/DASH-005-edit-and-save-markdown-notes.md",
         "role": "verified"
       }
@@ -718,7 +718,7 @@
       {
         "story_id": "DASH-005",
         "title": "Edit and Save Markdown Notes",
-        "status": "in_progress",
+        "status": "implemented",
         "story_path": "docs/stories/DASH-005-edit-and-save-markdown-notes.md",
         "role": "verified"
       }
@@ -745,7 +745,7 @@
       {
         "story_id": "DASH-005",
         "title": "Edit and Save Markdown Notes",
-        "status": "in_progress",
+        "status": "implemented",
         "story_path": "docs/stories/DASH-005-edit-and-save-markdown-notes.md",
         "role": "verified"
       }
@@ -754,7 +754,7 @@
       {
         "story_id": "DASH-005",
         "title": "Edit and Save Markdown Notes",
-        "status": "in_progress",
+        "status": "implemented",
         "story_path": "docs/stories/DASH-005-edit-and-save-markdown-notes.md",
         "role": "verified"
       }
@@ -772,7 +772,7 @@
       {
         "story_id": "DASH-005",
         "title": "Edit and Save Markdown Notes",
-        "status": "in_progress",
+        "status": "implemented",
         "story_path": "docs/stories/DASH-005-edit-and-save-markdown-notes.md",
         "role": "verified"
       }
@@ -799,7 +799,7 @@
       {
         "story_id": "DASH-005",
         "title": "Edit and Save Markdown Notes",
-        "status": "in_progress",
+        "status": "implemented",
         "story_path": "docs/stories/DASH-005-edit-and-save-markdown-notes.md",
         "role": "verified"
       }
@@ -844,7 +844,7 @@
       {
         "story_id": "DASH-004",
         "title": "Toggle Rendered and Raw Markdown",
-        "status": "in_progress",
+        "status": "implemented",
         "story_path": "docs/stories/DASH-004-toggle-rendered-and-raw-markdown.md",
         "role": "verified"
       }
@@ -862,7 +862,7 @@
       {
         "story_id": "DASH-005",
         "title": "Edit and Save Markdown Notes",
-        "status": "in_progress",
+        "status": "implemented",
         "story_path": "docs/stories/DASH-005-edit-and-save-markdown-notes.md",
         "role": "verified"
       }
@@ -871,7 +871,7 @@
       {
         "story_id": "DASH-004",
         "title": "Toggle Rendered and Raw Markdown",
-        "status": "in_progress",
+        "status": "implemented",
         "story_path": "docs/stories/DASH-004-toggle-rendered-and-raw-markdown.md",
         "role": "verified"
       }
@@ -907,7 +907,7 @@
       {
         "story_id": "DASH-005",
         "title": "Edit and Save Markdown Notes",
-        "status": "in_progress",
+        "status": "implemented",
         "story_path": "docs/stories/DASH-005-edit-and-save-markdown-notes.md",
         "role": "verified"
       }
@@ -916,7 +916,7 @@
       {
         "story_id": "DASH-005",
         "title": "Edit and Save Markdown Notes",
-        "status": "in_progress",
+        "status": "implemented",
         "story_path": "docs/stories/DASH-005-edit-and-save-markdown-notes.md",
         "role": "verified"
       }
@@ -925,7 +925,7 @@
       {
         "story_id": "DASH-005",
         "title": "Edit and Save Markdown Notes",
-        "status": "in_progress",
+        "status": "implemented",
         "story_path": "docs/stories/DASH-005-edit-and-save-markdown-notes.md",
         "role": "verified"
       }
@@ -943,7 +943,7 @@
       {
         "story_id": "DASH-005",
         "title": "Edit and Save Markdown Notes",
-        "status": "in_progress",
+        "status": "implemented",
         "story_path": "docs/stories/DASH-005-edit-and-save-markdown-notes.md",
         "role": "verified"
       }
@@ -961,7 +961,7 @@
       {
         "story_id": "DASH-004",
         "title": "Toggle Rendered and Raw Markdown",
-        "status": "in_progress",
+        "status": "implemented",
         "story_path": "docs/stories/DASH-004-toggle-rendered-and-raw-markdown.md",
         "role": "verified"
       }
@@ -970,7 +970,7 @@
       {
         "story_id": "DASH-004",
         "title": "Toggle Rendered and Raw Markdown",
-        "status": "in_progress",
+        "status": "implemented",
         "story_path": "docs/stories/DASH-004-toggle-rendered-and-raw-markdown.md",
         "role": "verified"
       }
@@ -1024,7 +1024,7 @@
       {
         "story_id": "DASH-004",
         "title": "Toggle Rendered and Raw Markdown",
-        "status": "in_progress",
+        "status": "implemented",
         "story_path": "docs/stories/DASH-004-toggle-rendered-and-raw-markdown.md",
         "role": "verified"
       }
@@ -1033,7 +1033,7 @@
       {
         "story_id": "DASH-004",
         "title": "Toggle Rendered and Raw Markdown",
-        "status": "in_progress",
+        "status": "implemented",
         "story_path": "docs/stories/DASH-004-toggle-rendered-and-raw-markdown.md",
         "role": "verified"
       }
