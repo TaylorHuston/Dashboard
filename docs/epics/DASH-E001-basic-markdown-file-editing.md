@@ -9,7 +9,7 @@ modified: 2026-06-17
 
 ## Product Context
 
-- PRD: private vault `06 Projects/Dashboard/prd.md`
+- PRD: [[06 Projects/Dashboard/prd|Dashboard Product Brief / PRD]]
 
 The PRD frames Dashboard as a filesystem-first editor for structured Markdown knowledge bases. This Epic covers the core editing foundation for that direction: choosing a Markdown directory, browsing notes, opening a file, understanding its metadata, editing source-preserving Markdown, and saving changes explicitly.
 
@@ -31,11 +31,11 @@ It intentionally focuses on the editor foundation before broader structured-know
 
 | Story | Status | Role |
 |---|---|---|
-| [[DASH-001-select-vault-path|DASH-001 Choose Markdown Directory in UI]] | verified | Starts the journey by letting the user choose the local Markdown directory Dashboard operates on. |
-| [[DASH-002-directory-tree-file-browser|DASH-002 Browse Markdown Files as Directory Tree]] | verified | Lets the user understand and navigate Markdown files in their directory context. |
-| [[DASH-003-note-yaml-properties|DASH-003 Show Note YAML Properties]] | verified | Lets the user inspect selected-note frontmatter metadata without reading raw source first. |
-| [[DASH-004-toggle-rendered-and-raw-markdown|DASH-004 Toggle Rendered and Raw Markdown]] | implemented | Lets the user move between readable Markdown presentation and exact raw source for the selected note. |
-| [[DASH-005-edit-and-save-markdown-notes|DASH-005 Edit and Save Markdown Notes]] | implemented | Completes the core loop by letting the user edit Markdown, preserve drafts, and explicitly save local changes. |
+| [[DASH-001-select-vault-path\|DASH-001 Choose Markdown Directory in UI]] | verified | Starts the journey by letting the user choose the local Markdown directory Dashboard operates on. |
+| [[DASH-002-directory-tree-file-browser\|DASH-002 Browse Markdown Files as Directory Tree]] | verified | Lets the user understand and navigate Markdown files in their directory context. |
+| [[DASH-003-note-yaml-properties\|DASH-003 Show Note YAML Properties]] | verified | Lets the user inspect selected-note frontmatter metadata without reading raw source first. |
+| [[DASH-004-toggle-rendered-and-raw-markdown\|DASH-004 Toggle Rendered and Raw Markdown]] | implemented | Lets the user move between readable Markdown presentation and exact raw source for the selected note. |
+| [[DASH-005-edit-and-save-markdown-notes\|DASH-005 Edit and Save Markdown Notes]] | implemented | Completes the core loop by letting the user edit Markdown, preserve drafts, and explicitly save local changes. |
 
 ## Deferred Scope
 
