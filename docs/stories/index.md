@@ -9,7 +9,7 @@ Generated from canonical story files. Do not edit by hand; update `docs/stories/
 | [`DASH-001`](DASH-001-select-vault-path.md) Choose Markdown Directory in UI | `verified` | `docs/stories/DASH-001-select-vault-path.md` | 6 | 0 | 3 | 0 |
 | [`DASH-002`](DASH-002-directory-tree-file-browser.md) Browse Markdown Files as Directory Tree | `verified` | `docs/stories/DASH-002-directory-tree-file-browser.md` | 12 | 0 | 8 | 0 |
 | [`DASH-003`](DASH-003-note-yaml-properties.md) Show Note YAML Properties | `verified` | `docs/stories/DASH-003-note-yaml-properties.md` | 6 | 0 | 7 | 0 |
-| [`DASH-004`](DASH-004-toggle-rendered-and-raw-markdown.md) Toggle Rendered and Raw Markdown | `implemented` | `docs/stories/DASH-004-toggle-rendered-and-raw-markdown.md` | 6 | 0 | 1 | 0 |
+| [`DASH-004`](DASH-004-toggle-rendered-and-raw-markdown.md) Toggle Rendered and Raw Markdown | `implemented` | `docs/stories/DASH-004-toggle-rendered-and-raw-markdown.md` | 7 | 0 | 1 | 0 |
 | [`DASH-005`](DASH-005-edit-and-save-markdown-notes.md) Edit and Save Markdown Notes | `implemented` | `docs/stories/DASH-005-edit-and-save-markdown-notes.md` | 10 | 0 | 3 | 0 |
 
 ## File To Stories
@@ -22,7 +22,7 @@ Generated from canonical story files. Do not edit by hand; update `docs/stories/
 | `apps/server/src/http.ts` | `DASH-001` role: implemented; status: verified<br>`DASH-003` role: implemented; status: verified<br>`DASH-005` role: implemented; status: implemented |
 | `apps/web/package.json` | `DASH-002` role: implemented; status: verified<br>`DASH-004` role: implemented; status: implemented |
 | `apps/web/src/App.tsx` | `DASH-001` role: implemented; status: verified<br>`DASH-002` role: implemented; status: verified<br>`DASH-003` role: implemented; status: verified<br>`DASH-004` role: implemented; status: implemented<br>`DASH-005` role: implemented; status: implemented |
-| `apps/web/src/MarkdownEditor.tsx` | `DASH-005` role: implemented; status: implemented |
+| `apps/web/src/MarkdownEditor.tsx` | `DASH-004` role: implemented; status: implemented<br>`DASH-005` role: implemented; status: implemented |
 | `apps/web/src/MarkdownPreview.tsx` | `DASH-004` role: implemented; status: implemented<br>`DASH-005` role: implemented; status: implemented |
 | `apps/web/src/styles.css` | `DASH-001` role: implemented; status: verified<br>`DASH-002` role: implemented; status: verified<br>`DASH-003` role: implemented; status: verified<br>`DASH-004` role: implemented; status: implemented<br>`DASH-005` role: implemented; status: implemented |
 | `Areas/Deep/Roadmap.md` | `DASH-002` role: verified; status: verified |
@@ -88,6 +88,7 @@ Generated from canonical story files. Do not edit by hand; update `docs/stories/
 | `PUT /api/vault/root` | `DASH-002` role: verified; status: verified |
 | `raw edit and explicit save persists through the local API @write` | `DASH-005` role: verified; status: implemented |
 | `rejects invalid vault roots without changing the active vault` | `DASH-001` role: verified; status: verified |
+| `renders plain dash list items as bullets in rendered mode` | `DASH-004` role: verified; status: implemented |
 | `renders the selected note as readable Markdown` | `DASH-004` role: verified; status: implemented |
 | `renders unsaved raw draft changes without writing to disk` | `DASH-004` role: verified; status: implemented |
 | `reports invalid YAML frontmatter without throwing` | `DASH-003` role: verified; status: verified |

@@ -128,6 +128,7 @@
       "implemented_by": [
         "apps/web/package.json",
         "apps/web/src/App.tsx",
+        "apps/web/src/MarkdownEditor.tsx",
         "apps/web/src/MarkdownPreview.tsx",
         "apps/web/src/styles.css",
         "test/fixtures/vault/Dashboard.md",
@@ -141,6 +142,7 @@
       "verification_entries": [
         "keeps mode switching keyboard accessible and selected note stable",
         "keeps unsupported Obsidian syntax readable and raw mode available",
+        "renders plain dash list items as bullets in rendered mode",
         "renders the selected note as readable Markdown",
         "renders unsaved raw draft changes without writing to disk",
         "shows a raw and rendered editor mode toggle with raw source active by default",
@@ -331,6 +333,13 @@
       }
     ],
     "apps/web/src/MarkdownEditor.tsx": [
+      {
+        "story_id": "DASH-004",
+        "title": "Toggle Rendered and Raw Markdown",
+        "status": "implemented",
+        "story_path": "docs/stories/DASH-004-toggle-rendered-and-raw-markdown.md",
+        "role": "implemented"
+      },
       {
         "story_id": "DASH-005",
         "title": "Edit and Save Markdown Notes",
@@ -954,6 +963,15 @@
         "title": "Choose Markdown Directory in UI",
         "status": "verified",
         "story_path": "docs/stories/DASH-001-select-vault-path.md",
+        "role": "verified"
+      }
+    ],
+    "renders plain dash list items as bullets in rendered mode": [
+      {
+        "story_id": "DASH-004",
+        "title": "Toggle Rendered and Raw Markdown",
+        "status": "implemented",
+        "story_path": "docs/stories/DASH-004-toggle-rendered-and-raw-markdown.md",
         "role": "verified"
       }
     ],
