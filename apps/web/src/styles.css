@@ -622,6 +622,14 @@ h2 {
   vertical-align: -0.08rem;
 }
 
+.cm-rendered-bullet {
+  display: inline-block;
+  width: 1rem;
+  color: var(--accent);
+  font-weight: 700;
+  text-align: center;
+}
+
 .cm-task-checkbox.checked {
   background: var(--green);
   border-color: var(--green);

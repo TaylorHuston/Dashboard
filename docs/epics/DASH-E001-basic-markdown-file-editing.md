@@ -2,7 +2,7 @@
 id: DASH-E001
 status: active
 created: 2026-06-12
-modified: 2026-06-17
+modified: 2026-06-18
 ---
 
 # DASH-E001 Core Markdown Editing Experience
