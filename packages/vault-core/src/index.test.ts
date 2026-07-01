@@ -500,6 +500,67 @@ describe("markdown notes", () => {
     await expect(stat(path.join(vaultRoot, "Changed.md"))).rejects.toThrow();
   });
 
+  it("rejects note writes through symlinked parent directories", async () => {
+    await mkdir(path.join(vaultRoot, ".dashboard"));
+    await symlink(path.join(vaultRoot, ".dashboard"), path.join(vaultRoot, "AliasDir"), "dir");
+
+    await expect(writeMarkdownNote(vaultRoot, "AliasDir/New.md", "# New\n")).rejects.toThrow(
+      "Symbolic link Markdown notes are not supported",
+    );
+    await expect(stat(path.join(vaultRoot, ".dashboard", "New.md"))).rejects.toThrow();
+  });
+
+  it("rejects note writes through symlinked parent directories outside the vault", async () => {
+    const outsideDirectory = await mkdtemp(path.join(os.tmpdir(), "dashboard-outside-"));
+    await symlink(outsideDirectory, path.join(vaultRoot, "AliasDir"), "dir");
+
+    try {
+      await expect(writeMarkdownNote(vaultRoot, "AliasDir/New.md", "# New\n")).rejects.toThrow(
+        "Symbolic link Markdown notes are not supported",
+      );
+      await expect(stat(path.join(outsideDirectory, "New.md"))).rejects.toThrow();
+    } finally {
+      await rm(outsideDirectory, { force: true, recursive: true });
+    }
+  });
+
+  it("rejects note renames through symlinked parent directories", async () => {
+    await mkdir(path.join(vaultRoot, ".dashboard"));
+    await mkdir(path.join(vaultRoot, "Notes"));
+    await symlink(path.join(vaultRoot, ".dashboard"), path.join(vaultRoot, "Notes", "AliasDir"), "dir");
+    await writeFile(path.join(vaultRoot, "Notes", "Current.md"), "# Current\n", "utf8");
+
+    await expect(renameMarkdownNote(vaultRoot, "Notes/AliasDir/Current.md", "Renamed")).rejects
+      .toThrow("Symbolic link Markdown notes are not supported");
+    await expect(stat(path.join(vaultRoot, ".dashboard", "Renamed.md"))).rejects.toThrow();
+    await expect(readFile(path.join(vaultRoot, "Notes", "Current.md"), "utf8")).resolves.toBe(
+      "# Current\n",
+    );
+  });
+
+  it("rejects hard-linked Markdown notes before reading, writing, or renaming", async () => {
+    const outsideDirectory = await mkdtemp(path.join(os.tmpdir(), "dashboard-outside-"));
+    const outsideNotePath = path.join(outsideDirectory, "Hard.md");
+    await writeFile(outsideNotePath, "# Outside\n", "utf8");
+    await link(outsideNotePath, path.join(vaultRoot, "Hard.md"));
+
+    try {
+      await expect(readMarkdownNote(vaultRoot, "Hard.md")).rejects.toThrow(
+        "Hard link Markdown notes are not supported",
+      );
+      await expect(writeMarkdownNote(vaultRoot, "Hard.md", "# Mutated\n")).rejects.toThrow(
+        "Hard link Markdown notes are not supported",
+      );
+      await expect(renameMarkdownNote(vaultRoot, "Hard.md", "Renamed")).rejects.toThrow(
+        "Hard link Markdown notes are not supported",
+      );
+      await expect(readFile(outsideNotePath, "utf8")).resolves.toBe("# Outside\n");
+      await expect(stat(path.join(vaultRoot, "Renamed.md"))).rejects.toThrow();
+    } finally {
+      await rm(outsideDirectory, { force: true, recursive: true });
+    }
+  });
+
   it("preserves frontmatter when writing raw content", async () => {
     const original = await readMarkdownNote(vaultRoot, "Today.md");
     const updated = original.content.replace("Ship scaffold", "Verify scaffold");

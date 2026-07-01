@@ -206,6 +206,12 @@ function assertRealPathContained(rootRealPath: string, candidateRealPath: string
   }
 }
 
+function isRealPathInsideDirectory(directoryRealPath: string, candidateRealPath: string): boolean {
+  const relative = path.relative(directoryRealPath, candidateRealPath);
+
+  return relative === "" || (!relative.startsWith("..") && !path.isAbsolute(relative));
+}
+
 async function ensureDashboardAppStateDirectory(vaultRoot: string): Promise<DashboardAppStatePaths> {
   const paths = getDashboardAppStatePaths(vaultRoot);
   const existingDirectory = await lstatIfExists(paths.directoryPath);
@@ -318,32 +324,66 @@ async function assertNoteContentPath(vaultRoot: string, notePath: string): Promi
     throw new Error("Dashboard app state files are not Markdown notes");
   }
 
+  const rootPath = resolveVaultPath(vaultRoot);
+  const rootRealPath = await fs.realpath(rootPath);
+  const appStateRealPath = await fs.realpath(resolveDashboardAppStatePath(vaultRoot)).catch(
+    (error: unknown) => {
+      const filesystemError = error as NodeJS.ErrnoException;
+      if (filesystemError.code === "ENOENT") {
+        return null;
+      }
+
+      throw error;
+    },
+  );
+
+  let currentPath = rootPath;
+  for (const segment of relativePath.split(path.sep).filter(Boolean)) {
+    currentPath = path.join(currentPath, segment);
+    const segmentStat = await lstatIfExists(currentPath);
+
+    if (!segmentStat) {
+      break;
+    }
+
+    if (segmentStat.isSymbolicLink()) {
+      throw new Error("Symbolic link Markdown notes are not supported");
+    }
+  }
+
+  const parentRealPath = await fs.realpath(path.dirname(absolutePath)).catch((error: unknown) => {
+    const filesystemError = error as NodeJS.ErrnoException;
+    if (filesystemError.code === "ENOENT") {
+      return null;
+    }
+
+    throw error;
+  });
+
+  if (parentRealPath) {
+    assertRealPathContained(rootRealPath, parentRealPath, "Markdown note parent path");
+
+    if (appStateRealPath && isRealPathInsideDirectory(appStateRealPath, parentRealPath)) {
+      throw new Error("Dashboard app state files are not Markdown notes");
+    }
+  }
+
   const existingNote = await lstatIfExists(absolutePath);
   if (existingNote?.isSymbolicLink()) {
     throw new Error("Symbolic link Markdown notes are not supported");
   }
 
-  if (existingNote) {
-    const [rootRealPath, noteRealPath, appStateRealPath] = await Promise.all([
-      fs.realpath(resolveVaultPath(vaultRoot)),
-      fs.realpath(absolutePath),
-      fs.realpath(resolveDashboardAppStatePath(vaultRoot)).catch((error: unknown) => {
-        const filesystemError = error as NodeJS.ErrnoException;
-        if (filesystemError.code === "ENOENT") {
-          return null;
-        }
+  if (existingNote && existingNote.nlink !== 1) {
+    throw new Error("Hard link Markdown notes are not supported");
+  }
 
-        throw error;
-      }),
-    ]);
+  if (existingNote) {
+    const noteRealPath = await fs.realpath(absolutePath);
 
     assertRealPathContained(rootRealPath, noteRealPath, "Markdown note path");
 
-    if (appStateRealPath) {
-      const appStateRelativePath = path.relative(appStateRealPath, noteRealPath);
-      if (!appStateRelativePath.startsWith("..") && !path.isAbsolute(appStateRelativePath)) {
-        throw new Error("Dashboard app state files are not Markdown notes");
-      }
+    if (appStateRealPath && isRealPathInsideDirectory(appStateRealPath, noteRealPath)) {
+      throw new Error("Dashboard app state files are not Markdown notes");
     }
   }
 
