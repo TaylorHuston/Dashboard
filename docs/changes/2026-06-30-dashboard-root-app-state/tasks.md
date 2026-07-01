@@ -2,9 +2,9 @@
 
 ## Resume Here
 
-- Current state: implementation complete; ready for `/sdd-review`
-- Last completed action: implemented `DASH-007`, reconciled Epic truth, README, changelog, and this ledger
-- Next action: run `/sdd-review` for `docs/changes/2026-06-30-dashboard-root-app-state/`
+- Current state: review remediation applied; rerun `/sdd-review`
+- Last completed action: addressed first-pass `/sdd-review` findings for app-state symlink escape, Node runtime floor, missing restart/unchanged-file assertions, and stale review ledger fields
+- Next action: rerun `/sdd-review` for `docs/changes/2026-06-30-dashboard-root-app-state/`
 - Active branch/ref: `change/dashboard-root-app-state`
 - Branch note: branch preflight passed. Source branch is `change/dashboard-root-app-state`; target branch is `develop`; implementation is compliant with the Dashboard branch policy.
 - Expected dirty files: none after the implementation commit
@@ -51,10 +51,10 @@
 ### 4. Review And Closeout
 
 - [x] 4.1 Update root `CHANGELOG.md` under `Unreleased` / `Added`.
-- [ ] 4.2 Run `sdd-review` as the local PR gate for Requirements, Scenarios, Epic truth, tests, security, docs, changelog, and branch readiness.
-- [ ] 4.3 Record review outcome as a `review.md` path, a clean review recorded in this ledger, or an explicit Taylor-approved review waiver.
-- [ ] 4.4 Address any `review.md` findings or explicitly defer accepted non-blocking risks.
-- [ ] 4.5 Record manual UI confirmation status as `not applicable`, `pending Taylor`, `Taylor confirmed`, or `accepted gap`.
+- [x] 4.2 Run `sdd-review` as the local PR gate for Requirements, Scenarios, Epic truth, tests, security, docs, changelog, and branch readiness.
+- [x] 4.3 Record review outcome as a `review.md` path, a clean review recorded in this ledger, or an explicit Taylor-approved review waiver.
+- [x] 4.4 Address any `review.md` findings or explicitly defer accepted non-blocking risks.
+- [x] 4.5 Record manual UI confirmation status as `not applicable`, `pending Taylor`, `Taylor confirmed`, or `accepted gap`.
 - [ ] 4.6 Confirm closeout state has no contradictory Resume Here, checklist, review, manual confirmation, changelog, PR/merge, deferred-gap, or folder-location claims.
 - [ ] 4.7 Create a PR or merge only after `sdd-review` is ready and the app branch policy plus Taylor authorization allow it.
 - [ ] 4.8 After review/PR/merge/acceptance is complete, move this change folder to `docs/changes/closed/`.
@@ -65,10 +65,11 @@ Record meaningful Requirement, Scenario, enabling, or delegated slices as they h
 
 | Date | Slice | Agent / Guidance | Files / Areas | Result | Commit / Ref |
 |---|---|---|---|---|---|
-| 2026-06-30 | Planning | Codex; `sdd-propose` | `docs/changes/2026-06-30-dashboard-root-app-state/` | Created apply-ready proposal, design, and task ledger for `.dashboard/` app state. | uncommitted |
-| 2026-06-30 | Discovery and branch preflight | Codex; `sdd-apply`; specialist routing checked, no subagents used because the slice was cohesive and filesystem-local | `docs/changes/2026-06-30-dashboard-root-app-state/`, app branch state | Selected `change/dashboard-root-app-state` from `develop`; confirmed target `develop` and implementation branch compliance before code edits. | uncommitted |
-| 2026-06-30 | `DASH-007` R1-R4 | Codex; BDD/TDD with focused failing tests first | `packages/vault-core/src/index.ts`, `packages/vault-core/src/index.test.ts`, `apps/server/src/http.ts`, `apps/server/src/http.test.ts` | Added `.dashboard/` app-state paths, config persistence, real SQLite index initialization, summary app-state paths, root switch rebinding, and note-operation rejection for `.dashboard/`. | uncommitted |
-| 2026-06-30 | Artifact reconciliation | Codex | `docs/epics/DASH-E001-core-markdown-editing-experience/epic.md`, `README.md`, `CHANGELOG.md`, `design.md`, this ledger | Added `DASH-007` Epic truth, documented `.dashboard/`, recorded changelog entry, and resolved implementation-discovery decisions. | uncommitted |
+| 2026-06-30 | Planning | Codex; `sdd-propose` | `docs/changes/2026-06-30-dashboard-root-app-state/` | Created apply-ready proposal, design, and task ledger for `.dashboard/` app state. | `023888a` |
+| 2026-06-30 | Discovery and branch preflight | Codex; `sdd-apply`; specialist routing checked, no subagents used because the slice was cohesive and filesystem-local | `docs/changes/2026-06-30-dashboard-root-app-state/`, app branch state | Selected `change/dashboard-root-app-state` from `develop`; confirmed target `develop` and implementation branch compliance before code edits. | `023888a` |
+| 2026-06-30 | `DASH-007` R1-R4 | Codex; BDD/TDD with focused failing tests first | `packages/vault-core/src/index.ts`, `packages/vault-core/src/index.test.ts`, `apps/server/src/http.ts`, `apps/server/src/http.test.ts` | Added `.dashboard/` app-state paths, config persistence, real SQLite index initialization, summary app-state paths, root switch rebinding, and note-operation rejection for `.dashboard/`. | `023888a` |
+| 2026-06-30 | Artifact reconciliation | Codex | `docs/epics/DASH-E001-core-markdown-editing-experience/epic.md`, `README.md`, `CHANGELOG.md`, `design.md`, this ledger | Added `DASH-007` Epic truth, documented `.dashboard/`, recorded changelog entry, and resolved implementation-discovery decisions. | `023888a` |
+| 2026-06-30 | First `/sdd-review` remediation | Codex; delegated artifact, code, verification, and security reviewers | `packages/vault-core/src/index.ts`, `packages/vault-core/src/index.test.ts`, `apps/server/src/http.ts`, `apps/server/src/http.test.ts`, `package.json`, `docs/epics/`, `tasks.md`, `review.md` | Rejected symlinked app-state paths, declared Node `>=22.13.0`, strengthened restart/unchanged-file/root-switch failure tests, and recorded review findings. | review-fix commit |
 
 ## Verification Ledger
 
@@ -86,6 +87,14 @@ Record proof as it happens.
 | 2026-06-30 | `pnpm test` | Full unit/API suite passes after app-state implementation. | Passing: vault-core 28 tests; server 14 tests |
 | 2026-06-30 | `pnpm test:e2e` | Read-only browser startup, note tree, editor, save blocking, title rename blocking, and empty-state flows still pass with the expanded summary payload. | Passing: 18 Chromium tests |
 | 2026-06-30 | `pnpm test:e2e:write` | Write-mode save and rename browser flows still pass after `.dashboard/` note-operation guards. | Passing: 6 Chromium tests |
+| 2026-06-30 | `pnpm --filter @dashboard/vault-core test` after review remediation | Strengthened app-state symlink rejection, SQLite restart reuse, and unchanged-file assertions pass. | Passing: 31 tests |
+| 2026-06-30 | `pnpm --filter @dashboard/server test` after review remediation | Root-switch app-state failure preservation and unchanged-file API assertions pass. | Passing: 15 tests |
+| 2026-06-30 | `pnpm typecheck` after review remediation | Runtime-floor package metadata and app-state hardening keep TypeScript valid. | Passing |
+| 2026-06-30 | `pnpm test` after review remediation | Full unit/API suite passes after symlink and evidence hardening. | Passing: vault-core 31 tests; server 15 tests |
+| 2026-06-30 | `pnpm build` after review remediation | Typecheck/build remain valid across packages; Vite large chunk warning remains non-blocking and pre-existing. | Passing |
+| 2026-06-30 | `pnpm test:e2e` after review remediation | Read-only browser suite still passes after app-state hardening. | Passing: 18 Chromium tests |
+| 2026-06-30 | `DASHBOARD_WEB_PORT=5198 DASHBOARD_SERVER_PORT=4398 pnpm test:e2e:write` after review remediation | Write-mode browser suite still passes after app-state hardening. | Passing: 6 Chromium tests |
+| 2026-06-30 | `pnpm test:e2e:write` during parallel E2E run | Default write-mode E2E run collided with the simultaneous read-only E2E web server on ports 4318/5174. | Environmental failure; rerun passed on isolated ports |
 
 ## Manual Feedback
 
@@ -109,7 +118,7 @@ Record `/sdd-propose --replan` updates when implementation or feedback discovers
 - Status: not applicable
 - App URL / route: N/A
 - Required setup or test data: N/A
-- Steps for Taylor: N/A. This change has no browser-visible workflow; verification is file/API based.
+- Steps for Taylor: No new manual UI walkthrough is required; behavior is covered by file/API and existing browser startup tests.
 - Expected result: `.dashboard/config.json` and `.dashboard/index.sqlite` are created under the active Markdown root when Dashboard initializes app state, and `.dashboard/` files never appear as notes.
 - Feedback that would change artifacts: Taylor wants `.dashboard/` somewhere other than the active root, wants read-only mode to block all app-state writes, or wants full indexing behavior included in this change instead of only the state-home/path contract.
 
@@ -147,9 +156,9 @@ Record `/sdd-propose --replan` updates when implementation or feedback discovers
 - Implemented By maps current: yes
 - Verified By maps current: yes
 - Changelog current: yes
-- `sdd-review` verdict: not run
-- Review record: none
-- `review.md` findings resolved: N/A
+- `sdd-review` verdict: changes-requested; safe fixes applied, rerun required
+- Review record: `docs/changes/2026-06-30-dashboard-root-app-state/review.md`
+- `review.md` findings resolved: yes, pending fresh rerun
 - Planning updates resolved: yes
 - Manual UI confirmation status: not applicable
 - PR / merge state: not started

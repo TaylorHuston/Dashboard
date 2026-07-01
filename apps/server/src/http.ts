@@ -77,15 +77,18 @@ async function routeRequest(
       return;
     }
 
+    let summary;
     try {
-      state.vaultRoot = await validateVaultRoot(payload.path);
+      const nextVaultRoot = await validateVaultRoot(payload.path);
+      summary = await getVaultSummary(nextVaultRoot, state.readonly);
+      state.vaultRoot = nextVaultRoot;
     } catch (error) {
       const message = error instanceof Error ? error.message : "Invalid vault path";
       sendJson(response, { status: 400, body: { error: message } });
       return;
     }
 
-    sendJson(response, { body: await getVaultSummary(state.vaultRoot, state.readonly) });
+    sendJson(response, { body: summary });
     return;
   }
 

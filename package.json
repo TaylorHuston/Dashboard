@@ -4,6 +4,9 @@
   "private": true,
   "type": "module",
   "packageManager": "pnpm@11.5.2",
+  "engines": {
+    "node": ">=22.13.0"
+  },
   "scripts": {
     "dev": "pnpm --parallel --filter @dashboard/server --filter @dashboard/web dev",
     "dev:server": "pnpm --filter @dashboard/server dev",

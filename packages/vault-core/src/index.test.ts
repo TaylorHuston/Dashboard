@@ -1,4 +1,5 @@
-import { chmod, mkdir, mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
+import { chmod, mkdir, mkdtemp, readFile, rm, stat, symlink, writeFile } from "node:fs/promises";
+import { DatabaseSync } from "node:sqlite";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -91,6 +92,58 @@ describe("dashboard app state", () => {
     expect(() => getDashboardAppStatePaths(vaultRoot, "../outside.json")).toThrow(
       "Path escapes Dashboard app state",
     );
+  });
+
+  it("reuses the existing SQLite index database across app-state initialization", async () => {
+    const appState = await ensureDashboardAppState(vaultRoot);
+    const database = new DatabaseSync(appState.indexDatabasePath);
+    database.exec(`
+      INSERT INTO dashboard_index_metadata (key, value)
+      VALUES ('restart_marker', 'kept')
+      ON CONFLICT(key) DO UPDATE SET value = excluded.value;
+    `);
+    database.close();
+
+    await ensureDashboardAppState(vaultRoot);
+
+    const reopenedDatabase = new DatabaseSync(appState.indexDatabasePath);
+    const row = reopenedDatabase
+      .prepare("SELECT value FROM dashboard_index_metadata WHERE key = ?")
+      .get("restart_marker") as { value: string } | undefined;
+    reopenedDatabase.close();
+
+    expect(row).toEqual({ value: "kept" });
+  });
+
+  it("rejects symlinked Dashboard app-state directories", async () => {
+    const outsideDirectory = await mkdtemp(path.join(os.tmpdir(), "dashboard-outside-"));
+    await symlink(outsideDirectory, path.join(vaultRoot, ".dashboard"), "dir");
+
+    try {
+      await expect(ensureDashboardAppState(vaultRoot)).rejects.toThrow(
+        "Dashboard app state directory cannot be a symlink",
+      );
+      await expect(stat(path.join(outsideDirectory, "config.json"))).rejects.toThrow();
+      await expect(stat(path.join(outsideDirectory, "index.sqlite"))).rejects.toThrow();
+    } finally {
+      await rm(outsideDirectory, { force: true, recursive: true });
+    }
+  });
+
+  it("rejects symlinked Dashboard app-state files", async () => {
+    const outsideDirectory = await mkdtemp(path.join(os.tmpdir(), "dashboard-outside-"));
+    const paths = getDashboardAppStatePaths(vaultRoot);
+    await mkdir(paths.directoryPath);
+    await writeFile(path.join(outsideDirectory, "config.json"), '{ "version": 1 }\n', "utf8");
+    await symlink(path.join(outsideDirectory, "config.json"), paths.configPath);
+
+    try {
+      await expect(loadDashboardAppConfig(vaultRoot)).rejects.toThrow(
+        "Dashboard app config cannot be a symlink",
+      );
+    } finally {
+      await rm(outsideDirectory, { force: true, recursive: true });
+    }
   });
 });
 
@@ -364,6 +417,10 @@ describe("markdown notes", () => {
     await expect(renameMarkdownNote(vaultRoot, ".dashboard/Internal.md", "Changed")).rejects.toThrow(
       "Dashboard app state files are not Markdown notes",
     );
+    await expect(readFile(path.join(vaultRoot, ".dashboard", "Internal.md"), "utf8")).resolves.toBe(
+      "# Internal\n",
+    );
+    await expect(stat(path.join(vaultRoot, ".dashboard", "Changed.md"))).rejects.toThrow();
   });
 
   it("preserves frontmatter when writing raw content", async () => {

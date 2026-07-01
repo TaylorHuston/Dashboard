@@ -834,6 +834,7 @@ The system SHALL exclude `.dashboard/` from Markdown note browsing, scanning, an
 | `apps/server/src/http.test.ts` | Verification support | Covers API summary app-state initialization, root-switch app-state rebinding, and 400 responses for app-state note API targets. |
 | `README.md` | Supporting | Documents `.dashboard/` as Dashboard-owned local app state. |
 | `CHANGELOG.md` | Supporting | Records the user-visible local app-state behavior under `Unreleased` / `Added`. |
+| `package.json` | Supporting | Declares the Node runtime floor needed for built-in `node:sqlite` support. |
 
 #### Verified By
 
@@ -841,12 +842,15 @@ The system SHALL exclude `.dashboard/` from Markdown note browsing, scanning, an
 |---|---|---|---|
 | R1-S1, R2-S1, R3-S1 | `packages/vault-core/src/index.test.ts` - `creates root-scoped app state paths, config, and SQLite index database` | `ensureDashboardAppState` creates `<root>/.dashboard/`, writes `.dashboard/config.json`, and creates `.dashboard/index.sqlite` as a local SQLite database under the active root. | Passing via `pnpm --filter @dashboard/vault-core test` |
 | R1-S2, R2-S1 | `packages/vault-core/src/index.test.ts` - `reuses an existing Dashboard config file without overwriting it` | Existing app config stays intact and is loaded rather than overwritten by defaults. | Passing via `pnpm --filter @dashboard/vault-core test` |
+| R3-S2 | `packages/vault-core/src/index.test.ts` - `reuses the existing SQLite index database across app-state initialization` | Reinitializing app state against the same root preserves an existing SQLite metadata marker instead of replacing the database. | Passing via `pnpm --filter @dashboard/vault-core test` |
 | R2-S2 | `packages/vault-core/src/index.test.ts` - `rejects app state path traversal` | App-state path helpers reject relative paths that escape `<root>/.dashboard/`. | Passing via `pnpm --filter @dashboard/vault-core test` |
+| R2-S2, R3-S1 | `packages/vault-core/src/index.test.ts` - `rejects symlinked Dashboard app-state directories`, `rejects symlinked Dashboard app-state files` | App-state initialization rejects symlinked `.dashboard/` directories and config files before app-owned writes can escape the active root. | Passing via `pnpm --filter @dashboard/vault-core test` |
 | R4-S1 | `packages/vault-core/src/index.test.ts` - `skips dependency, generated, and Dashboard app-state directories when listing Markdown notes` | Markdown scans exclude `.dashboard/` even when it contains Markdown-looking files. | Passing via `pnpm --filter @dashboard/vault-core test` |
-| R4-S2 | `packages/vault-core/src/index.test.ts` - `rejects note operations that target Dashboard app-state files` | Core note read, write, and rename operations reject `.dashboard/*.md` targets. | Passing via `pnpm --filter @dashboard/vault-core test` |
+| R4-S2 | `packages/vault-core/src/index.test.ts` - `rejects note operations that target Dashboard app-state files` | Core note read, write, and rename operations reject `.dashboard/*.md` targets while preserving the original app-state file and avoiding a renamed app-state note. | Passing via `pnpm --filter @dashboard/vault-core test` |
 | R1, R2, R3 | `apps/server/src/http.test.ts` - `initializes Dashboard app state under the active vault root` | The local API initializes `.dashboard/` from vault summary and returns config/index paths under the active root. | Passing via `pnpm --filter @dashboard/server test` |
 | R1-S1, R3-S1 | `apps/server/src/http.test.ts` - `switches the active vault root after validating the path` | Switching roots rebinds summary app-state paths to the newly active root. | Passing via `pnpm --filter @dashboard/server test` |
-| R4-S2 | `apps/server/src/http.test.ts` - `rejects note API requests that target Dashboard app-state files` | Read, write, and rename API requests for `.dashboard/*.md` return recoverable 400 responses. | Passing via `pnpm --filter @dashboard/server test` |
+| R1, R2 | `apps/server/src/http.test.ts` - `preserves the active vault when app-state initialization fails during root switch` | A root switch with invalid app-state config fails recoverably before mutating the active root. | Passing via `pnpm --filter @dashboard/server test` |
+| R4-S2 | `apps/server/src/http.test.ts` - `rejects note API requests that target Dashboard app-state files` | Read, write, and rename API requests for `.dashboard/*.md` return recoverable 400 responses while preserving the original app-state file and avoiding a renamed app-state note. | Passing via `pnpm --filter @dashboard/server test` |
 | R1-R4 | `pnpm typecheck` | TypeScript remains valid across vault-core, server, and web packages, including the `node:sqlite` path. | Passing |
 
 #### Verification Gaps
@@ -859,6 +863,7 @@ The system SHALL exclude `.dashboard/` from Markdown note browsing, scanning, an
 - App config currently starts with `.dashboard/config.json` containing a version marker and may grow through future tracked changes.
 - The local SQLite database currently initializes `.dashboard/index.sqlite` with a metadata table so the database path and persistence contract exist before broader search/discovery indexing work.
 - Read-only note mode still allows app-state initialization needed for read/index behavior; note writes and renames remain blocked by read-only mode and `.dashboard/` note-operation rejection.
+- Dashboard requires Node `>=22.13.0` because it uses the built-in `node:sqlite` module.
 
 ## Deferred Scope
 

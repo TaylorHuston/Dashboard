@@ -228,6 +228,9 @@ describe("Dashboard API", () => {
       await expect(renameResponse.json()).resolves.toMatchObject({
         error: "Dashboard app state files are not Markdown notes",
       });
+      await expect(readFile(path.join(vaultRoot, ".dashboard", "Internal.md"), "utf8")).resolves
+        .toBe("# Internal\n");
+      await expect(stat(path.join(vaultRoot, ".dashboard", "Changed.md"))).rejects.toThrow();
     });
   });
 
@@ -325,6 +328,28 @@ describe("Dashboard API", () => {
       });
 
       expect(response.status).toBe(400);
+
+      const summaryResponse = await fetch(`${baseUrl}/api/vault/summary`);
+      await expect(summaryResponse.json()).resolves.toMatchObject({
+        vaultRoot: path.resolve(vaultRoot),
+      });
+    });
+  });
+
+  it("preserves the active vault when app-state initialization fails during root switch", async () => {
+    await mkdir(path.join(otherVaultRoot, ".dashboard"));
+    await writeFile(path.join(otherVaultRoot, ".dashboard", "config.json"), "[]\n", "utf8");
+
+    await withServer(true, async (baseUrl) => {
+      const response = await fetch(`${baseUrl}/api/vault/root`, {
+        method: "PUT",
+        body: JSON.stringify({ path: otherVaultRoot }),
+      });
+
+      expect(response.status).toBe(400);
+      await expect(response.json()).resolves.toMatchObject({
+        error: "Dashboard app config must be a JSON object",
+      });
 
       const summaryResponse = await fetch(`${baseUrl}/api/vault/summary`);
       await expect(summaryResponse.json()).resolves.toMatchObject({

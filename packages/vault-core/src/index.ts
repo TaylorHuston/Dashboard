@@ -181,30 +181,65 @@ export function getDashboardAppStatePaths(
   };
 }
 
-async function pathExists(filePath: string): Promise<boolean> {
+async function lstatIfExists(filePath: string): Promise<Awaited<ReturnType<typeof fs.lstat>> | null> {
   try {
-    await fs.access(filePath);
-    return true;
+    return await fs.lstat(filePath);
   } catch (error) {
     const filesystemError = error as NodeJS.ErrnoException;
     if (filesystemError.code === "ENOENT") {
-      return false;
+      return null;
     }
 
     throw error;
   }
 }
 
+function assertRealPathContained(rootRealPath: string, candidateRealPath: string, label: string): void {
+  const relative = path.relative(rootRealPath, candidateRealPath);
+
+  if (relative.startsWith("..") || path.isAbsolute(relative)) {
+    throw new Error(`${label} must stay inside the vault root`);
+  }
+}
+
 async function ensureDashboardAppStateDirectory(vaultRoot: string): Promise<DashboardAppStatePaths> {
   const paths = getDashboardAppStatePaths(vaultRoot);
-  await fs.mkdir(paths.directoryPath, { recursive: true });
+  const existingDirectory = await lstatIfExists(paths.directoryPath);
+
+  if (existingDirectory?.isSymbolicLink()) {
+    throw new Error("Dashboard app state directory cannot be a symlink");
+  }
+
+  if (existingDirectory && !existingDirectory.isDirectory()) {
+    throw new Error("Dashboard app state path must be a directory");
+  }
+
+  if (!existingDirectory) {
+    await fs.mkdir(paths.directoryPath);
+  }
+
+  const [rootRealPath, appStateRealPath] = await Promise.all([
+    fs.realpath(resolveVaultPath(vaultRoot)),
+    fs.realpath(paths.directoryPath),
+  ]);
+  assertRealPathContained(rootRealPath, appStateRealPath, "Dashboard app state directory");
+
   return paths;
 }
 
 export async function loadDashboardAppConfig(vaultRoot: string): Promise<DashboardAppConfig> {
   const paths = await ensureDashboardAppStateDirectory(vaultRoot);
+  const existingConfig = await lstatIfExists(paths.configPath);
 
-  if (!(await pathExists(paths.configPath))) {
+  if (existingConfig?.isSymbolicLink()) {
+    throw new Error("Dashboard app config cannot be a symlink");
+  }
+
+  if (existingConfig && !existingConfig.isFile()) {
+    throw new Error("Dashboard app config path must be a file");
+  }
+
+  if (!existingConfig) {
     await fs.writeFile(
       paths.configPath,
       `${JSON.stringify(defaultDashboardAppConfig, null, 2)}\n`,
@@ -228,7 +263,17 @@ export async function loadDashboardAppConfig(vaultRoot: string): Promise<Dashboa
   return config;
 }
 
-function ensureDashboardIndexDatabase(indexDatabasePath: string): void {
+async function ensureDashboardIndexDatabase(indexDatabasePath: string): Promise<void> {
+  const existingDatabase = await lstatIfExists(indexDatabasePath);
+
+  if (existingDatabase?.isSymbolicLink()) {
+    throw new Error("Dashboard index database cannot be a symlink");
+  }
+
+  if (existingDatabase && !existingDatabase.isFile()) {
+    throw new Error("Dashboard index database path must be a file");
+  }
+
   const database = new DatabaseSync(indexDatabasePath);
 
   try {
@@ -249,7 +294,7 @@ function ensureDashboardIndexDatabase(indexDatabasePath: string): void {
 export async function ensureDashboardAppState(vaultRoot: string): Promise<DashboardAppStatePaths> {
   const paths = await ensureDashboardAppStateDirectory(vaultRoot);
   await loadDashboardAppConfig(vaultRoot);
-  ensureDashboardIndexDatabase(paths.indexDatabasePath);
+  await ensureDashboardIndexDatabase(paths.indexDatabasePath);
   return paths;
 }
 
