@@ -3,8 +3,8 @@
 ## Resume Here
 
 - Current state: second review remediation applied; rerun `/sdd-review`
-- Last completed action: addressed second-pass `/sdd-review` findings for note symlink aliases into `.dashboard/`, index symlink/hard-link coverage, GET summary side effects, directory browse app-state exposure, and stale lifecycle artifacts
-- Next action: rerun `/sdd-review` for `docs/changes/2026-06-30-dashboard-root-app-state/` after committing the second remediation
+- Last completed action: committed second-pass `/sdd-review` findings for note symlink aliases into `.dashboard/`, index symlink/hard-link coverage, GET summary side effects, directory browse app-state exposure, and stale lifecycle artifacts
+- Next action: rerun `/sdd-review` for `docs/changes/2026-06-30-dashboard-root-app-state/`
 - Active branch/ref: `change/dashboard-root-app-state`
 - Branch note: branch preflight passed. Source branch is `change/dashboard-root-app-state`; target branch is `develop`; implementation is compliant with the Dashboard branch policy.
 - Expected dirty files: none after the implementation commit
@@ -70,7 +70,7 @@ Record meaningful Requirement, Scenario, enabling, or delegated slices as they h
 | 2026-06-30 | `DASH-007` R1-R4 | Codex; BDD/TDD with focused failing tests first | `packages/vault-core/src/index.ts`, `packages/vault-core/src/index.test.ts`, `apps/server/src/http.ts`, `apps/server/src/http.test.ts` | Added `.dashboard/` app-state paths, config persistence, real SQLite index initialization, summary app-state paths, root switch rebinding, and note-operation rejection for `.dashboard/`. | `023888a` |
 | 2026-06-30 | Artifact reconciliation | Codex | `docs/epics/DASH-E001-core-markdown-editing-experience/epic.md`, `README.md`, `CHANGELOG.md`, `design.md`, this ledger | Added `DASH-007` Epic truth, documented `.dashboard/`, recorded changelog entry, and resolved implementation-discovery decisions. | `023888a` |
 | 2026-06-30 | First `/sdd-review` remediation | Codex; delegated artifact, code, verification, and security reviewers | `packages/vault-core/src/index.ts`, `packages/vault-core/src/index.test.ts`, `apps/server/src/http.ts`, `apps/server/src/http.test.ts`, `package.json`, `docs/epics/`, `tasks.md`, `review.md` | Rejected symlinked app-state paths, declared Node `>=22.13.0`, strengthened restart/unchanged-file/root-switch failure tests, and recorded review findings. | `e31c537` |
-| 2026-06-30 | Second `/sdd-review` remediation | Codex; delegated artifact, code, verification, security, and docs/integration reviewers | `packages/vault-core/src/index.ts`, `packages/vault-core/src/index.test.ts`, `apps/server/src/http.ts`, `apps/server/src/http.test.ts`, `apps/server/src/server.ts`, `docs/changes/`, `docs/epics/` | Rejected note symlink aliases and hard-linked app-state files, added index symlink/hard-link coverage, moved app-state initialization out of the summary GET route, hid `.dashboard/` from directory browsing, and reconciled stale review artifacts. | pending second review-fix commit |
+| 2026-06-30 | Second `/sdd-review` remediation | Codex; delegated artifact, code, verification, security, and docs/integration reviewers | `packages/vault-core/src/index.ts`, `packages/vault-core/src/index.test.ts`, `apps/server/src/http.ts`, `apps/server/src/http.test.ts`, `apps/server/src/server.ts`, `docs/changes/`, `docs/epics/` | Rejected note symlink aliases and hard-linked app-state files, added index symlink/hard-link coverage, moved app-state initialization out of the summary GET route, hid `.dashboard/` from directory browsing, and reconciled stale review artifacts. | `bfe80ea` |
 
 ## Verification Ledger
 
@@ -166,7 +166,7 @@ Record `/sdd-propose --replan` updates when implementation or feedback discovers
 - Changelog current: yes
 - `sdd-review` verdict: changes-requested; second safe-fix pass applied, rerun required
 - Review record: `docs/changes/2026-06-30-dashboard-root-app-state/review.md`
-- `review.md` findings resolved: previous findings fixed; second-pass findings fixed in working tree pending commit; pending fresh rerun
+- `review.md` findings resolved: previous findings fixed; second-pass findings committed at `bfe80ea`; pending fresh rerun
 - Planning updates resolved: yes
 - Manual UI confirmation status: not applicable
 - PR / merge state: not started
