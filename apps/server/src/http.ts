@@ -1,6 +1,7 @@
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import {
   browseDirectory,
+  ensureDashboardAppState,
   getVaultSummary,
   listMarkdownNotes,
   readMarkdownNote,
@@ -77,15 +78,19 @@ async function routeRequest(
       return;
     }
 
+    let summary;
     try {
-      state.vaultRoot = await validateVaultRoot(payload.path);
+      const nextVaultRoot = await validateVaultRoot(payload.path);
+      await ensureDashboardAppState(nextVaultRoot);
+      summary = await getVaultSummary(nextVaultRoot, state.readonly);
+      state.vaultRoot = nextVaultRoot;
     } catch (error) {
       const message = error instanceof Error ? error.message : "Invalid vault path";
       sendJson(response, { status: 400, body: { error: message } });
       return;
     }
 
-    sendJson(response, { body: await getVaultSummary(state.vaultRoot, state.readonly) });
+    sendJson(response, { body: summary });
     return;
   }
 
@@ -102,7 +107,12 @@ async function routeRequest(
       return;
     }
 
-    sendJson(response, { body: await readMarkdownNote(state.vaultRoot, notePath) });
+    try {
+      sendJson(response, { body: await readMarkdownNote(state.vaultRoot, notePath) });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Failed to read note";
+      sendJson(response, { status: 400, body: { error: message } });
+    }
     return;
   }
 
@@ -119,9 +129,14 @@ async function routeRequest(
       return;
     }
 
-    sendJson(response, {
-      body: await writeMarkdownNote(state.vaultRoot, payload.path, payload.content),
-    });
+    try {
+      sendJson(response, {
+        body: await writeMarkdownNote(state.vaultRoot, payload.path, payload.content),
+      });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Failed to write note";
+      sendJson(response, { status: 400, body: { error: message } });
+    }
     return;
   }
 

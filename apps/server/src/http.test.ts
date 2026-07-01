@@ -1,4 +1,5 @@
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
+import { ensureDashboardAppState } from "@dashboard/vault-core";
 import http from "node:http";
 import os from "node:os";
 import path from "node:path";
@@ -24,7 +25,15 @@ afterEach(async () => {
   ]);
 });
 
-async function withServer<T>(readonly: boolean, run: (baseUrl: string) => Promise<T>): Promise<T> {
+async function withServer<T>(
+  readonly: boolean,
+  run: (baseUrl: string) => Promise<T>,
+  options: { initializeAppState?: boolean } = { initializeAppState: true },
+): Promise<T> {
+  if (options.initializeAppState ?? true) {
+    await ensureDashboardAppState(vaultRoot);
+  }
+
   const server = createDashboardServer({
     host: "127.0.0.1",
     port: 0,
@@ -49,6 +58,46 @@ async function withServer<T>(readonly: boolean, run: (baseUrl: string) => Promis
 }
 
 describe("Dashboard API", () => {
+  it("returns Dashboard app state paths under the initialized active vault root", async () => {
+    await withServer(true, async (baseUrl) => {
+      const response = await fetch(`${baseUrl}/api/vault/summary`);
+
+      expect(response.status).toBe(200);
+      await expect(response.json()).resolves.toMatchObject({
+        appState: {
+          directoryPath: path.join(vaultRoot, ".dashboard"),
+          configPath: path.join(vaultRoot, ".dashboard", "config.json"),
+          indexDatabasePath: path.join(vaultRoot, ".dashboard", "index.sqlite"),
+        },
+      });
+      await expect(readFile(path.join(vaultRoot, ".dashboard", "config.json"), "utf8")).resolves
+        .toContain('"version": 1');
+      expect((await stat(path.join(vaultRoot, ".dashboard", "index.sqlite"))).isFile()).toBe(
+        true,
+      );
+    });
+  });
+
+  it("does not create Dashboard app state from the summary GET route", async () => {
+    await withServer(
+      true,
+      async (baseUrl) => {
+        const response = await fetch(`${baseUrl}/api/vault/summary`);
+
+        expect(response.status).toBe(200);
+        await expect(response.json()).resolves.toMatchObject({
+          appState: {
+            directoryPath: path.join(vaultRoot, ".dashboard"),
+            configPath: path.join(vaultRoot, ".dashboard", "config.json"),
+            indexDatabasePath: path.join(vaultRoot, ".dashboard", "index.sqlite"),
+          },
+        });
+        await expect(stat(path.join(vaultRoot, ".dashboard"))).rejects.toThrow();
+      },
+      { initializeAppState: false },
+    );
+  });
+
   it("returns note summaries", async () => {
     await withServer(true, async (baseUrl) => {
       const response = await fetch(`${baseUrl}/api/notes`);
@@ -178,6 +227,42 @@ describe("Dashboard API", () => {
     });
   });
 
+  it("rejects note API requests that target Dashboard app-state files", async () => {
+    await mkdir(path.join(vaultRoot, ".dashboard"));
+    await writeFile(path.join(vaultRoot, ".dashboard", "Internal.md"), "# Internal\n", "utf8");
+
+    await withServer(false, async (baseUrl) => {
+      const readResponse = await fetch(
+        `${baseUrl}/api/notes/read?path=${encodeURIComponent(".dashboard/Internal.md")}`,
+      );
+      expect(readResponse.status).toBe(400);
+      await expect(readResponse.json()).resolves.toMatchObject({
+        error: "Dashboard app state files are not Markdown notes",
+      });
+
+      const writeResponse = await fetch(`${baseUrl}/api/notes/write`, {
+        method: "PUT",
+        body: JSON.stringify({ path: ".dashboard/Internal.md", content: "# Changed\n" }),
+      });
+      expect(writeResponse.status).toBe(400);
+      await expect(writeResponse.json()).resolves.toMatchObject({
+        error: "Dashboard app state files are not Markdown notes",
+      });
+
+      const renameResponse = await fetch(`${baseUrl}/api/notes/rename`, {
+        method: "PUT",
+        body: JSON.stringify({ path: ".dashboard/Internal.md", title: "Changed" }),
+      });
+      expect(renameResponse.status).toBe(400);
+      await expect(renameResponse.json()).resolves.toMatchObject({
+        error: "Dashboard app state files are not Markdown notes",
+      });
+      await expect(readFile(path.join(vaultRoot, ".dashboard", "Internal.md"), "utf8")).resolves
+        .toBe("# Internal\n");
+      await expect(stat(path.join(vaultRoot, ".dashboard", "Changed.md"))).rejects.toThrow();
+    });
+  });
+
   it("browses a valid directory without changing the active vault", async () => {
     await withServer(true, async (baseUrl) => {
       const browseResponse = await fetch(
@@ -248,6 +333,11 @@ describe("Dashboard API", () => {
       expect(response.status).toBe(200);
       await expect(response.json()).resolves.toMatchObject({
         vaultRoot: path.resolve(otherVaultRoot),
+        appState: {
+          directoryPath: path.join(otherVaultRoot, ".dashboard"),
+          configPath: path.join(otherVaultRoot, ".dashboard", "config.json"),
+          indexDatabasePath: path.join(otherVaultRoot, ".dashboard", "index.sqlite"),
+        },
         notes: 1,
         readonly: true,
       });
@@ -267,6 +357,28 @@ describe("Dashboard API", () => {
       });
 
       expect(response.status).toBe(400);
+
+      const summaryResponse = await fetch(`${baseUrl}/api/vault/summary`);
+      await expect(summaryResponse.json()).resolves.toMatchObject({
+        vaultRoot: path.resolve(vaultRoot),
+      });
+    });
+  });
+
+  it("preserves the active vault when app-state initialization fails during root switch", async () => {
+    await mkdir(path.join(otherVaultRoot, ".dashboard"));
+    await writeFile(path.join(otherVaultRoot, ".dashboard", "config.json"), "[]\n", "utf8");
+
+    await withServer(true, async (baseUrl) => {
+      const response = await fetch(`${baseUrl}/api/vault/root`, {
+        method: "PUT",
+        body: JSON.stringify({ path: otherVaultRoot }),
+      });
+
+      expect(response.status).toBe(400);
+      await expect(response.json()).resolves.toMatchObject({
+        error: "Dashboard app config must be a JSON object",
+      });
 
       const summaryResponse = await fetch(`${baseUrl}/api/vault/summary`);
       await expect(summaryResponse.json()).resolves.toMatchObject({

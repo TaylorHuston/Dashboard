@@ -1,11 +1,25 @@
-import { chmod, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import {
+  chmod,
+  link,
+  mkdir,
+  mkdtemp,
+  readFile,
+  rm,
+  stat,
+  symlink,
+  writeFile,
+} from "node:fs/promises";
+import { DatabaseSync } from "node:sqlite";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   buildMarkdownNoteTree,
   browseDirectory,
+  ensureDashboardAppState,
+  getDashboardAppStatePaths,
   listMarkdownNotes,
+  loadDashboardAppConfig,
   parseMarkdownYamlProperties,
   readMarkdownNote,
   renameMarkdownNote,
@@ -55,6 +69,150 @@ describe("vault path safety", () => {
     await expect(validateVaultRoot(path.join(vaultRoot, "Today.md"))).rejects.toThrow(
       "Vault path must be a directory",
     );
+  });
+});
+
+describe("dashboard app state", () => {
+  it("creates root-scoped app state paths, config, and SQLite index database", async () => {
+    const appState = await ensureDashboardAppState(vaultRoot);
+
+    expect(appState).toMatchObject({
+      directoryPath: path.join(vaultRoot, ".dashboard"),
+      configPath: path.join(vaultRoot, ".dashboard", "config.json"),
+      indexDatabasePath: path.join(vaultRoot, ".dashboard", "index.sqlite"),
+    });
+    expect((await stat(appState.directoryPath)).isDirectory()).toBe(true);
+    await expect(readFile(appState.configPath, "utf8")).resolves.toContain('"version": 1');
+    expect((await stat(appState.indexDatabasePath)).isFile()).toBe(true);
+  });
+
+  it("reuses an existing Dashboard config file without overwriting it", async () => {
+    const paths = getDashboardAppStatePaths(vaultRoot);
+    await mkdir(paths.directoryPath);
+    await writeFile(paths.configPath, '{\n  "version": 1,\n  "theme": "system"\n}\n', "utf8");
+
+    await expect(loadDashboardAppConfig(vaultRoot)).resolves.toEqual({
+      version: 1,
+      theme: "system",
+    });
+    await expect(readFile(paths.configPath, "utf8")).resolves.toContain('"theme": "system"');
+  });
+
+  it("rejects app state path traversal", () => {
+    expect(() => getDashboardAppStatePaths(vaultRoot, "../outside.json")).toThrow(
+      "Path escapes Dashboard app state",
+    );
+  });
+
+  it("reuses the existing SQLite index database across app-state initialization", async () => {
+    const appState = await ensureDashboardAppState(vaultRoot);
+    const database = new DatabaseSync(appState.indexDatabasePath);
+    database.exec(`
+      INSERT INTO dashboard_index_metadata (key, value)
+      VALUES ('restart_marker', 'kept')
+      ON CONFLICT(key) DO UPDATE SET value = excluded.value;
+    `);
+    database.close();
+
+    await ensureDashboardAppState(vaultRoot);
+
+    const reopenedDatabase = new DatabaseSync(appState.indexDatabasePath);
+    const row = reopenedDatabase
+      .prepare("SELECT value FROM dashboard_index_metadata WHERE key = ?")
+      .get("restart_marker") as { value: string } | undefined;
+    reopenedDatabase.close();
+
+    expect(row).toEqual({ value: "kept" });
+  });
+
+  it("rejects symlinked Dashboard app-state directories", async () => {
+    const outsideDirectory = await mkdtemp(path.join(os.tmpdir(), "dashboard-outside-"));
+    await symlink(outsideDirectory, path.join(vaultRoot, ".dashboard"), "dir");
+
+    try {
+      await expect(ensureDashboardAppState(vaultRoot)).rejects.toThrow(
+        "Dashboard app state directory cannot be a symlink",
+      );
+      await expect(stat(path.join(outsideDirectory, "config.json"))).rejects.toThrow();
+      await expect(stat(path.join(outsideDirectory, "index.sqlite"))).rejects.toThrow();
+    } finally {
+      await rm(outsideDirectory, { force: true, recursive: true });
+    }
+  });
+
+  it("rejects symlinked Dashboard app-state files", async () => {
+    const outsideDirectory = await mkdtemp(path.join(os.tmpdir(), "dashboard-outside-"));
+    const paths = getDashboardAppStatePaths(vaultRoot);
+    await mkdir(paths.directoryPath);
+    await writeFile(path.join(outsideDirectory, "config.json"), '{ "version": 1 }\n', "utf8");
+    await symlink(path.join(outsideDirectory, "config.json"), paths.configPath);
+
+    try {
+      await expect(loadDashboardAppConfig(vaultRoot)).rejects.toThrow(
+        "Dashboard app config cannot be a symlink",
+      );
+    } finally {
+      await rm(outsideDirectory, { force: true, recursive: true });
+    }
+  });
+
+  it("rejects hard-linked Dashboard config files", async () => {
+    const outsideDirectory = await mkdtemp(path.join(os.tmpdir(), "dashboard-outside-"));
+    const paths = getDashboardAppStatePaths(vaultRoot);
+    await mkdir(paths.directoryPath);
+    const outsideConfigPath = path.join(outsideDirectory, "config.json");
+    await writeFile(outsideConfigPath, '{ "version": 1, "outside": true }\n', "utf8");
+    await link(outsideConfigPath, paths.configPath);
+
+    try {
+      await expect(loadDashboardAppConfig(vaultRoot)).rejects.toThrow(
+        "Dashboard app config cannot be a hard link",
+      );
+      await expect(readFile(outsideConfigPath, "utf8")).resolves.toBe(
+        '{ "version": 1, "outside": true }\n',
+      );
+    } finally {
+      await rm(outsideDirectory, { force: true, recursive: true });
+    }
+  });
+
+  it("rejects symlinked Dashboard index database files", async () => {
+    const outsideDirectory = await mkdtemp(path.join(os.tmpdir(), "dashboard-outside-"));
+    const paths = getDashboardAppStatePaths(vaultRoot);
+    await mkdir(paths.directoryPath);
+    await writeFile(paths.configPath, '{ "version": 1 }\n', "utf8");
+    await writeFile(path.join(outsideDirectory, "index.sqlite"), "", "utf8");
+    await symlink(path.join(outsideDirectory, "index.sqlite"), paths.indexDatabasePath);
+
+    try {
+      await expect(ensureDashboardAppState(vaultRoot)).rejects.toThrow(
+        "Dashboard index database cannot be a symlink",
+      );
+      await expect(stat(path.join(outsideDirectory, "index.sqlite"))).resolves.toMatchObject({
+        size: 0,
+      });
+    } finally {
+      await rm(outsideDirectory, { force: true, recursive: true });
+    }
+  });
+
+  it("rejects hard-linked Dashboard index database files", async () => {
+    const outsideDirectory = await mkdtemp(path.join(os.tmpdir(), "dashboard-outside-"));
+    const paths = getDashboardAppStatePaths(vaultRoot);
+    await mkdir(paths.directoryPath);
+    await writeFile(paths.configPath, '{ "version": 1 }\n', "utf8");
+    const outsideDatabasePath = path.join(outsideDirectory, "index.sqlite");
+    await writeFile(outsideDatabasePath, "", "utf8");
+    await link(outsideDatabasePath, paths.indexDatabasePath);
+
+    try {
+      await expect(ensureDashboardAppState(vaultRoot)).rejects.toThrow(
+        "Dashboard index database cannot be a hard link",
+      );
+      await expect(stat(outsideDatabasePath)).resolves.toMatchObject({ size: 0 });
+    } finally {
+      await rm(outsideDirectory, { force: true, recursive: true });
+    }
   });
 });
 
@@ -115,6 +273,14 @@ describe("directory browsing", () => {
     expect(result.entries.map((entry) => entry.path)).not.toContain(
       path.join(vaultRoot, "Projects", "Nested.md"),
     );
+  });
+
+  it("does not include the Dashboard app-state directory", async () => {
+    await ensureDashboardAppState(vaultRoot);
+
+    const result = await browseDirectory(vaultRoot);
+
+    expect(result.entries.map((entry) => entry.name)).not.toContain(".dashboard");
   });
 
   it("rejects missing paths and files as browse roots", async () => {
@@ -302,15 +468,117 @@ describe("markdown notes", () => {
     ]);
   });
 
-  it("skips dependency and generated directories when listing Markdown notes", async () => {
+  it("skips dependency, generated, and Dashboard app-state directories when listing Markdown notes", async () => {
     await mkdir(path.join(vaultRoot, "node_modules"));
     await mkdir(path.join(vaultRoot, "dist"));
+    await mkdir(path.join(vaultRoot, ".dashboard"));
     await writeFile(path.join(vaultRoot, "node_modules", "README.md"), "# Dependency\n", "utf8");
     await writeFile(path.join(vaultRoot, "dist", "Generated.md"), "# Generated\n", "utf8");
+    await writeFile(path.join(vaultRoot, ".dashboard", "Internal.md"), "# Internal\n", "utf8");
 
     await expect(listMarkdownNotes(vaultRoot)).resolves.toMatchObject([
       { path: "Today.md", title: "Today" },
     ]);
+  });
+
+  it("rejects note operations that target Dashboard app-state files", async () => {
+    await mkdir(path.join(vaultRoot, ".dashboard"));
+    await writeFile(path.join(vaultRoot, ".dashboard", "Internal.md"), "# Internal\n", "utf8");
+
+    await expect(readMarkdownNote(vaultRoot, ".dashboard/Internal.md")).rejects.toThrow(
+      "Dashboard app state files are not Markdown notes",
+    );
+    await expect(
+      writeMarkdownNote(vaultRoot, ".dashboard/Internal.md", "# Changed\n"),
+    ).rejects.toThrow("Dashboard app state files are not Markdown notes");
+    await expect(renameMarkdownNote(vaultRoot, ".dashboard/Internal.md", "Changed")).rejects.toThrow(
+      "Dashboard app state files are not Markdown notes",
+    );
+    await expect(readFile(path.join(vaultRoot, ".dashboard", "Internal.md"), "utf8")).resolves.toBe(
+      "# Internal\n",
+    );
+    await expect(stat(path.join(vaultRoot, ".dashboard", "Changed.md"))).rejects.toThrow();
+  });
+
+  it("rejects symlinked note operations that target Dashboard app-state files", async () => {
+    await mkdir(path.join(vaultRoot, ".dashboard"));
+    await writeFile(path.join(vaultRoot, ".dashboard", "Internal.md"), "# Internal\n", "utf8");
+    await symlink(path.join(vaultRoot, ".dashboard", "Internal.md"), path.join(vaultRoot, "Alias.md"));
+
+    await expect(readMarkdownNote(vaultRoot, "Alias.md")).rejects.toThrow(
+      "Symbolic link Markdown notes are not supported",
+    );
+    await expect(writeMarkdownNote(vaultRoot, "Alias.md", "# Changed\n")).rejects.toThrow(
+      "Symbolic link Markdown notes are not supported",
+    );
+    await expect(renameMarkdownNote(vaultRoot, "Alias.md", "Changed")).rejects.toThrow(
+      "Symbolic link Markdown notes are not supported",
+    );
+    await expect(readFile(path.join(vaultRoot, ".dashboard", "Internal.md"), "utf8")).resolves.toBe(
+      "# Internal\n",
+    );
+    await expect(stat(path.join(vaultRoot, "Changed.md"))).rejects.toThrow();
+  });
+
+  it("rejects note writes through symlinked parent directories", async () => {
+    await mkdir(path.join(vaultRoot, ".dashboard"));
+    await symlink(path.join(vaultRoot, ".dashboard"), path.join(vaultRoot, "AliasDir"), "dir");
+
+    await expect(writeMarkdownNote(vaultRoot, "AliasDir/New.md", "# New\n")).rejects.toThrow(
+      "Symbolic link Markdown notes are not supported",
+    );
+    await expect(stat(path.join(vaultRoot, ".dashboard", "New.md"))).rejects.toThrow();
+  });
+
+  it("rejects note writes through symlinked parent directories outside the vault", async () => {
+    const outsideDirectory = await mkdtemp(path.join(os.tmpdir(), "dashboard-outside-"));
+    await symlink(outsideDirectory, path.join(vaultRoot, "AliasDir"), "dir");
+
+    try {
+      await expect(writeMarkdownNote(vaultRoot, "AliasDir/New.md", "# New\n")).rejects.toThrow(
+        "Symbolic link Markdown notes are not supported",
+      );
+      await expect(stat(path.join(outsideDirectory, "New.md"))).rejects.toThrow();
+    } finally {
+      await rm(outsideDirectory, { force: true, recursive: true });
+    }
+  });
+
+  it("rejects note renames through symlinked parent directories", async () => {
+    await mkdir(path.join(vaultRoot, ".dashboard"));
+    await mkdir(path.join(vaultRoot, "Notes"));
+    await symlink(path.join(vaultRoot, ".dashboard"), path.join(vaultRoot, "Notes", "AliasDir"), "dir");
+    await writeFile(path.join(vaultRoot, "Notes", "Current.md"), "# Current\n", "utf8");
+
+    await expect(renameMarkdownNote(vaultRoot, "Notes/AliasDir/Current.md", "Renamed")).rejects
+      .toThrow("Symbolic link Markdown notes are not supported");
+    await expect(stat(path.join(vaultRoot, ".dashboard", "Renamed.md"))).rejects.toThrow();
+    await expect(readFile(path.join(vaultRoot, "Notes", "Current.md"), "utf8")).resolves.toBe(
+      "# Current\n",
+    );
+  });
+
+  it("rejects hard-linked Markdown notes before reading, writing, or renaming", async () => {
+    const outsideDirectory = await mkdtemp(path.join(os.tmpdir(), "dashboard-outside-"));
+    const outsideNotePath = path.join(outsideDirectory, "Hard.md");
+    await writeFile(outsideNotePath, "# Outside\n", "utf8");
+    await link(outsideNotePath, path.join(vaultRoot, "Hard.md"));
+
+    try {
+      await expect(readMarkdownNote(vaultRoot, "Hard.md")).rejects.toThrow(
+        "Hard link Markdown notes are not supported",
+      );
+      await expect(writeMarkdownNote(vaultRoot, "Hard.md", "# Mutated\n")).rejects.toThrow(
+        "Hard link Markdown notes are not supported",
+      );
+      await expect(renameMarkdownNote(vaultRoot, "Hard.md", "Renamed")).rejects.toThrow(
+        "Hard link Markdown notes are not supported",
+      );
+      await expect(readFile(outsideNotePath, "utf8")).resolves.toBe("# Outside\n");
+      await expect(stat(path.join(vaultRoot, "Renamed.md"))).rejects.toThrow();
+    } finally {
+      await rm(outsideDirectory, { force: true, recursive: true });
+    }
   });
 
   it("preserves frontmatter when writing raw content", async () => {
