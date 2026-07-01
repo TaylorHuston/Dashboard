@@ -4,6 +4,7 @@ import {
   getVaultSummary,
   listMarkdownNotes,
   readMarkdownNote,
+  renameMarkdownNote,
   validateVaultRoot,
   writeMarkdownNote,
 } from "@dashboard/vault-core";
@@ -121,6 +122,30 @@ async function routeRequest(
     sendJson(response, {
       body: await writeMarkdownNote(state.vaultRoot, payload.path, payload.content),
     });
+    return;
+  }
+
+  if (request.method === "PUT" && url.pathname === "/api/notes/rename") {
+    if (state.readonly) {
+      sendJson(response, { status: 403, body: { error: "Server is running in read-only mode" } });
+      return;
+    }
+
+    const payload = JSON.parse(await readBody(request)) as { path?: string; title?: string };
+
+    if (!payload.path || typeof payload.title !== "string") {
+      sendJson(response, { status: 400, body: { error: "Expected path and title" } });
+      return;
+    }
+
+    try {
+      sendJson(response, {
+        body: await renameMarkdownNote(state.vaultRoot, payload.path, payload.title),
+      });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Failed to rename note";
+      sendJson(response, { status: 400, body: { error: message } });
+    }
     return;
   }
 

@@ -11,6 +11,7 @@ The app defaults to Taylor's local vault at `/Users/taylor/src/my-life/my-vault`
 - View and edit the selected note's Markdown draft in CodeMirror.
 - Toggle between raw Markdown and a source-preserving rendered edit mode.
 - Save changed notes explicitly through the local API when the server is running in read-write mode.
+- Rename the selected note by editing its title, with read-only blocking and collision recovery.
 - Keep unsaved drafts protected when selecting another file, refreshing, or changing the active directory.
 - Inspect top-level YAML frontmatter properties in the right properties panel.
 - Preserve Obsidian-oriented syntax such as wiki links, embeds, Dataview blocks, and task checkbox lines as raw Markdown.

@@ -8,6 +8,7 @@ import {
   listMarkdownNotes,
   parseMarkdownYamlProperties,
   readMarkdownNote,
+  renameMarkdownNote,
   resolveVaultPath,
   validateVaultRoot,
   writeMarkdownNote,
@@ -320,6 +321,49 @@ describe("markdown notes", () => {
 
     await expect(readMarkdownNote(vaultRoot, "Today.md")).resolves.toMatchObject({
       content: updated,
+    });
+  });
+
+  it("renames a Markdown note within its current directory", async () => {
+    await expect(renameMarkdownNote(vaultRoot, "Today.md", "Renamed Today")).resolves.toMatchObject({
+      path: "Renamed Today.md",
+      title: "Renamed Today",
+      content: expect.stringContaining("# Today"),
+    });
+
+    await expect(readMarkdownNote(vaultRoot, "Renamed Today.md")).resolves.toMatchObject({
+      content: expect.stringContaining("# Today"),
+    });
+    await expect(readMarkdownNote(vaultRoot, "Today.md")).rejects.toThrow();
+  });
+
+  it("rejects rename targets that collide with existing Markdown notes", async () => {
+    await writeFile(path.join(vaultRoot, "Existing.md"), "# Existing\n", "utf8");
+
+    await expect(renameMarkdownNote(vaultRoot, "Today.md", "Existing")).rejects.toThrow(
+      "A note already exists at Existing.md",
+    );
+    await expect(readMarkdownNote(vaultRoot, "Today.md")).resolves.toMatchObject({
+      title: "Today",
+    });
+  });
+
+  it("rejects unsafe rename titles before writing", async () => {
+    await expect(renameMarkdownNote(vaultRoot, "Today.md", "")).rejects.toThrow(
+      "Note title is required",
+    );
+    await expect(renameMarkdownNote(vaultRoot, "Today.md", "../Escaped")).rejects.toThrow(
+      "Note title cannot include path separators",
+    );
+    await expect(renameMarkdownNote(vaultRoot, "Today.md", "Nested/Name")).rejects.toThrow(
+      "Note title cannot include path separators",
+    );
+    await expect(renameMarkdownNote(vaultRoot, "draft.txt", "Draft")).rejects.toThrow(
+      "Only Markdown notes can be renamed",
+    );
+
+    await expect(readMarkdownNote(vaultRoot, "Today.md")).resolves.toMatchObject({
+      title: "Today",
     });
   });
 

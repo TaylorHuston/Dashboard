@@ -84,6 +84,60 @@ describe("Dashboard API", () => {
     });
   });
 
+  it("blocks renames in read-only mode", async () => {
+    await withServer(true, async (baseUrl) => {
+      const response = await fetch(`${baseUrl}/api/notes/rename`, {
+        method: "PUT",
+        body: JSON.stringify({ path: "Daily.md", title: "Renamed Daily" }),
+      });
+
+      expect(response.status).toBe(403);
+
+      const readResponse = await fetch(`${baseUrl}/api/notes/read?path=Daily.md`);
+      expect(readResponse.status).toBe(200);
+    });
+  });
+
+  it("allows renames when read-write mode is explicit", async () => {
+    await withServer(false, async (baseUrl) => {
+      const response = await fetch(`${baseUrl}/api/notes/rename`, {
+        method: "PUT",
+        body: JSON.stringify({ path: "Daily.md", title: "Renamed Daily" }),
+      });
+
+      expect(response.status).toBe(200);
+      await expect(response.json()).resolves.toMatchObject({
+        path: "Renamed Daily.md",
+        title: "Renamed Daily",
+        content: "# Daily\n\n- [ ] Review\n",
+      });
+
+      const notesResponse = await fetch(`${baseUrl}/api/notes`);
+      await expect(notesResponse.json()).resolves.toMatchObject([
+        { path: "Renamed Daily.md", title: "Renamed Daily" },
+      ]);
+    });
+  });
+
+  it("rejects colliding rename targets with a recoverable 400 response", async () => {
+    await writeFile(path.join(vaultRoot, "Existing.md"), "# Existing\n", "utf8");
+
+    await withServer(false, async (baseUrl) => {
+      const response = await fetch(`${baseUrl}/api/notes/rename`, {
+        method: "PUT",
+        body: JSON.stringify({ path: "Daily.md", title: "Existing" }),
+      });
+
+      expect(response.status).toBe(400);
+      await expect(response.json()).resolves.toMatchObject({
+        error: "A note already exists at Existing.md",
+      });
+
+      const readResponse = await fetch(`${baseUrl}/api/notes/read?path=Daily.md`);
+      expect(readResponse.status).toBe(200);
+    });
+  });
+
   it("returns YAML properties and parse errors when reading notes", async () => {
     await writeFile(
       path.join(vaultRoot, "Properties.md"),
