@@ -1,5 +1,5 @@
 import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
-import { ensureDashboardAppState } from "@dashboard/vault-core";
+import { ensureDashboardAppState, getDashboardIndexedFiles } from "@dashboard/vault-core";
 import http from "node:http";
 import os from "node:os";
 import path from "node:path";
@@ -8,6 +8,8 @@ import { createDashboardServer } from "./http.js";
 
 let vaultRoot: string;
 let otherVaultRoot: string;
+
+type DashboardServerTestOptions = NonNullable<Parameters<typeof createDashboardServer>[1]>;
 
 beforeEach(async () => {
   vaultRoot = await mkdtemp(path.join(os.tmpdir(), "dashboard-server-vault-"));
@@ -28,18 +30,25 @@ afterEach(async () => {
 async function withServer<T>(
   readonly: boolean,
   run: (baseUrl: string) => Promise<T>,
-  options: { initializeAppState?: boolean } = { initializeAppState: true },
+  options: {
+    initializeAppState?: boolean;
+    index?: DashboardServerTestOptions["index"];
+    watchFiles?: boolean;
+  } = { initializeAppState: true },
 ): Promise<T> {
   if (options.initializeAppState ?? true) {
     await ensureDashboardAppState(vaultRoot);
   }
 
-  const server = createDashboardServer({
-    host: "127.0.0.1",
-    port: 0,
-    readonly,
-    vaultRoot,
-  });
+  const server = createDashboardServer(
+    {
+      host: "127.0.0.1",
+      port: 0,
+      readonly,
+      vaultRoot,
+    },
+    { index: options.index, watchFiles: options.watchFiles },
+  );
 
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
   const address = server.address();
@@ -55,6 +64,23 @@ async function withServer<T>(
       server.close((error) => (error ? reject(error) : resolve()));
     });
   }
+}
+
+async function waitFor(assertion: () => Promise<void>, timeoutMs = 2_000): Promise<void> {
+  const startedAt = Date.now();
+  let lastError: unknown;
+
+  while (Date.now() - startedAt < timeoutMs) {
+    try {
+      await assertion();
+      return;
+    } catch (error) {
+      lastError = error;
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+  }
+
+  throw lastError;
 }
 
 describe("Dashboard API", () => {
@@ -133,6 +159,52 @@ describe("Dashboard API", () => {
     });
   });
 
+  it("DASH-008 R3-S1 refreshes the index after API writes", async () => {
+    await withServer(false, async (baseUrl) => {
+      await fetch(`${baseUrl}/api/notes/write`, {
+        method: "PUT",
+        body: JSON.stringify({ path: "Daily.md", content: "# Changed\n" }),
+      });
+
+      await expect(getDashboardIndexedFiles(vaultRoot)).resolves.toMatchObject([
+        { path: "Daily.md", title: "Daily" },
+      ]);
+      expect((await getDashboardIndexedFiles(vaultRoot))[0]?.contentHash).toMatch(
+        /^[a-f0-9]{64}$/,
+      );
+    });
+  });
+
+  it("DASH-008 R4-S1 keeps successful writes when index refresh fails and reports stale state", async () => {
+    await withServer(
+      false,
+      async (baseUrl) => {
+        const response = await fetch(`${baseUrl}/api/notes/write`, {
+          method: "PUT",
+          body: JSON.stringify({ path: "Daily.md", content: "# Changed\n" }),
+        });
+
+        expect(response.status).toBe(200);
+        await expect(readFile(path.join(vaultRoot, "Daily.md"), "utf8")).resolves.toBe(
+          "# Changed\n",
+        );
+
+        const summaryResponse = await fetch(`${baseUrl}/api/vault/summary`);
+        await expect(summaryResponse.json()).resolves.toMatchObject({
+          index: { needsReconciliation: true },
+        });
+      },
+      {
+        index: {
+          async reconcile(): Promise<void> {},
+          async refreshEntry(): Promise<void> {
+            throw new Error("Injected index failure");
+          },
+        },
+      },
+    );
+  });
+
   it("blocks renames in read-only mode", async () => {
     await withServer(true, async (baseUrl) => {
       const response = await fetch(`${baseUrl}/api/notes/rename`, {
@@ -163,6 +235,20 @@ describe("Dashboard API", () => {
 
       const notesResponse = await fetch(`${baseUrl}/api/notes`);
       await expect(notesResponse.json()).resolves.toMatchObject([
+        { path: "Renamed Daily.md", title: "Renamed Daily" },
+      ]);
+    });
+  });
+
+  it("DASH-008 R3-S2 refreshes the index after API renames", async () => {
+    await withServer(false, async (baseUrl) => {
+      const response = await fetch(`${baseUrl}/api/notes/rename`, {
+        method: "PUT",
+        body: JSON.stringify({ path: "Daily.md", title: "Renamed Daily" }),
+      });
+
+      expect(response.status).toBe(200);
+      await expect(getDashboardIndexedFiles(vaultRoot)).resolves.toMatchObject([
         { path: "Renamed Daily.md", title: "Renamed Daily" },
       ]);
     });
@@ -347,6 +433,38 @@ describe("Dashboard API", () => {
         { path: "Project.md", title: "Project" },
       ]);
     });
+  });
+
+  it("DASH-008 R4-S2 reconciles the index when switching vault roots", async () => {
+    await withServer(true, async (baseUrl) => {
+      const response = await fetch(`${baseUrl}/api/vault/root`, {
+        method: "PUT",
+        body: JSON.stringify({ path: otherVaultRoot }),
+      });
+
+      expect(response.status).toBe(200);
+      await expect(getDashboardIndexedFiles(otherVaultRoot)).resolves.toMatchObject([
+        { path: "Project.md", title: "Project" },
+      ]);
+    });
+  });
+
+  it("DASH-008 R3-S3 treats watcher events as debounced reconciliation hints", async () => {
+    await withServer(
+      true,
+      async () => {
+        await writeFile(path.join(vaultRoot, "External.md"), "# External\n", "utf8");
+
+        await waitFor(async () => {
+          await expect(getDashboardIndexedFiles(vaultRoot)).resolves.toEqual(
+            expect.arrayContaining([
+              expect.objectContaining({ path: "External.md", title: "External" }),
+            ]),
+          );
+        });
+      },
+      { watchFiles: true },
+    );
   });
 
   it("rejects invalid vault roots without changing the active vault", async () => {

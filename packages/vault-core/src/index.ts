@@ -1,4 +1,5 @@
 import { constants as fsConstants, promises as fs } from "node:fs";
+import { createHash } from "node:crypto";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { isMap, isScalar, parseDocument } from "yaml";
@@ -46,6 +47,16 @@ export interface DashboardAppStatePaths {
 export interface DashboardAppConfig {
   version: number;
   [key: string]: unknown;
+}
+
+export interface DashboardIndexedFile {
+  path: string;
+  title: string;
+  sizeBytes: number;
+  mtimeMs: number;
+  mtimeIso: string;
+  contentHash: string;
+  indexedAt: string;
 }
 
 export interface DirectoryBrowseEntry {
@@ -300,6 +311,15 @@ async function ensureDashboardIndexDatabase(indexDatabasePath: string): Promise<
         key TEXT PRIMARY KEY,
         value TEXT NOT NULL
       );
+      CREATE TABLE IF NOT EXISTS dashboard_markdown_files (
+        path TEXT PRIMARY KEY,
+        title TEXT NOT NULL,
+        size_bytes INTEGER NOT NULL,
+        mtime_ms REAL NOT NULL,
+        mtime_iso TEXT NOT NULL,
+        content_hash TEXT NOT NULL,
+        indexed_at TEXT NOT NULL
+      );
       INSERT INTO dashboard_index_metadata (key, value)
       VALUES ('schema_version', '1')
       ON CONFLICT(key) DO UPDATE SET value = excluded.value;
@@ -314,6 +334,178 @@ export async function ensureDashboardAppState(vaultRoot: string): Promise<Dashbo
   await loadDashboardAppConfig(vaultRoot);
   await ensureDashboardIndexDatabase(paths.indexDatabasePath);
   return paths;
+}
+
+function openDashboardIndexDatabase(indexDatabasePath: string): DatabaseSync {
+  return new DatabaseSync(indexDatabasePath);
+}
+
+function normalizeVaultPathSeparators(notePath: string): string {
+  return notePath.split(path.sep).join("/");
+}
+
+function contentHash(content: string): string {
+  return createHash("sha256").update(content).digest("hex");
+}
+
+async function readIndexedFileFromDisk(
+  vaultRoot: string,
+  notePath: string,
+  indexedAt: string,
+): Promise<DashboardIndexedFile | null> {
+  if (!isMarkdownFile(notePath)) {
+    return null;
+  }
+
+  const absolutePath = await assertNoteContentPath(vaultRoot, notePath);
+  const existingNote = await lstatIfExists(absolutePath);
+
+  if (!existingNote) {
+    return null;
+  }
+
+  if (!existingNote.isFile()) {
+    return null;
+  }
+
+  const [content, noteStat] = await Promise.all([
+    fs.readFile(absolutePath, "utf8"),
+    fs.stat(absolutePath),
+  ]);
+  const normalizedNotePath = normalizeVaultPathSeparators(notePath);
+
+  return {
+    path: normalizedNotePath,
+    title: noteTitleFromPath(normalizedNotePath),
+    sizeBytes: noteStat.size,
+    mtimeMs: noteStat.mtimeMs,
+    mtimeIso: noteStat.mtime.toISOString(),
+    contentHash: contentHash(content),
+    indexedAt,
+  };
+}
+
+function upsertIndexedFile(database: DatabaseSync, entry: DashboardIndexedFile): void {
+  database
+    .prepare(`
+      INSERT INTO dashboard_markdown_files (
+        path,
+        title,
+        size_bytes,
+        mtime_ms,
+        mtime_iso,
+        content_hash,
+        indexed_at
+      )
+      VALUES (?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT(path) DO UPDATE SET
+        title = excluded.title,
+        size_bytes = excluded.size_bytes,
+        mtime_ms = excluded.mtime_ms,
+        mtime_iso = excluded.mtime_iso,
+        content_hash = excluded.content_hash,
+        indexed_at = excluded.indexed_at
+    `)
+    .run(
+      entry.path,
+      entry.title,
+      entry.sizeBytes,
+      entry.mtimeMs,
+      entry.mtimeIso,
+      entry.contentHash,
+      entry.indexedAt,
+    );
+}
+
+export async function reconcileDashboardIndex(vaultRoot: string): Promise<DashboardIndexedFile[]> {
+  const paths = await ensureDashboardAppState(vaultRoot);
+  const indexedAt = new Date().toISOString();
+  const notes = await listMarkdownNotes(vaultRoot);
+  const entries = (
+    await Promise.all(
+      notes.map((note) => readIndexedFileFromDisk(vaultRoot, note.path, indexedAt)),
+    )
+  ).filter((entry): entry is DashboardIndexedFile => entry !== null);
+  const database = openDashboardIndexDatabase(paths.indexDatabasePath);
+
+  try {
+    database.exec("BEGIN");
+    const seenPaths = new Set<string>();
+
+    for (const entry of entries) {
+      seenPaths.add(entry.path);
+      upsertIndexedFile(database, entry);
+    }
+
+    const existingRows = database
+      .prepare("SELECT path FROM dashboard_markdown_files")
+      .all() as { path: string }[];
+    const deleteEntry = database.prepare("DELETE FROM dashboard_markdown_files WHERE path = ?");
+
+    for (const row of existingRows) {
+      if (!seenPaths.has(row.path)) {
+        deleteEntry.run(row.path);
+      }
+    }
+
+    database.exec("COMMIT");
+  } catch (error) {
+    database.exec("ROLLBACK");
+    throw error;
+  } finally {
+    database.close();
+  }
+
+  return getDashboardIndexedFiles(vaultRoot);
+}
+
+export async function refreshDashboardIndexEntry(
+  vaultRoot: string,
+  notePath: string,
+): Promise<DashboardIndexedFile | null> {
+  const paths = await ensureDashboardAppState(vaultRoot);
+  const indexedAt = new Date().toISOString();
+  const normalizedNotePath = normalizeVaultPathSeparators(notePath);
+  const entry = await readIndexedFileFromDisk(vaultRoot, normalizedNotePath, indexedAt);
+  const database = openDashboardIndexDatabase(paths.indexDatabasePath);
+
+  try {
+    if (entry) {
+      upsertIndexedFile(database, entry);
+    } else {
+      database.prepare("DELETE FROM dashboard_markdown_files WHERE path = ?").run(normalizedNotePath);
+    }
+  } finally {
+    database.close();
+  }
+
+  return entry;
+}
+
+export async function getDashboardIndexedFiles(vaultRoot: string): Promise<DashboardIndexedFile[]> {
+  const paths = await ensureDashboardAppState(vaultRoot);
+  const database = openDashboardIndexDatabase(paths.indexDatabasePath);
+
+  try {
+    const rows = database
+      .prepare(`
+        SELECT
+          path,
+          title,
+          size_bytes AS sizeBytes,
+          mtime_ms AS mtimeMs,
+          mtime_iso AS mtimeIso,
+          content_hash AS contentHash,
+          indexed_at AS indexedAt
+        FROM dashboard_markdown_files
+        ORDER BY path
+      `)
+      .all() as unknown as DashboardIndexedFile[];
+
+    return rows;
+  } finally {
+    database.close();
+  }
 }
 
 async function assertNoteContentPath(vaultRoot: string, notePath: string): Promise<string> {

@@ -4,6 +4,7 @@ import {
   mkdir,
   mkdtemp,
   readFile,
+  rename,
   rm,
   stat,
   symlink,
@@ -18,10 +19,13 @@ import {
   browseDirectory,
   ensureDashboardAppState,
   getDashboardAppStatePaths,
+  getDashboardIndexedFiles,
   listMarkdownNotes,
   loadDashboardAppConfig,
   parseMarkdownYamlProperties,
   readMarkdownNote,
+  reconcileDashboardIndex,
+  refreshDashboardIndexEntry,
   renameMarkdownNote,
   resolveVaultPath,
   validateVaultRoot,
@@ -213,6 +217,78 @@ describe("dashboard app state", () => {
     } finally {
       await rm(outsideDirectory, { force: true, recursive: true });
     }
+  });
+});
+
+describe("dashboard index catalog", () => {
+  it("DASH-008 R1-S1 populates a file catalog from Markdown notes and excludes app state", async () => {
+    await mkdir(path.join(vaultRoot, ".dashboard"));
+    await writeFile(path.join(vaultRoot, ".dashboard", "Internal.md"), "# Internal\n", "utf8");
+    await writeFile(path.join(vaultRoot, "Projects", "Plan.md"), "# Plan\n", "utf8");
+
+    await reconcileDashboardIndex(vaultRoot);
+
+    await expect(getDashboardIndexedFiles(vaultRoot)).resolves.toMatchObject([
+      { path: "Projects/Plan.md", title: "Plan" },
+      { path: "Today.md", title: "Today" },
+    ]);
+  });
+
+  it("DASH-008 R1-S2 rebuilds the disposable database from source files after deletion", async () => {
+    const paths = await ensureDashboardAppState(vaultRoot);
+    await rm(paths.indexDatabasePath);
+
+    await reconcileDashboardIndex(vaultRoot);
+
+    await expect(getDashboardIndexedFiles(vaultRoot)).resolves.toMatchObject([
+      { path: "Today.md", title: "Today" },
+    ]);
+    await expect(readFile(paths.configPath, "utf8")).resolves.toContain('"version": 1');
+  });
+
+  it("DASH-008 R2 reconciles external create, edit, delete, move, and rename changes", async () => {
+    await reconcileDashboardIndex(vaultRoot);
+    const original = await getDashboardIndexedFiles(vaultRoot);
+    const originalToday = original.find((entry) => entry.path === "Today.md");
+
+    await writeFile(path.join(vaultRoot, "Projects", "Plan.md"), "# Plan\n", "utf8");
+    await writeFile(path.join(vaultRoot, "Today.md"), "# Today changed\n", "utf8");
+    await rename(path.join(vaultRoot, "Today.md"), path.join(vaultRoot, "Archive", "Moved.md"));
+
+    await reconcileDashboardIndex(vaultRoot);
+
+    const reconciled = await getDashboardIndexedFiles(vaultRoot);
+    expect(reconciled.map((entry) => entry.path)).toEqual([
+      "Archive/Moved.md",
+      "Projects/Plan.md",
+    ]);
+    expect(reconciled.find((entry) => entry.path === "Archive/Moved.md")?.contentHash).not.toBe(
+      originalToday?.contentHash,
+    );
+  });
+
+  it("DASH-008 R3-S1 refreshes an affected entry after a Dashboard write", async () => {
+    await reconcileDashboardIndex(vaultRoot);
+    const before = (await getDashboardIndexedFiles(vaultRoot))[0];
+
+    await writeMarkdownNote(vaultRoot, "Today.md", "# Changed\n");
+    await refreshDashboardIndexEntry(vaultRoot, "Today.md");
+
+    const after = (await getDashboardIndexedFiles(vaultRoot))[0];
+    expect(after?.path).toBe("Today.md");
+    expect(after?.contentHash).not.toBe(before?.contentHash);
+  });
+
+  it("DASH-008 R3-S2 refreshes old and new entries after a Dashboard rename", async () => {
+    await reconcileDashboardIndex(vaultRoot);
+
+    await renameMarkdownNote(vaultRoot, "Today.md", "Renamed Today");
+    await refreshDashboardIndexEntry(vaultRoot, "Today.md");
+    await refreshDashboardIndexEntry(vaultRoot, "Renamed Today.md");
+
+    await expect(getDashboardIndexedFiles(vaultRoot)).resolves.toMatchObject([
+      { path: "Renamed Today.md", title: "Renamed Today" },
+    ]);
   });
 });
 
