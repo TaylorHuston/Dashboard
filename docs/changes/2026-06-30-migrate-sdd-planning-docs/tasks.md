@@ -2,13 +2,13 @@
 
 ## Resume Here
 
-- Current state: local SDD review ready; PR/merge/closeout not requested
-- Last completed action: adopted `develop` by creating it from `main`, reran branch-readiness checks, and updated `review.md`
-- Next action: commit the docs migration when ready, then follow the normal non-production integration path into `develop`
+- Current state: local SDD review changes-requested; branch scope blocks integration as this docs-only change
+- Last completed action: reran `sdd-review` after committing current branch status and found the source branch still includes DASH-004 application implementation/test changes
+- Next action: isolate the docs migration on a docs-only branch from `develop`, or create/re-scope an implementation SDD change for the app diff and review that separately
 - Active branch/ref: `feature/dash-004-rendered-readability-repair`
-- Branch note: this is documentation-only planning work on the current branch. Application code, tests, schemas, configuration, generated app artifacts, or runtime behavior were not changed.
-- Expected dirty files: `AGENTS.md`, `README.md`, `docs/changes/2026-06-30-migrate-sdd-planning-docs/`, `docs/epics/DASH-E001-core-markdown-editing-experience/epic.md`, removed legacy `docs/epics/DASH-E001-basic-markdown-file-editing.md`, removed legacy `docs/stories/`
-- Known blockers: none for local review
+- Branch note: the selected SDD change is documentation-only, but this source branch is mixed because it also contains `apps/web/src/MarkdownEditor.tsx`, `apps/web/src/styles.css`, and `tests/e2e/dashboard-fixture.spec.ts` changes from earlier DASH-004 work.
+- Expected dirty files: none; review artifacts should be committed after this review update
+- Known blockers: source branch must be split or re-scoped before PR/merge readiness
 
 ## Task Checklist
 
@@ -40,7 +40,7 @@
 - [x] 4.1 Root `CHANGELOG.md` update is not required.
 - [x] 4.2 Run `sdd-review` as the local PR gate for Epic truth, docs consistency, changelog, and branch readiness.
 - [x] 4.3 Record review outcome as a `review.md` path, a clean review recorded in this ledger, or an explicit Taylor-approved review waiver.
-- [x] 4.4 Address any `review.md` findings or explicitly defer accepted non-blocking risks.
+- [ ] 4.4 Address any `review.md` findings or explicitly defer accepted non-blocking risks.
 - [x] 4.5 Record manual UI confirmation status as `not applicable`.
 - [x] 4.6 Confirm closeout state has no contradictory Resume Here, checklist, review, manual confirmation, changelog, PR/merge, deferred-gap, or folder-location claims.
 - [ ] 4.7 Create a PR or merge only after `sdd-review` is ready and the app branch policy plus Taylor authorization allow it.
@@ -52,7 +52,7 @@ Record meaningful Requirement, Scenario, enabling, or delegated slices as they h
 
 | Date | Slice | Agent / Guidance | Files / Areas | Result | Commit / Ref |
 |---|---|---|---|---|---|
-| 2026-06-30 | Docs shape migration | Codex; `sdd-propose` | `docs/epics/`, `docs/changes/`, `docs/stories/`, `AGENTS.md`, `README.md` | Migrated legacy Story files into embedded Epic truth and removed parallel Story docs. | uncommitted |
+| 2026-06-30 | Docs shape migration | Codex; `sdd-propose` | `docs/epics/`, `docs/changes/`, `docs/stories/`, `AGENTS.md`, `README.md` | Migrated legacy Story files into embedded Epic truth and removed parallel Story docs. | `6867d3f` |
 
 ## Verification Ledger
 
@@ -69,6 +69,8 @@ Record proof as it happens.
 | 2026-06-30 | `git branch --list --all && git rev-parse --abbrev-ref HEAD && git rev-parse --verify develop` | Branch readiness against the shared integration policy. | Blocked: no local `develop` branch exists. |
 | 2026-06-30 | `git branch develop main && git rev-parse --verify develop` | Dashboard has adopted the shared `develop` integration branch locally. | Passing |
 | 2026-06-30 | `git rev-parse --abbrev-ref HEAD && git rev-parse --verify develop && git merge-base develop HEAD && git merge-tree $(git merge-base develop HEAD) develop HEAD` | Source branch can be compared against `develop` and committed branch histories have a clean merge-tree view. | Passing |
+| 2026-06-30 | `git diff --name-status develop..feature/dash-004-rendered-readability-repair` | Source branch scope matches the selected docs-only migration. | Findings: branch includes app implementation/test files outside the docs-only selected change. |
+| 2026-06-30 | `git merge-tree $(git merge-base develop feature/dash-004-rendered-readability-repair) develop feature/dash-004-rendered-readability-repair` | Source branch has no merge conflicts with `develop`. | Passing |
 
 ## Manual Feedback
 
@@ -87,6 +89,7 @@ Record `/sdd-propose --replan` updates when implementation or feedback discovers
 | 2026-06-30 | Initial docs migration from legacy Story files to embedded Epic format. | technical constraint | Created proposal.md, design.md, tasks.md and migrated Epic truth. | review / closeout |
 | 2026-06-30 | Local SDD review found branch readiness blocked because the default integration branch is `develop` but this repo only has `main` plus feature branches locally. | technical constraint | Created `review.md`; no Epic or product-scope changes. | branch policy resolution before closeout |
 | 2026-06-30 | Taylor chose to adopt `develop` now. | technical constraint | Created local `develop` from `main`, reran branch-readiness proof, and updated `review.md` / `tasks.md`. | normal docs commit and integration path |
+| 2026-06-30 | Rerun review found the committed source branch mixes the docs-only migration with earlier DASH-004 app implementation/test changes. | technical constraint | Updated `review.md` and this ledger to mark branch scope as changes-requested. | split docs migration from app implementation, or re-scope app implementation under its own SDD change |
 
 ## Manual UI Confirmation
 
@@ -110,13 +113,14 @@ Record `/sdd-propose --replan` updates when implementation or feedback discovers
 ### Deferred Scope
 
 - Optional generated Epic index under `docs/epics/`.
-- Full local `/sdd-review` and closeout move to `docs/changes/closed/`.
+- Closeout move to `docs/changes/closed/`.
+- Branch split or implementation-change re-scope before integration.
 - Separate Epics for future search, typed metadata editing, relations, plugins, task workflows, or file-management capabilities.
 
 ### Apply Readiness
 
-- Status: ready
-- Reason: docs migration artifacts are internally consistent, local `develop` now exists, and no blocking review findings remain.
+- Status: changes-requested
+- Reason: docs migration artifacts are internally consistent, but the source branch includes app implementation/test changes outside this docs-only selected change.
 
 ## Closeout
 
@@ -125,10 +129,10 @@ Record `/sdd-propose --replan` updates when implementation or feedback discovers
 - Implemented By maps current: yes
 - Verified By maps current: yes
 - Changelog current: not applicable
-- `sdd-review` verdict: ready
+- `sdd-review` verdict: changes-requested
 - Review record: `docs/changes/2026-06-30-migrate-sdd-planning-docs/review.md`
-- `review.md` findings resolved: yes
-- Planning updates resolved: yes
+- `review.md` findings resolved: no
+- Planning updates resolved: no
 - Manual UI confirmation status: not applicable
 - PR / merge state: not started
 - Deferred scope accepted: yes
