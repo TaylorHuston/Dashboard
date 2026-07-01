@@ -28,6 +28,16 @@ class TaskCheckboxWidget extends WidgetType {
   }
 }
 
+class BulletListMarkerWidget extends WidgetType {
+  toDOM() {
+    const marker = document.createElement("span");
+    marker.className = "cm-rendered-bullet";
+    marker.setAttribute("aria-hidden", "true");
+    marker.textContent = "•";
+    return marker;
+  }
+}
+
 function renderedMarkdownDecorations(view: EditorView): DecorationSet {
   const decorations = [];
   const text = view.state.doc.toString();
@@ -98,6 +108,14 @@ function renderedMarkdownDecorations(view: EditorView): DecorationSet {
             }).range(checkboxStart, checkboxStart + 3),
           );
         }
+      }
+
+      const bulletListItem = /^(\s*)- (?!\[[ xX]\]\s)/.exec(lineText);
+      if (bulletListItem && !isFrontmatter) {
+        const markerStart = line.from + bulletListItem[1].length;
+        decorations.push(
+          Decoration.replace({ widget: new BulletListMarkerWidget() }).range(markerStart, markerStart + 2),
+        );
       }
 
       if (line.to + 1 > to) {

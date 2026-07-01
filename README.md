@@ -17,6 +17,13 @@ The app defaults to a small fixture vault under `test/fixtures/vault` so develop
 
 Dedicated task management is not part of the current Dashboard surface.
 
+## Planning Docs
+
+- Product direction lives outside this repo in the private Dashboard PRD; do not copy private planning context into public docs without explicit approval.
+- App SDD truth lives under `docs/epics/*/epic.md` with Stories embedded inside each Epic.
+- Proposed and active changes live under `docs/changes/yyyy-mm-dd-change-name/`.
+- Legacy standalone `docs/stories/` files are not part of the current planning-doc standard.
+
 ## Install
 
 ```bash

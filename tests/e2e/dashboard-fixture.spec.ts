@@ -95,6 +95,34 @@ test.describe("Dashboard fixture vault", () => {
     );
   });
 
+  test("renders plain dash list items as bullets in rendered mode", async ({ page }) => {
+    await page.goto("/");
+
+    const notesTree = page.getByRole("navigation", { name: "Markdown notes" });
+    await notesTree.getByRole("button", { name: /Dashboard\.md/ }).click();
+    await replaceEditorSource(
+      page,
+      [
+        "# Bullet Fixture",
+        "",
+        "- First plain bullet",
+        "- Second plain bullet",
+        "",
+      ].join("\n"),
+    );
+
+    await page.getByRole("button", { name: "Rendered" }).click();
+
+    await expect(page.locator(".markdown-editor-rendered .cm-rendered-bullet")).toHaveCount(2);
+    await expect(page.locator(".markdown-editor-rendered")).toContainText("First plain bullet");
+    await expect(page.locator(".markdown-editor-rendered")).toContainText("Second plain bullet");
+    await expect(page.locator(".markdown-editor-rendered")).not.toContainText("- First plain bullet");
+
+    await page.getByRole("button", { name: "Raw" }).click();
+    await expect(page.getByLabel("Markdown editor")).toContainText("- First plain bullet");
+    await expect(page.getByLabel("Markdown editor")).toContainText("- Second plain bullet");
+  });
+
   test("renders unsaved raw draft changes without writing to disk", async ({ page }) => {
     let writeRequests = 0;
     await page.route("**/api/notes/write", async (route) => {

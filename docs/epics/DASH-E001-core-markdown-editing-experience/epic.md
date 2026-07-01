@@ -1,0 +1,659 @@
+---
+id: DASH-E001
+status: active
+created: 2026-06-12
+modified: 2026-06-30
+---
+
+# DASH-E001 Core Markdown Editing Experience
+
+## Product Context
+
+- PRD: [[03-spaces/spaces-docs/dashboard/prd|Dashboard Product Brief / PRD]]
+
+The PRD frames Dashboard as a filesystem-first editor for structured Markdown knowledge bases. This Epic covers the core editing foundation for that direction: choosing a Markdown directory, browsing notes, opening a file, understanding its metadata, editing source-preserving Markdown, and saving changes explicitly.
+
+## Description
+
+A user starts by choosing a local Markdown directory, browses its Markdown files, opens a note, understands its frontmatter metadata, switches between readable live-preview and raw Markdown source, edits the note safely, and explicitly saves local changes without losing Markdown source fidelity.
+
+## Outcome
+
+Users can complete the basic Markdown editing loop in Dashboard while preserving the local directory as the source of truth and keeping writes explicit, scoped, and safe.
+
+## Current Scope
+
+This Epic covers the core local Markdown editing journey: selecting an active directory, navigating Markdown files as a tree, inspecting YAML properties, switching between rendered and raw Markdown views, editing note content, protecting unsaved drafts, and saving through the local API when write mode is explicitly enabled.
+
+It intentionally focuses on the editor foundation before broader structured-knowledge features such as note types, relations, backlinks, search, dashboards, task workflows, or plugins.
+
+## Stories
+
+### Story DASH-001: Choose Markdown Directory in UI
+
+Status: verified
+Created: 2026-06-11
+Last verified: 2026-06-12
+
+As a user, I want to browse for and choose a local directory from the UI, so that Dashboard can surface the Markdown files in that directory without requiring a command-line restart or environment variable edit.
+
+#### R1: Active Directory Visibility
+
+The system SHALL show the currently active local directory and read-only/read-write mode before a Markdown file is opened.
+
+##### Scenario R1-S1: Initial Fixture Root Is Visible
+
+- WHEN Dashboard loads against the fixture vault
+- THEN the active directory path is visible before any note is selected
+- AND the current read-only/read-write mode is visible.
+
+##### Scenario R1-S2: Directory Path Stays Local
+
+- WHEN Dashboard shows or changes the active directory
+- THEN the selected directory path remains local to the user's machine
+- AND the path is not sent to an external service.
+
+#### R2: Modal Directory Browsing
+
+The system SHALL let the user open an in-app directory browser, inspect local directories, and navigate without activating a new root until confirmation.
+
+##### Scenario R2-S1: Open And Cancel Directory Browser
+
+- WHEN the user opens the Choose Directory control
+- THEN Dashboard shows a modal browser with the current directory context
+- AND canceling the modal keeps the active directory unchanged
+- AND focus returns to the Choose control.
+
+##### Scenario R2-S2: Navigate Without Activating
+
+- WHEN the user navigates into or out of directories in the modal
+- THEN Dashboard updates the browsed location inside the modal
+- AND the active Markdown directory remains unchanged until the user confirms.
+
+##### Scenario R2-S3: Confirm Readable Directory
+
+- WHEN the user confirms a readable local directory
+- THEN Dashboard reloads the Markdown file list, selected editor state, and summary from the confirmed directory
+- AND read-only/read-write mode remains explicit and unchanged.
+
+#### R3: Invalid Directory Recovery
+
+The system SHALL reject invalid, missing, unreadable, or non-directory selections with a visible error while preserving the previously active directory.
+
+##### Scenario R3-S1: Removed Directory Fails Safe
+
+- WHEN the user confirms a browsed directory that no longer exists
+- THEN the modal shows a visible filesystem error
+- AND the previously active directory remains active
+- AND the previously loaded Markdown content remains visible.
+
+##### Scenario R3-S2: Server Rejects Invalid Root
+
+- WHEN the local API receives an invalid active-root request
+- THEN it returns an error
+- AND it keeps the previous active root.
+
+#### R4: Root-Scoped File Access
+
+The system SHALL validate selected directories before use and keep Markdown read/write operations scoped to the active directory root.
+
+##### Scenario R4-S1: Root Switches Only After Validation
+
+- WHEN a valid root switch request succeeds
+- THEN subsequent note listing reads from the new root
+- AND note operations stay scoped to that root.
+
+##### Scenario R4-S2: Read-Only Mode Survives Root Switch
+
+- WHEN the active directory changes
+- THEN the server preserves the existing read-only/read-write mode
+- AND does not silently enable writes.
+
+#### Implemented By
+
+| Path | Role | Recheck Trigger |
+|---|---|---|
+| `apps/server/src/http.ts` | Primary support | Recheck when `GET /api/directories/browse`, active root switching, or note read/write endpoints change. |
+| `packages/vault-core/src/index.ts` | Primary support | Recheck when directory browsing, local directory validation, path normalization, Markdown listing, or root-scoped read/write behavior changes. |
+| `apps/server/src/http.test.ts` | Verification support | Recheck when API tests for directory listing, invalid directory handling, or active root switching change. |
+| `packages/vault-core/src/index.test.ts` | Verification support | Recheck when directory validation, one-level browsing, Markdown eligibility, or Markdown-only file surfacing tests change. |
+| `apps/web/src/App.tsx` | Primary | Recheck when the modal directory browser, confirm/cancel behavior, active directory state, or reload behavior changes. |
+| `apps/web/src/styles.css` | Supporting | Recheck when modal layout, directory rows, path breadcrumbs, focus states, or validation states change. |
+
+#### Verified By
+
+| Requirement / Scenario | Evidence | Proves | Status |
+|---|---|---|---|
+| R4-S1 | `apps/server/src/http.test.ts` - `switches the active vault root after validating the path` | A valid submitted vault root becomes active and note listing reads from the new root. | Passing |
+| R3-S2 | `apps/server/src/http.test.ts` - `rejects invalid vault roots without changing the active vault` | Invalid submitted roots return an error and preserve the previous active root. | Passing |
+| R4-S2 | `apps/server/src/http.test.ts` - `keeps read-only mode unchanged when switching vaults` | Runtime vault switching does not change write safety mode. | Passing |
+| R3-S2, R4 | `packages/vault-core/src/index.test.ts` - vault root validation cases | Vault root validation accepts an existing directory and rejects missing paths or files. | Passing |
+| R2, R3 | `packages/vault-core/src/index.test.ts` - directory browsing cases | One-level browsing returns child directories and files with parent path, absolute paths, Markdown eligibility, directory-first sorting, non-recursive behavior, and invalid/unreadable root rejection. | Passing |
+| R2, R3 | `apps/server/src/http.test.ts` - directory browser API cases | `GET /api/directories/browse?path=...` returns entries for valid directories, rejects missing or invalid paths with 400 errors, and does not change the active root while browsing. | Passing |
+| R1-S1 | `tests/e2e/dashboard-fixture.spec.ts` - `loads the fixture vault without touching the real vault` | The active directory path and read-only mode are visible before selecting a note, and the fixture vault loads without using the real vault. | Passing |
+| R2-S1 | `tests/e2e/dashboard-fixture.spec.ts` - `opens and closes the directory chooser safely` | The user can open the `Choose Directory` modal, inspect the current directory and counts, cancel safely, and return focus to the `Choose` button. | Passing |
+| R2-S3 | `tests/e2e/dashboard-fixture.spec.ts` - `protects unsaved edits when refreshing or changing directory` | A directory change request is guarded when unsaved edits exist, and keeping edits preserves the current draft. | Passing |
+| R2-S3 | Manual `/` - choose a sibling temp directory through the modal browser | The user can confirm a sibling local directory and see active directory, Markdown list, note counter, selected editor state, and read-only mode reload from that directory. | Passing |
+| R2-S1, R2-S2 | Manual `/` - cancel after browsing away from the active directory | Cancel closes the modal, restores focus to Choose, keeps the active directory unchanged, and keeps loaded Markdown content visible. | Passing |
+| R3-S1 | Manual `/` - confirm a browsed directory that was removed before activation | The modal shows a visible filesystem error, stays open for correction, keeps the active directory unchanged, and preserves loaded Markdown content. | Passing |
+
+#### Verification Gaps
+
+- No known verification gaps for accepted DASH-001 behavior. Current automated E2E covers opening/canceling the chooser, active directory visibility, and the unsaved-edit directory-change guard; recorded manual browser evidence covers sibling-directory confirmation and removed-directory error paths.
+
+#### Notes
+
+- Dashboard is local-first; this Story should not introduce hosted account state, telemetry, or cloud sync.
+- Current implementation uses an in-app modal file browser for choosing a local directory. A native OS directory picker is out of scope for this Story.
+- `verified` status and `last_verified: 2026-06-12` record Taylor acceptance of the current modal directory chooser behavior. A separate acceptance walkthrough report was not found during the 2026-06-17 Story verification pass.
+
+### Story DASH-002: Browse Markdown Files as Directory Tree
+
+Status: verified
+Created: 2026-06-11
+Last verified: 2026-06-12
+
+As a user, I want the left sidebar file browser to show Markdown files in a directory tree, so that I can understand which directory each file belongs to and expand or collapse directories as I navigate.
+
+#### R1: Directory-First Markdown Tree
+
+The system SHALL present Markdown notes as a directory tree rooted at the active local directory.
+
+##### Scenario R1-S1: Nested Markdown Files Render As A Tree
+
+- WHEN the active directory contains nested Markdown files
+- THEN the left sidebar shows expandable directory nodes
+- AND file nodes appear under their containing directories.
+
+##### Scenario R1-S2: Markdown-Only Browser Scope
+
+- WHEN a directory contains no Markdown descendants
+- THEN the file browser does not need to show that directory
+- AND arbitrary non-Markdown files remain outside this Story's browser scope.
+
+#### R2: Stable Ordering And Expansion
+
+The system SHALL sort directory nodes before files and preserve useful expansion state while users navigate.
+
+##### Scenario R2-S1: Predictable Directory Ordering
+
+- WHEN a directory contains child directories and Markdown files
+- THEN child directories appear first
+- AND each group is sorted alphabetically using a predictable case-insensitive order.
+
+##### Scenario R2-S2: Refresh Preserves Selected Ancestors
+
+- WHEN the user refreshes the active directory after selecting a nested file
+- THEN the selected file remains visible
+- AND its required ancestor directories remain expanded.
+
+##### Scenario R2-S3: Manual Collapse Remains Respected
+
+- WHEN the user manually collapses a selected file's parent directory
+- THEN the collapsed directory hides its children
+- AND Dashboard does not force the directory open again until another file selection requires it.
+
+#### R3: File Selection And Root Changes
+
+The system SHALL update selected-note state from tree file selection and clear stale tree state when the active directory changes.
+
+##### Scenario R3-S1: Selecting A Nested File Loads The Note
+
+- WHEN the user expands nested directories and selects a Markdown file
+- THEN the editor loads that note's content
+- AND the selected file row is marked current.
+
+##### Scenario R3-S2: Unsaved Draft Guard Blocks Silent File Switches
+
+- WHEN the user selects another file while the current draft has unsaved changes
+- THEN Dashboard asks before discarding the draft
+- AND preserves the active file when the user keeps editing.
+
+##### Scenario R3-S3: Active Directory Change Resets Stale Tree State
+
+- WHEN the active local directory changes
+- THEN Dashboard rebuilds the tree from the new root
+- AND stale expansion or selection state from the previous root is cleared.
+
+#### R4: Accessible Tree Controls
+
+The system SHALL expose directory expansion, file selection, focus, and selected state clearly for keyboard and screen-reader users.
+
+##### Scenario R4-S1: Directory Controls Expose Expansion State
+
+- WHEN a directory row can expand or collapse
+- THEN the control exposes its expansion state
+- AND the user can toggle it from the keyboard.
+
+##### Scenario R4-S2: Selected File Is Programmatically Discernible
+
+- WHEN a Markdown file is selected
+- THEN the selected state is visible
+- AND assistive technology can identify the current file.
+
+#### Implemented By
+
+| Path | Role | Recheck Trigger |
+|---|---|---|
+| `apps/web/src/App.tsx` | Primary | Renders the expandable/collapsible Markdown directory tree, selected-file visibility, selection-triggered ancestor expansion, manual collapse behavior, and active-directory reset behavior. |
+| `apps/web/src/styles.css` | Supporting | Styles tree indentation, selected/focused file rows, directory toggle states, and compact sidebar layout. |
+| `apps/web/package.json` | Supporting | Declares the web app dependency on the browser-safe vault-core tree helper subpath. |
+| `packages/vault-core/src/markdown-note-tree.ts` | Supporting | `buildMarkdownNoteTree` converts flat Markdown note paths into sorted directory and file nodes; recheck when note path normalization or tree grouping changes. |
+| `packages/vault-core/src/index.ts` | Supporting | Re-exports the tree helper from the package root for existing server/test imports and skips dependency/generated directories during Markdown scans. |
+| `packages/vault-core/package.json` | Supporting | Exposes the browser-safe `./markdown-note-tree` subpath used by the web app. |
+| `packages/vault-core/src/index.test.ts` | Verification support | Recheck when tree grouping, sibling ordering, or Markdown-descendant-only directory behavior changes. |
+| `test/fixtures/vault/Areas/Alpha.md` | Fixture support | Recheck when browser smoke fixture ordering changes. |
+| `test/fixtures/vault/Areas/beta.md` | Fixture support | Recheck when browser smoke fixture ordering changes. |
+| `test/fixtures/vault/Areas/Deep/Roadmap.md` | Fixture support | Recheck when nested selected-file visibility fixtures change. |
+| `test/fixtures/alternate-vault/Other.md` | Fixture support | Recheck when active-directory switch reset fixtures change. |
+
+#### Verified By
+
+| Requirement / Scenario | Evidence | Proves | Status |
+|---|---|---|---|
+| R1, R2 | `packages/vault-core/src/index.test.ts` - `markdown note tree` cases | Flat Markdown note paths group into directory/file nodes, sibling nodes sort directories first and then files case-insensitively by displayed name, and directories only appear when they contain Markdown note paths. | Passing |
+| R1-S2 | `packages/vault-core/src/index.test.ts` - `markdown notes` skip-directory cases | Markdown note scans ignore dependency/generated directories such as `node_modules` and `dist`, keeping full-vault file browser loads responsive. | Passing |
+| R1-S1, R3-S1, R4 | `tests/e2e/dashboard-fixture.spec.ts` - `browses nested Markdown files from the directory tree` | Real fixture files render as a nested tree; directory nodes expose expansion state, nested files become visible after expansion, selecting `Roadmap.md` loads the note, and the selected file row is marked current. | Passing |
+| R3-S2 | `tests/e2e/dashboard-fixture.spec.ts` - `protects unsaved edits when selecting another file` | Selecting a different tree file goes through the unsaved-change guard, preserves the active file while editing is kept, and marks the new file selected after discard. | Passing |
+| R3-S2, R3-S3 | `tests/e2e/dashboard-fixture.spec.ts` - `protects unsaved edits when refreshing or changing directory` | Refresh and active-directory change requests do not discard edited content without confirmation, preserving tree/editor state until the user chooses an action. | Passing |
+| R1, R2, R3, R4 | Browser smoke `/` with mocked nested Markdown API responses | Directory rows expand/collapse with `aria-expanded`, nested file selection loads the editor, selected ancestors remain expanded after refresh, and sibling files display alphabetically. | Passing |
+| R2-S1, R2-S2, R3-S3 | Browser smoke `/` with `test/fixtures/vault` and `test/fixtures/alternate-vault` | Real local API fixture files render as a tree, `Roadmap.md` loads from a nested directory, `Alpha.md` sorts before `beta.md`, Refresh preserves selected ancestor expansion, and switching roots through `Choose` clears stale directory expansion/selection. | Passing |
+| R2-S3 | Browser smoke `/` after selecting `Areas/Deep/Roadmap.md` | A selected file's parent directory can still be collapsed manually; collapsed `Deep` hides `Roadmap.md`, and collapsed `Areas` hides its child files. | Passing |
+| R1-S2 | Manual API smoke `PUT /api/vault/root` to `/Users/taylor/src/my-life/my-vault`, then `GET /api/notes` by count only | Full-vault scans skip high-churn generated/dependency directories and return note metadata without dumping the response body. | Passing |
+
+#### Verification Gaps
+
+- No known verification gaps for accepted DASH-002 behavior. Current automated E2E covers nested tree browsing, selected-file loading, selected-state visibility, and unsaved-edit guards; recorded browser smoke covers root-switch reset behavior and manual collapse of selected-file ancestors.
+
+#### Notes
+
+- Keep the file browser scoped to Markdown notes for this Story. Browsing arbitrary local non-Markdown files remains owned by the directory chooser Story and future file-management Stories.
+- The web app imports `@dashboard/vault-core/markdown-note-tree` instead of the package root so browser builds do not pull Node filesystem modules into the client bundle.
+- No in-repo web component test harness exists yet; browser-level Playwright smoke checks covered the required UI interaction behavior for this Story.
+- `verified` status and `last_verified: 2026-06-12` record Taylor acceptance of the current directory tree file browser behavior. A separate acceptance walkthrough report was not found during the 2026-06-17 Story verification fix pass.
+
+### Story DASH-003: Show Note YAML Properties
+
+Status: verified
+Created: 2026-06-12
+Last verified: 2026-06-12
+
+As a user, when I navigate to a note, I want to see all of its YAML properties in the Dashboard editor properties section, so that I can understand the note's Obsidian metadata without reading the raw frontmatter block first.
+
+#### R1: Ordered YAML Property Display
+
+The system SHALL list every top-level YAML property from the selected note's leading frontmatter block in source order.
+
+##### Scenario R1-S1: Frontmatter Note Shows Properties
+
+- WHEN the selected Markdown note has YAML frontmatter
+- THEN the Properties section lists every top-level YAML property from the block
+- AND property names appear exactly as they appear in source.
+
+##### Scenario R1-S2: Common YAML Values Are Readable
+
+- WHEN YAML properties include strings, numbers, booleans, dates, nulls, arrays, or nested objects
+- THEN Dashboard renders those values in a readable form
+- AND keeps the property order aligned with the source frontmatter.
+
+#### R2: Empty And Invalid Frontmatter States
+
+The system SHALL show a clear empty state for notes without frontmatter and a clear parsing error for invalid frontmatter without blocking note opening.
+
+##### Scenario R2-S1: No Frontmatter Shows Empty State
+
+- WHEN the selected note has no YAML frontmatter
+- THEN the Properties section shows a clear empty state
+- AND no stale properties from the previous note remain visible.
+
+##### Scenario R2-S2: Invalid Frontmatter Keeps Note Open
+
+- WHEN the selected note has invalid or unsupported YAML frontmatter
+- THEN the editor still shows the raw Markdown
+- AND the Properties section shows a visible parsing error.
+
+##### Scenario R2-S3: Missing Closing Delimiter Does Not Parse Body Delimiters
+
+- WHEN leading frontmatter starts but has no closing delimiter
+- THEN Dashboard reports a parse error
+- AND it does not treat later Markdown body delimiters as frontmatter.
+
+#### R3: Note Metadata Only
+
+The system SHALL keep the Properties section focused on note YAML properties, not Dashboard application state.
+
+##### Scenario R3-S1: App Metadata Is Omitted
+
+- WHEN a note is selected
+- THEN save status, read/write mode, relative path, and filesystem updated time are not shown as note YAML properties.
+
+##### Scenario R3-S2: YAML Display Is Local-Only
+
+- WHEN Dashboard reads and displays note metadata
+- THEN the metadata remains local
+- AND is not sent to an external service.
+
+#### Implemented By
+
+| Path | Role | Recheck Trigger |
+|---|---|---|
+| `packages/vault-core/src/index.ts` | Primary | Parses leading Markdown YAML frontmatter into ordered property entries and returns non-blocking parse errors from `readMarkdownNote`. Recheck when note reading, frontmatter parsing, YAML value normalization, or parse-error behavior changes. |
+| `packages/vault-core/package.json` | Supporting | Declares the `yaml` parser dependency used by frontmatter parsing. Recheck when parser dependency choices or package boundaries change. |
+| `apps/server/src/http.ts` | Supporting | `GET /api/notes/read` returns the extended `MarkdownNote` response from vault-core. Recheck when the note-read API response shape changes. |
+| `apps/web/src/App.tsx` | Primary | Renders selected note YAML properties, empty state, parse-error state, and value formatting in the Properties panel. Recheck when selected note state or the Properties panel changes. |
+| `apps/web/src/styles.css` | Supporting | Styles note YAML properties, wrapped values, empty states, and parse-error states. Recheck when the right sidebar or Properties panel layout changes. |
+| `test/fixtures/vault/Broken-YAML.md` | Fixture support | Provides invalid frontmatter for local browser/manual verification. Recheck when fixture-backed Properties panel scenarios change. |
+
+#### Verified By
+
+| Requirement / Scenario | Evidence | Proves | Status |
+|---|---|---|---|
+| R1 | `packages/vault-core/src/index.test.ts` - `returns ordered YAML properties when reading a Markdown note` | Note reads return raw content plus ordered YAML properties with exact key spelling and common value types including string, quoted string, boolean, number, null, arrays, nested objects, and inline objects. | Passing |
+| R2-S1 | `packages/vault-core/src/index.test.ts` - `returns an empty YAML property list for notes without frontmatter or with empty frontmatter` | Notes without frontmatter and notes with empty frontmatter return explicit empty YAML property state without parse errors. | Passing |
+| R2-S2 | `packages/vault-core/src/index.test.ts` - `reports invalid YAML frontmatter without throwing` | Invalid YAML frontmatter returns a parse error and does not block Markdown content reads. | Passing |
+| R2-S3 | `packages/vault-core/src/index.test.ts` - `reports missing frontmatter closing delimiters without parsing body delimiters` | Missing closing delimiters produce a parse error, and later Markdown body `---` blocks are not treated as frontmatter. | Passing |
+| R1, R2 | `apps/server/src/http.test.ts` - `returns YAML properties and parse errors when reading notes` | `GET /api/notes/read` returns parsed YAML property data and parse-error metadata in the note response. | Passing |
+| R1-S1 | `tests/e2e/dashboard-fixture.spec.ts` - `loads the fixture vault without touching the real vault` | Selecting `Dashboard.md` from the safe fixture vault shows `Note YAML` rows including `created` and `dashboard`, without using the real vault. | Passing |
+| R1, R3 | `tests/e2e/dashboard-fixture.spec.ts` - `keeps mode switching keyboard accessible and selected note stable` | Switching editor modes keeps the selected note stable and keeps the `Note YAML` property panel visible for the selected note. | Passing |
+| R1, R2 | Manual API smoke `GET /api/notes/read?path=Dashboard.md`, `Today.md`, and `Broken-YAML.md` against fixture dev server | Fixture-backed local API returns YAML rows, explicit empty properties, and parse-error metadata for the three UI states without touching the real vault. | Passing |
+| R1, R2, R3 | Browser smoke `/` with `test/fixtures/vault` notes `Dashboard.md`, `Today.md`, and `Broken-YAML.md` | The Properties panel shows ordered YAML rows for a frontmatter note, replaces them with the empty state for a no-frontmatter note, shows a parse error for invalid YAML, keeps raw Markdown visible, and omits Dashboard app metadata from the panel. | Passing |
+
+#### Verification Gaps
+
+- No known verification gaps for accepted DASH-003 behavior. Current automated unit/API/E2E evidence covers parsing, API transport, fixture-backed visible YAML rows, and selected-note stability; recorded manual API/browser smoke covers no-frontmatter and invalid-frontmatter UI states.
+
+#### Notes
+
+- This Story should preserve raw Markdown content exactly; displaying YAML properties must not rewrite frontmatter.
+- Implementation note: selected note YAML properties are returned by the local note-read API and rendered in the right sidebar without the previous App Metadata group.
+- `verified` status and `last_verified: 2026-06-12` record Taylor acceptance of the current YAML properties behavior. A separate acceptance walkthrough report was not found during the 2026-06-18 Story verification fix pass.
+
+### Story DASH-004: Toggle Rendered and Raw Markdown
+
+Status: implemented
+Created: 2026-06-12
+Last verified:
+
+As a user, when I view a note, I want to toggle between a rendered view and a raw Markdown view, so that I can either read the note comfortably or inspect and edit the exact Markdown source.
+
+#### R1: Mode Toggle Availability
+
+The system SHALL provide clear raw Markdown and rendered Markdown mode controls when a Markdown note is selected.
+
+##### Scenario R1-S1: Raw Mode Is Available By Default
+
+- WHEN a Markdown note is selected
+- THEN the editor area shows Raw and Rendered mode controls
+- AND Raw mode is active by default.
+
+##### Scenario R1-S2: Empty State Exists In Both Modes
+
+- WHEN no Markdown note is selected
+- THEN Raw mode shows a clear no-note-selected state
+- AND Rendered mode shows a clear no-note-selected state.
+
+#### R2: Source-Preserving Raw Mode
+
+The system SHALL show exact loaded Markdown source in raw mode, including YAML frontmatter, wiki links, embeds, Dataview blocks, and task syntax.
+
+##### Scenario R2-S1: Obsidian Syntax Remains Inspectable
+
+- WHEN a selected note contains YAML frontmatter, wiki-link syntax, embed syntax, task syntax, or Dataview fenced code
+- THEN raw mode keeps that source text inspectable
+- AND rendered mode does not remove access to raw source.
+
+#### R3: Draft-Aware Rendered Mode
+
+The system SHALL present a readable Markdown view that reflects the current draft content without writing to disk.
+
+##### Scenario R3-S1: Rendered Mode Shows Readable Markdown
+
+- WHEN the user switches to rendered mode
+- THEN Markdown headings and task checkbox syntax are presented readably
+- AND source-like Obsidian syntax remains visible when semantic rendering is out of scope.
+
+##### Scenario R3-S2: Unsaved Draft Renders Without Writing
+
+- WHEN the user changes the raw draft and switches to rendered mode
+- THEN rendered mode reflects the current draft
+- AND no note write API request is made by the mode switch.
+
+##### Scenario R3-S3: Plain Dash Lists Render As Bullets
+
+- WHEN the current Markdown draft contains plain dash list items
+- THEN rendered mode presents them as readable bullet items
+- AND Raw mode still preserves the exact dash list source.
+
+#### R4: Mode Switching Safety And Accessibility
+
+The system SHALL preserve selected file, draft content, focus predictability, and assistive-technology state when switching modes.
+
+##### Scenario R4-S1: Keyboard Mode Switch Keeps Note Stable
+
+- WHEN the Rendered control is focused and activated from the keyboard
+- THEN the selected file stays stable
+- AND the active mode is exposed
+- AND selected-note YAML properties remain visible.
+
+##### Scenario R4-S2: Unsupported Markdown Does Not Crash
+
+- WHEN a selected note contains unsupported or Obsidian-specific Markdown syntax
+- THEN rendered mode remains readable
+- AND raw mode remains available as exact source.
+
+##### Scenario R4-S3: Mode State Is Local Only
+
+- WHEN the user switches editor modes
+- THEN mode state remains local UI state
+- AND note content is not sent to an external service.
+
+#### Implemented By
+
+| Path | Role | Recheck Trigger |
+|---|---|---|
+| `apps/web/src/App.tsx` | Primary | Owns rendered/raw mode state, accessible mode controls, raw editor display, rendered preview display, draft-aware switching, and selected-note empty states. Recheck when editor layout, selected-note state, or mode switching changes. |
+| `apps/web/src/MarkdownEditor.tsx` | Primary | Provides the CodeMirror-backed raw editor and rendered presentation mode decorations for headings, strong text, inline code, task checkboxes, frontmatter styling, and draft-preserving edits. Recheck when raw/rendered editor behavior changes. |
+| `apps/web/src/MarkdownPreview.tsx` | Supporting | Provides the rendered-mode empty state when no note is selected. Recheck when empty-state rendering or preview fallback behavior changes. |
+| `apps/web/src/styles.css` | Supporting | Styles the mode toggle, rendered Markdown typography, code blocks, task checkboxes, and empty states. Recheck when editor or preview layout changes. |
+| `apps/web/package.json` | Supporting | Declares the local editor/rendering dependencies used by the web app. Recheck when editor or renderer package choices change. |
+| `test/fixtures/vault/Dashboard.md` | Fixture support | Provides headings, YAML frontmatter, task syntax, wiki-link syntax, and embed syntax for rendered/raw browser verification. Recheck when fixture-backed rendered/raw scenarios change. |
+| `test/fixtures/vault/Today.md` | Fixture support | Provides Dataview fenced-code syntax for unsupported Obsidian syntax verification. Recheck when fixture-backed unsupported-syntax scenarios change. |
+
+#### Verified By
+
+| Requirement / Scenario | Evidence | Proves | Status |
+|---|---|---|---|
+| R1-S1, R2-S1 | `tests/e2e/dashboard-fixture.spec.ts` - `shows a raw and rendered editor mode toggle with raw source active by default` | The selected note shows Raw and Rendered mode controls, Raw is active by default, and raw source includes YAML delimiters, wiki-link syntax, and embed syntax. | Passing |
+| R3-S1 | `tests/e2e/dashboard-fixture.spec.ts` - `renders the selected note as readable Markdown` | Rendered mode shows readable Markdown headings and GFM task checkboxes, keeps wiki-link and embed syntax visible, and presents frontmatter with rendered-mode styling rather than hiding source access. | Passing |
+| R3-S3 | `tests/e2e/dashboard-fixture.spec.ts` - `renders plain dash list items as bullets in rendered mode` | Rendered mode replaces plain dash list markers with bullet presentation while keeping list text readable and preserving source access through Raw mode. | Passing |
+| R3-S2 | `tests/e2e/dashboard-fixture.spec.ts` - `renders unsaved raw draft changes without writing to disk` | Rendered mode reflects current draft content, switching back to raw preserves the draft, and no note write API request is made during mode switches. | Passing |
+| R4-S1 | `tests/e2e/dashboard-fixture.spec.ts` - `keeps mode switching keyboard accessible and selected note stable` | The Rendered control can be focused and activated from the keyboard, exposes active state, keeps the selected file stable, and leaves YAML properties visible. | Passing |
+| R4-S2 | `tests/e2e/dashboard-fixture.spec.ts` - `keeps unsupported Obsidian syntax readable and raw mode available` | Dataview fenced-code syntax stays readable in rendered mode and remains available as exact source in raw mode. | Passing |
+| R1-S2 | `tests/e2e/dashboard-fixture.spec.ts` - `shows empty states in both editor modes when no note is selected` | Raw and rendered modes both show a clear no-note-selected empty state when the Markdown list is empty. | Passing |
+
+#### Verification Gaps
+
+- No known implementation-readiness gaps for DASH-004 after the rendered bullet-list repair.
+- Taylor acceptance is still pending before this Story can move from `implemented` to `verified`.
+- Wikilink linking/rendering remains intentionally out of scope for DASH-004 because current Story notes defer full Obsidian semantic rendering; create or revise a follow-up Story if wikilinks should become navigable/rendered links.
+
+#### Notes
+
+- This Story should not add autosave or implicit writes; saving Markdown remains a separate editing/write-safety concern.
+- Implementation note: rendered mode uses the local CodeMirror editor with presentation decorations over the current draft instead of replacing the editor with a separate rendered document. This keeps editing and source fidelity available while improving readability.
+- Implementation note: `MarkdownPreview.tsx` remains as the rendered-mode empty-state fallback when no note is selected; selected-note rendered mode is owned by `MarkdownEditor.tsx`.
+- Implementation note: Obsidian-specific wiki links, embeds, Dataview blocks, and YAML frontmatter remain visible/readable as source-like content; full Obsidian semantic rendering, including navigable wikilinks, is intentionally deferred.
+- Implementation and automated verification evidence cover the current acceptance criteria; awaiting Taylor acceptance before promotion to `verified`.
+
+### Story DASH-005: Edit and Save Markdown Notes
+
+Status: implemented
+Created: 2026-06-12
+Last verified:
+
+As a user, I want to open a note in edit mode, edit its Markdown content, and explicitly save my changes, so that I can update local Markdown notes from Dashboard without leaving the app.
+
+#### R1: Source-Preserving Editing
+
+The system SHALL let the user edit the selected note's Markdown draft in raw and rendered modes while preserving the same draft content across mode switches.
+
+##### Scenario R1-S1: Raw Edit Preserves Markdown Source
+
+- WHEN a Markdown note is selected in raw mode
+- THEN the user can type and edit exact Markdown source
+- AND YAML frontmatter, wiki links, embeds, Dataview blocks, and task checkbox syntax remain editable as source.
+
+##### Scenario R1-S2: Rendered Edit Preserves Raw Source
+
+- WHEN the user edits Markdown in rendered mode
+- THEN the editor presents live Markdown affordances while editing
+- AND switching back to raw mode preserves the exact underlying Markdown draft.
+
+##### Scenario R1-S3: Mode Switch Does Not Save
+
+- WHEN the user switches between raw and rendered edit modes
+- THEN Dashboard preserves the current draft
+- AND does not write to disk by itself.
+
+#### R2: Explicit Save Flow
+
+The system SHALL show a visible save action when the current draft differs from the saved baseline and update that baseline after a successful local API save.
+
+##### Scenario R2-S1: Dirty Draft Shows Save Action
+
+- WHEN the user changes the selected note draft
+- THEN Dashboard shows a visible save action
+- AND the save action is associated with the selected Markdown file.
+
+##### Scenario R2-S2: Successful Save Persists Draft
+
+- WHEN the server is in read-write mode and the user saves
+- THEN the current draft is written through the local API
+- AND the saved baseline updates
+- AND the saved content remains visible after reload.
+
+##### Scenario R2-S3: Post-Save State Stays Coherent
+
+- WHEN a save succeeds
+- THEN the selected file remains selected
+- AND the YAML properties panel and raw/rendered mode state remain coherent for the saved note.
+
+#### R3: Write Safety And Recovery
+
+The system SHALL block unsafe writes, preserve unsaved drafts on failures, and avoid silently discarding edits.
+
+##### Scenario R3-S1: Read-Only Mode Blocks Save
+
+- WHEN the server is read-only and the user tries to save
+- THEN Dashboard blocks the write before a note write request occurs
+- AND shows a clear read-only message
+- AND keeps the local draft visible.
+
+##### Scenario R3-S2: Save Failure Keeps Draft
+
+- WHEN a local API save fails
+- THEN Dashboard leaves the draft visible
+- AND keeps the save action available
+- AND shows a recoverable error.
+
+##### Scenario R3-S3: File Selection Protects Unsaved Draft
+
+- WHEN the user selects another file while the current draft has unsaved changes
+- THEN Dashboard prompts before discarding the draft
+- AND proceeds only after explicit discard.
+
+##### Scenario R3-S4: Refresh Or Directory Change Protects Unsaved Draft
+
+- WHEN the user refreshes the directory or changes the active directory while unsaved changes exist
+- THEN Dashboard prompts before discarding the draft
+- AND preserves the draft when the user cancels.
+
+#### R4: Local-Only Editing
+
+The system SHALL keep editing and saving local to the selected Markdown directory and avoid sending note content to external services.
+
+##### Scenario R4-S1: Save Uses Local API Only
+
+- WHEN the user saves a note
+- THEN Dashboard writes through the local API under the active root
+- AND does not send note content to an external service.
+
+#### Implemented By
+
+| Path | Role | Recheck Trigger |
+|---|---|---|
+| `apps/web/src/App.tsx` | Current primary | Owns selected-note draft state, saved-content baseline, dirty-state derivation, save action wiring, API save success handling, and raw/rendered mode switching. |
+| `apps/web/src/MarkdownEditor.tsx` | Current primary | Allows controlled raw CodeMirror draft edits and rendered live-preview editing using source-preserving decorations. |
+| `apps/web/src/styles.css` | Current supporting | Styles the compact save action and save state messaging. |
+| `package.json` | Current supporting | Provides `test:e2e:write` for isolated write-mode browser tests. |
+| `playwright.config.ts` | Current supporting | Copies the fixture vault to an ignored temporary write-mode root when `DASHBOARD_READONLY=false`. |
+| `apps/web/src/MarkdownPreview.tsx` | Current supporting | Provides rendered empty states when no note is selected. |
+| `apps/server/src/http.ts` | Current partial support | Existing `PUT /api/notes/write` endpoint can save Markdown when the server is not read-only. |
+| `packages/vault-core/src/index.ts` | Current partial support | Existing `writeMarkdownNote` preserves raw content writes under the active directory root. |
+| `tests/e2e/dashboard-fixture.spec.ts` | Current verification support | Covers raw edit dirty-state save, explicit local API write, post-save baseline reset, and persistence after reload in write mode. |
+| `README.md` | Current supporting | Documents the implemented edit, save, draft-protection, and write-mode test workflows. |
+
+#### Verified By
+
+| Requirement / Scenario | Evidence | Proves | Status |
+|---|---|---|---|
+| R1-S1, R2-S2 | `tests/e2e/dashboard-fixture.spec.ts` - `raw edit and explicit save persists through the local API @write` | Raw Markdown edits can be typed, saved explicitly through the local API, hidden again after the saved baseline updates, and remain visible after reload. | Passing via `pnpm test:e2e:write` |
+| R3-S1 | `tests/e2e/dashboard-fixture.spec.ts` - `blocks save in read-only mode without writing` | Read-only mode blocks explicit saves before any write request while preserving the local draft. | Passing via `pnpm exec playwright test --grep "read-only"` |
+| R3-S2 | `tests/e2e/dashboard-fixture.spec.ts` - `keeps unsaved draft visible after save failure @write` | Failed local API saves keep the draft visible, leave the save action available, and show the server error. | Passing via `DASHBOARD_READONLY=false pnpm exec playwright test --grep "save failure|raw edit"` |
+| R3-S3 | `tests/e2e/dashboard-fixture.spec.ts` - `protects unsaved edits when selecting another file` | File selection prompts before discarding an unsaved draft, supports cancel, and proceeds only after explicit discard. | Passing via `pnpm exec playwright test --grep "protects unsaved"` |
+| R3-S4 | `tests/e2e/dashboard-fixture.spec.ts` - `protects unsaved edits when refreshing or changing directory` | Refresh and active-directory changes prompt before discarding an unsaved draft and preserve the draft when canceled. | Passing via `pnpm exec playwright test --grep "protects unsaved"` |
+| R1-S2, R1-S3 | `tests/e2e/dashboard-fixture.spec.ts` - `edits rendered Markdown presentation while preserving raw source` | Rendered mode remains editable, shows live Markdown presentation affordances, preserves exact raw source after switching back to raw, and does not write on mode switch. | Passing via `pnpm exec playwright test --grep "rendered|unsupported"` |
+| R3-S1, R2-S2 | `apps/server/src/http.test.ts` - `blocks writes in read-only mode`, `allows writes when read-write mode is explicit` | The local API enforces read-only mode and returns saved note content in write mode. | Passing via `pnpm test` |
+| R1-S1, R4-S1 | `packages/vault-core/src/index.test.ts` - `preserves frontmatter when writing raw content` | Vault-core writes exact raw Markdown content under the active root. | Passing via `pnpm test` |
+| R1-R4 | Full read-only browser suite | Existing directory selection, tree browsing, properties, rendered/raw behavior, read-only blocking, draft protection, and empty states still pass. | Passing via `pnpm test:e2e` |
+| R2, R3 | Full write-mode browser suite | Write-mode save success and save failure recovery pass against an isolated fixture copy. | Passing via `pnpm test:e2e:write` |
+
+#### Verification Gaps
+
+- No known implementation-readiness gaps remain.
+- Taylor acceptance is still pending before this Story can move from `implemented` to `verified`.
+
+#### Notes
+
+- This Story extends DASH-004. DASH-004 owns viewing and toggling between raw/rendered modes; DASH-005 owns edit mode, explicit save, rendered editing, and draft-loss protection.
+- Implementation started on `feature/dash-005-edit-and-save-markdown`.
+- Raw edit dirty-state and save success are implemented and covered by write-mode Playwright against an isolated fixture copy.
+- Read-only save blocking and failed-save recovery are implemented and covered by Playwright.
+- Unsaved-change protection is implemented for file selection, refresh, and active-directory changes and covered by Playwright.
+- Rendered edit mode uses CodeMirror live-preview decorations instead of a separate rich-text editor stack, preserving the raw Markdown source as the single draft.
+- Implementation and automated verification are complete; awaiting Taylor acceptance before promotion to `verified`.
+
+## Deferred Scope
+
+- File creation, rename, move, delete, and broader file-management workflows.
+- Search, filtering, saved queries, backlinks, outgoing links, unresolved links, and relation-aware discovery.
+- First-class note types, typed metadata editing, and relation editing beyond YAML property display.
+- Task-specific workflows such as task parsing, completion toggles, boards, or calendars.
+- Plugin runtime, Core Plugins, Community Plugins, and plugin permission management.
+- Richer relation visualizations, dashboards, timelines, and workflow-specific views.
+- Hosted sync, team collaboration, mobile-first UX, and AI-assisted editing.
+
+## Completion Criteria
+
+- Stories in this Epic are verified through user acceptance.
+- Deferred Scope is explicitly accepted as outside this Epic outcome.
+- Cross-story concerns have no unresolved blockers.
+- The Epic Description and Outcome accurately reflect the verified Stories.
+- The core editing loop remains local-first, source-preserving, and explicit about write behavior.
+
+## Cross-Story Concerns
+
+- **Source fidelity:** raw Markdown, YAML frontmatter, wiki links, embeds, Dataview/query blocks, and task syntax must remain inspectable and preserved when editing or saving.
+- **Vault safety:** reads and writes must stay scoped to the active local directory; real-vault writes remain opt-in.
+- **Write clarity:** read-only/read-write mode must remain explicit, and saving must be a visible user action rather than an implicit side effect.
+- **Draft safety:** file selection, refresh, directory changes, mode switches, and save failures must not silently discard unsaved edits.
+- **Accessibility:** directory navigation, mode switching, editing, save actions, status messages, and recovery paths should remain keyboard-accessible and screen-reader understandable.
+- **Public-safe docs:** this Epic may reference the private PRD path, but should only summarize product direction that is safe to keep in the app repository.
+
+## Migration Notes
+
+- This file replaces the migration-era flat Epic file at `docs/epics/DASH-E001-basic-markdown-file-editing.md`.
+- The embedded Stories replace legacy standalone Story files under `docs/stories/`.
+- `DASH-001`, `DASH-002`, and `DASH-003` remain `verified` because their prior acceptance evidence is preserved.
+- `DASH-004` and `DASH-005` remain `implemented` because automated verification evidence is preserved but Taylor acceptance is still pending.
+- Search/filtering and plugin architecture are important Dashboard directions, but they should be separate Stories or Epics rather than completion blockers for the core Markdown editing journey.
