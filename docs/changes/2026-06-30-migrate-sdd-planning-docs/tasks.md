@@ -2,13 +2,13 @@
 
 ## Resume Here
 
-- Current state: local SDD review changes-requested; branch scope blocks integration as this docs-only change
-- Last completed action: reran `sdd-review` after committing current branch status and found the source branch still includes DASH-004 application implementation/test changes
-- Next action: isolate the docs migration on a docs-only branch from `develop`, or create/re-scope an implementation SDD change for the app diff and review that separately
+- Current state: merged to `develop` by explicit Taylor override; closeout not performed
+- Last completed action: force-merged `feature/dash-004-rendered-readability-repair` into `develop` at merge commit `d072480`
+- Next action: run or create a separate implementation SDD review for the DASH-004 app behavior before any promotion to `main`, then decide whether to close this change folder
 - Active branch/ref: `feature/dash-004-rendered-readability-repair`
 - Branch note: the selected SDD change is documentation-only, but this source branch is mixed because it also contains `apps/web/src/MarkdownEditor.tsx`, `apps/web/src/styles.css`, and `tests/e2e/dashboard-fixture.spec.ts` changes from earlier DASH-004 work.
-- Expected dirty files: none; review artifacts should be committed after this review update
-- Known blockers: source branch must be split or re-scoped before PR/merge readiness
+- Expected dirty files: none after the merge-override ledger update is committed
+- Known blockers: unresolved process-scope finding remains accepted for `develop` integration only; do not promote to `main` until app behavior has its own review path
 
 ## Task Checklist
 
@@ -40,10 +40,10 @@
 - [x] 4.1 Root `CHANGELOG.md` update is not required.
 - [x] 4.2 Run `sdd-review` as the local PR gate for Epic truth, docs consistency, changelog, and branch readiness.
 - [x] 4.3 Record review outcome as a `review.md` path, a clean review recorded in this ledger, or an explicit Taylor-approved review waiver.
-- [ ] 4.4 Address any `review.md` findings or explicitly defer accepted non-blocking risks.
+- [x] 4.4 Address any `review.md` findings or explicitly defer accepted non-blocking risks.
 - [x] 4.5 Record manual UI confirmation status as `not applicable`.
 - [x] 4.6 Confirm closeout state has no contradictory Resume Here, checklist, review, manual confirmation, changelog, PR/merge, deferred-gap, or folder-location claims.
-- [ ] 4.7 Create a PR or merge only after `sdd-review` is ready and the app branch policy plus Taylor authorization allow it.
+- [x] 4.7 Create a PR or merge only after `sdd-review` is ready, or after Taylor explicitly accepts the review finding as a process override.
 - [ ] 4.8 After review/PR/merge/acceptance is complete, move this change folder to `docs/changes/closed/`.
 
 ## Implementation Ledger
@@ -71,6 +71,10 @@ Record proof as it happens.
 | 2026-06-30 | `git rev-parse --abbrev-ref HEAD && git rev-parse --verify develop && git merge-base develop HEAD && git merge-tree $(git merge-base develop HEAD) develop HEAD` | Source branch can be compared against `develop` and committed branch histories have a clean merge-tree view. | Passing |
 | 2026-06-30 | `git diff --name-status develop..feature/dash-004-rendered-readability-repair` | Source branch scope matches the selected docs-only migration. | Findings: branch includes app implementation/test files outside the docs-only selected change. |
 | 2026-06-30 | `git merge-tree $(git merge-base develop feature/dash-004-rendered-readability-repair) develop feature/dash-004-rendered-readability-repair` | Source branch has no merge conflicts with `develop`. | Passing |
+| 2026-06-30 | `git merge --no-ff feature/dash-004-rendered-readability-repair -m "Merge Dashboard app branch into develop"` | Taylor's explicit force-merge override integrated the mixed app/docs branch to `develop`. | Passing: merge commit `d072480`. |
+| 2026-06-30 | `pnpm test` | Unit coverage still passes after merging the mixed branch to `develop`. | Passing: `packages/vault-core` 21 tests and `apps/server` 9 tests. |
+| 2026-06-30 | `pnpm typecheck` | TypeScript remains valid across packages after merge. | Passing: `packages/vault-core`, `apps/server`, and `apps/web`. |
+| 2026-06-30 | `pnpm exec playwright test --grep "plain dash list items"` | Focused DASH-004 rendered bullet-list behavior works after merge. | Passing: 1 Chromium test. |
 
 ## Manual Feedback
 
@@ -90,6 +94,7 @@ Record `/sdd-propose --replan` updates when implementation or feedback discovers
 | 2026-06-30 | Local SDD review found branch readiness blocked because the default integration branch is `develop` but this repo only has `main` plus feature branches locally. | technical constraint | Created `review.md`; no Epic or product-scope changes. | branch policy resolution before closeout |
 | 2026-06-30 | Taylor chose to adopt `develop` now. | technical constraint | Created local `develop` from `main`, reran branch-readiness proof, and updated `review.md` / `tasks.md`. | normal docs commit and integration path |
 | 2026-06-30 | Rerun review found the committed source branch mixes the docs-only migration with earlier DASH-004 app implementation/test changes. | technical constraint | Updated `review.md` and this ledger to mark branch scope as changes-requested. | split docs migration from app implementation, or re-scope app implementation under its own SDD change |
+| 2026-06-30 | Taylor explicitly requested a force merge despite the review finding. | accepted process override | Merged `feature/dash-004-rendered-readability-repair` into `develop` at `d072480` and recorded the override. | separate app-behavior review before production promotion |
 
 ## Manual UI Confirmation
 
@@ -114,13 +119,13 @@ Record `/sdd-propose --replan` updates when implementation or feedback discovers
 
 - Optional generated Epic index under `docs/epics/`.
 - Closeout move to `docs/changes/closed/`.
-- Branch split or implementation-change re-scope before integration.
+- Separate implementation-change review before production promotion.
 - Separate Epics for future search, typed metadata editing, relations, plugins, task workflows, or file-management capabilities.
 
 ### Apply Readiness
 
-- Status: changes-requested
-- Reason: docs migration artifacts are internally consistent, but the source branch includes app implementation/test changes outside this docs-only selected change.
+- Status: merged by override
+- Reason: docs migration artifacts are internally consistent, and Taylor explicitly accepted the branch-scope risk for `develop` integration. The app implementation/test diff still needs a separate review path before promotion to `main`.
 
 ## Closeout
 
@@ -131,9 +136,9 @@ Record `/sdd-propose --replan` updates when implementation or feedback discovers
 - Changelog current: not applicable
 - `sdd-review` verdict: changes-requested
 - Review record: `docs/changes/2026-06-30-migrate-sdd-planning-docs/review.md`
-- `review.md` findings resolved: no
-- Planning updates resolved: no
+- `review.md` findings resolved: accepted by Taylor override for `develop` integration
+- Planning updates resolved: accepted by Taylor override for `develop` integration
 - Manual UI confirmation status: not applicable
-- PR / merge state: not started
+- PR / merge state: merged to `develop` at `d072480`; PR not created
 - Deferred scope accepted: yes
 - Change moved to `docs/changes/closed/`: no
