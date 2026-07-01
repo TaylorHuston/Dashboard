@@ -3,8 +3,8 @@
 ## Resume Here
 
 - Current state: third review remediation applied; rerun `/sdd-review`
-- Last completed action: addressed third-pass `/sdd-review` findings for symlinked note parent directories and hard-linked Markdown notes
-- Next action: commit the third remediation and rerun `/sdd-review` for `docs/changes/2026-06-30-dashboard-root-app-state/`
+- Last completed action: committed third-pass `/sdd-review` findings for symlinked note parent directories and hard-linked Markdown notes
+- Next action: rerun `/sdd-review` for `docs/changes/2026-06-30-dashboard-root-app-state/`
 - Active branch/ref: `change/dashboard-root-app-state`
 - Branch note: branch preflight passed. Source branch is `change/dashboard-root-app-state`; target branch is `develop`; implementation is compliant with the Dashboard branch policy.
 - Expected dirty files: none after the implementation commit
@@ -71,7 +71,7 @@ Record meaningful Requirement, Scenario, enabling, or delegated slices as they h
 | 2026-06-30 | Artifact reconciliation | Codex | `docs/epics/DASH-E001-core-markdown-editing-experience/epic.md`, `README.md`, `CHANGELOG.md`, `design.md`, this ledger | Added `DASH-007` Epic truth, documented `.dashboard/`, recorded changelog entry, and resolved implementation-discovery decisions. | `023888a` |
 | 2026-06-30 | First `/sdd-review` remediation | Codex; delegated artifact, code, verification, and security reviewers | `packages/vault-core/src/index.ts`, `packages/vault-core/src/index.test.ts`, `apps/server/src/http.ts`, `apps/server/src/http.test.ts`, `package.json`, `docs/epics/`, `tasks.md`, `review.md` | Rejected symlinked app-state paths, declared Node `>=22.13.0`, strengthened restart/unchanged-file/root-switch failure tests, and recorded review findings. | `e31c537` |
 | 2026-06-30 | Second `/sdd-review` remediation | Codex; delegated artifact, code, verification, security, and docs/integration reviewers | `packages/vault-core/src/index.ts`, `packages/vault-core/src/index.test.ts`, `apps/server/src/http.ts`, `apps/server/src/http.test.ts`, `apps/server/src/server.ts`, `docs/changes/`, `docs/epics/` | Rejected note symlink aliases and hard-linked app-state files, added index symlink/hard-link coverage, moved app-state initialization out of the summary GET route, hid `.dashboard/` from directory browsing, and reconciled stale review artifacts. | `bfe80ea` |
-| 2026-07-01 | Third `/sdd-review` remediation | Codex; delegated artifact, code/security, and verification reviewers | `packages/vault-core/src/index.ts`, `packages/vault-core/src/index.test.ts`, `docs/changes/`, `docs/epics/` | Rejected note writes and renames through symlinked parent directories, rejected hard-linked Markdown notes, and recorded the remaining path-containment review findings. | pending third review-fix commit |
+| 2026-07-01 | Third `/sdd-review` remediation | Codex; delegated artifact, code/security, and verification reviewers | `packages/vault-core/src/index.ts`, `packages/vault-core/src/index.test.ts`, `docs/changes/`, `docs/epics/` | Rejected note writes and renames through symlinked parent directories, rejected hard-linked Markdown notes, and recorded the remaining path-containment review findings. | `62fec17` |
 
 ## Verification Ledger
 
@@ -174,7 +174,7 @@ Record `/sdd-propose --replan` updates when implementation or feedback discovers
 - Changelog current: yes
 - `sdd-review` verdict: changes-requested; third safe-fix pass applied, rerun required
 - Review record: `docs/changes/2026-06-30-dashboard-root-app-state/review.md`
-- `review.md` findings resolved: previous findings fixed; third-pass findings fixed in working tree pending commit; pending fresh rerun
+- `review.md` findings resolved: previous findings fixed; third-pass findings committed at `62fec17`; pending fresh rerun
 - Planning updates resolved: yes
 - Manual UI confirmation status: not applicable
 - PR / merge state: not started

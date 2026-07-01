@@ -108,7 +108,7 @@ Safe review fixes were applied during this third review pass. Rerun `/sdd-review
 - Source branch: `change/dashboard-root-app-state`
 - Target branch: `develop`
 - Conflict check: clean before third remediation; rerun required after third remediation commit
-- Commit state: third remediation in working tree; commit and rerun required for a clean verdict
+- Commit state: third remediation committed as `62fec17`; rerun required for a clean verdict
 - PR status: not created
 - Merge status: not merged
 
@@ -116,4 +116,4 @@ Safe review fixes were applied during this third review pass. Rerun `/sdd-review
 
 - 2026-06-30: Review created. Findings were safe and in scope, so remediation was applied in the same review pass and committed as `e31c537`. Rerun `/sdd-review` for a fresh ready verdict.
 - 2026-06-30: Fresh review rerun found additional safe in-scope findings. Remediation was applied in the same review pass for note symlink aliases, app-state hard links, summary GET side effects, directory browse exclusion, and stale artifacts, then committed as `bfe80ea`. Rerun `/sdd-review` for a fresh ready verdict.
-- 2026-07-01: Fresh review rerun found additional safe in-scope findings around symlinked note parent directories and hard-linked Markdown notes. Remediation was applied in the same review pass and awaits commit. Rerun `/sdd-review` for a fresh ready verdict.
+- 2026-07-01: Fresh review rerun found additional safe in-scope findings around symlinked note parent directories and hard-linked Markdown notes. Remediation was applied in the same review pass and committed as `62fec17`. Rerun `/sdd-review` for a fresh ready verdict.
