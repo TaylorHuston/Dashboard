@@ -81,9 +81,9 @@ Record meaningful Requirement, Scenario, enabling, or delegated slices as they h
 |---|---|---|---|---|---|
 | 2026-06-30 | Planning | Codex; `sdd-propose` | `docs/changes/2026-06-30-keep-index-current/` | Created proposal, design, and task ledger for `DASH-008` index freshness. | uncommitted |
 | 2026-06-30 | Discovery / branch | Codex; `sdd-apply`; specialist routing checked, no extra specialist skill loaded | Git state, `AGENTS.md`, `README.md`, `package.json`, target Epic, change artifacts | Created `change/keep-index-current`; noted unrelated pre-existing docs changes and preserved them. | uncommitted |
-| 2026-06-30 | `DASH-008` R1-R2 | Codex; BDD/TDD in main thread because the slice was tightly scoped | `packages/vault-core/src/index.ts`, `packages/vault-core/src/index.test.ts` | Added rebuildable SQLite Markdown file catalog, source reconciliation, deleted-DB rebuild, stale-row removal, and catalog read helpers. | uncommitted |
-| 2026-06-30 | `DASH-008` R3-R4 | Codex; BDD/TDD in main thread because server hooks and tests touched the same small surface | `apps/server/src/http.ts`, `apps/server/src/http.test.ts`, `apps/server/src/server.ts` | Added startup/root-switch reconciliation, write/rename refresh hooks, stale-index reporting on refresh failure, optional watcher hints, and periodic reconciliation. | uncommitted |
-| 2026-06-30 | Docs / artifact reconciliation | Codex; `sdd-apply` | Epic, README, CHANGELOG, `design.md`, `tasks.md` | Added `DASH-008` Epic truth, public-safe docs/changelog, and recorded no-new-dependency watcher decision. | uncommitted |
+| 2026-06-30 | `DASH-008` R1-R2 | Codex; BDD/TDD in main thread because the slice was tightly scoped | `packages/vault-core/src/index.ts`, `packages/vault-core/src/index.test.ts` | Added rebuildable SQLite Markdown file catalog, source reconciliation, deleted-DB rebuild, stale-row removal, and catalog read helpers. | `2007fbc` |
+| 2026-06-30 | `DASH-008` R3-R4 | Codex; BDD/TDD in main thread because server hooks and tests touched the same small surface | `apps/server/src/http.ts`, `apps/server/src/http.test.ts`, `apps/server/src/server.ts` | Added startup/root-switch reconciliation, write/rename refresh hooks, stale-index reporting on refresh failure, optional watcher hints, and periodic reconciliation. | `2007fbc` |
+| 2026-06-30 | Docs / artifact reconciliation | Codex; `sdd-apply` | Epic, README, CHANGELOG, `design.md`, `tasks.md`, ADR files | Added `DASH-008` Epic truth, public-safe docs/changelog, accepted ADR dependency, and recorded no-new-dependency watcher decision. | `2007fbc` |
 
 ## Verification Ledger
 
@@ -144,6 +144,6 @@ Record `/sdd-propose --replan` updates when implementation or feedback discovers
 - `review.md` findings resolved: pending review.
 - Planning updates resolved: yes; no replan needed.
 - Manual UI confirmation status: not applicable; no browser-visible workflow was added.
-- PR / merge state: local branch `change/keep-index-current`, not merged.
+- PR / merge state: local branch `change/keep-index-current`, implementation commit `2007fbc`, not merged.
 - Deferred scope accepted: full-text search, backlinks, chunking, embeddings, and stable cross-rename file identity remain deferred.
 - Change moved to `docs/changes/closed/`: no.
