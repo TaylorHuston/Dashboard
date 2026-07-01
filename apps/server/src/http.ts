@@ -1,19 +1,120 @@
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
+import { watch, type FSWatcher } from "node:fs";
 import {
   browseDirectory,
   ensureDashboardAppState,
   getVaultSummary,
   listMarkdownNotes,
   readMarkdownNote,
+  reconcileDashboardIndex,
+  refreshDashboardIndexEntry,
   renameMarkdownNote,
   validateVaultRoot,
   writeMarkdownNote,
 } from "@dashboard/vault-core";
 import type { ServerConfig } from "./config.js";
 
+interface DashboardIndexController {
+  reconcile(vaultRoot: string): Promise<void>;
+  refreshEntry(vaultRoot: string, notePath: string): Promise<void>;
+}
+
+interface DashboardServerOptions {
+  index?: DashboardIndexController;
+  watchFiles?: boolean;
+}
+
 interface JsonResponse {
   status?: number;
   body: unknown;
+}
+
+interface DashboardServerState extends ServerConfig {
+  indexNeedsReconciliation: boolean;
+}
+
+const defaultIndexController: DashboardIndexController = {
+  async reconcile(vaultRoot: string): Promise<void> {
+    await reconcileDashboardIndex(vaultRoot);
+  },
+  async refreshEntry(vaultRoot: string, notePath: string): Promise<void> {
+    await refreshDashboardIndexEntry(vaultRoot, notePath);
+  },
+};
+
+class DashboardIndexWatcher {
+  private watcher: FSWatcher | null = null;
+  private debounceTimer: NodeJS.Timeout | null = null;
+  private reconcileTimer: NodeJS.Timeout | null = null;
+
+  constructor(
+    private vaultRoot: string,
+    private readonly index: DashboardIndexController,
+    private readonly markNeedsReconciliation: () => void,
+  ) {}
+
+  start(): void {
+    this.rebind(this.vaultRoot);
+  }
+
+  rebind(vaultRoot: string): void {
+    this.stop();
+    this.vaultRoot = vaultRoot;
+
+    try {
+      try {
+        this.watcher = watch(vaultRoot, { recursive: true }, (_eventType, filename) => {
+          if (!filename || filename.toString().toLowerCase().endsWith(".md")) {
+            this.scheduleReconciliation();
+          }
+        });
+      } catch {
+        this.watcher = watch(vaultRoot, (_eventType, filename) => {
+          if (!filename || filename.toString().toLowerCase().endsWith(".md")) {
+            this.scheduleReconciliation();
+          }
+        });
+      }
+      this.watcher.on("error", () => {
+        this.markNeedsReconciliation();
+      });
+    } catch {
+      this.markNeedsReconciliation();
+    }
+
+    this.reconcileTimer = setInterval(() => {
+      this.scheduleReconciliation();
+    }, 5 * 60 * 1000);
+    this.reconcileTimer.unref();
+  }
+
+  stop(): void {
+    if (this.debounceTimer) {
+      clearTimeout(this.debounceTimer);
+      this.debounceTimer = null;
+    }
+
+    if (this.reconcileTimer) {
+      clearInterval(this.reconcileTimer);
+      this.reconcileTimer = null;
+    }
+
+    this.watcher?.close();
+    this.watcher = null;
+  }
+
+  private scheduleReconciliation(): void {
+    if (this.debounceTimer) {
+      clearTimeout(this.debounceTimer);
+    }
+
+    this.debounceTimer = setTimeout(() => {
+      this.index.reconcile(this.vaultRoot).catch(() => {
+        this.markNeedsReconciliation();
+      });
+    }, 250);
+    this.debounceTimer.unref();
+  }
 }
 
 function sendJson(response: ServerResponse, { status = 200, body }: JsonResponse): void {
@@ -39,7 +140,9 @@ function readBody(request: IncomingMessage): Promise<string> {
 async function routeRequest(
   request: IncomingMessage,
   response: ServerResponse,
-  state: ServerConfig,
+  state: DashboardServerState,
+  index: DashboardIndexController,
+  indexWatcher: DashboardIndexWatcher | null,
 ): Promise<void> {
   const url = new URL(request.url ?? "/", `http://${request.headers.host ?? "localhost"}`);
 
@@ -49,7 +152,12 @@ async function routeRequest(
   }
 
   if (request.method === "GET" && url.pathname === "/api/vault/summary") {
-    sendJson(response, { body: await getVaultSummary(state.vaultRoot, state.readonly) });
+    sendJson(response, {
+      body: {
+        ...(await getVaultSummary(state.vaultRoot, state.readonly)),
+        index: { needsReconciliation: state.indexNeedsReconciliation },
+      },
+    });
     return;
   }
 
@@ -82,8 +190,14 @@ async function routeRequest(
     try {
       const nextVaultRoot = await validateVaultRoot(payload.path);
       await ensureDashboardAppState(nextVaultRoot);
-      summary = await getVaultSummary(nextVaultRoot, state.readonly);
+      await index.reconcile(nextVaultRoot);
+      summary = {
+        ...(await getVaultSummary(nextVaultRoot, state.readonly)),
+        index: { needsReconciliation: false },
+      };
       state.vaultRoot = nextVaultRoot;
+      state.indexNeedsReconciliation = false;
+      indexWatcher?.rebind(nextVaultRoot);
     } catch (error) {
       const message = error instanceof Error ? error.message : "Invalid vault path";
       sendJson(response, { status: 400, body: { error: message } });
@@ -130,9 +244,14 @@ async function routeRequest(
     }
 
     try {
-      sendJson(response, {
-        body: await writeMarkdownNote(state.vaultRoot, payload.path, payload.content),
-      });
+      const note = await writeMarkdownNote(state.vaultRoot, payload.path, payload.content);
+      try {
+        await index.refreshEntry(state.vaultRoot, note.path);
+        state.indexNeedsReconciliation = false;
+      } catch {
+        state.indexNeedsReconciliation = true;
+      }
+      sendJson(response, { body: note });
     } catch (error) {
       const message = error instanceof Error ? error.message : "Failed to write note";
       sendJson(response, { status: 400, body: { error: message } });
@@ -154,9 +273,15 @@ async function routeRequest(
     }
 
     try {
-      sendJson(response, {
-        body: await renameMarkdownNote(state.vaultRoot, payload.path, payload.title),
-      });
+      const note = await renameMarkdownNote(state.vaultRoot, payload.path, payload.title);
+      try {
+        await index.refreshEntry(state.vaultRoot, payload.path);
+        await index.refreshEntry(state.vaultRoot, note.path);
+        state.indexNeedsReconciliation = false;
+      } catch {
+        state.indexNeedsReconciliation = true;
+      }
+      sendJson(response, { body: note });
     } catch (error) {
       const message = error instanceof Error ? error.message : "Failed to rename note";
       sendJson(response, { status: 400, body: { error: message } });
@@ -167,13 +292,26 @@ async function routeRequest(
   sendJson(response, { status: 404, body: { error: "Not found" } });
 }
 
-export function createDashboardServer(config: ServerConfig) {
-  const state: ServerConfig = { ...config };
+export function createDashboardServer(config: ServerConfig, options: DashboardServerOptions = {}) {
+  const state: DashboardServerState = { ...config, indexNeedsReconciliation: false };
+  const index = options.index ?? defaultIndexController;
+  const indexWatcher = options.watchFiles
+    ? new DashboardIndexWatcher(state.vaultRoot, index, () => {
+        state.indexNeedsReconciliation = true;
+      })
+    : null;
+  indexWatcher?.start();
 
-  return createServer((request, response) => {
-    routeRequest(request, response, state).catch((error: unknown) => {
+  const server = createServer((request, response) => {
+    routeRequest(request, response, state, index, indexWatcher).catch((error: unknown) => {
       const message = error instanceof Error ? error.message : "Unknown server error";
       sendJson(response, { status: 500, body: { error: message } });
     });
   });
+
+  server.on("close", () => {
+    indexWatcher?.stop();
+  });
+
+  return server;
 }

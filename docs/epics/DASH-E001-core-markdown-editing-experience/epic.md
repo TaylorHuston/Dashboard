@@ -866,12 +866,141 @@ The system SHALL exclude `.dashboard/` from Markdown note browsing, scanning, an
 - Read-only note mode still allows app-state initialization needed for read/index behavior; note writes and renames remain blocked by read-only mode and `.dashboard/` note-operation rejection.
 - Dashboard requires Node `>=22.13.0` because it uses the built-in `node:sqlite` module.
 
+### Story DASH-008: Keep Dashboard Index Current
+
+Status: implemented
+Created: 2026-06-30
+Last verified: 2026-06-30
+
+As a local Dashboard user, I want Dashboard's local index to reflect Markdown files as they are created, edited, moved, renamed, or deleted, so that index-backed views stay trustworthy while my Markdown files remain the source of truth.
+
+#### R1: Rebuildable File Catalog
+
+The system SHALL store a derived Markdown file catalog in `.dashboard/index.sqlite` that can be rebuilt from Markdown/plaintext source files.
+
+##### Scenario R1-S1: Initial Reconciliation Populates Catalog
+
+- WHEN Dashboard starts against an active Markdown root
+- THEN the local index contains one current file-catalog row for each indexed Markdown note under the root
+- AND `.dashboard/` files are not indexed as note content.
+
+##### Scenario R1-S2: Deleted Database Rebuilds From Source
+
+- WHEN `.dashboard/index.sqlite` is deleted before Dashboard starts
+- THEN Dashboard recreates the database
+- AND rebuilds the file catalog from Markdown/plaintext source files
+- AND no user-authored Markdown content or app configuration is lost.
+
+#### R2: Source-File Reconciliation
+
+The system SHALL reconcile the index from source files so file creation, edits, deletes, moves, and renames outside Dashboard are reflected in the derived catalog.
+
+##### Scenario R2-S1: External Create And Edit Are Indexed
+
+- WHEN a Markdown file is created or edited under the active root outside Dashboard
+- THEN the next reconciliation records the new path, metadata, and content hash in the index
+- AND existing stale metadata for that path is replaced.
+
+##### Scenario R2-S2: External Delete Is Removed
+
+- WHEN a previously indexed Markdown file no longer exists under the active root
+- THEN the next reconciliation removes that file from the active file catalog
+- AND later index reads do not report the deleted note as current.
+
+##### Scenario R2-S3: External Move Or Rename Updates Paths
+
+- WHEN a Markdown file is moved or renamed under the active root outside Dashboard
+- THEN the next reconciliation indexes the new relative path
+- AND removes the old relative path from the active file catalog.
+
+#### R3: Running-App Freshness
+
+The system SHALL keep the index current while Dashboard is running by combining direct app mutation hooks with debounced filesystem watcher hints.
+
+##### Scenario R3-S1: Dashboard Write Refreshes Index
+
+- WHEN Dashboard successfully writes Markdown content through the local API
+- THEN the index refreshes the affected file entry or schedules it for prompt refresh
+- AND the Markdown write remains the source-of-truth operation.
+
+##### Scenario R3-S2: Dashboard Rename Refreshes Index
+
+- WHEN Dashboard successfully renames a Markdown note through the local API
+- THEN the index removes or updates the old relative path
+- AND records the new relative path as current.
+
+##### Scenario R3-S3: Watcher Hint Refreshes External Change
+
+- WHEN the running app receives a filesystem change hint for a Markdown path under the active root
+- THEN Dashboard debounces the hint and refreshes the relevant index entry or parent directory
+- AND missed or duplicated watcher events remain repairable by reconciliation.
+
+#### R4: Freshness State And Failure Recovery
+
+The system SHALL make index freshness failures recoverable without treating SQLite as canonical application state.
+
+##### Scenario R4-S1: Index Failure Does Not Roll Back Note Writes
+
+- WHEN a Markdown write or rename succeeds but the index refresh fails
+- THEN Dashboard preserves the filesystem change
+- AND records or exposes that the derived index needs reconciliation.
+
+##### Scenario R4-S2: Root Switch Rebinds Index Lifecycle
+
+- WHEN the active root changes successfully
+- THEN Dashboard stops indexing the previous root
+- AND initializes, reconciles, and watches the new active root's `.dashboard/index.sqlite`.
+
+##### Scenario R4-S3: Periodic Reconciliation Repairs Missed Events
+
+- WHEN a watcher event is missed, duplicated, or delivered out of order
+- THEN a later reconciliation compares the source files to indexed metadata
+- AND repairs stale, missing, or deleted rows.
+
+#### Implemented By
+
+| Path | Role | Recheck Trigger |
+|---|---|---|
+| `packages/vault-core/src/index.ts` | Primary | Owns `.dashboard/index.sqlite` schema initialization, rebuildable Markdown file catalog rows, source reconciliation, targeted entry refresh, content hashing, stale-row deletion, and `.dashboard/` exclusion through the existing Markdown scan/path-safety rules. |
+| `apps/server/src/server.ts` | Primary | Reconciles the active root index on normal server startup before the API listens and enables the running watcher lifecycle. |
+| `apps/server/src/http.ts` | Primary | Reconciles on active-root switch, refreshes index entries after successful write/rename API calls, records stale derived-index state after refresh failures, and owns the debounced watcher-hint lifecycle. |
+| `packages/vault-core/src/index.test.ts` | Verification support | Covers rebuildable catalog population, deleted database rebuild, source-file reconciliation for create/edit/delete/move/rename, and targeted refresh after Dashboard write/rename operations. |
+| `apps/server/src/http.test.ts` | Verification support | Covers API write/rename index hooks, index failure recovery without write rollback, root-switch reconciliation, and watcher-hint reconciliation. |
+| `README.md` | Supporting | Documents `.dashboard/index.sqlite` as a derived, rebuildable, file-level Markdown catalog. |
+| `CHANGELOG.md` | Supporting | Records the index freshness behavior under `Unreleased` / `Added`. |
+
+#### Verified By
+
+| Requirement / Scenario | Evidence | Proves | Status |
+|---|---|---|---|
+| R1-S1 | `packages/vault-core/src/index.test.ts` - `DASH-008 R1-S1 populates a file catalog from Markdown notes and excludes app state` | Reconciliation writes one catalog row per indexed Markdown note and excludes `.dashboard/` Markdown-looking files. | Passing via `pnpm --filter @dashboard/vault-core test -- --runInBand` |
+| R1-S2 | `packages/vault-core/src/index.test.ts` - `DASH-008 R1-S2 rebuilds the disposable database from source files after deletion` | Deleted `.dashboard/index.sqlite` is recreated and repopulated from Markdown source files while `.dashboard/config.json` remains intact. | Passing via `pnpm --filter @dashboard/vault-core test -- --runInBand` |
+| R2-S1, R2-S2, R2-S3 | `packages/vault-core/src/index.test.ts` - `DASH-008 R2 reconciles external create, edit, delete, move, and rename changes` | Source reconciliation inserts new paths, updates content hashes after edits, removes deleted/old paths, and indexes moved/renamed files at their new paths. | Passing via `pnpm --filter @dashboard/vault-core test -- --runInBand` |
+| R3-S1 | `packages/vault-core/src/index.test.ts` - `DASH-008 R3-S1 refreshes an affected entry after a Dashboard write`; `apps/server/src/http.test.ts` - `DASH-008 R3-S1 refreshes the index after API writes` | Core targeted refresh and the production write API hook update the catalog after successful Markdown writes. | Passing via `pnpm --filter @dashboard/vault-core test -- --runInBand` and `pnpm --filter @dashboard/server test -- --runInBand` |
+| R3-S2 | `packages/vault-core/src/index.test.ts` - `DASH-008 R3-S2 refreshes old and new entries after a Dashboard rename`; `apps/server/src/http.test.ts` - `DASH-008 R3-S2 refreshes the index after API renames` | Core targeted refresh and the production rename API hook remove the old path and catalog the renamed Markdown note. | Passing via `pnpm --filter @dashboard/vault-core test -- --runInBand` and `pnpm --filter @dashboard/server test -- --runInBand` |
+| R3-S3 | `apps/server/src/http.test.ts` - `DASH-008 R3-S3 treats watcher events as debounced reconciliation hints` | A running server watcher can observe a root-level external Markdown create and drive debounced reconciliation into the catalog. | Passing via `pnpm --filter @dashboard/server test -- --runInBand` |
+| R4-S1 | `apps/server/src/http.test.ts` - `DASH-008 R4-S1 keeps successful writes when index refresh fails and reports stale state` | Successful Markdown writes are preserved when derived index refresh fails, and summary reports `index.needsReconciliation: true`. | Passing via `pnpm --filter @dashboard/server test -- --runInBand` |
+| R4-S2 | `apps/server/src/http.test.ts` - `DASH-008 R4-S2 reconciles the index when switching vault roots`; `apps/server/src/server.ts` startup path | Root switches initialize/reconcile the next root before activation; normal server startup reconciles before listening. | Passing via `pnpm --filter @dashboard/server test -- --runInBand`; covered by implementation inspection for startup path |
+| R4-S3 | `packages/vault-core/src/index.test.ts` - `DASH-008 R2 reconciles external create, edit, delete, move, and rename changes`; `apps/server/src/http.ts` periodic watcher reconciliation | Authoritative reconciliation can repair stale, missing, and deleted rows independently of watcher event ordering. | Passing via `pnpm --filter @dashboard/vault-core test -- --runInBand`; periodic timer covered by implementation inspection |
+| R1-R4 | `pnpm typecheck` | TypeScript remains valid across vault-core, server, and web packages after index catalog and server lifecycle changes. | Passing |
+
+#### Verification Gaps
+
+- No known implementation-readiness gaps remain. Manual UI confirmation is not applicable because this Story changes internal local index state and local API behavior without adding a browser-visible workflow.
+
+#### Notes
+
+- SQLite remains disposable derived state. Markdown notes and Dashboard-owned plaintext config remain the source of truth.
+- File moves and renames are represented as old-path removal plus new-path insertion. Stable cross-rename file identity is deferred until a user-visible feature needs it.
+- The initial catalog is intentionally file-level metadata only: path, title, size, mtime, content hash, and indexed timestamp. Full-text search, backlinks, chunking, and embeddings remain deferred.
+- Watcher events are optimization hints. Startup, root-switch, explicit API hooks, and periodic/source reconciliation remain the correctness path.
+
 ## Deferred Scope
 
 - File creation, move, delete, folder rename, bulk rename, and broader file-management workflows beyond selected-note filename rename.
 - Search, filtering, saved queries, backlinks, outgoing links, unresolved links, and relation-aware discovery.
 - First-class note types, typed metadata editing, and relation editing beyond YAML property display.
-- Full index population, search/discovery querying, and index invalidation beyond the root-scoped SQLite database initialization contract.
+- Full-text search/discovery querying, backlink graphs, chunking, embeddings, and relation-aware indexes beyond the current file-level Markdown catalog.
 - Task-specific workflows such as task parsing, completion toggles, boards, or calendars.
 - Plugin runtime, Core Plugins, Community Plugins, and plugin permission management.
 - Richer relation visualizations, dashboards, timelines, and workflow-specific views.
