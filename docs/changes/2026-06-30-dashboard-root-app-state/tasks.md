@@ -1,0 +1,157 @@
+# Tasks: Dashboard Root App State
+
+## Resume Here
+
+- Current state: implementation complete; ready for `/sdd-review`
+- Last completed action: implemented `DASH-007`, reconciled Epic truth, README, changelog, and this ledger
+- Next action: run `/sdd-review` for `docs/changes/2026-06-30-dashboard-root-app-state/`
+- Active branch/ref: `change/dashboard-root-app-state`
+- Branch note: branch preflight passed. Source branch is `change/dashboard-root-app-state`; target branch is `develop`; implementation is compliant with the Dashboard branch policy.
+- Expected dirty files: none after the implementation commit
+- Known blockers: none
+
+## Task Checklist
+
+### 1. Epic Artifacts
+
+- [x] 1.1 Update `docs/epics/DASH-E001-core-markdown-editing-experience/epic.md`.
+- [x] 1.2 Add Story `DASH-007: Store Dashboard App State Under Root`.
+- [x] 1.3 Confirm `DASH-007` has an app-unique stable Story ID, local Requirement IDs, local Scenario IDs, Implemented By, Verified By, and Verification Gaps.
+
+### 2. Implementation
+
+- [x] 2.1 Run branch preflight and create/switch to an implementation branch, expected `change/dashboard-root-app-state`, before editing application code.
+- [x] 2.2 Implement Requirements through BDD/TDD phases.
+  - [x] Story: `DASH-007` - Store Dashboard App State Under Root
+    - [x] Requirement R1: Root-Level App-State Directory
+      - [x] Scenario R1-S1: App State Directory Is Created For Writable Root
+      - [x] Scenario R1-S2: Existing App State Directory Is Reused
+    - [x] Requirement R2: File-Based App Configuration
+      - [x] Scenario R2-S1: Config File Loads With Defaults
+      - [x] Scenario R2-S2: Config File Stays Root Scoped
+    - [x] Requirement R3: SQLite Index Location
+      - [x] Scenario R3-S1: Index Database Path Is Under App State
+      - [x] Scenario R3-S2: Index Database Survives Server Restart
+    - [x] Requirement R4: App-State Directory Excluded From Notes
+      - [x] Scenario R4-S1: App State Files Do Not Appear As Notes
+      - [x] Scenario R4-S2: Note Operations Cannot Target App State
+- [x] 2.3 Add enabling app-state path/config/index helpers only where they reduce risk or match existing server/vault-core boundaries.
+- [x] 2.4 Update Story-level Implemented By maps with current code locations.
+
+### 3. Verification
+
+- [x] 3.1 Add or update focused unit tests for root-scoped `.dashboard/` path resolution, directory creation/reuse, and note-scan exclusion.
+- [x] 3.2 Add or update server tests for config and SQLite index path behavior, including read-only/root-switch behavior if touched.
+- [x] 3.3 Add or update browser E2E only if `.dashboard/` behavior is visible in the UI or note tree.
+- [x] 3.4 Run `pnpm test`.
+- [x] 3.5 Run `pnpm typecheck`.
+- [x] 3.6 Run targeted Playwright checks if UI behavior changes.
+- [x] 3.7 Update Story-level Verified By maps with concrete evidence.
+
+### 4. Review And Closeout
+
+- [x] 4.1 Update root `CHANGELOG.md` under `Unreleased` / `Added`.
+- [ ] 4.2 Run `sdd-review` as the local PR gate for Requirements, Scenarios, Epic truth, tests, security, docs, changelog, and branch readiness.
+- [ ] 4.3 Record review outcome as a `review.md` path, a clean review recorded in this ledger, or an explicit Taylor-approved review waiver.
+- [ ] 4.4 Address any `review.md` findings or explicitly defer accepted non-blocking risks.
+- [ ] 4.5 Record manual UI confirmation status as `not applicable`, `pending Taylor`, `Taylor confirmed`, or `accepted gap`.
+- [ ] 4.6 Confirm closeout state has no contradictory Resume Here, checklist, review, manual confirmation, changelog, PR/merge, deferred-gap, or folder-location claims.
+- [ ] 4.7 Create a PR or merge only after `sdd-review` is ready and the app branch policy plus Taylor authorization allow it.
+- [ ] 4.8 After review/PR/merge/acceptance is complete, move this change folder to `docs/changes/closed/`.
+
+## Implementation Ledger
+
+Record meaningful Requirement, Scenario, enabling, or delegated slices as they happen. Keep entries short.
+
+| Date | Slice | Agent / Guidance | Files / Areas | Result | Commit / Ref |
+|---|---|---|---|---|---|
+| 2026-06-30 | Planning | Codex; `sdd-propose` | `docs/changes/2026-06-30-dashboard-root-app-state/` | Created apply-ready proposal, design, and task ledger for `.dashboard/` app state. | uncommitted |
+| 2026-06-30 | Discovery and branch preflight | Codex; `sdd-apply`; specialist routing checked, no subagents used because the slice was cohesive and filesystem-local | `docs/changes/2026-06-30-dashboard-root-app-state/`, app branch state | Selected `change/dashboard-root-app-state` from `develop`; confirmed target `develop` and implementation branch compliance before code edits. | uncommitted |
+| 2026-06-30 | `DASH-007` R1-R4 | Codex; BDD/TDD with focused failing tests first | `packages/vault-core/src/index.ts`, `packages/vault-core/src/index.test.ts`, `apps/server/src/http.ts`, `apps/server/src/http.test.ts` | Added `.dashboard/` app-state paths, config persistence, real SQLite index initialization, summary app-state paths, root switch rebinding, and note-operation rejection for `.dashboard/`. | uncommitted |
+| 2026-06-30 | Artifact reconciliation | Codex | `docs/epics/DASH-E001-core-markdown-editing-experience/epic.md`, `README.md`, `CHANGELOG.md`, `design.md`, this ledger | Added `DASH-007` Epic truth, documented `.dashboard/`, recorded changelog entry, and resolved implementation-discovery decisions. | uncommitted |
+
+## Verification Ledger
+
+Record proof as it happens.
+
+| Date | Check | What It Proves | Result |
+|---|---|---|---|
+| 2026-06-30 | `rg -n "^### Story DASH-[0-9]{3}:" docs/epics -g "epic.md"` | Existing active Story IDs are `DASH-001` through `DASH-006`, so `DASH-007` is available. | Passing |
+| 2026-06-30 | `test -f docs/changes/2026-06-30-dashboard-root-app-state/proposal.md && test -f docs/changes/2026-06-30-dashboard-root-app-state/design.md && test -f docs/changes/2026-06-30-dashboard-root-app-state/tasks.md` | Required SDD change artifacts exist. | Passing |
+| 2026-06-30 | `pnpm --filter @dashboard/vault-core test` before implementation | New `DASH-007` vault-core tests fail for the expected missing app-state helpers and `.dashboard/` note-operation boundary. | Failing first: 4 expected failures |
+| 2026-06-30 | `pnpm --filter @dashboard/server test` before implementation | New `DASH-007` server tests fail for the expected missing summary app-state paths and `.dashboard/` API rejection. | Failing first: 2 expected failures |
+| 2026-06-30 | `pnpm --filter @dashboard/vault-core test` | App-state path creation, config reuse, traversal rejection, SQLite file creation, note-scan exclusion, and note-operation rejection pass. | Passing: 28 tests |
+| 2026-06-30 | `pnpm --filter @dashboard/server test` | API summary app-state initialization, root-switch app-state rebinding, and `.dashboard/` note API rejection pass. | Passing: 14 tests |
+| 2026-06-30 | `pnpm typecheck` | TypeScript remains valid across vault-core, server, and web packages, including the `node:sqlite` usage. | Passing |
+| 2026-06-30 | `pnpm test` | Full unit/API suite passes after app-state implementation. | Passing: vault-core 28 tests; server 14 tests |
+| 2026-06-30 | `pnpm test:e2e` | Read-only browser startup, note tree, editor, save blocking, title rename blocking, and empty-state flows still pass with the expanded summary payload. | Passing: 18 Chromium tests |
+| 2026-06-30 | `pnpm test:e2e:write` | Write-mode save and rename browser flows still pass after `.dashboard/` note-operation guards. | Passing: 6 Chromium tests |
+
+## Manual Feedback
+
+Record Taylor's manual testing feedback after implementation starts.
+
+| Date | Feedback | Classification | Action / Artifact Updates | Status |
+|---|---|---|---|---|
+| 2026-06-30 | Taylor requested `.dashboard/` under the root of the current "vault" terminology, with app configuration files and the local SQLite index database inside it. | requirement refinement | Captured as `DASH-007` in this proposal. | captured |
+| 2026-06-30 | Taylor approved taking inspiration from Obsidian when designing and implementing the app-state directory. | requirement refinement | Updated proposal/design to use Obsidian's root-level app-directory pattern as inspiration without making `.obsidian/` compatibility part of scope. | captured |
+
+## Planning Updates
+
+Record `/sdd-propose --replan` updates when implementation or feedback discovers planning-level requirements.
+
+| Date | Discovery | Classification | Planning Updates | Next Apply Starting Point |
+|---|---|---|---|---|
+| 2026-06-30 | Initial plan for root-level `.dashboard/` app state directory. | technical constraint | Created proposal.md, design.md, and tasks.md. | `/sdd-apply` after branch preflight |
+
+## Manual UI Confirmation
+
+- Status: not applicable
+- App URL / route: N/A
+- Required setup or test data: N/A
+- Steps for Taylor: N/A. This change has no browser-visible workflow; verification is file/API based.
+- Expected result: `.dashboard/config.json` and `.dashboard/index.sqlite` are created under the active Markdown root when Dashboard initializes app state, and `.dashboard/` files never appear as notes.
+- Feedback that would change artifacts: Taylor wants `.dashboard/` somewhere other than the active root, wants read-only mode to block all app-state writes, or wants full indexing behavior included in this change instead of only the state-home/path contract.
+
+## Questions And Readiness
+
+### Blocking Questions
+
+- None.
+
+### Implementation-Discovery Questions
+
+- Exact first config schema and file name; default path is `.dashboard/config.json`.
+- Exact SQLite filename and initialization timing; default path is `.dashboard/index.sqlite`.
+- Read-only mode behavior for app-state initialization; default path is to keep note writes blocked while allowing only necessary app-state initialization for read/index behavior.
+- Resolved during implementation: config starts at `.dashboard/config.json`, SQLite starts at `.dashboard/index.sqlite`, and read-only note mode permits app-state initialization while note writes remain blocked.
+
+### Deferred Scope
+
+- Rename "vault" terminology across code and docs.
+- Full search/discovery indexer if no indexer currently exists.
+- UI for editing every app config value.
+- Plugin-specific config schemas or permission stores.
+- Source-control policy for `.dashboard/`.
+- Direct `.obsidian/` compatibility or migration.
+
+### Apply Readiness
+
+- Status: implemented
+- Reason: all planned Requirements are implemented and verified; implementation-discovery questions are resolved in `design.md`.
+
+## Closeout
+
+- Epic files updated: yes
+- Story/Requirement/Scenario IDs current: yes, `DASH-007` with local `R1`-`R4` and `R#-S#` Scenario IDs
+- Implemented By maps current: yes
+- Verified By maps current: yes
+- Changelog current: yes
+- `sdd-review` verdict: not run
+- Review record: none
+- `review.md` findings resolved: N/A
+- Planning updates resolved: yes
+- Manual UI confirmation status: not applicable
+- PR / merge state: not started
+- Deferred scope accepted: pending closeout
+- Change moved to `docs/changes/closed/`: no

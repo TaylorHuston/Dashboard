@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
 import http from "node:http";
 import os from "node:os";
 import path from "node:path";
@@ -49,6 +49,26 @@ async function withServer<T>(readonly: boolean, run: (baseUrl: string) => Promis
 }
 
 describe("Dashboard API", () => {
+  it("initializes Dashboard app state under the active vault root", async () => {
+    await withServer(true, async (baseUrl) => {
+      const response = await fetch(`${baseUrl}/api/vault/summary`);
+
+      expect(response.status).toBe(200);
+      await expect(response.json()).resolves.toMatchObject({
+        appState: {
+          directoryPath: path.join(vaultRoot, ".dashboard"),
+          configPath: path.join(vaultRoot, ".dashboard", "config.json"),
+          indexDatabasePath: path.join(vaultRoot, ".dashboard", "index.sqlite"),
+        },
+      });
+      await expect(readFile(path.join(vaultRoot, ".dashboard", "config.json"), "utf8")).resolves
+        .toContain('"version": 1');
+      expect((await stat(path.join(vaultRoot, ".dashboard", "index.sqlite"))).isFile()).toBe(
+        true,
+      );
+    });
+  });
+
   it("returns note summaries", async () => {
     await withServer(true, async (baseUrl) => {
       const response = await fetch(`${baseUrl}/api/notes`);
@@ -178,6 +198,39 @@ describe("Dashboard API", () => {
     });
   });
 
+  it("rejects note API requests that target Dashboard app-state files", async () => {
+    await mkdir(path.join(vaultRoot, ".dashboard"));
+    await writeFile(path.join(vaultRoot, ".dashboard", "Internal.md"), "# Internal\n", "utf8");
+
+    await withServer(false, async (baseUrl) => {
+      const readResponse = await fetch(
+        `${baseUrl}/api/notes/read?path=${encodeURIComponent(".dashboard/Internal.md")}`,
+      );
+      expect(readResponse.status).toBe(400);
+      await expect(readResponse.json()).resolves.toMatchObject({
+        error: "Dashboard app state files are not Markdown notes",
+      });
+
+      const writeResponse = await fetch(`${baseUrl}/api/notes/write`, {
+        method: "PUT",
+        body: JSON.stringify({ path: ".dashboard/Internal.md", content: "# Changed\n" }),
+      });
+      expect(writeResponse.status).toBe(400);
+      await expect(writeResponse.json()).resolves.toMatchObject({
+        error: "Dashboard app state files are not Markdown notes",
+      });
+
+      const renameResponse = await fetch(`${baseUrl}/api/notes/rename`, {
+        method: "PUT",
+        body: JSON.stringify({ path: ".dashboard/Internal.md", title: "Changed" }),
+      });
+      expect(renameResponse.status).toBe(400);
+      await expect(renameResponse.json()).resolves.toMatchObject({
+        error: "Dashboard app state files are not Markdown notes",
+      });
+    });
+  });
+
   it("browses a valid directory without changing the active vault", async () => {
     await withServer(true, async (baseUrl) => {
       const browseResponse = await fetch(
@@ -248,6 +301,11 @@ describe("Dashboard API", () => {
       expect(response.status).toBe(200);
       await expect(response.json()).resolves.toMatchObject({
         vaultRoot: path.resolve(otherVaultRoot),
+        appState: {
+          directoryPath: path.join(otherVaultRoot, ".dashboard"),
+          configPath: path.join(otherVaultRoot, ".dashboard", "config.json"),
+          indexDatabasePath: path.join(otherVaultRoot, ".dashboard", "index.sqlite"),
+        },
         notes: 1,
         readonly: true,
       });

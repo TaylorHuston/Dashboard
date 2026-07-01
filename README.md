@@ -12,6 +12,7 @@ The app defaults to Taylor's local vault at `/Users/taylor/src/my-life/my-vault`
 - Toggle between raw Markdown and a source-preserving rendered edit mode.
 - Save changed notes explicitly through the local API when the server is running in read-write mode.
 - Rename the selected note by editing its title, with read-only blocking and collision recovery.
+- Store Dashboard-owned app configuration and the local SQLite index database under `.dashboard/` at the active Markdown directory root.
 - Keep unsaved drafts protected when selecting another file, refreshing, or changing the active directory.
 - Inspect top-level YAML frontmatter properties in the right properties panel.
 - Preserve Obsidian-oriented syntax such as wiki links, embeds, Dataview blocks, and task checkbox lines as raw Markdown.
@@ -52,6 +53,8 @@ DASHBOARD_VAULT_PATH=/path/to/vault pnpm dev
 ```
 
 You can also change the active directory at runtime from the `Choose` control in the left sidebar. The server opens an in-app modal directory browser, validates the confirmed directory before switching, keeps read-only/read-write mode unchanged, and leaves the previous directory active if the selection is invalid.
+
+Dashboard keeps app-owned local state in `.dashboard/` under the active Markdown directory root. This follows the inspectable root-level app-directory pattern familiar from Obsidian, but `.dashboard/` is Dashboard-owned and is not compatible with `.obsidian/`. The directory contains files such as `config.json` and `index.sqlite`; Dashboard excludes it from note browsing and note read/write/rename operations.
 
 The server is read-write by default. Enable read-only mode explicitly:
 

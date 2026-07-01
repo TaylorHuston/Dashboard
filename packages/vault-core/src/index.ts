@@ -1,5 +1,6 @@
 import { constants as fsConstants, promises as fs } from "node:fs";
 import path from "node:path";
+import { DatabaseSync } from "node:sqlite";
 import { isMap, isScalar, parseDocument } from "yaml";
 
 export * from "./markdown-note-tree.js";
@@ -33,6 +34,18 @@ export interface VaultSummary {
   vaultRoot: string;
   notes: number;
   readonly: boolean;
+  appState: DashboardAppStatePaths;
+}
+
+export interface DashboardAppStatePaths {
+  directoryPath: string;
+  configPath: string;
+  indexDatabasePath: string;
+}
+
+export interface DashboardAppConfig {
+  version: number;
+  [key: string]: unknown;
 }
 
 export interface DirectoryBrowseEntry {
@@ -123,6 +136,132 @@ export function resolveVaultPath(vaultRoot: string, relativePath = "."): string 
   }
 
   return candidate;
+}
+
+export const DASHBOARD_APP_STATE_DIRECTORY_NAME = ".dashboard";
+export const DASHBOARD_CONFIG_FILE_NAME = "config.json";
+export const DASHBOARD_INDEX_DATABASE_FILE_NAME = "index.sqlite";
+
+const defaultDashboardAppConfig: DashboardAppConfig = {
+  version: 1,
+};
+
+function isDashboardAppStateRelativePath(relativePath: string): boolean {
+  const normalizedPath = path.normalize(relativePath).replace(/\\/g, "/");
+  const withoutCurrentDirectory = normalizedPath.replace(/^\.\/+/, "");
+
+  return (
+    withoutCurrentDirectory === DASHBOARD_APP_STATE_DIRECTORY_NAME ||
+    withoutCurrentDirectory.startsWith(`${DASHBOARD_APP_STATE_DIRECTORY_NAME}/`)
+  );
+}
+
+export function resolveDashboardAppStatePath(vaultRoot: string, relativePath = "."): string {
+  const appStateDirectoryPath = resolveVaultPath(vaultRoot, DASHBOARD_APP_STATE_DIRECTORY_NAME);
+  const candidate = path.resolve(appStateDirectoryPath, relativePath);
+  const relative = path.relative(appStateDirectoryPath, candidate);
+
+  if (relative.startsWith("..") || path.isAbsolute(relative)) {
+    throw new Error(`Path escapes Dashboard app state: ${relativePath}`);
+  }
+
+  return candidate;
+}
+
+export function getDashboardAppStatePaths(
+  vaultRoot: string,
+  relativePath = ".",
+): DashboardAppStatePaths {
+  resolveDashboardAppStatePath(vaultRoot, relativePath);
+
+  return {
+    directoryPath: resolveDashboardAppStatePath(vaultRoot),
+    configPath: resolveDashboardAppStatePath(vaultRoot, DASHBOARD_CONFIG_FILE_NAME),
+    indexDatabasePath: resolveDashboardAppStatePath(vaultRoot, DASHBOARD_INDEX_DATABASE_FILE_NAME),
+  };
+}
+
+async function pathExists(filePath: string): Promise<boolean> {
+  try {
+    await fs.access(filePath);
+    return true;
+  } catch (error) {
+    const filesystemError = error as NodeJS.ErrnoException;
+    if (filesystemError.code === "ENOENT") {
+      return false;
+    }
+
+    throw error;
+  }
+}
+
+async function ensureDashboardAppStateDirectory(vaultRoot: string): Promise<DashboardAppStatePaths> {
+  const paths = getDashboardAppStatePaths(vaultRoot);
+  await fs.mkdir(paths.directoryPath, { recursive: true });
+  return paths;
+}
+
+export async function loadDashboardAppConfig(vaultRoot: string): Promise<DashboardAppConfig> {
+  const paths = await ensureDashboardAppStateDirectory(vaultRoot);
+
+  if (!(await pathExists(paths.configPath))) {
+    await fs.writeFile(
+      paths.configPath,
+      `${JSON.stringify(defaultDashboardAppConfig, null, 2)}\n`,
+      "utf8",
+    );
+    return { ...defaultDashboardAppConfig };
+  }
+
+  const rawConfig = await fs.readFile(paths.configPath, "utf8");
+  const parsed = JSON.parse(rawConfig) as unknown;
+
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+    throw new Error("Dashboard app config must be a JSON object");
+  }
+
+  const config = parsed as DashboardAppConfig;
+  if (typeof config.version !== "number") {
+    throw new Error("Dashboard app config must include a numeric version");
+  }
+
+  return config;
+}
+
+function ensureDashboardIndexDatabase(indexDatabasePath: string): void {
+  const database = new DatabaseSync(indexDatabasePath);
+
+  try {
+    database.exec(`
+      CREATE TABLE IF NOT EXISTS dashboard_index_metadata (
+        key TEXT PRIMARY KEY,
+        value TEXT NOT NULL
+      );
+      INSERT INTO dashboard_index_metadata (key, value)
+      VALUES ('schema_version', '1')
+      ON CONFLICT(key) DO UPDATE SET value = excluded.value;
+    `);
+  } finally {
+    database.close();
+  }
+}
+
+export async function ensureDashboardAppState(vaultRoot: string): Promise<DashboardAppStatePaths> {
+  const paths = await ensureDashboardAppStateDirectory(vaultRoot);
+  await loadDashboardAppConfig(vaultRoot);
+  ensureDashboardIndexDatabase(paths.indexDatabasePath);
+  return paths;
+}
+
+function assertNoteContentPath(vaultRoot: string, notePath: string): string {
+  const absolutePath = resolveVaultPath(vaultRoot, notePath);
+  const relativePath = toVaultPath(vaultRoot, absolutePath);
+
+  if (isDashboardAppStateRelativePath(relativePath)) {
+    throw new Error("Dashboard app state files are not Markdown notes");
+  }
+
+  return absolutePath;
 }
 
 export function toVaultPath(vaultRoot: string, absolutePath: string): string {
@@ -322,7 +461,7 @@ export async function readMarkdownNote(
     throw new Error("Only Markdown notes can be read");
   }
 
-  const absolutePath = resolveVaultPath(vaultRoot, notePath);
+  const absolutePath = assertNoteContentPath(vaultRoot, notePath);
   const [content, stat] = await Promise.all([
     fs.readFile(absolutePath, "utf8"),
     fs.stat(absolutePath),
@@ -346,7 +485,7 @@ export async function writeMarkdownNote(
     throw new Error("Only Markdown notes can be written");
   }
 
-  const absolutePath = resolveVaultPath(vaultRoot, notePath);
+  const absolutePath = assertNoteContentPath(vaultRoot, notePath);
   await fs.writeFile(absolutePath, content, "utf8");
   return readMarkdownNote(vaultRoot, notePath);
 }
@@ -361,11 +500,11 @@ export async function renameMarkdownNote(
   }
 
   const titleStem = normalizeTargetNoteTitle(targetTitle);
-  const currentAbsolutePath = resolveVaultPath(vaultRoot, notePath);
+  const currentAbsolutePath = assertNoteContentPath(vaultRoot, notePath);
   const currentDirectory = path.dirname(notePath);
   const targetRelativePath =
     currentDirectory === "." ? `${titleStem}.md` : path.join(currentDirectory, `${titleStem}.md`);
-  const targetAbsolutePath = resolveVaultPath(vaultRoot, targetRelativePath);
+  const targetAbsolutePath = assertNoteContentPath(vaultRoot, targetRelativePath);
 
   if (path.resolve(currentAbsolutePath) === path.resolve(targetAbsolutePath)) {
     return readMarkdownNote(vaultRoot, notePath);
@@ -401,11 +540,13 @@ export async function getVaultSummary(
   vaultRoot: string,
   readonly: boolean,
 ): Promise<VaultSummary> {
+  const appState = await ensureDashboardAppState(vaultRoot);
   const notes = await listMarkdownNotes(vaultRoot);
 
   return {
     vaultRoot: path.resolve(vaultRoot),
     notes: notes.length,
     readonly,
+    appState,
   };
 }

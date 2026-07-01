@@ -102,7 +102,12 @@ async function routeRequest(
       return;
     }
 
-    sendJson(response, { body: await readMarkdownNote(state.vaultRoot, notePath) });
+    try {
+      sendJson(response, { body: await readMarkdownNote(state.vaultRoot, notePath) });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Failed to read note";
+      sendJson(response, { status: 400, body: { error: message } });
+    }
     return;
   }
 
@@ -119,9 +124,14 @@ async function routeRequest(
       return;
     }
 
-    sendJson(response, {
-      body: await writeMarkdownNote(state.vaultRoot, payload.path, payload.content),
-    });
+    try {
+      sendJson(response, {
+        body: await writeMarkdownNote(state.vaultRoot, payload.path, payload.content),
+      });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Failed to write note";
+      sendJson(response, { status: 400, body: { error: message } });
+    }
     return;
   }
 

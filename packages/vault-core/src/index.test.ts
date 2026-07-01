@@ -1,11 +1,14 @@
-import { chmod, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { chmod, mkdir, mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   buildMarkdownNoteTree,
   browseDirectory,
+  ensureDashboardAppState,
+  getDashboardAppStatePaths,
   listMarkdownNotes,
+  loadDashboardAppConfig,
   parseMarkdownYamlProperties,
   readMarkdownNote,
   renameMarkdownNote,
@@ -54,6 +57,39 @@ describe("vault path safety", () => {
   it("rejects a file as a vault root", async () => {
     await expect(validateVaultRoot(path.join(vaultRoot, "Today.md"))).rejects.toThrow(
       "Vault path must be a directory",
+    );
+  });
+});
+
+describe("dashboard app state", () => {
+  it("creates root-scoped app state paths, config, and SQLite index database", async () => {
+    const appState = await ensureDashboardAppState(vaultRoot);
+
+    expect(appState).toMatchObject({
+      directoryPath: path.join(vaultRoot, ".dashboard"),
+      configPath: path.join(vaultRoot, ".dashboard", "config.json"),
+      indexDatabasePath: path.join(vaultRoot, ".dashboard", "index.sqlite"),
+    });
+    expect((await stat(appState.directoryPath)).isDirectory()).toBe(true);
+    await expect(readFile(appState.configPath, "utf8")).resolves.toContain('"version": 1');
+    expect((await stat(appState.indexDatabasePath)).isFile()).toBe(true);
+  });
+
+  it("reuses an existing Dashboard config file without overwriting it", async () => {
+    const paths = getDashboardAppStatePaths(vaultRoot);
+    await mkdir(paths.directoryPath);
+    await writeFile(paths.configPath, '{\n  "version": 1,\n  "theme": "system"\n}\n', "utf8");
+
+    await expect(loadDashboardAppConfig(vaultRoot)).resolves.toEqual({
+      version: 1,
+      theme: "system",
+    });
+    await expect(readFile(paths.configPath, "utf8")).resolves.toContain('"theme": "system"');
+  });
+
+  it("rejects app state path traversal", () => {
+    expect(() => getDashboardAppStatePaths(vaultRoot, "../outside.json")).toThrow(
+      "Path escapes Dashboard app state",
     );
   });
 });
@@ -302,15 +338,32 @@ describe("markdown notes", () => {
     ]);
   });
 
-  it("skips dependency and generated directories when listing Markdown notes", async () => {
+  it("skips dependency, generated, and Dashboard app-state directories when listing Markdown notes", async () => {
     await mkdir(path.join(vaultRoot, "node_modules"));
     await mkdir(path.join(vaultRoot, "dist"));
+    await mkdir(path.join(vaultRoot, ".dashboard"));
     await writeFile(path.join(vaultRoot, "node_modules", "README.md"), "# Dependency\n", "utf8");
     await writeFile(path.join(vaultRoot, "dist", "Generated.md"), "# Generated\n", "utf8");
+    await writeFile(path.join(vaultRoot, ".dashboard", "Internal.md"), "# Internal\n", "utf8");
 
     await expect(listMarkdownNotes(vaultRoot)).resolves.toMatchObject([
       { path: "Today.md", title: "Today" },
     ]);
+  });
+
+  it("rejects note operations that target Dashboard app-state files", async () => {
+    await mkdir(path.join(vaultRoot, ".dashboard"));
+    await writeFile(path.join(vaultRoot, ".dashboard", "Internal.md"), "# Internal\n", "utf8");
+
+    await expect(readMarkdownNote(vaultRoot, ".dashboard/Internal.md")).rejects.toThrow(
+      "Dashboard app state files are not Markdown notes",
+    );
+    await expect(
+      writeMarkdownNote(vaultRoot, ".dashboard/Internal.md", "# Changed\n"),
+    ).rejects.toThrow("Dashboard app state files are not Markdown notes");
+    await expect(renameMarkdownNote(vaultRoot, ".dashboard/Internal.md", "Changed")).rejects.toThrow(
+      "Dashboard app state files are not Markdown notes",
+    );
   });
 
   it("preserves frontmatter when writing raw content", async () => {
