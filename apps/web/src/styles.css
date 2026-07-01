@@ -286,14 +286,18 @@ h2 {
 .tree-row strong,
 .tree-row small {
   display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
 
 .tree-row strong {
   font-size: 0.76rem;
   font-weight: 560;
+  line-height: 1.25;
+}
+
+.tree-row .tree-label {
+  min-width: 0;
 }
 
 .editor-shell {
@@ -329,13 +333,75 @@ h2 {
   padding: 0 18px 80px;
 }
 
-.page-title {
+.page-title,
+.title-input {
   margin: 0 0 11px;
   color: var(--text);
   font-size: 42px;
   font-weight: 760;
   line-height: 1.08;
+}
+
+.page-title {
   text-wrap: balance;
+}
+
+.title-form {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  margin-bottom: 11px;
+}
+
+.title-input {
+  field-sizing: content;
+  width: 100%;
+  min-height: 48px;
+  overflow: hidden;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  background: transparent;
+  color: var(--text);
+  padding: 0;
+  resize: none;
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+
+.title-input:hover:not(:disabled),
+.title-input:focus {
+  border-color: var(--line-soft);
+  background: #15171a;
+  padding: 4px 6px;
+}
+
+.title-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  min-height: 29px;
+}
+
+.title-actions button {
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  background: var(--surface);
+  color: var(--text);
+  padding: 5px 9px;
+  font-size: 0.76rem;
+}
+
+.title-actions button:hover:not(:disabled) {
+  background: #202328;
+}
+
+.title-message {
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+.title-message-error {
+  color: var(--danger);
 }
 
 .metadata-line {
@@ -942,6 +1008,10 @@ h2 {
   }
 
   .page-title {
+    font-size: 34px;
+  }
+
+  .title-input {
     font-size: 34px;
   }
 

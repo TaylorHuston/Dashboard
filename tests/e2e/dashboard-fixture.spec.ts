@@ -6,6 +6,22 @@ async function replaceEditorSource(page: Page, content: string) {
   await page.keyboard.insertText(content);
 }
 
+async function openAreasNote(page: Page, fileName: string) {
+  await expect(page.getByText(/Loaded \d+ notes from local directory/)).toBeVisible();
+
+  const notesTree = page.getByRole("navigation", { name: "Markdown notes" });
+  const areasToggle = notesTree.getByRole("button", { name: /Areas/ });
+  const fileButton = notesTree.getByRole("button", { name: new RegExp(fileName) });
+
+  if (!(await fileButton.isVisible())) {
+    await areasToggle.click();
+    await expect(areasToggle).toHaveAttribute("aria-expanded", "true");
+  }
+
+  await expect(fileButton).toBeVisible();
+  await fileButton.click();
+}
+
 test.describe("Dashboard fixture vault", () => {
   test("loads the fixture vault without touching the real vault", async ({ page }) => {
     await page.goto("/");
@@ -250,6 +266,184 @@ test.describe("Dashboard fixture vault", () => {
     await expect(page.getByText("Simulated save failure")).toBeVisible();
     await expect(page.getByLabel("Markdown editor")).toContainText("Failed save draft");
     await expect(page.getByRole("button", { name: "Save" })).toBeVisible();
+  });
+
+  test("renames the selected note from the title and refreshes the tree @write", async ({ page }) => {
+    await page.goto("/");
+    await openAreasNote(page, "Alpha\\.md");
+
+    const titleInput = page.getByLabel("Note title");
+    const renamedTitle = `Alpha Renamed ${Date.now()}`;
+    await titleInput.fill(renamedTitle);
+    await page.getByRole("button", { name: "Rename", exact: true }).click();
+
+    const notesTree = page.getByRole("navigation", { name: "Markdown notes" });
+    await expect(page.getByText("Renamed.")).toBeVisible();
+    await expect(page.getByText(new RegExp(`Renamed Areas/Alpha\\.md to Areas/${renamedTitle}\\.md`))).toBeVisible();
+    await expect(notesTree.getByRole("button", { name: new RegExp(`${renamedTitle}\\.md`) })).toHaveAttribute(
+      "aria-current",
+      "true",
+    );
+    await expect(notesTree.getByRole("button", { name: /Alpha\.md/ })).toBeHidden();
+
+    await titleInput.fill("Alpha");
+    await page.getByRole("button", { name: "Rename", exact: true }).click();
+    await expect(notesTree.getByRole("button", { name: /Alpha\.md/ })).toHaveAttribute("aria-current", "true");
+  });
+
+  test("does not call rename for a title no-op", async ({ page }) => {
+    let renameRequests = 0;
+    await page.route("**/api/notes/rename", async (route) => {
+      renameRequests += 1;
+      await route.fulfill({ status: 500, body: "Unexpected no-op rename" });
+    });
+
+    await page.goto("/");
+    await openAreasNote(page, "Alpha\\.md");
+
+    const titleInput = page.getByLabel("Note title");
+    await titleInput.fill("Alpha.md");
+    await titleInput.press("Enter");
+
+    expect(renameRequests).toBe(0);
+    await expect(page.getByRole("navigation", { name: "Markdown notes" }).getByRole("button", { name: /Alpha\.md/ })).toHaveAttribute(
+      "aria-current",
+      "true",
+    );
+  });
+
+  test("cancels title editing without renaming the selected note", async ({ page }) => {
+    let renameRequests = 0;
+    await page.route("**/api/notes/rename", async (route) => {
+      renameRequests += 1;
+      await route.fulfill({ status: 500, body: "Unexpected cancel rename" });
+    });
+
+    await page.goto("/");
+    await openAreasNote(page, "Alpha\\.md");
+
+    const titleInput = page.getByLabel("Note title");
+    await titleInput.fill("Canceled Rename");
+    await page.getByRole("button", { name: "Cancel", exact: true }).click();
+
+    await expect(titleInput).toHaveValue("Alpha");
+    await expect(page.getByRole("navigation", { name: "Markdown notes" }).getByRole("button", { name: /Alpha\.md/ })).toHaveAttribute(
+      "aria-current",
+      "true",
+    );
+    expect(renameRequests).toBe(0);
+  });
+
+  test("rejects invalid title input before unsafe rename", async ({ page }) => {
+    let renameRequests = 0;
+    await page.route("**/api/notes/rename", async (route) => {
+      renameRequests += 1;
+      await route.fulfill({ status: 500, body: "Unexpected invalid rename" });
+    });
+
+    await page.goto("/");
+    await openAreasNote(page, "Alpha\\.md");
+
+    const titleInput = page.getByLabel("Note title");
+    await titleInput.fill("Nested/Name");
+    await page.getByRole("button", { name: "Rename", exact: true }).click();
+
+    await expect(page.getByText("Note title cannot include path separators.")).toBeVisible();
+    await expect(titleInput).toHaveValue("Nested/Name");
+    await expect(page.getByRole("navigation", { name: "Markdown notes" }).getByRole("button", { name: /Alpha\.md/ })).toHaveAttribute(
+      "aria-current",
+      "true",
+    );
+    expect(renameRequests).toBe(0);
+  });
+
+  test("blocks title rename in read-only mode without calling the API", async ({ page }) => {
+    let renameRequests = 0;
+    await page.route("**/api/notes/rename", async (route) => {
+      renameRequests += 1;
+      await route.fulfill({ status: 500, body: "Unexpected read-only rename" });
+    });
+
+    await page.goto("/");
+    await openAreasNote(page, "Alpha\\.md");
+
+    await page.getByLabel("Note title").fill("Blocked Rename");
+    await page.getByRole("button", { name: "Rename", exact: true }).click();
+
+    await expect(page.getByText("Read-only mode blocks renaming.")).toBeVisible();
+    await expect(page.getByLabel("Note title")).toHaveValue("Blocked Rename");
+    expect(renameRequests).toBe(0);
+  });
+
+  test("keeps a colliding rename recoverable @write", async ({ page }) => {
+    await page.goto("/");
+    await openAreasNote(page, "Alpha\\.md");
+
+    await page.getByLabel("Note title").fill("beta");
+    await page.getByRole("button", { name: "Rename", exact: true }).click();
+
+    await expect(page.getByText("A note already exists at Areas/beta.md")).toBeVisible();
+    await expect(page.getByLabel("Note title")).toHaveValue("beta");
+    await expect(page.getByRole("navigation", { name: "Markdown notes" }).getByRole("button", { name: /Alpha\.md/ })).toHaveAttribute(
+      "aria-current",
+      "true",
+    );
+  });
+
+  test("preserves unsaved draft content while renaming the selected note @write", async ({ page }) => {
+    await page.goto("/");
+
+    const notesTree = page.getByRole("navigation", { name: "Markdown notes" });
+    await notesTree.getByRole("button", { name: /Today\.md/ }).click();
+    await page.locator(".cm-content").click();
+    await page.keyboard.press("End");
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("Unsaved rename draft");
+
+    const renamedTitle = `Today Renamed ${Date.now()}`;
+    await page.getByLabel("Note title").fill(renamedTitle);
+    await page.getByRole("button", { name: "Rename", exact: true }).click();
+
+    await expect(page.getByText("Renamed.")).toBeVisible();
+    await expect(page.getByLabel("Markdown editor")).toContainText("Unsaved rename draft");
+    await expect(page.getByRole("button", { name: "Save" })).toBeVisible();
+    await expect(notesTree.getByRole("button", { name: new RegExp(`${renamedTitle}\\.md`) })).toHaveAttribute(
+      "aria-current",
+      "true",
+    );
+  });
+
+  test("keeps long note names identifiable without horizontal overflow @write", async ({ page }) => {
+    await page.setViewportSize({ width: 720, height: 760 });
+    await page.goto("/");
+    await openAreasNote(page, "Alpha\\.md");
+
+    const longTitle =
+      "alpha note with a deliberately very long descriptive title that should stay readable in dashboard";
+    const longTitleInput = page.getByLabel("Note title");
+    await longTitleInput.fill(longTitle);
+    await longTitleInput.press("Enter");
+
+    const titleInput = page.getByLabel("Note title");
+    const treeButton = page
+      .getByRole("navigation", { name: "Markdown notes" })
+      .getByRole("button", { name: new RegExp(`${longTitle}\\.md`) });
+
+    await expect(page.getByText("Renamed.")).toBeVisible();
+    await expect(titleInput).toHaveValue(longTitle);
+    await expect(treeButton).toBeVisible();
+    await expect(treeButton.locator(".tree-label")).toHaveAttribute("title", `${longTitle}.md`);
+
+    const titleIsClipped = await titleInput.evaluate(
+      (element) => element.scrollHeight > element.clientHeight + 1,
+    );
+    const treeLabelIsClipped = await treeButton.locator(".tree-label strong").evaluate(
+      (element) => element.scrollHeight > element.clientHeight + 1,
+    );
+    const horizontalOverflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+    expect(titleIsClipped).toBe(false);
+    expect(treeLabelIsClipped).toBe(false);
+    expect(horizontalOverflow).toBe(false);
   });
 
   test("protects unsaved edits when selecting another file", async ({ page }) => {

@@ -623,9 +623,137 @@ The system SHALL keep editing and saving local to the selected Markdown director
 - Rendered edit mode uses CodeMirror live-preview decorations instead of a separate rich-text editor stack, preserving the raw Markdown source as the single draft.
 - Implementation and automated verification are complete; awaiting Taylor acceptance before promotion to `verified`.
 
+### Story DASH-006: Rename Note From Title
+
+Status: implemented
+Created: 2026-06-30
+Last verified:
+
+As a user, I want to rename the selected note from its title, so that I can correct or clarify note names without leaving the Dashboard editor.
+
+#### R1: Editable Selected Note Title
+
+The system SHALL let the user edit the selected note title from the editor header and submit or cancel the rename without editing note body content.
+
+##### Scenario R1-S1: Submit A New Title
+
+- WHEN a Markdown note is selected
+- AND the user changes the note title to a valid different name
+- THEN Dashboard renames the selected `.md` file under the active directory
+- AND keeps the renamed note selected.
+
+##### Scenario R1-S2: Cancel Title Editing
+
+- WHEN the user starts editing the selected note title
+- AND cancels the edit
+- THEN Dashboard keeps the existing filename and selected note unchanged.
+
+##### Scenario R1-S3: No-Op Title Edit Does Not Write
+
+- WHEN the user submits a title that normalizes to the current filename
+- THEN Dashboard leaves the file unchanged
+- AND does not call the rename write operation.
+
+#### R2: Rename Safety And Recovery
+
+The system SHALL reject unsafe or unavailable rename targets while preserving the current note selection and draft state.
+
+##### Scenario R2-S1: Read-Only Mode Blocks Rename
+
+- WHEN the server is in read-only mode
+- AND the user attempts to rename a selected note
+- THEN Dashboard blocks the rename
+- AND shows a clear read-only message
+- AND leaves the original note selected.
+
+##### Scenario R2-S2: Collision Fails Recoverably
+
+- WHEN the submitted title maps to a Markdown file path that already exists
+- THEN the local API rejects the rename
+- AND Dashboard keeps the current note selected
+- AND keeps the attempted title available for correction.
+
+##### Scenario R2-S3: Invalid Title Fails Before Unsafe Write
+
+- WHEN the submitted title is empty, includes a path separator, escapes the active directory, or is not a Markdown note filename
+- THEN Dashboard rejects the title with a visible error
+- AND no filesystem rename occurs.
+
+#### R3: Rename State Coherence
+
+The system SHALL keep selected-note, file-tree, draft, metadata, and save-state behavior coherent after rename attempts.
+
+##### Scenario R3-S1: Successful Rename Refreshes Navigation
+
+- WHEN a rename succeeds
+- THEN the file tree shows the new note name in sorted position
+- AND the old file name no longer appears as a selectable note
+- AND selected note metadata and save state still refer to the renamed note.
+
+##### Scenario R3-S2: Unsaved Draft Is Protected
+
+- WHEN the selected note has unsaved body edits
+- AND the user attempts to rename the note
+- THEN Dashboard either preserves the draft across the rename or requires an explicit user choice before discarding it
+- AND does not silently lose unsaved content.
+
+#### R4: Long Note Name Readability
+
+The system SHALL present long note names without incoherent clipping, overlap, or horizontal page overflow in the editor header and file browser.
+
+##### Scenario R4-S1: Long Editor Title Wraps Safely
+
+- WHEN the selected note has a very long title
+- THEN the editor title remains readable across desktop and narrow viewports
+- AND it does not overlap metadata, controls, or editor content.
+
+##### Scenario R4-S2: Long File Tree Name Remains Identifiable
+
+- WHEN a file tree row contains a very long note name
+- THEN the row preserves stable tree layout
+- AND the user can identify the full note name through wrapping, truncation plus tooltip, or another accessible affordance.
+
+#### Implemented By
+
+| Path | Role | Recheck Trigger |
+|---|---|---|
+| `packages/vault-core/src/index.ts` | Primary | Owns root-scoped Markdown note rename validation, title normalization, collision checks, case-only rename handling, and filesystem rename. |
+| `apps/server/src/http.ts` | Primary | Exposes `PUT /api/notes/rename` and enforces read-only mode before mutation. |
+| `apps/web/src/App.tsx` | Primary | Owns editable title state, submit/cancel/no-op behavior, read-only client blocking, recoverable errors, selected-path refresh, and unsaved draft preservation after rename. |
+| `apps/web/src/styles.css` | Supporting | Styles the editable title control, title status messages, and long-name overflow treatment. |
+| `packages/vault-core/src/index.test.ts` | Verification support | Covers rename success, collisions, invalid titles, path separators, non-Markdown paths, and preservation of the original note on failure. |
+| `apps/server/src/http.test.ts` | Verification support | Covers API read-only blocking, read-write rename success, post-rename listing, and collision 400 responses. |
+| `tests/e2e/dashboard-fixture.spec.ts` | Verification support | Covers browser title rename, cancel/no-op/read-only behavior, collision recovery, unsaved draft preservation, selected tree refresh, and long-name layout. |
+| `README.md` | Supporting | Documents the implemented title-rename feature in the current feature list. |
+
+#### Verified By
+
+| Requirement / Scenario | Evidence | Proves | Status |
+|---|---|---|---|
+| R1-S1, R3-S1 | `tests/e2e/dashboard-fixture.spec.ts` - `renames the selected note from the title and refreshes the tree @write` | A selected fixture note can be renamed from the editor title, the tree refreshes to the new filename, the renamed note remains selected, and the old row disappears. | Passing via `pnpm test:e2e:write` |
+| R1-S2 | `tests/e2e/dashboard-fixture.spec.ts` - `cancels title editing without renaming the selected note` | Cancel restores the current title, keeps the original file selected, and does not call the rename API. | Passing via `pnpm test:e2e` |
+| R1-S3 | `tests/e2e/dashboard-fixture.spec.ts` - `does not call rename for a title no-op` | A submitted title that normalizes to the current filename leaves the note selected and does not call `/api/notes/rename`. | Passing via `pnpm test:e2e` |
+| R2-S1 | `tests/e2e/dashboard-fixture.spec.ts` - `blocks title rename in read-only mode without calling the API` | Read-only mode blocks rename in the browser with a visible message before the rename API is called. | Passing via `pnpm test:e2e` |
+| R2-S2 | `tests/e2e/dashboard-fixture.spec.ts` - `keeps a colliding rename recoverable @write` | A collision error leaves the current note selected and keeps the attempted title available for correction. | Passing via `pnpm test:e2e:write` |
+| R2-S3 | `tests/e2e/dashboard-fixture.spec.ts` - `rejects invalid title input before unsafe rename` | A title with a path separator shows a visible validation error, leaves the current note selected, and does not call the rename API. | Passing via `pnpm test:e2e` |
+| R3-S2 | `tests/e2e/dashboard-fixture.spec.ts` - `preserves unsaved draft content while renaming the selected note @write` | Unsaved body draft content and the Save action survive a successful filename rename. | Passing via `pnpm test:e2e:write` |
+| R4 | `tests/e2e/dashboard-fixture.spec.ts` - `keeps long note names identifiable without horizontal overflow @write` | A long renamed title remains visible without textarea clipping, the tree row wraps without label clipping while exposing the full filename through `title`, and the page does not horizontally overflow at a narrow viewport. | Passing via `pnpm test:e2e:write` |
+| R1, R2 | `packages/vault-core/src/index.test.ts` - rename cases | Vault-core renames Markdown files under the active root and rejects collisions, empty titles, path separators, and non-Markdown source paths before unsafe writes. | Passing via `pnpm test` |
+| R2, R3 | `apps/server/src/http.test.ts` - rename API cases | The local API blocks rename in read-only mode, permits read-write rename, updates note listing after rename, and returns recoverable collision errors. | Passing via `pnpm test` |
+
+#### Verification Gaps
+
+- Taylor manual UI confirmation is pending before this Story can move from `implemented` to `verified`.
+
+#### Notes
+
+- Rename is filename-only. It intentionally does not update Markdown headings, wiki links, embeds, backlinks, or other references.
+- Broader file creation, move, delete, folder rename, and bulk rename workflows remain deferred.
+- Implementation preserves unsaved body drafts by carrying the local draft state across the selected-path rename instead of reloading saved disk content over the draft.
+
 ## Deferred Scope
 
-- File creation, rename, move, delete, and broader file-management workflows.
+- File creation, move, delete, folder rename, bulk rename, and broader file-management workflows beyond selected-note filename rename.
 - Search, filtering, saved queries, backlinks, outgoing links, unresolved links, and relation-aware discovery.
 - First-class note types, typed metadata editing, and relation editing beyond YAML property display.
 - Task-specific workflows such as task parsing, completion toggles, boards, or calendars.

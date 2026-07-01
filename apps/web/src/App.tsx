@@ -1,5 +1,7 @@
 import {
   type CSSProperties,
+  type ChangeEvent,
+  type FormEvent,
   type KeyboardEvent,
   useCallback,
   useEffect,
@@ -60,10 +62,19 @@ interface DirectoryBrowseResult {
 
 type EditorMode = "raw" | "rendered";
 type SaveState = "idle" | "saving" | "saved" | "error";
+type RenameState = "idle" | "renaming" | "renamed" | "error";
 
 interface PendingDiscardAction {
   actionLabel: string;
   run: () => void | Promise<void>;
+}
+
+interface PendingSelectedNoteState {
+  note: MarkdownNote;
+  draft: string;
+  savedContent: string;
+  saveState: SaveState;
+  saveMessage: string;
 }
 
 const focusableSelector = [
@@ -159,6 +170,9 @@ export function App() {
   const [editorMode, setEditorMode] = useState<EditorMode>("raw");
   const [saveState, setSaveState] = useState<SaveState>("idle");
   const [saveMessage, setSaveMessage] = useState("");
+  const [titleDraft, setTitleDraft] = useState("");
+  const [renameState, setRenameState] = useState<RenameState>("idle");
+  const [renameMessage, setRenameMessage] = useState("");
   const [status, setStatus] = useState("Loading local directory...");
   const [error, setError] = useState<string | null>(null);
   const [vaultRevision, setVaultRevision] = useState(0);
@@ -173,10 +187,14 @@ export function App() {
   const openDirectoryButtonRef = useRef<HTMLButtonElement | null>(null);
   const directoryDialogRef = useRef<HTMLDivElement | null>(null);
   const directoryBrowseRequestId = useRef(0);
+  const pendingSelectedNoteState = useRef<PendingSelectedNoteState | null>(null);
+  const titleInputRef = useRef<HTMLTextAreaElement | null>(null);
 
   const selectedYamlProperties = selectedNote?.yamlProperties ?? [];
   const selectedYamlParseError = selectedNote?.yamlParseError ?? null;
   const hasUnsavedChanges = Boolean(selectedNote && draft !== savedContent);
+  const normalizedTitleDraft = titleDraft.trim().replace(/\.md$/i, "");
+  const hasTitleChanges = Boolean(selectedNote && normalizedTitleDraft !== selectedNote.title);
 
   const directoryCounts = useMemo(() => {
     const entries = directoryBrowser?.entries ?? [];
@@ -263,6 +281,17 @@ export function App() {
     return () => window.removeEventListener("resize", scrollSelectedFileIntoView);
   }, [scrollSelectedFileIntoView]);
 
+  useEffect(() => {
+    const input = titleInputRef.current;
+
+    if (!input) {
+      return;
+    }
+
+    input.style.height = "auto";
+    input.style.height = `${input.scrollHeight}px`;
+  }, [titleDraft]);
+
   const refresh = useCallback(async (options: { resetSelection?: boolean } = {}) => {
     try {
       const [nextSummary, nextNotes] = await Promise.all([
@@ -282,6 +311,9 @@ export function App() {
         setSavedContent("");
         setSaveState("idle");
         setSaveMessage("");
+        setTitleDraft("");
+        setRenameState("idle");
+        setRenameMessage("");
       }
 
       setStatus(`Loaded ${nextNotes.length} notes from local directory`);
@@ -326,6 +358,19 @@ export function App() {
       return;
     }
 
+    const pendingNoteState = pendingSelectedNoteState.current;
+    if (pendingNoteState?.note.path === selectedPath) {
+      pendingSelectedNoteState.current = null;
+      setSelectedNote(pendingNoteState.note);
+      setDraft(pendingNoteState.draft);
+      setSavedContent(pendingNoteState.savedContent);
+      setSaveState(pendingNoteState.saveState);
+      setSaveMessage(pendingNoteState.saveMessage);
+      setTitleDraft(pendingNoteState.note.title);
+      setError(null);
+      return;
+    }
+
     getJson<MarkdownNote>(`/api/notes/read?path=${encodeURIComponent(selectedPath)}`)
       .then((note) => {
         setSelectedNote(note);
@@ -333,6 +378,9 @@ export function App() {
         setSavedContent(note.content);
         setSaveState("idle");
         setSaveMessage("");
+        setTitleDraft(note.title);
+        setRenameState("idle");
+        setRenameMessage("");
         setError(null);
       })
       .catch((currentError: unknown) => {
@@ -427,6 +475,9 @@ export function App() {
       setSavedContent("");
       setSaveState("idle");
       setSaveMessage("");
+      setTitleDraft("");
+      setRenameState("idle");
+      setRenameMessage("");
       setVaultRevision((current) => current + 1);
       closeDirectoryBrowser({ force: true });
       await refresh({ resetSelection: true });
@@ -481,6 +532,129 @@ export function App() {
     if (saveState === "saved") {
       setSaveState("idle");
       setSaveMessage("");
+    }
+  }
+
+  function handleTitleDraftChange(event: ChangeEvent<HTMLTextAreaElement>) {
+    setTitleDraft(event.target.value.replace(/\r?\n/g, " "));
+    if (renameState === "renamed" || renameState === "error") {
+      setRenameState("idle");
+      setRenameMessage("");
+    }
+  }
+
+  function cancelTitleRename() {
+    setTitleDraft(selectedNote?.title ?? "");
+    setRenameState("idle");
+    setRenameMessage("");
+  }
+
+  function titleValidationError(title: string): string | null {
+    if (!title) {
+      return "Note title is required.";
+    }
+
+    if (title.includes("/") || title.includes("\\")) {
+      return "Note title cannot include path separators.";
+    }
+
+    if (title === "." || title === "..") {
+      return "Note title is required.";
+    }
+
+    return null;
+  }
+
+  async function renameSelectedNote() {
+    if (!selectedNote || renameState === "renaming") {
+      return;
+    }
+
+    const nextTitle = normalizedTitleDraft;
+    const validationError = titleValidationError(nextTitle);
+
+    if (validationError) {
+      setRenameState("error");
+      setRenameMessage(validationError);
+      return;
+    }
+
+    if (nextTitle === selectedNote.title) {
+      setTitleDraft(selectedNote.title);
+      setRenameState("idle");
+      setRenameMessage("");
+      return;
+    }
+
+    if (summary?.readonly) {
+      setRenameState("error");
+      setRenameMessage("Read-only mode blocks renaming.");
+      return;
+    }
+
+    setRenameState("renaming");
+    setRenameMessage("Renaming...");
+
+    try {
+      const response = await fetch("/api/notes/rename", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ path: selectedNote.path, title: nextTitle }),
+      });
+
+      if (!response.ok) {
+        throw new Error(await readApiError(response));
+      }
+
+      const renamedNote = (await response.json()) as MarkdownNote;
+      const nextDraft = draft;
+      const nextSavedContent = hasUnsavedChanges ? savedContent : renamedNote.content;
+      const nextSaveState = hasUnsavedChanges ? saveState : "idle";
+      const nextSaveMessage = hasUnsavedChanges ? saveMessage : "";
+      const nextSelectedNote = {
+        ...renamedNote,
+        content: nextDraft,
+      };
+
+      pendingSelectedNoteState.current = {
+        note: nextSelectedNote,
+        draft: nextDraft,
+        savedContent: nextSavedContent,
+        saveState: nextSaveState,
+        saveMessage: nextSaveMessage,
+      };
+      setSelectedNote(nextSelectedNote);
+      setSelectedPath(renamedNote.path);
+      setTitleDraft(renamedNote.title);
+      setSavedContent(nextSavedContent);
+      setSaveState(nextSaveState);
+      setSaveMessage(nextSaveMessage);
+      setRenameState("renamed");
+      setRenameMessage("Renamed.");
+      setError(null);
+      await refresh();
+      setStatus(`Renamed ${selectedNote.path} to ${renamedNote.path}`);
+    } catch (currentError) {
+      setRenameState("error");
+      setRenameMessage(errorMessage(currentError, "Failed to rename note"));
+    }
+  }
+
+  function handleTitleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    void renameSelectedNote();
+  }
+
+  function handleTitleKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      cancelTitleRename();
+      return;
+    }
+
+    if (event.key === "Enter") {
+      event.preventDefault();
+      void renameSelectedNote();
     }
   }
 
@@ -545,7 +719,7 @@ export function App() {
               <span className="tree-disclosure" aria-hidden="true">
                 {isExpanded ? "▾" : "▸"}
               </span>
-              <span className="tree-label">
+              <span className="tree-label" title={node.name}>
                 <strong>{node.name}</strong>
               </span>
             </button>
@@ -572,7 +746,7 @@ export function App() {
             <span className="tree-file-marker" aria-hidden="true">
               ·
             </span>
-            <span className="tree-label">
+            <span className="tree-label" title={node.name}>
               <strong>{node.name}</strong>
               {isSelected ? <span className="sr-only">Selected note</span> : null}
             </span>
@@ -641,7 +815,55 @@ export function App() {
 
         <section className="editor-wrap" aria-label="Markdown editor">
           <div className="document">
-            <div className="page-title">{selectedNote?.title ?? "Dashboard"}</div>
+            {selectedNote ? (
+              <form className="title-form" onSubmit={handleTitleSubmit}>
+                <label className="sr-only" htmlFor="note-title-input">
+                  Note title
+                </label>
+                <textarea
+                  id="note-title-input"
+                  ref={titleInputRef}
+                  className="title-input"
+                  rows={1}
+                  value={titleDraft}
+                  title={selectedNote.title}
+                  aria-describedby={renameMessage ? "note-title-message" : undefined}
+                  onChange={handleTitleDraftChange}
+                  onKeyDown={handleTitleKeyDown}
+                  disabled={renameState === "renaming"}
+                />
+                <div className="title-actions">
+                  <button
+                    type="submit"
+                    disabled={!hasTitleChanges || renameState === "renaming"}
+                  >
+                    {renameState === "renaming" ? "Renaming" : "Rename"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={cancelTitleRename}
+                    disabled={!hasTitleChanges || renameState === "renaming"}
+                  >
+                    Cancel
+                  </button>
+                </div>
+                {renameMessage ? (
+                  <div
+                    id="note-title-message"
+                    className={
+                      renameState === "error"
+                        ? "title-message title-message-error"
+                        : "title-message"
+                    }
+                    role={renameState === "error" ? "alert" : "status"}
+                  >
+                    {renameMessage}
+                  </div>
+                ) : null}
+              </form>
+            ) : (
+              <div className="page-title">Dashboard</div>
+            )}
             <div className="metadata-line" aria-label="Note metadata">
               <span>{summary?.readonly ? "read-only" : "read-write"}</span>
               <span>{summary ? `${summary.notes} notes` : "no directory"}</span>

@@ -137,6 +137,32 @@ export function noteTitleFromPath(notePath: string): string {
   return path.basename(notePath, path.extname(notePath));
 }
 
+function normalizeTargetNoteTitle(targetTitle: string): string {
+  const trimmedTitle = targetTitle.trim();
+
+  if (!trimmedTitle) {
+    throw new Error("Note title is required");
+  }
+
+  if (trimmedTitle.includes("/") || trimmedTitle.includes("\\")) {
+    throw new Error("Note title cannot include path separators");
+  }
+
+  const titleStem = isMarkdownFile(trimmedTitle)
+    ? trimmedTitle.slice(0, -path.extname(trimmedTitle).length).trim()
+    : trimmedTitle;
+
+  if (!titleStem || titleStem === "." || titleStem === "..") {
+    throw new Error("Note title is required");
+  }
+
+  if (titleStem.includes("/") || titleStem.includes("\\")) {
+    throw new Error("Note title cannot include path separators");
+  }
+
+  return titleStem;
+}
+
 const ignoredMarkdownDirectoryNames = new Set([
   "node_modules",
   "dist",
@@ -323,6 +349,52 @@ export async function writeMarkdownNote(
   const absolutePath = resolveVaultPath(vaultRoot, notePath);
   await fs.writeFile(absolutePath, content, "utf8");
   return readMarkdownNote(vaultRoot, notePath);
+}
+
+export async function renameMarkdownNote(
+  vaultRoot: string,
+  notePath: string,
+  targetTitle: string,
+): Promise<MarkdownNote> {
+  if (!isMarkdownFile(notePath)) {
+    throw new Error("Only Markdown notes can be renamed");
+  }
+
+  const titleStem = normalizeTargetNoteTitle(targetTitle);
+  const currentAbsolutePath = resolveVaultPath(vaultRoot, notePath);
+  const currentDirectory = path.dirname(notePath);
+  const targetRelativePath =
+    currentDirectory === "." ? `${titleStem}.md` : path.join(currentDirectory, `${titleStem}.md`);
+  const targetAbsolutePath = resolveVaultPath(vaultRoot, targetRelativePath);
+
+  if (path.resolve(currentAbsolutePath) === path.resolve(targetAbsolutePath)) {
+    return readMarkdownNote(vaultRoot, notePath);
+  }
+
+  await fs.stat(currentAbsolutePath);
+
+  try {
+    const [currentRealPath, targetRealPath] = await Promise.all([
+      fs.realpath(currentAbsolutePath),
+      fs.realpath(targetAbsolutePath),
+    ]);
+
+    if (currentRealPath !== targetRealPath) {
+      throw new Error(`A note already exists at ${targetRelativePath}`);
+    }
+  } catch (error) {
+    if (error instanceof Error && error.message.startsWith("A note already exists")) {
+      throw error;
+    }
+
+    const filesystemError = error as NodeJS.ErrnoException;
+    if (filesystemError.code !== "ENOENT") {
+      throw error;
+    }
+  }
+
+  await fs.rename(currentAbsolutePath, targetAbsolutePath);
+  return readMarkdownNote(vaultRoot, targetRelativePath);
 }
 
 export async function getVaultSummary(
