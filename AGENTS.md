@@ -20,7 +20,7 @@ pnpm typecheck
 pnpm build
 ```
 
-`pnpm dev` defaults to `test/fixtures/vault`. Do not point the app at a real vault unless the user explicitly asks or the task requires it.
+`pnpm dev` defaults to `/Users/taylor/src/my-life/my-vault` in read-write mode because Taylor explicitly approved real-vault local development for this repo. Use `DASHBOARD_READONLY=true` and/or `DASHBOARD_VAULT_PATH=...` when a task should stay fixture-scoped or read-only.
 
 ## Branch Policy
 
@@ -36,7 +36,7 @@ Use the default branch policy from `../../developer-guide.md`.
 
 ## Vault Safety
 
-- Keep `/Users/taylor/src/my-life/my-vault` read-only unless the user explicitly asks for real-vault write testing.
+- Treat `/Users/taylor/src/my-life/my-vault` as private and write-sensitive. Do not perform destructive or broad write testing unless Taylor explicitly asks for it.
 - Preserve raw Markdown, YAML frontmatter, wiki links, embeds, Dataview blocks, and Tasks syntax.
 - Add path traversal tests for any new file access surface.
 - Keep privileged filesystem operations in `apps/server` or `packages/vault-core`; the browser UI should call local API endpoints.

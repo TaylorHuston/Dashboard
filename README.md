@@ -2,7 +2,7 @@
 
 Dashboard is a local-first web workbench for Markdown directories, including Obsidian vaults. It runs as a Vite React UI plus a local Node API that reads, indexes, and can safely write Markdown files under a configured local directory root.
 
-The app defaults to a small fixture vault under `test/fixtures/vault` so development and tests do not touch a real vault unless explicitly configured.
+The app defaults to Taylor's local vault at `/Users/taylor/src/my-life/my-vault` in read-write mode. Automated Playwright runs still provide their own fixture vault configuration.
 
 ## Current Features
 
@@ -41,19 +41,21 @@ This starts:
 
 - Web UI: `http://127.0.0.1:5173`
 - Local API: `http://127.0.0.1:4317`
+- Vault root: `/Users/taylor/src/my-life/my-vault`
+- Mode: read-write
 
-Run against a real Markdown directory only when intentional:
+Run against another Markdown directory when intentional:
 
 ```bash
-DASHBOARD_VAULT_PATH=/Users/taylor/src/my-life/my-vault pnpm dev
+DASHBOARD_VAULT_PATH=/path/to/vault pnpm dev
 ```
 
 You can also change the active directory at runtime from the `Choose` control in the left sidebar. The server opens an in-app modal directory browser, validates the confirmed directory before switching, keeps read-only/read-write mode unchanged, and leaves the previous directory active if the selection is invalid.
 
-The server is read-only by default. Enable writes explicitly:
+The server is read-write by default. Enable read-only mode explicitly:
 
 ```bash
-DASHBOARD_READONLY=false DASHBOARD_VAULT_PATH=/path/to/vault pnpm dev
+DASHBOARD_READONLY=true pnpm dev
 ```
 
 ## Verification
