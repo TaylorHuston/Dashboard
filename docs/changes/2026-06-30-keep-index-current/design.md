@@ -130,15 +130,15 @@ The system SHALL make index freshness failures recoverable without treating SQLi
 
 ##### Implemented By
 
-Not implemented yet.
+Implemented in `packages/vault-core/src/index.ts`, `apps/server/src/server.ts`, and `apps/server/src/http.ts`. The durable implementation map lives in `docs/epics/DASH-E001-core-markdown-editing-experience/epic.md` under `DASH-008`.
 
 ##### Verified By
 
-Not verified yet.
+Verified by focused vault-core and server tests plus workspace test/typecheck/build checks. The durable verification map lives in `docs/epics/DASH-E001-core-markdown-editing-experience/epic.md` under `DASH-008`.
 
 ##### Verification Gaps
 
-- Implementation and verification are pending.
+- No known implementation-readiness gaps remain.
 
 ## Epic File Rules
 

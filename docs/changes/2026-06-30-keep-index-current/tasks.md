@@ -2,9 +2,9 @@
 
 ## Resume Here
 
-- Current state: implemented; ready for `/sdd-review`
-- Last completed action: implemented `DASH-008` file-level index freshness, reconciled Epic/docs/changelog/tasks, and passed focused tests plus typecheck
-- Next action: run `/sdd-review` as the local integration gate
+- Current state: reviewed; ready for integration into `develop`
+- Last completed action: ran `/sdd-review`, fixed stale design evidence text, recorded clean review state, and passed review verification
+- Next action: merge into `develop` when Taylor asks for integration/closeout
 - Active branch/ref: `change/keep-index-current`
 - Expected dirty files: `packages/vault-core/src/index.ts`, `packages/vault-core/src/index.test.ts`, `apps/server/src/http.ts`, `apps/server/src/http.test.ts`, `apps/server/src/server.ts`, `docs/epics/DASH-E001-core-markdown-editing-experience/epic.md`, `docs/changes/2026-06-30-keep-index-current/`, `README.md`, and `CHANGELOG.md`
 - Known blockers: none; unrelated pre-existing app-repo documentation changes remain unstaged and should not be swept into this change unless Taylor asks
@@ -65,11 +65,11 @@
 
 ### 6. Review And Closeout
 
-- [ ] 6.1 Run `sdd-review` as the local PR gate for Requirements, Scenarios, Epic truth, tests, security, docs, changelog, ADR consistency, and branch readiness.
-- [ ] 6.2 Record review outcome as a `review.md` path, a clean review recorded in this ledger, or an explicit user-approved review waiver.
-- [ ] 6.3 Address any `review.md` findings or explicitly defer accepted non-blocking risks.
+- [x] 6.1 Run `sdd-review` as the local PR gate for Requirements, Scenarios, Epic truth, tests, security, docs, changelog, ADR consistency, and branch readiness.
+- [x] 6.2 Record review outcome as a `review.md` path, a clean review recorded in this ledger, or an explicit user-approved review waiver.
+- [x] 6.3 Address any `review.md` findings or explicitly defer accepted non-blocking risks.
 - [x] 6.4 Record manual UI confirmation status as `not applicable`, `pending user`, `user confirmed`, or `accepted gap`.
-- [ ] 6.5 Confirm closeout state has no contradictory Resume Here, checklist, review, manual confirmation, changelog, ADR, PR/merge, deferred-gap, or folder-location claims.
+- [x] 6.5 Confirm closeout state has no contradictory Resume Here, checklist, review, manual confirmation, changelog, ADR, PR/merge, deferred-gap, or folder-location claims.
 - [ ] 6.6 Create a PR or merge only after `sdd-review` is ready and the app branch policy plus user authorization allow it.
 - [ ] 6.7 After review/PR/merge/acceptance is complete, move this change folder to `docs/changes/closed/`.
 
@@ -79,11 +79,12 @@ Record meaningful Requirement, Scenario, enabling, or delegated slices as they h
 
 | Date | Slice | Agent / Guidance | Files / Areas | Result | Commit / Ref |
 |---|---|---|---|---|---|
-| 2026-06-30 | Planning | Codex; `sdd-propose` | `docs/changes/2026-06-30-keep-index-current/` | Created proposal, design, and task ledger for `DASH-008` index freshness. | uncommitted |
+| 2026-06-30 | Planning | Codex; `sdd-propose` | `docs/changes/2026-06-30-keep-index-current/` | Created proposal, design, and task ledger for `DASH-008` index freshness. | `2007fbc` |
 | 2026-06-30 | Discovery / branch | Codex; `sdd-apply`; specialist routing checked, no extra specialist skill loaded | Git state, `AGENTS.md`, `README.md`, `package.json`, target Epic, change artifacts | Created `change/keep-index-current`; noted unrelated pre-existing docs changes and preserved them. | uncommitted |
 | 2026-06-30 | `DASH-008` R1-R2 | Codex; BDD/TDD in main thread because the slice was tightly scoped | `packages/vault-core/src/index.ts`, `packages/vault-core/src/index.test.ts` | Added rebuildable SQLite Markdown file catalog, source reconciliation, deleted-DB rebuild, stale-row removal, and catalog read helpers. | `2007fbc` |
 | 2026-06-30 | `DASH-008` R3-R4 | Codex; BDD/TDD in main thread because server hooks and tests touched the same small surface | `apps/server/src/http.ts`, `apps/server/src/http.test.ts`, `apps/server/src/server.ts` | Added startup/root-switch reconciliation, write/rename refresh hooks, stale-index reporting on refresh failure, optional watcher hints, and periodic reconciliation. | `2007fbc` |
 | 2026-06-30 | Docs / artifact reconciliation | Codex; `sdd-apply` | Epic, README, CHANGELOG, `design.md`, `tasks.md`, ADR files | Added `DASH-008` Epic truth, public-safe docs/changelog, accepted ADR dependency, and recorded no-new-dependency watcher decision. | `2007fbc` |
+| 2026-07-01 | Review | Codex; `sdd-review` | Source-vs-target diff, SDD artifacts, Epic, README, CHANGELOG, ADR, code, tests | Fixed stale proposed-story evidence text in `design.md`, recorded clean review state, and found the branch ready for integration. | pending review commit |
 
 ## Verification Ledger
 
@@ -99,6 +100,10 @@ Record proof as it happens.
 | 2026-06-30 | `pnpm typecheck` | TypeScript compiles across vault-core, server, and web packages. | Passing |
 | 2026-06-30 | `pnpm test` | Full workspace test command passes vault-core and server packages together after implementation. | Passing |
 | 2026-06-30 | `pnpm build` | TypeScript build checks pass and the web app production bundle builds after server startup behavior changes. | Passing; Vite emitted a non-fatal large chunk warning |
+| 2026-07-01 | `git merge-tree --write-tree develop HEAD` | Source branch merges cleanly into `develop` without performing the merge. | Passing |
+| 2026-07-01 | `pnpm test` | Full workspace tests still pass during `/sdd-review`. | Passing |
+| 2026-07-01 | `pnpm typecheck` | TypeScript still compiles across packages during `/sdd-review`. | Passing |
+| 2026-07-01 | `pnpm build` | Workspace build still passes during `/sdd-review`. | Passing; Vite emitted a non-fatal large chunk warning |
 
 ## Manual Feedback
 
@@ -129,7 +134,7 @@ Record `/sdd-propose --replan` updates when implementation or feedback discovers
 
 - Resolved: index stale/failure status is exposed on `GET /api/vault/summary` as `index.needsReconciliation`; no browser UI is added in this change.
 - Resolved: implementation starts with Node's built-in filesystem watcher and periodic reconciliation instead of adding `chokidar`.
-- Remaining: `/sdd-review` has not run yet.
+- Resolved: `/sdd-review` found no unresolved blocking or required issues after the stale `design.md` evidence text was fixed.
 
 ## Closeout
 
@@ -139,11 +144,11 @@ Record `/sdd-propose --replan` updates when implementation or feedback discovers
 - Verified By maps current: yes for focused tests, full `pnpm test`, `pnpm typecheck`, and `pnpm build`.
 - ADR status: accepted ADR `docs/adrs/2026-06-30-disposable-sqlite-index.md` applies; no new ADR needed.
 - Changelog current: yes, under `Unreleased` / `Added`.
-- `sdd-review` verdict: pending.
-- Review record: pending.
-- `review.md` findings resolved: pending review.
+- `sdd-review` verdict: ready.
+- Review record: clean review recorded in this `tasks.md`; no `review.md` was created.
+- `review.md` findings resolved: not applicable.
 - Planning updates resolved: yes; no replan needed.
 - Manual UI confirmation status: not applicable; no browser-visible workflow was added.
-- PR / merge state: local branch `change/keep-index-current`, implementation commit `2007fbc`, not merged.
+- PR / merge state: local branch `change/keep-index-current`, implementation commit `2007fbc`, ledger commit `5a73d48`, review artifact commit pending, not merged.
 - Deferred scope accepted: full-text search, backlinks, chunking, embeddings, and stable cross-rename file identity remain deferred.
 - Change moved to `docs/changes/closed/`: no.
