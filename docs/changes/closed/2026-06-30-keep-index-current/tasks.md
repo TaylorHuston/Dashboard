@@ -2,11 +2,11 @@
 
 ## Resume Here
 
-- Current state: reviewed; ready for integration into `develop`
-- Last completed action: ran `/sdd-review`, fixed stale design evidence text, recorded clean review state, and passed review verification
-- Next action: merge into `develop` when Taylor asks for integration/closeout
-- Active branch/ref: `change/keep-index-current`
-- Expected dirty files: `packages/vault-core/src/index.ts`, `packages/vault-core/src/index.test.ts`, `apps/server/src/http.ts`, `apps/server/src/http.test.ts`, `apps/server/src/server.ts`, `docs/epics/DASH-E001-core-markdown-editing-experience/epic.md`, `docs/changes/2026-06-30-keep-index-current/`, `README.md`, and `CHANGELOG.md`
+- Current state: closed
+- Last completed action: merged `change/keep-index-current` into `develop`, moved this change folder to `docs/changes/closed/2026-06-30-keep-index-current/`, and recorded closeout
+- Next action: none for this change; use a follow-up SDD change for future index features
+- Active branch/ref: `develop`
+- Expected dirty files: none for this closed change; historical implementation files were `packages/vault-core/src/index.ts`, `packages/vault-core/src/index.test.ts`, `apps/server/src/http.ts`, `apps/server/src/http.test.ts`, `apps/server/src/server.ts`, `docs/epics/DASH-E001-core-markdown-editing-experience/epic.md`, `README.md`, `CHANGELOG.md`, and this closed change folder.
 - Known blockers: none; unrelated pre-existing app-repo documentation changes remain unstaged and should not be swept into this change unless Taylor asks
 
 ## Task Checklist
@@ -70,8 +70,8 @@
 - [x] 6.3 Address any `review.md` findings or explicitly defer accepted non-blocking risks.
 - [x] 6.4 Record manual UI confirmation status as `not applicable`, `pending user`, `user confirmed`, or `accepted gap`.
 - [x] 6.5 Confirm closeout state has no contradictory Resume Here, checklist, review, manual confirmation, changelog, ADR, PR/merge, deferred-gap, or folder-location claims.
-- [ ] 6.6 Create a PR or merge only after `sdd-review` is ready and the app branch policy plus user authorization allow it.
-- [ ] 6.7 After review/PR/merge/acceptance is complete, move this change folder to `docs/changes/closed/`.
+- [x] 6.6 Create a PR or merge only after `sdd-review` is ready and the app branch policy plus user authorization allow it.
+- [x] 6.7 After review/PR/merge/acceptance is complete, move this change folder to `docs/changes/closed/`.
 
 ## Implementation Ledger
 
@@ -85,6 +85,7 @@ Record meaningful Requirement, Scenario, enabling, or delegated slices as they h
 | 2026-06-30 | `DASH-008` R3-R4 | Codex; BDD/TDD in main thread because server hooks and tests touched the same small surface | `apps/server/src/http.ts`, `apps/server/src/http.test.ts`, `apps/server/src/server.ts` | Added startup/root-switch reconciliation, write/rename refresh hooks, stale-index reporting on refresh failure, optional watcher hints, and periodic reconciliation. | `2007fbc` |
 | 2026-06-30 | Docs / artifact reconciliation | Codex; `sdd-apply` | Epic, README, CHANGELOG, `design.md`, `tasks.md`, ADR files | Added `DASH-008` Epic truth, public-safe docs/changelog, accepted ADR dependency, and recorded no-new-dependency watcher decision. | `2007fbc` |
 | 2026-07-01 | Review | Codex; `sdd-review` | Source-vs-target diff, SDD artifacts, Epic, README, CHANGELOG, ADR, code, tests | Fixed stale proposed-story evidence text in `design.md`, recorded clean review state, and found the branch ready for integration. | `92f39c0` |
+| 2026-07-01 | Merge and closeout | Codex; `sdd-review --merge-and-close` via user request | `develop`, `docs/changes/closed/2026-06-30-keep-index-current/` | Merged source branch into `develop` and moved the change folder to closed. | merge `35b501d`; closeout pending |
 
 ## Verification Ledger
 
@@ -149,6 +150,6 @@ Record `/sdd-propose --replan` updates when implementation or feedback discovers
 - `review.md` findings resolved: not applicable.
 - Planning updates resolved: yes; no replan needed.
 - Manual UI confirmation status: not applicable; no browser-visible workflow was added.
-- PR / merge state: local branch `change/keep-index-current`, implementation commit `2007fbc`, apply ledger commit `5a73d48`, review artifact commit `92f39c0`, not merged.
+- PR / merge state: merged `change/keep-index-current` into `develop` with merge commit `35b501d`; no remote PR created.
 - Deferred scope accepted: full-text search, backlinks, chunking, embeddings, and stable cross-rename file identity remain deferred.
-- Change moved to `docs/changes/closed/`: no.
+- Change moved to `docs/changes/closed/`: yes, `docs/changes/closed/2026-06-30-keep-index-current/`.
