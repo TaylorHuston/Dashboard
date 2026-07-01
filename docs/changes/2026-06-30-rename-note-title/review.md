@@ -2,7 +2,7 @@
 
 ## Verdict
 
-changes-requested
+ready
 
 ## Gate Scorecard
 
@@ -19,7 +19,7 @@ changes-requested
 | Security review | pass | Rename is server-enforced, root-scoped, Markdown-only, collision-checked, and read-only blocked before mutation. |
 | Documentation | pass | README current feature list and Epic truth are updated. |
 | Changelog | pass | Root `CHANGELOG.md` exists and has a public-safe `Unreleased > Added` entry. |
-| Branch and merge readiness | changes-requested | Implementation is uncommitted; source branch has no commits beyond `develop`, so the source-vs-target PR diff is empty. |
+| Branch and merge readiness | pass | Implementation is committed on `change/rename-note-title`; conflict check against `develop` is clean. |
 | PRD alignment | pass | Change fits the private PRD direction for local filesystem-first explicit writes; no product drift found. |
 
 ## Findings
@@ -30,7 +30,7 @@ changes-requested
 
 ### REQUIRED
 
-- [ ] Git state - `change/rename-note-title` has no commits beyond `develop`, while all implementation and artifact changes are uncommitted working-tree state. Impact: the branch is not ready for PR, merge, or closeout because the source-vs-target diff is empty and integration would omit the change. Recommendation: commit the intended app-repo changes on `change/rename-note-title`, then rerun `/sdd-review`.
+- None.
 
 ### SUGGESTION
 
@@ -51,15 +51,13 @@ changes-requested
 - Source branch/ref: `change/rename-note-title`
 - Target branch/ref: `develop`
 - Merge base: `361b964a77387d8ea730bbad6db2aab50494002f`
-- Source-only commits: none
+- Source-only commits: `1ea469a Add note title rename`
 - Target-only commits: none observed during bundle capture
-- Changed files:
-  - Working tree: `README.md`, `apps/server/src/http.test.ts`, `apps/server/src/http.ts`, `apps/web/src/App.tsx`, `apps/web/src/styles.css`, `docs/epics/DASH-E001-core-markdown-editing-experience/epic.md`, `packages/vault-core/src/index.test.ts`, `packages/vault-core/src/index.ts`, `tests/e2e/dashboard-fixture.spec.ts`
-  - Untracked: `CHANGELOG.md`, `docs/changes/2026-06-30-rename-note-title/`
-- Diff stat: working tree implementation/docs diff is approximately 9 tracked files plus untracked changelog/change folder; source-vs-target committed diff is empty because there are no source-only commits.
+- Changed files: `CHANGELOG.md`, `README.md`, `apps/server/src/http.test.ts`, `apps/server/src/http.ts`, `apps/web/src/App.tsx`, `apps/web/src/styles.css`, `docs/changes/2026-06-30-rename-note-title/*`, `docs/epics/DASH-E001-core-markdown-editing-experience/epic.md`, `packages/vault-core/src/index.test.ts`, `packages/vault-core/src/index.ts`, `tests/e2e/dashboard-fixture.spec.ts`
+- Diff stat: committed source branch contains the implementation, tests, SDD artifacts, README, and changelog.
 - Conflict check: clean via `git merge-tree --write-tree develop HEAD`
-- Dirty state: app repo dirty with all intended change files; vault root separately has `.llm/days/2026-06-30.md` dirty.
-- Branch policy: planned implementation correctly uses `change/rename-note-title` targeting `develop`, but branch readiness requires committing the intended app-repo changes before PR/merge.
+- Dirty state: app repo has only review-ready artifact reconciliation before final source-branch commit; vault root separately has `.llm/days/2026-06-30.md` dirty.
+- Branch policy: planned implementation correctly uses `change/rename-note-title` targeting `develop`.
 
 ## Delegated Review Passes
 
@@ -71,17 +69,18 @@ changes-requested
 | Security | main | pass | Filesystem mutation is server-side and root-scoped. |
 | UI / visual identity | main | pass | Workbench density preserved; long-title behavior verified. |
 | Docs / changelog / PRD | main | pass | README and changelog updated; PRD direction still aligned. |
-| Integration readiness | main | changes-requested | Uncommitted app change prevents branch readiness. |
+| Integration readiness | main | pass | Source branch is policy-compliant and merge conflict check is clean. |
 
 ## PR / Merge Readiness
 
 - Source branch: `change/rename-note-title`
 - Target branch: `develop`
 - Conflict check: clean
-- Commit state: not ready; intended app changes are uncommitted
+- Commit state: ready after review reconciliation commit
 - PR status: not created
-- Merge status: not merged
+- Merge status: authorized by Taylor for merge-and-close; pending execution
 
 ## Review Log
 
 - 2026-06-30: Review created with `changes-requested` due to uncommitted implementation state. Added missing browser coverage for title cancel and invalid title rejection during review.
+- 2026-06-30: Review updated to `ready` after the implementation was committed on `change/rename-note-title`.

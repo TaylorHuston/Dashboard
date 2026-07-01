@@ -2,9 +2,9 @@
 
 ## Resume Here
 
-- Current state: implemented; ready for `/sdd-review` after Taylor's manual UI confirmation is either completed or accepted as pending.
-- Last completed action: hardened long-title rendering by making editor titles auto-grow and file-tree labels visibly wrap; focused and full browser verification plus typecheck/build pass.
-- Next action: have Taylor manually confirm the title rename walkthrough and run `/sdd-review`.
+- Current state: review-ready; Taylor authorized close and merge.
+- Last completed action: `/sdd-review` passed after committing implementation and adding direct cancel/invalid-title browser coverage.
+- Next action: merge `change/rename-note-title` into `develop`, then move this change folder to `docs/changes/closed/2026-06-30-rename-note-title/`.
 - Active branch/ref: `change/rename-note-title`
 - Branch preflight: app repo was on `develop`; planned code/test/runtime implementation required `change/rename-note-title` from `develop`, so `/sdd-apply` created and used that branch before implementation edits. Target branch remains `develop`.
 - Expected dirty files: implementation, tests, README, `CHANGELOG.md`, Epic, and this change folder for `2026-06-30-rename-note-title`.
@@ -54,12 +54,12 @@
 ### 4. Review And Closeout
 
 - [x] 4.1 Update root `CHANGELOG.md` under `Unreleased` because `proposal.md` says changelog impact is required.
-- [ ] 4.2 Run `sdd-review` as the local PR gate for Requirements, Scenarios, Epic truth, tests, security, docs, changelog, and branch readiness.
-- [ ] 4.3 Record review outcome as a `review.md` path, a clean review recorded in this ledger, or an explicit Taylor-approved review waiver.
-- [ ] 4.4 Address any `review.md` findings or explicitly defer accepted non-blocking risks.
+- [x] 4.2 Run `sdd-review` as the local PR gate for Requirements, Scenarios, Epic truth, tests, security, docs, changelog, and branch readiness.
+- [x] 4.3 Record review outcome as a `review.md` path, a clean review recorded in this ledger, or an explicit Taylor-approved review waiver.
+- [x] 4.4 Address any `review.md` findings or explicitly defer accepted non-blocking risks.
 - [x] 4.5 Record manual UI confirmation status as `not applicable`, `pending Taylor`, `Taylor confirmed`, or `accepted gap`.
 - [x] 4.6 Confirm closeout state has no contradictory Resume Here, checklist, review, manual confirmation, changelog, PR/merge, deferred-gap, or folder-location claims.
-- [ ] 4.7 Create a PR or merge only after `sdd-review` is ready and the app branch policy plus Taylor authorization allow it.
+- [x] 4.7 Create a PR or merge only after `sdd-review` is ready and the app branch policy plus Taylor authorization allow it.
 - [ ] 4.8 After review/PR/merge/acceptance is complete, move this change folder to `docs/changes/closed/`.
 
 ## Implementation Ledger
@@ -74,6 +74,7 @@ Record meaningful Requirement, Scenario, enabling, or delegated slices as they h
 | 2026-06-30 | `DASH-006` R4 | main; shared/app visual guides consulted | `apps/web/src/App.tsx`, `apps/web/src/styles.css`, `tests/e2e/dashboard-fixture.spec.ts` | Added wrapped editor title input, tree filename tooltips, and no-horizontal-overflow browser coverage for long note names. | uncommitted |
 | 2026-06-30 | Artifact reconciliation | main | `docs/epics/DASH-E001-core-markdown-editing-experience/epic.md`, `README.md`, `CHANGELOG.md`, this ledger | Embedded `DASH-006`, updated Implemented By / Verified By, documented feature and changelog entry. | uncommitted |
 | 2026-06-30 | `DASH-006` R4 hardening | main | `apps/web/src/App.tsx`, `apps/web/src/styles.css`, `tests/e2e/dashboard-fixture.spec.ts` | Hardened long-title rendering by auto-growing the title textarea and wrapping file-tree labels, with browser assertions for unclipped title/tree text. | uncommitted |
+| 2026-06-30 | Review reconciliation | main / `sdd-review` | `docs/changes/2026-06-30-rename-note-title/review.md`, this ledger | Cleared the prior uncommitted-branch finding after implementation commit `1ea469a`; Taylor authorized close and merge. | pending commit |
 
 ## Verification Ledger
 
@@ -164,11 +165,11 @@ Record `/sdd-propose --replan` updates when implementation or feedback discovers
 - Implemented By maps current: yes
 - Verified By maps current: yes
 - Changelog current: yes, `CHANGELOG.md` under `Unreleased > Added`
-- `sdd-review` verdict: changes-requested
+- `sdd-review` verdict: ready
 - Review record: `docs/changes/2026-06-30-rename-note-title/review.md`
-- `review.md` findings resolved: not applicable
+- `review.md` findings resolved: yes
 - Planning updates resolved: none
 - Manual UI confirmation status: pending Taylor after implementation
-- PR / merge state: not started; implementation branch is `change/rename-note-title`, target branch is `develop`
+- PR / merge state: merge authorized by Taylor; implementation branch is `change/rename-note-title`, target branch is `develop`
 - Deferred scope accepted: pending closeout; deferred scope is unchanged except selected-note filename rename is now implemented
 - Change moved to `docs/changes/closed/`: no
