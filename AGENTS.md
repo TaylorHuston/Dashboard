@@ -24,13 +24,15 @@ pnpm build
 
 ## Branch Policy
 
-- `main` is the stable integration branch.
-- Do not do feature or bug-fix implementation work directly on `main` unless the user explicitly asks for a direct commit.
-- Work branches branch from `main`.
-- Use `feature/<story-or-feature-slug>` for story or user-facing feature work.
-- Use `bug/<issue-or-fix-slug>` for defect fixes.
-- Use `task/<maintenance-slug>` for maintenance, docs, tooling, process, infrastructure, and other non-feature work.
-- Do not use `codex/` branches unless the user explicitly asks for that branch name.
+Use the default branch policy from `../../developer-guide.md`.
+
+## Planning Docs
+
+- Follow the current SDD process from the vault's `03-spaces/story-driven-development.md`.
+- Durable Epic truth lives in `docs/epics/<epic-id>-<epic-name>/epic.md` with Stories embedded inside the Epic file.
+- Proposed or active changes live in `docs/changes/yyyy-mm-dd-change-name/` with `proposal.md`, `design.md`, and `tasks.md`; completed changes move to `docs/changes/closed/`.
+- Do not create standalone `docs/stories/` files or generated Story indexes unless this repo adds a current embedded-Epic generator.
+- Keep private product direction in the vault's `03-spaces/spaces-docs/dashboard/prd.md`; app-repo planning docs should stay public-safe and summarize only what belongs in the implementation repo.
 
 ## Vault Safety
 
