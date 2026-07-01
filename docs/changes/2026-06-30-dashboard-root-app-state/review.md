@@ -2,26 +2,26 @@
 
 ## Verdict
 
-changes-requested
+ready
 
-Safe review fixes were applied during this fourth review pass. Rerun `/sdd-review` for a fresh ready verdict before merge or closeout.
+No unresolved blocking or required findings remain. This source branch is ready for the project's normal local integration path into `develop`; PR, merge, and closeout were not performed because this invocation did not authorize them.
 
 ## Gate Scorecard
 
 | Gate | Result | Notes |
 |---|---|---|
-| Change artifacts | findings fixed | Stale design snapshot and prior rerun-required lifecycle state were corrected for this second pass. |
-| Epic truth | findings fixed | Verification evidence was strengthened for startup initialization, summary side effects, hard-link rejection, symlink alias rejection, symlinked parent rejection, and browse exclusion. |
-| Requirements and Scenarios | findings fixed | `R3-S1` and `R4-S2` now have stronger app-state and note-operation containment tests; summary GET is side-effect-free. |
+| Change artifacts | pass | Proposal, design, tasks, review record, manual status, deferred scope, and PR/merge state now match repo reality. |
+| Epic truth | pass | `DASH-007` has current Requirements, Scenarios, Implemented By, Verified By, and no implementation-readiness gaps. |
+| Requirements and Scenarios | pass | R1-R4 and R#-S# scenarios are implemented or explicitly deferred, with concrete evidence. |
 | ID traceability | pass | `DASH-007` is unique across active Epic files. |
-| Tests and verification | findings fixed | Added focused tests for index symlink/hard-link rejection, config hard-link rejection, note symlink aliases, symlinked note parent directories, hard-linked Markdown notes, browse exclusion, and summary side effects. |
+| Tests and verification | pass | Full unit/API, typecheck, build, read-only E2E, and write-mode E2E passed during this ready rerun. |
 | Manual UI confirmation | pass | Not applicable; no new manual UI workflow. |
-| Code review | findings fixed | Note symlink alias escape, symlinked parent directory escape, hard-linked note escape, app-state hard-link escape, and summary GET side effects addressed. |
+| Code review | pass | Source-vs-target diff is scoped to `.dashboard/` app-state behavior, safety tests, docs, and SDD artifacts. |
 | Visual / UX consistency | not applicable | No UI/layout changes. |
-| Security review | findings fixed | Symlink, hard-link, and safe-method write concerns remediated. |
+| Security review | pass | Symlink, hard-link, containment, read/write, persistence, dependency/runtime, and private-vault boundaries reviewed with no unresolved findings. |
 | Documentation | pass | README and Epic notes document `.dashboard/` behavior and Obsidian non-compatibility. |
 | Changelog | pass | `CHANGELOG.md` has a public-safe `Added` entry. |
-| Branch and merge readiness | pass | Source `change/dashboard-root-app-state`, target `develop`; merge-tree clean before third remediation. Recheck after commit. |
+| Branch and merge readiness | pass | Source `change/dashboard-root-app-state`, target `develop`; app repo clean; merge-tree clean at `5f2962906d08db0a285301b0bd457e3fa538f7a7`. |
 | PRD alignment | pass | Fits filesystem transparency and local app-state direction from the Dashboard PRD. |
 
 ## Findings
@@ -81,6 +81,12 @@ Safe review fixes were applied during this fourth review pass. Rerun `/sdd-revie
 - `DASHBOARD_WEB_PORT=5198 DASHBOARD_SERVER_PORT=4398 pnpm test:e2e:write`: passing after third remediation, 6 Chromium tests.
 - `pnpm --filter @dashboard/vault-core test`: passing after fourth remediation, 40 tests.
 - `pnpm typecheck`: passing after fourth remediation.
+- `pnpm test`: passing during ready rerun, vault-core 40 tests and server 16 tests.
+- `pnpm typecheck`: passing during ready rerun.
+- `pnpm build`: passing during ready rerun; Vite reported the existing non-blocking large chunk warning.
+- `pnpm test:e2e`: passing during ready rerun, 18 Chromium tests.
+- `DASHBOARD_WEB_PORT=5198 DASHBOARD_SERVER_PORT=4398 pnpm test:e2e:write`: passing during ready rerun, 6 Chromium tests.
+- `git merge-tree --write-tree develop change/dashboard-root-app-state`: passing during ready rerun, tree `5f2962906d08db0a285301b0bd457e3fa538f7a7`.
 - Earlier review-bundle checks before remediation: `pnpm test`, `pnpm typecheck`, `pnpm test:e2e`, `pnpm test:e2e:write`, and `pnpm build` passed.
 
 ## Review Bundle
@@ -88,12 +94,12 @@ Safe review fixes were applied during this fourth review pass. Rerun `/sdd-revie
 - Source branch/ref: `change/dashboard-root-app-state`
 - Target branch/ref: `develop`
 - Merge base: `53c58c43efc341d06f86dd0270e1cac8994aff9c`
-- Source-only commits before fourth remediation: `023888a Add Dashboard root app state`, `e31c537 Address Dashboard app state review findings`, `aa4791a Record Dashboard app state review remediation`, `bfe80ea Address Dashboard app state review rerun findings`, `5c74fec Record Dashboard review rerun remediation`, `62fec17 Harden Dashboard note path containment`, `fa3957c Record Dashboard note containment remediation`
+- Source-only commits before ready review artifact update: `023888a Add Dashboard root app state`, `e31c537 Address Dashboard app state review findings`, `aa4791a Record Dashboard app state review remediation`, `bfe80ea Address Dashboard app state review rerun findings`, `5c74fec Record Dashboard review rerun remediation`, `62fec17 Harden Dashboard note path containment`, `fa3957c Record Dashboard note containment remediation`, `8019523 Add Dashboard config hard-link coverage`
 - Target-only commits: none
 - Changed files before fourth remediation: `CHANGELOG.md`, `README.md`, `apps/server/src/http.test.ts`, `apps/server/src/http.ts`, `apps/server/src/server.ts`, `docs/changes/2026-06-30-dashboard-root-app-state/*`, `docs/epics/DASH-E001-core-markdown-editing-experience/epic.md`, `package.json`, `packages/vault-core/src/index.test.ts`, `packages/vault-core/src/index.ts`
-- Diff stat before fourth remediation: 13 files changed, 1374 insertions, 14 deletions
-- Conflict check before fourth remediation: `git merge-tree --write-tree develop change/dashboard-root-app-state` returned tree `07b28083f80265f35b8bd8b46b21b3d0b663fe72`
-- Dirty state before fourth remediation: app repo clean; vault root had `.llm/days/2026-06-30.md` modified and `.llm/days/2026-07-01.md` untracked outside the app repo
+- Diff stat before ready review artifact update: 13 files changed, 1402 insertions, 14 deletions
+- Conflict check before ready review artifact update: `git merge-tree --write-tree develop change/dashboard-root-app-state` returned tree `5f2962906d08db0a285301b0bd457e3fa538f7a7`
+- Dirty state before ready review artifact update: app repo clean; vault root had `.llm/days/2026-06-30.md` modified and `.llm/days/2026-07-01.md` untracked outside the app repo
 - Branch policy: compliant source branch `change/dashboard-root-app-state` targeting integration branch `develop`
 
 ## Delegated Review Passes
@@ -106,13 +112,14 @@ Safe review fixes were applied during this fourth review pass. Rerun `/sdd-revie
 | Security | Chandrasekhar / Zeno / Locke | findings | First pass found `.dashboard` symlink escape; second pass found hard-link containment and summary GET write concerns; third pass found symlinked-parent and hard-linked note escapes. |
 | Docs / changelog / PRD | Main / Kuhn | findings fixed | README, changelog, PRD alignment, and public/private boundary pass; stale lifecycle record updated. |
 | Integration readiness | Main / Kuhn / Hume | pass before fourth remediation | Merge-tree clean before fourth remediation; rerun required after the fourth remediation commit. |
+| Ready rerun | Main | pass | Full main-thread review passed after commit `8019523`; no subagents were spawned in this pass because subagent use was not explicitly authorized by the current tool policy. |
 
 ## PR / Merge Readiness
 
 - Source branch: `change/dashboard-root-app-state`
 - Target branch: `develop`
-- Conflict check: clean before fourth remediation; rerun required after fourth remediation commit
-- Commit state: fourth remediation applied; rerun required for a clean verdict after commit
+- Conflict check: clean during ready rerun, tree `5f2962906d08db0a285301b0bd457e3fa538f7a7`
+- Commit state: ready review artifact update recorded separately from implementation remediation commits
 - PR status: not created
 - Merge status: not merged
 
@@ -122,3 +129,4 @@ Safe review fixes were applied during this fourth review pass. Rerun `/sdd-revie
 - 2026-06-30: Fresh review rerun found additional safe in-scope findings. Remediation was applied in the same review pass for note symlink aliases, app-state hard links, summary GET side effects, directory browse exclusion, and stale artifacts, then committed as `bfe80ea`. Rerun `/sdd-review` for a fresh ready verdict.
 - 2026-07-01: Fresh review rerun found additional safe in-scope findings around symlinked note parent directories and hard-linked Markdown notes. Remediation was applied in the same review pass and committed as `62fec17`. Rerun `/sdd-review` for a fresh ready verdict.
 - 2026-07-01: Fresh review rerun found stale lifecycle state and missing hard-linked Dashboard config regression coverage. Remediation was applied in the same review pass. Rerun `/sdd-review` for a fresh ready verdict after this remediation commit.
+- 2026-07-01: Fresh review rerun passed after commit `8019523`; recorded ready local integration verdict. PR, merge, and closeout remain pending Taylor authorization.

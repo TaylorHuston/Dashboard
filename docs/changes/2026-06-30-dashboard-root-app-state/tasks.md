@@ -2,9 +2,9 @@
 
 ## Resume Here
 
-- Current state: fourth review remediation applied; rerun `/sdd-review`
-- Last completed action: added missing hard-linked Dashboard config regression coverage and reconciled the fourth-pass `/sdd-review` findings
-- Next action: rerun `/sdd-review` for `docs/changes/2026-06-30-dashboard-root-app-state/`
+- Current state: local `/sdd-review` ready; awaiting Taylor authorization for PR, merge, or closeout
+- Last completed action: reran `/sdd-review` after fourth remediation and recorded a ready local integration verdict
+- Next action: merge to `develop` and close only if Taylor authorizes that workflow step
 - Active branch/ref: `change/dashboard-root-app-state`
 - Branch note: branch preflight passed. Source branch is `change/dashboard-root-app-state`; target branch is `develop`; implementation is compliant with the Dashboard branch policy.
 - Expected dirty files: none after the implementation commit
@@ -55,7 +55,7 @@
 - [x] 4.3 Record review outcome as a `review.md` path, a clean review recorded in this ledger, or an explicit Taylor-approved review waiver.
 - [x] 4.4 Address any `review.md` findings or explicitly defer accepted non-blocking risks.
 - [x] 4.5 Record manual UI confirmation status as `not applicable`, `pending Taylor`, `Taylor confirmed`, or `accepted gap`.
-- [ ] 4.6 Confirm closeout state has no contradictory Resume Here, checklist, review, manual confirmation, changelog, PR/merge, deferred-gap, or folder-location claims.
+- [x] 4.6 Confirm closeout state has no contradictory Resume Here, checklist, review, manual confirmation, changelog, PR/merge, deferred-gap, or folder-location claims.
 - [ ] 4.7 Create a PR or merge only after `sdd-review` is ready and the app branch policy plus Taylor authorization allow it.
 - [ ] 4.8 After review/PR/merge/acceptance is complete, move this change folder to `docs/changes/closed/`.
 
@@ -72,7 +72,8 @@ Record meaningful Requirement, Scenario, enabling, or delegated slices as they h
 | 2026-06-30 | First `/sdd-review` remediation | Codex; delegated artifact, code, verification, and security reviewers | `packages/vault-core/src/index.ts`, `packages/vault-core/src/index.test.ts`, `apps/server/src/http.ts`, `apps/server/src/http.test.ts`, `package.json`, `docs/epics/`, `tasks.md`, `review.md` | Rejected symlinked app-state paths, declared Node `>=22.13.0`, strengthened restart/unchanged-file/root-switch failure tests, and recorded review findings. | `e31c537` |
 | 2026-06-30 | Second `/sdd-review` remediation | Codex; delegated artifact, code, verification, security, and docs/integration reviewers | `packages/vault-core/src/index.ts`, `packages/vault-core/src/index.test.ts`, `apps/server/src/http.ts`, `apps/server/src/http.test.ts`, `apps/server/src/server.ts`, `docs/changes/`, `docs/epics/` | Rejected note symlink aliases and hard-linked app-state files, added index symlink/hard-link coverage, moved app-state initialization out of the summary GET route, hid `.dashboard/` from directory browsing, and reconciled stale review artifacts. | `bfe80ea` |
 | 2026-07-01 | Third `/sdd-review` remediation | Codex; delegated artifact, code/security, and verification reviewers | `packages/vault-core/src/index.ts`, `packages/vault-core/src/index.test.ts`, `docs/changes/`, `docs/epics/` | Rejected note writes and renames through symlinked parent directories, rejected hard-linked Markdown notes, and recorded the remaining path-containment review findings. | `62fec17` |
-| 2026-07-01 | Fourth `/sdd-review` remediation | Codex; delegated artifact and verification reviewers plus main review pass | `packages/vault-core/src/index.test.ts`, `docs/changes/`, `docs/epics/` | Added direct hard-linked Dashboard config regression coverage and recorded the remaining lifecycle/evidence finding. | fourth remediation commit |
+| 2026-07-01 | Fourth `/sdd-review` remediation | Codex; delegated artifact and verification reviewers plus main review pass | `packages/vault-core/src/index.test.ts`, `docs/changes/`, `docs/epics/` | Added direct hard-linked Dashboard config regression coverage and recorded the remaining lifecycle/evidence finding. | `8019523` |
+| 2026-07-01 | Ready `/sdd-review` rerun | Codex; main-thread SDD review | `docs/changes/`, `docs/epics/`, app diff, verification suite | Confirmed artifacts, Epic truth, Requirements/Scenarios, security, docs, changelog, branch readiness, and full verification are ready for local integration. | ready review commit |
 
 ## Verification Ledger
 
@@ -114,6 +115,12 @@ Record proof as it happens.
 | 2026-07-01 | `DASHBOARD_WEB_PORT=5198 DASHBOARD_SERVER_PORT=4398 pnpm test:e2e:write` after third review remediation | Write-mode browser suite still passes after note path containment hardening. | Passing: 6 Chromium tests |
 | 2026-07-01 | `pnpm --filter @dashboard/vault-core test` after fourth review remediation | Direct hard-linked Dashboard config regression coverage passes with the app-state hardening suite. | Passing: 40 tests |
 | 2026-07-01 | `pnpm typecheck` after fourth review remediation | TypeScript remains valid after adding hard-linked config regression coverage and artifact updates. | Passing |
+| 2026-07-01 | `pnpm test` during ready review rerun | Full unit/API suite passes after all `.dashboard/` app-state remediation commits. | Passing: vault-core 40 tests; server 16 tests |
+| 2026-07-01 | `pnpm typecheck` during ready review rerun | TypeScript remains valid across vault-core, server, and web. | Passing |
+| 2026-07-01 | `pnpm build` during ready review rerun | Build remains valid after all app-state remediation commits; Vite large chunk warning remains non-blocking and pre-existing. | Passing |
+| 2026-07-01 | `pnpm test:e2e` during ready review rerun | Read-only browser suite passes after app-state changes and remediation. | Passing: 18 Chromium tests |
+| 2026-07-01 | `DASHBOARD_WEB_PORT=5198 DASHBOARD_SERVER_PORT=4398 pnpm test:e2e:write` during ready review rerun | Write-mode browser suite passes on isolated ports after app-state changes and remediation. | Passing: 6 Chromium tests |
+| 2026-07-01 | `git merge-tree --write-tree develop change/dashboard-root-app-state` during ready review rerun | Source branch merges cleanly into target `develop` without performing a merge. | Passing: tree `5f2962906d08db0a285301b0bd457e3fa538f7a7` |
 
 ## Manual Feedback
 
@@ -175,11 +182,11 @@ Record `/sdd-propose --replan` updates when implementation or feedback discovers
 - Implemented By maps current: yes
 - Verified By maps current: yes
 - Changelog current: yes
-- `sdd-review` verdict: changes-requested; fourth safe-fix pass applied, rerun required
+- `sdd-review` verdict: ready
 - Review record: `docs/changes/2026-06-30-dashboard-root-app-state/review.md`
-- `review.md` findings resolved: previous findings fixed; fourth-pass hard-linked config coverage update applied; pending fresh rerun
+- `review.md` findings resolved: yes; no unresolved blocking or required findings
 - Planning updates resolved: yes
 - Manual UI confirmation status: not applicable
 - PR / merge state: not started
-- Deferred scope accepted: pending closeout
+- Deferred scope accepted: recorded as out of scope for this change; final closeout still pending Taylor authorization
 - Change moved to `docs/changes/closed/`: no
