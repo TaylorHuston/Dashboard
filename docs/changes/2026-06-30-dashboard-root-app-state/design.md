@@ -112,15 +112,17 @@ The system SHALL exclude `.dashboard/` from Markdown note browsing, scanning, an
 
 ##### Implemented By
 
-Not implemented yet.
+Implemented during this change. Current durable implementation truth lives in
+`docs/epics/DASH-E001-core-markdown-editing-experience/epic.md` under `DASH-007`.
 
 ##### Verified By
 
-Not verified yet.
+Verified during this change. Current durable verification truth lives in
+`docs/epics/DASH-E001-core-markdown-editing-experience/epic.md` under `DASH-007`.
 
 ##### Verification Gaps
 
-- Implementation and verification are pending.
+- No known implementation-readiness gaps remain after review remediation.
 
 ## Epic File Rules
 

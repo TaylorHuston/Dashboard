@@ -2,9 +2,9 @@
 
 ## Resume Here
 
-- Current state: review remediation applied; rerun `/sdd-review`
-- Last completed action: addressed first-pass `/sdd-review` findings for app-state symlink escape, Node runtime floor, missing restart/unchanged-file assertions, and stale review ledger fields
-- Next action: rerun `/sdd-review` for `docs/changes/2026-06-30-dashboard-root-app-state/`
+- Current state: second review remediation applied; rerun `/sdd-review`
+- Last completed action: addressed second-pass `/sdd-review` findings for note symlink aliases into `.dashboard/`, index symlink/hard-link coverage, GET summary side effects, directory browse app-state exposure, and stale lifecycle artifacts
+- Next action: rerun `/sdd-review` for `docs/changes/2026-06-30-dashboard-root-app-state/` after committing the second remediation
 - Active branch/ref: `change/dashboard-root-app-state`
 - Branch note: branch preflight passed. Source branch is `change/dashboard-root-app-state`; target branch is `develop`; implementation is compliant with the Dashboard branch policy.
 - Expected dirty files: none after the implementation commit
@@ -70,6 +70,7 @@ Record meaningful Requirement, Scenario, enabling, or delegated slices as they h
 | 2026-06-30 | `DASH-007` R1-R4 | Codex; BDD/TDD with focused failing tests first | `packages/vault-core/src/index.ts`, `packages/vault-core/src/index.test.ts`, `apps/server/src/http.ts`, `apps/server/src/http.test.ts` | Added `.dashboard/` app-state paths, config persistence, real SQLite index initialization, summary app-state paths, root switch rebinding, and note-operation rejection for `.dashboard/`. | `023888a` |
 | 2026-06-30 | Artifact reconciliation | Codex | `docs/epics/DASH-E001-core-markdown-editing-experience/epic.md`, `README.md`, `CHANGELOG.md`, `design.md`, this ledger | Added `DASH-007` Epic truth, documented `.dashboard/`, recorded changelog entry, and resolved implementation-discovery decisions. | `023888a` |
 | 2026-06-30 | First `/sdd-review` remediation | Codex; delegated artifact, code, verification, and security reviewers | `packages/vault-core/src/index.ts`, `packages/vault-core/src/index.test.ts`, `apps/server/src/http.ts`, `apps/server/src/http.test.ts`, `package.json`, `docs/epics/`, `tasks.md`, `review.md` | Rejected symlinked app-state paths, declared Node `>=22.13.0`, strengthened restart/unchanged-file/root-switch failure tests, and recorded review findings. | `e31c537` |
+| 2026-06-30 | Second `/sdd-review` remediation | Codex; delegated artifact, code, verification, security, and docs/integration reviewers | `packages/vault-core/src/index.ts`, `packages/vault-core/src/index.test.ts`, `apps/server/src/http.ts`, `apps/server/src/http.test.ts`, `apps/server/src/server.ts`, `docs/changes/`, `docs/epics/` | Rejected note symlink aliases and hard-linked app-state files, added index symlink/hard-link coverage, moved app-state initialization out of the summary GET route, hid `.dashboard/` from directory browsing, and reconciled stale review artifacts. | pending second review-fix commit |
 
 ## Verification Ledger
 
@@ -95,6 +96,13 @@ Record proof as it happens.
 | 2026-06-30 | `pnpm test:e2e` after review remediation | Read-only browser suite still passes after app-state hardening. | Passing: 18 Chromium tests |
 | 2026-06-30 | `DASHBOARD_WEB_PORT=5198 DASHBOARD_SERVER_PORT=4398 pnpm test:e2e:write` after review remediation | Write-mode browser suite still passes after app-state hardening. | Passing: 6 Chromium tests |
 | 2026-06-30 | `pnpm test:e2e:write` during parallel E2E run | Default write-mode E2E run collided with the simultaneous read-only E2E web server on ports 4318/5174. | Environmental failure; rerun passed on isolated ports |
+| 2026-06-30 | `pnpm --filter @dashboard/vault-core test` after second review remediation | Note symlink alias rejection, app-state file hard-link rejection, index symlink rejection, and directory browse app-state exclusion pass. | Passing: 35 tests |
+| 2026-06-30 | `pnpm --filter @dashboard/server test` after second review remediation | Startup-initialized app-state paths, side-effect-free summary GET behavior, root-switch initialization, and app-state failure preservation pass. | Passing: 16 tests |
+| 2026-06-30 | `pnpm test` after second review remediation | Full unit/API suite passes after second safe-fix pass. | Passing: vault-core 35 tests; server 16 tests |
+| 2026-06-30 | `pnpm typecheck` after second review remediation | TypeScript remains valid after startup initialization and app-state containment hardening. | Passing |
+| 2026-06-30 | `pnpm build` after second review remediation | Build remains valid after startup initialization and app-state containment hardening; Vite large chunk warning remains non-blocking and pre-existing. | Passing |
+| 2026-06-30 | `pnpm test:e2e` after second review remediation | Read-only browser suite still passes after summary/startup initialization changes. | Passing: 18 Chromium tests |
+| 2026-06-30 | `DASHBOARD_WEB_PORT=5198 DASHBOARD_SERVER_PORT=4398 pnpm test:e2e:write` after second review remediation | Write-mode browser suite still passes after app-state containment and startup initialization changes. | Passing: 6 Chromium tests |
 
 ## Manual Feedback
 
@@ -156,9 +164,9 @@ Record `/sdd-propose --replan` updates when implementation or feedback discovers
 - Implemented By maps current: yes
 - Verified By maps current: yes
 - Changelog current: yes
-- `sdd-review` verdict: changes-requested; safe fixes applied, rerun required
+- `sdd-review` verdict: changes-requested; second safe-fix pass applied, rerun required
 - Review record: `docs/changes/2026-06-30-dashboard-root-app-state/review.md`
-- `review.md` findings resolved: yes, committed at `e31c537`; pending fresh rerun
+- `review.md` findings resolved: previous findings fixed; second-pass findings fixed in working tree pending commit; pending fresh rerun
 - Planning updates resolved: yes
 - Manual UI confirmation status: not applicable
 - PR / merge state: not started

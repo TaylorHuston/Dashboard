@@ -1,4 +1,5 @@
 import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
+import { ensureDashboardAppState } from "@dashboard/vault-core";
 import http from "node:http";
 import os from "node:os";
 import path from "node:path";
@@ -24,7 +25,15 @@ afterEach(async () => {
   ]);
 });
 
-async function withServer<T>(readonly: boolean, run: (baseUrl: string) => Promise<T>): Promise<T> {
+async function withServer<T>(
+  readonly: boolean,
+  run: (baseUrl: string) => Promise<T>,
+  options: { initializeAppState?: boolean } = { initializeAppState: true },
+): Promise<T> {
+  if (options.initializeAppState ?? true) {
+    await ensureDashboardAppState(vaultRoot);
+  }
+
   const server = createDashboardServer({
     host: "127.0.0.1",
     port: 0,
@@ -49,7 +58,7 @@ async function withServer<T>(readonly: boolean, run: (baseUrl: string) => Promis
 }
 
 describe("Dashboard API", () => {
-  it("initializes Dashboard app state under the active vault root", async () => {
+  it("returns Dashboard app state paths under the initialized active vault root", async () => {
     await withServer(true, async (baseUrl) => {
       const response = await fetch(`${baseUrl}/api/vault/summary`);
 
@@ -67,6 +76,26 @@ describe("Dashboard API", () => {
         true,
       );
     });
+  });
+
+  it("does not create Dashboard app state from the summary GET route", async () => {
+    await withServer(
+      true,
+      async (baseUrl) => {
+        const response = await fetch(`${baseUrl}/api/vault/summary`);
+
+        expect(response.status).toBe(200);
+        await expect(response.json()).resolves.toMatchObject({
+          appState: {
+            directoryPath: path.join(vaultRoot, ".dashboard"),
+            configPath: path.join(vaultRoot, ".dashboard", "config.json"),
+            indexDatabasePath: path.join(vaultRoot, ".dashboard", "index.sqlite"),
+          },
+        });
+        await expect(stat(path.join(vaultRoot, ".dashboard"))).rejects.toThrow();
+      },
+      { initializeAppState: false },
+    );
   });
 
   it("returns note summaries", async () => {

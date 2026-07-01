@@ -1,4 +1,14 @@
-import { chmod, mkdir, mkdtemp, readFile, rm, stat, symlink, writeFile } from "node:fs/promises";
+import {
+  chmod,
+  link,
+  mkdir,
+  mkdtemp,
+  readFile,
+  rm,
+  stat,
+  symlink,
+  writeFile,
+} from "node:fs/promises";
 import { DatabaseSync } from "node:sqlite";
 import os from "node:os";
 import path from "node:path";
@@ -145,6 +155,45 @@ describe("dashboard app state", () => {
       await rm(outsideDirectory, { force: true, recursive: true });
     }
   });
+
+  it("rejects symlinked Dashboard index database files", async () => {
+    const outsideDirectory = await mkdtemp(path.join(os.tmpdir(), "dashboard-outside-"));
+    const paths = getDashboardAppStatePaths(vaultRoot);
+    await mkdir(paths.directoryPath);
+    await writeFile(paths.configPath, '{ "version": 1 }\n', "utf8");
+    await writeFile(path.join(outsideDirectory, "index.sqlite"), "", "utf8");
+    await symlink(path.join(outsideDirectory, "index.sqlite"), paths.indexDatabasePath);
+
+    try {
+      await expect(ensureDashboardAppState(vaultRoot)).rejects.toThrow(
+        "Dashboard index database cannot be a symlink",
+      );
+      await expect(stat(path.join(outsideDirectory, "index.sqlite"))).resolves.toMatchObject({
+        size: 0,
+      });
+    } finally {
+      await rm(outsideDirectory, { force: true, recursive: true });
+    }
+  });
+
+  it("rejects hard-linked Dashboard index database files", async () => {
+    const outsideDirectory = await mkdtemp(path.join(os.tmpdir(), "dashboard-outside-"));
+    const paths = getDashboardAppStatePaths(vaultRoot);
+    await mkdir(paths.directoryPath);
+    await writeFile(paths.configPath, '{ "version": 1 }\n', "utf8");
+    const outsideDatabasePath = path.join(outsideDirectory, "index.sqlite");
+    await writeFile(outsideDatabasePath, "", "utf8");
+    await link(outsideDatabasePath, paths.indexDatabasePath);
+
+    try {
+      await expect(ensureDashboardAppState(vaultRoot)).rejects.toThrow(
+        "Dashboard index database cannot be a hard link",
+      );
+      await expect(stat(outsideDatabasePath)).resolves.toMatchObject({ size: 0 });
+    } finally {
+      await rm(outsideDirectory, { force: true, recursive: true });
+    }
+  });
 });
 
 describe("directory browsing", () => {
@@ -204,6 +253,14 @@ describe("directory browsing", () => {
     expect(result.entries.map((entry) => entry.path)).not.toContain(
       path.join(vaultRoot, "Projects", "Nested.md"),
     );
+  });
+
+  it("does not include the Dashboard app-state directory", async () => {
+    await ensureDashboardAppState(vaultRoot);
+
+    const result = await browseDirectory(vaultRoot);
+
+    expect(result.entries.map((entry) => entry.name)).not.toContain(".dashboard");
   });
 
   it("rejects missing paths and files as browse roots", async () => {
@@ -421,6 +478,26 @@ describe("markdown notes", () => {
       "# Internal\n",
     );
     await expect(stat(path.join(vaultRoot, ".dashboard", "Changed.md"))).rejects.toThrow();
+  });
+
+  it("rejects symlinked note operations that target Dashboard app-state files", async () => {
+    await mkdir(path.join(vaultRoot, ".dashboard"));
+    await writeFile(path.join(vaultRoot, ".dashboard", "Internal.md"), "# Internal\n", "utf8");
+    await symlink(path.join(vaultRoot, ".dashboard", "Internal.md"), path.join(vaultRoot, "Alias.md"));
+
+    await expect(readMarkdownNote(vaultRoot, "Alias.md")).rejects.toThrow(
+      "Symbolic link Markdown notes are not supported",
+    );
+    await expect(writeMarkdownNote(vaultRoot, "Alias.md", "# Changed\n")).rejects.toThrow(
+      "Symbolic link Markdown notes are not supported",
+    );
+    await expect(renameMarkdownNote(vaultRoot, "Alias.md", "Changed")).rejects.toThrow(
+      "Symbolic link Markdown notes are not supported",
+    );
+    await expect(readFile(path.join(vaultRoot, ".dashboard", "Internal.md"), "utf8")).resolves.toBe(
+      "# Internal\n",
+    );
+    await expect(stat(path.join(vaultRoot, "Changed.md"))).rejects.toThrow();
   });
 
   it("preserves frontmatter when writing raw content", async () => {

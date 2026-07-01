@@ -90,6 +90,10 @@ export async function browseDirectory(directoryPath: string): Promise<DirectoryB
     parentPath: parentPath === resolvedPath ? null : parentPath,
     entries: entries
       .flatMap((entry): DirectoryBrowseEntry[] => {
+        if (entry.name === DASHBOARD_APP_STATE_DIRECTORY_NAME) {
+          return [];
+        }
+
         const absolutePath = path.join(resolvedPath, entry.name);
 
         if (entry.isDirectory()) {
@@ -239,6 +243,10 @@ export async function loadDashboardAppConfig(vaultRoot: string): Promise<Dashboa
     throw new Error("Dashboard app config path must be a file");
   }
 
+  if (existingConfig && existingConfig.nlink !== 1) {
+    throw new Error("Dashboard app config cannot be a hard link");
+  }
+
   if (!existingConfig) {
     await fs.writeFile(
       paths.configPath,
@@ -274,6 +282,10 @@ async function ensureDashboardIndexDatabase(indexDatabasePath: string): Promise<
     throw new Error("Dashboard index database path must be a file");
   }
 
+  if (existingDatabase && existingDatabase.nlink !== 1) {
+    throw new Error("Dashboard index database cannot be a hard link");
+  }
+
   const database = new DatabaseSync(indexDatabasePath);
 
   try {
@@ -298,12 +310,41 @@ export async function ensureDashboardAppState(vaultRoot: string): Promise<Dashbo
   return paths;
 }
 
-function assertNoteContentPath(vaultRoot: string, notePath: string): string {
+async function assertNoteContentPath(vaultRoot: string, notePath: string): Promise<string> {
   const absolutePath = resolveVaultPath(vaultRoot, notePath);
   const relativePath = toVaultPath(vaultRoot, absolutePath);
 
   if (isDashboardAppStateRelativePath(relativePath)) {
     throw new Error("Dashboard app state files are not Markdown notes");
+  }
+
+  const existingNote = await lstatIfExists(absolutePath);
+  if (existingNote?.isSymbolicLink()) {
+    throw new Error("Symbolic link Markdown notes are not supported");
+  }
+
+  if (existingNote) {
+    const [rootRealPath, noteRealPath, appStateRealPath] = await Promise.all([
+      fs.realpath(resolveVaultPath(vaultRoot)),
+      fs.realpath(absolutePath),
+      fs.realpath(resolveDashboardAppStatePath(vaultRoot)).catch((error: unknown) => {
+        const filesystemError = error as NodeJS.ErrnoException;
+        if (filesystemError.code === "ENOENT") {
+          return null;
+        }
+
+        throw error;
+      }),
+    ]);
+
+    assertRealPathContained(rootRealPath, noteRealPath, "Markdown note path");
+
+    if (appStateRealPath) {
+      const appStateRelativePath = path.relative(appStateRealPath, noteRealPath);
+      if (!appStateRelativePath.startsWith("..") && !path.isAbsolute(appStateRelativePath)) {
+        throw new Error("Dashboard app state files are not Markdown notes");
+      }
+    }
   }
 
   return absolutePath;
@@ -506,7 +547,7 @@ export async function readMarkdownNote(
     throw new Error("Only Markdown notes can be read");
   }
 
-  const absolutePath = assertNoteContentPath(vaultRoot, notePath);
+  const absolutePath = await assertNoteContentPath(vaultRoot, notePath);
   const [content, stat] = await Promise.all([
     fs.readFile(absolutePath, "utf8"),
     fs.stat(absolutePath),
@@ -530,7 +571,7 @@ export async function writeMarkdownNote(
     throw new Error("Only Markdown notes can be written");
   }
 
-  const absolutePath = assertNoteContentPath(vaultRoot, notePath);
+  const absolutePath = await assertNoteContentPath(vaultRoot, notePath);
   await fs.writeFile(absolutePath, content, "utf8");
   return readMarkdownNote(vaultRoot, notePath);
 }
@@ -545,11 +586,11 @@ export async function renameMarkdownNote(
   }
 
   const titleStem = normalizeTargetNoteTitle(targetTitle);
-  const currentAbsolutePath = assertNoteContentPath(vaultRoot, notePath);
+  const currentAbsolutePath = await assertNoteContentPath(vaultRoot, notePath);
   const currentDirectory = path.dirname(notePath);
   const targetRelativePath =
     currentDirectory === "." ? `${titleStem}.md` : path.join(currentDirectory, `${titleStem}.md`);
-  const targetAbsolutePath = assertNoteContentPath(vaultRoot, targetRelativePath);
+  const targetAbsolutePath = await assertNoteContentPath(vaultRoot, targetRelativePath);
 
   if (path.resolve(currentAbsolutePath) === path.resolve(targetAbsolutePath)) {
     return readMarkdownNote(vaultRoot, notePath);
@@ -585,13 +626,12 @@ export async function getVaultSummary(
   vaultRoot: string,
   readonly: boolean,
 ): Promise<VaultSummary> {
-  const appState = await ensureDashboardAppState(vaultRoot);
   const notes = await listMarkdownNotes(vaultRoot);
 
   return {
     vaultRoot: path.resolve(vaultRoot),
     notes: notes.length,
     readonly,
-    appState,
+    appState: getDashboardAppStatePaths(vaultRoot),
   };
 }

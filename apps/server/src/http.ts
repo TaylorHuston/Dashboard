@@ -1,6 +1,7 @@
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import {
   browseDirectory,
+  ensureDashboardAppState,
   getVaultSummary,
   listMarkdownNotes,
   readMarkdownNote,
@@ -80,6 +81,7 @@ async function routeRequest(
     let summary;
     try {
       const nextVaultRoot = await validateVaultRoot(payload.path);
+      await ensureDashboardAppState(nextVaultRoot);
       summary = await getVaultSummary(nextVaultRoot, state.readonly);
       state.vaultRoot = nextVaultRoot;
     } catch (error) {
