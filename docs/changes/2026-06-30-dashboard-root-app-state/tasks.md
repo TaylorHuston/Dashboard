@@ -69,7 +69,7 @@ Record meaningful Requirement, Scenario, enabling, or delegated slices as they h
 | 2026-06-30 | Discovery and branch preflight | Codex; `sdd-apply`; specialist routing checked, no subagents used because the slice was cohesive and filesystem-local | `docs/changes/2026-06-30-dashboard-root-app-state/`, app branch state | Selected `change/dashboard-root-app-state` from `develop`; confirmed target `develop` and implementation branch compliance before code edits. | `023888a` |
 | 2026-06-30 | `DASH-007` R1-R4 | Codex; BDD/TDD with focused failing tests first | `packages/vault-core/src/index.ts`, `packages/vault-core/src/index.test.ts`, `apps/server/src/http.ts`, `apps/server/src/http.test.ts` | Added `.dashboard/` app-state paths, config persistence, real SQLite index initialization, summary app-state paths, root switch rebinding, and note-operation rejection for `.dashboard/`. | `023888a` |
 | 2026-06-30 | Artifact reconciliation | Codex | `docs/epics/DASH-E001-core-markdown-editing-experience/epic.md`, `README.md`, `CHANGELOG.md`, `design.md`, this ledger | Added `DASH-007` Epic truth, documented `.dashboard/`, recorded changelog entry, and resolved implementation-discovery decisions. | `023888a` |
-| 2026-06-30 | First `/sdd-review` remediation | Codex; delegated artifact, code, verification, and security reviewers | `packages/vault-core/src/index.ts`, `packages/vault-core/src/index.test.ts`, `apps/server/src/http.ts`, `apps/server/src/http.test.ts`, `package.json`, `docs/epics/`, `tasks.md`, `review.md` | Rejected symlinked app-state paths, declared Node `>=22.13.0`, strengthened restart/unchanged-file/root-switch failure tests, and recorded review findings. | review-fix commit |
+| 2026-06-30 | First `/sdd-review` remediation | Codex; delegated artifact, code, verification, and security reviewers | `packages/vault-core/src/index.ts`, `packages/vault-core/src/index.test.ts`, `apps/server/src/http.ts`, `apps/server/src/http.test.ts`, `package.json`, `docs/epics/`, `tasks.md`, `review.md` | Rejected symlinked app-state paths, declared Node `>=22.13.0`, strengthened restart/unchanged-file/root-switch failure tests, and recorded review findings. | `e31c537` |
 
 ## Verification Ledger
 
@@ -158,7 +158,7 @@ Record `/sdd-propose --replan` updates when implementation or feedback discovers
 - Changelog current: yes
 - `sdd-review` verdict: changes-requested; safe fixes applied, rerun required
 - Review record: `docs/changes/2026-06-30-dashboard-root-app-state/review.md`
-- `review.md` findings resolved: yes, pending fresh rerun
+- `review.md` findings resolved: yes, committed at `e31c537`; pending fresh rerun
 - Planning updates resolved: yes
 - Manual UI confirmation status: not applicable
 - PR / merge state: not started

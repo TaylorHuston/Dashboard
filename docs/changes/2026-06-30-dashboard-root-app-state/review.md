@@ -84,10 +84,10 @@ Safe review fixes were applied during this review pass. Rerun `/sdd-review` for 
 - Source branch: `change/dashboard-root-app-state`
 - Target branch: `develop`
 - Conflict check: clean before remediation; rerun required after remediation commit
-- Commit state: remediation ready to commit
+- Commit state: remediation committed as `e31c537`; rerun required for a clean verdict
 - PR status: not created
 - Merge status: not merged
 
 ## Review Log
 
-- 2026-06-30: Review created. Findings were safe and in scope, so remediation was applied in the same review pass. Rerun `/sdd-review` for a fresh ready verdict.
+- 2026-06-30: Review created. Findings were safe and in scope, so remediation was applied in the same review pass and committed as `e31c537`. Rerun `/sdd-review` for a fresh ready verdict.
