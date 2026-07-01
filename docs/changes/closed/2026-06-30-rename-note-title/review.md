@@ -78,9 +78,10 @@ ready
 - Conflict check: clean
 - Commit state: ready after review reconciliation commit
 - PR status: not created
-- Merge status: authorized by Taylor for merge-and-close; pending execution
+- Merge status: merged into `develop` as `26edc82 Merge note title rename`
 
 ## Review Log
 
 - 2026-06-30: Review created with `changes-requested` due to uncommitted implementation state. Added missing browser coverage for title cancel and invalid title rejection during review.
 - 2026-06-30: Review updated to `ready` after the implementation was committed on `change/rename-note-title`.
+- 2026-06-30: Taylor authorized close and merge; branch merged into `develop` as `26edc82`, and the change folder moved to `docs/changes/closed/2026-06-30-rename-note-title/`.

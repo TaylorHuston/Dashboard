@@ -2,14 +2,14 @@
 
 ## Resume Here
 
-- Current state: review-ready; Taylor authorized close and merge.
-- Last completed action: `/sdd-review` passed after committing implementation and adding direct cancel/invalid-title browser coverage.
-- Next action: merge `change/rename-note-title` into `develop`, then move this change folder to `docs/changes/closed/2026-06-30-rename-note-title/`.
-- Active branch/ref: `change/rename-note-title`
+- Current state: closed; merged into `develop` and moved to `docs/changes/closed/2026-06-30-rename-note-title/`.
+- Last completed action: Taylor authorized close and merge; `change/rename-note-title` was merged into `develop` as `26edc82 Merge note title rename`.
+- Next action: none for this change; future release to `main` can run through `/sdd-release` when desired.
+- Active branch/ref: `develop`
 - Branch preflight: app repo was on `develop`; planned code/test/runtime implementation required `change/rename-note-title` from `develop`, so `/sdd-apply` created and used that branch before implementation edits. Target branch remains `develop`.
-- Expected dirty files: implementation, tests, README, `CHANGELOG.md`, Epic, and this change folder for `2026-06-30-rename-note-title`.
+- Expected dirty files: none after the closeout commit.
 - Last passing checks: `pnpm test`, `pnpm typecheck`, `pnpm test:e2e`, `pnpm test:e2e:write`, `pnpm build`.
-- Known blockers: none for implementation; manual UI confirmation and `/sdd-review` remain pending.
+- Known blockers: none; manual UI confirmation remains `pending Taylor` and does not block local closeout.
 
 ## Task Checklist
 
@@ -60,7 +60,7 @@
 - [x] 4.5 Record manual UI confirmation status as `not applicable`, `pending Taylor`, `Taylor confirmed`, or `accepted gap`.
 - [x] 4.6 Confirm closeout state has no contradictory Resume Here, checklist, review, manual confirmation, changelog, PR/merge, deferred-gap, or folder-location claims.
 - [x] 4.7 Create a PR or merge only after `sdd-review` is ready and the app branch policy plus Taylor authorization allow it.
-- [ ] 4.8 After review/PR/merge/acceptance is complete, move this change folder to `docs/changes/closed/`.
+- [x] 4.8 After review/PR/merge/acceptance is complete, move this change folder to `docs/changes/closed/`.
 
 ## Implementation Ledger
 
@@ -74,7 +74,8 @@ Record meaningful Requirement, Scenario, enabling, or delegated slices as they h
 | 2026-06-30 | `DASH-006` R4 | main; shared/app visual guides consulted | `apps/web/src/App.tsx`, `apps/web/src/styles.css`, `tests/e2e/dashboard-fixture.spec.ts` | Added wrapped editor title input, tree filename tooltips, and no-horizontal-overflow browser coverage for long note names. | uncommitted |
 | 2026-06-30 | Artifact reconciliation | main | `docs/epics/DASH-E001-core-markdown-editing-experience/epic.md`, `README.md`, `CHANGELOG.md`, this ledger | Embedded `DASH-006`, updated Implemented By / Verified By, documented feature and changelog entry. | uncommitted |
 | 2026-06-30 | `DASH-006` R4 hardening | main | `apps/web/src/App.tsx`, `apps/web/src/styles.css`, `tests/e2e/dashboard-fixture.spec.ts` | Hardened long-title rendering by auto-growing the title textarea and wrapping file-tree labels, with browser assertions for unclipped title/tree text. | uncommitted |
-| 2026-06-30 | Review reconciliation | main / `sdd-review` | `docs/changes/2026-06-30-rename-note-title/review.md`, this ledger | Cleared the prior uncommitted-branch finding after implementation commit `1ea469a`; Taylor authorized close and merge. | pending commit |
+| 2026-06-30 | Review reconciliation | main / `sdd-review` | `docs/changes/2026-06-30-rename-note-title/review.md`, this ledger | Cleared the prior uncommitted-branch finding after implementation commit `1ea469a`; Taylor authorized close and merge. | `3bdf7f3` |
+| 2026-06-30 | Merge and close | main / `sdd-review` | `develop`, `docs/changes/closed/2026-06-30-rename-note-title/` | Merged `change/rename-note-title` into `develop` and moved the change folder to closed. | `26edc82`; closeout commit pending |
 
 ## Verification Ledger
 
@@ -166,10 +167,10 @@ Record `/sdd-propose --replan` updates when implementation or feedback discovers
 - Verified By maps current: yes
 - Changelog current: yes, `CHANGELOG.md` under `Unreleased > Added`
 - `sdd-review` verdict: ready
-- Review record: `docs/changes/2026-06-30-rename-note-title/review.md`
+- Review record: `docs/changes/closed/2026-06-30-rename-note-title/review.md`
 - `review.md` findings resolved: yes
 - Planning updates resolved: none
 - Manual UI confirmation status: pending Taylor after implementation
-- PR / merge state: merge authorized by Taylor; implementation branch is `change/rename-note-title`, target branch is `develop`
-- Deferred scope accepted: pending closeout; deferred scope is unchanged except selected-note filename rename is now implemented
-- Change moved to `docs/changes/closed/`: no
+- PR / merge state: merged into `develop` from `change/rename-note-title` as `26edc82 Merge note title rename`
+- Deferred scope accepted: yes; deferred scope is unchanged except selected-note filename rename is now implemented
+- Change moved to `docs/changes/closed/`: yes, `docs/changes/closed/2026-06-30-rename-note-title/`
