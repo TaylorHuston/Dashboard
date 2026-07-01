@@ -156,6 +156,26 @@ describe("dashboard app state", () => {
     }
   });
 
+  it("rejects hard-linked Dashboard config files", async () => {
+    const outsideDirectory = await mkdtemp(path.join(os.tmpdir(), "dashboard-outside-"));
+    const paths = getDashboardAppStatePaths(vaultRoot);
+    await mkdir(paths.directoryPath);
+    const outsideConfigPath = path.join(outsideDirectory, "config.json");
+    await writeFile(outsideConfigPath, '{ "version": 1, "outside": true }\n', "utf8");
+    await link(outsideConfigPath, paths.configPath);
+
+    try {
+      await expect(loadDashboardAppConfig(vaultRoot)).rejects.toThrow(
+        "Dashboard app config cannot be a hard link",
+      );
+      await expect(readFile(outsideConfigPath, "utf8")).resolves.toBe(
+        '{ "version": 1, "outside": true }\n',
+      );
+    } finally {
+      await rm(outsideDirectory, { force: true, recursive: true });
+    }
+  });
+
   it("rejects symlinked Dashboard index database files", async () => {
     const outsideDirectory = await mkdtemp(path.join(os.tmpdir(), "dashboard-outside-"));
     const paths = getDashboardAppStatePaths(vaultRoot);
