@@ -85,7 +85,7 @@ Record meaningful Requirement, Scenario, enabling, or delegated slices as they h
 | 2026-06-30 | `DASH-008` R3-R4 | Codex; BDD/TDD in main thread because server hooks and tests touched the same small surface | `apps/server/src/http.ts`, `apps/server/src/http.test.ts`, `apps/server/src/server.ts` | Added startup/root-switch reconciliation, write/rename refresh hooks, stale-index reporting on refresh failure, optional watcher hints, and periodic reconciliation. | `2007fbc` |
 | 2026-06-30 | Docs / artifact reconciliation | Codex; `sdd-apply` | Epic, README, CHANGELOG, `design.md`, `tasks.md`, ADR files | Added `DASH-008` Epic truth, public-safe docs/changelog, accepted ADR dependency, and recorded no-new-dependency watcher decision. | `2007fbc` |
 | 2026-07-01 | Review | Codex; `sdd-review` | Source-vs-target diff, SDD artifacts, Epic, README, CHANGELOG, ADR, code, tests | Fixed stale proposed-story evidence text in `design.md`, recorded clean review state, and found the branch ready for integration. | `92f39c0` |
-| 2026-07-01 | Merge and closeout | Codex; `sdd-review --merge-and-close` via user request | `develop`, `docs/changes/closed/2026-06-30-keep-index-current/` | Merged source branch into `develop` and moved the change folder to closed. | merge `35b501d`; closeout pending |
+| 2026-07-01 | Merge and closeout | Codex; `sdd-review --merge-and-close` via user request | `develop`, `docs/changes/closed/2026-06-30-keep-index-current/` | Merged source branch into `develop` and moved the change folder to closed. | merge `35b501d`; closeout `edfadac` |
 
 ## Verification Ledger
 
