@@ -4,7 +4,7 @@
 
 ready
 
-No unresolved blocking or required findings remain. This source branch is ready for the project's normal local integration path into `develop`; PR, merge, and closeout were not performed because this invocation did not authorize them.
+No unresolved blocking or required findings remain. This source branch passed local review and was merged into `develop` after Taylor authorized closeout.
 
 ## Gate Scorecard
 
@@ -120,8 +120,8 @@ No unresolved blocking or required findings remain. This source branch is ready 
 - Target branch: `develop`
 - Conflict check: clean during ready rerun, tree `5f2962906d08db0a285301b0bd457e3fa538f7a7`
 - Commit state: ready review artifact update recorded separately from implementation remediation commits
-- PR status: not created
-- Merge status: not merged
+- PR status: not created; routine local integration did not require a remote PR
+- Merge status: merged to `develop` at `6121358`
 
 ## Review Log
 
@@ -130,3 +130,4 @@ No unresolved blocking or required findings remain. This source branch is ready 
 - 2026-07-01: Fresh review rerun found additional safe in-scope findings around symlinked note parent directories and hard-linked Markdown notes. Remediation was applied in the same review pass and committed as `62fec17`. Rerun `/sdd-review` for a fresh ready verdict.
 - 2026-07-01: Fresh review rerun found stale lifecycle state and missing hard-linked Dashboard config regression coverage. Remediation was applied in the same review pass. Rerun `/sdd-review` for a fresh ready verdict after this remediation commit.
 - 2026-07-01: Fresh review rerun passed after commit `8019523`; recorded ready local integration verdict. PR, merge, and closeout remain pending Taylor authorization.
+- 2026-07-01: Taylor authorized close and merge. Merged `change/dashboard-root-app-state` into `develop` at `6121358`; moved the change folder to `docs/changes/closed/`.

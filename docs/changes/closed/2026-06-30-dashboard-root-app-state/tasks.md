@@ -2,10 +2,10 @@
 
 ## Resume Here
 
-- Current state: local `/sdd-review` ready; awaiting Taylor authorization for PR, merge, or closeout
-- Last completed action: reran `/sdd-review` after fourth remediation and recorded a ready local integration verdict
-- Next action: merge to `develop` and close only if Taylor authorizes that workflow step
-- Active branch/ref: `change/dashboard-root-app-state`
+- Current state: closed after merge to `develop`
+- Last completed action: merged `change/dashboard-root-app-state` into `develop` and moved this change folder to `docs/changes/closed/2026-06-30-dashboard-root-app-state/`
+- Next action: none for this change; use `/sdd-release` later for promotion to `main`
+- Active branch/ref: `develop`
 - Branch note: branch preflight passed. Source branch is `change/dashboard-root-app-state`; target branch is `develop`; implementation is compliant with the Dashboard branch policy.
 - Expected dirty files: none after the implementation commit
 - Known blockers: none
@@ -56,8 +56,8 @@
 - [x] 4.4 Address any `review.md` findings or explicitly defer accepted non-blocking risks.
 - [x] 4.5 Record manual UI confirmation status as `not applicable`, `pending Taylor`, `Taylor confirmed`, or `accepted gap`.
 - [x] 4.6 Confirm closeout state has no contradictory Resume Here, checklist, review, manual confirmation, changelog, PR/merge, deferred-gap, or folder-location claims.
-- [ ] 4.7 Create a PR or merge only after `sdd-review` is ready and the app branch policy plus Taylor authorization allow it.
-- [ ] 4.8 After review/PR/merge/acceptance is complete, move this change folder to `docs/changes/closed/`.
+- [x] 4.7 Create a PR or merge only after `sdd-review` is ready and the app branch policy plus Taylor authorization allow it.
+- [x] 4.8 After review/PR/merge/acceptance is complete, move this change folder to `docs/changes/closed/`.
 
 ## Implementation Ledger
 
@@ -74,6 +74,7 @@ Record meaningful Requirement, Scenario, enabling, or delegated slices as they h
 | 2026-07-01 | Third `/sdd-review` remediation | Codex; delegated artifact, code/security, and verification reviewers | `packages/vault-core/src/index.ts`, `packages/vault-core/src/index.test.ts`, `docs/changes/`, `docs/epics/` | Rejected note writes and renames through symlinked parent directories, rejected hard-linked Markdown notes, and recorded the remaining path-containment review findings. | `62fec17` |
 | 2026-07-01 | Fourth `/sdd-review` remediation | Codex; delegated artifact and verification reviewers plus main review pass | `packages/vault-core/src/index.test.ts`, `docs/changes/`, `docs/epics/` | Added direct hard-linked Dashboard config regression coverage and recorded the remaining lifecycle/evidence finding. | `8019523` |
 | 2026-07-01 | Ready `/sdd-review` rerun | Codex; main-thread SDD review | `docs/changes/`, `docs/epics/`, app diff, verification suite | Confirmed artifacts, Epic truth, Requirements/Scenarios, security, docs, changelog, branch readiness, and full verification are ready for local integration. | ready review commit |
+| 2026-07-01 | Merge and closeout | Codex; Taylor authorized "close and merge" | `develop`, `docs/changes/closed/2026-06-30-dashboard-root-app-state/` | Merged source branch to `develop`, recorded closeout, and moved the change folder to closed. | `6121358` merge; closeout commit |
 
 ## Verification Ledger
 
@@ -187,6 +188,6 @@ Record `/sdd-propose --replan` updates when implementation or feedback discovers
 - `review.md` findings resolved: yes; no unresolved blocking or required findings
 - Planning updates resolved: yes
 - Manual UI confirmation status: not applicable
-- PR / merge state: not started
-- Deferred scope accepted: recorded as out of scope for this change; final closeout still pending Taylor authorization
-- Change moved to `docs/changes/closed/`: no
+- PR / merge state: merged to `develop` at `6121358` on 2026-07-01; no remote PR created
+- Deferred scope accepted: recorded as out of scope for this change
+- Change moved to `docs/changes/closed/`: yes
