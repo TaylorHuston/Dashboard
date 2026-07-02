@@ -2,9 +2,9 @@
 
 ## Resume Here
 
-- Current state: implemented; performance feedback addressed; ready for `sdd-review`
-- Last completed action: Fixed slow search/startup feedback, restarted dev server, and verified real-vault search latency
-- Next action: run `sdd-review`, address findings, then close/merge after Taylor approval
+- Current state: implemented; performance feedback addressed; `sdd-review` ready
+- Last completed action: Completed `sdd-review`, addressed safe review findings, restarted dev server, and verified real-vault search latency
+- Next action: close/merge after Taylor approval
 - Active branch/ref: `change/indexed-search-ui`
 - Expected dirty files: `packages/vault-core/src/index.ts`, `packages/vault-core/src/index.test.ts`, `apps/server/src/http.ts`, `apps/server/src/http.test.ts`, `apps/server/src/server.ts`, `apps/web/src/App.tsx`, `apps/web/src/styles.css`, `tests/e2e/dashboard-fixture.spec.ts`, `docs/epics/DASH-E001-core-markdown-editing-experience/epic.md`, `README.md`, `CHANGELOG.md`, `docs/data-model.md`, `docs/architecture.md`, `docs/changes/2026-07-01-indexed-search-ui/design.md`, and this task ledger
 - Known blockers: none for implementation; unrelated pre-existing dirty deletion remains at `.llm/epic-template-backups/DASH-E001-core-markdown-editing-experience.epic.md.bak` and should not be staged for this change
@@ -65,9 +65,9 @@
 
 - [x] 5.1 Update root `CHANGELOG.md` under `Unreleased` / `Added`.
 - [x] 5.2 Update `README.md` to document local indexed search and preserve the disposable-index language.
-- [ ] 5.3 Run `sdd-review` as the local PR gate for Requirements, Scenarios, Epic truth, tests, security, docs, changelog, ADR consistency, and branch readiness.
-- [ ] 5.4 Record review outcome as a `review.md` path, a clean review recorded in this ledger, or an explicit user-approved review waiver.
-- [ ] 5.5 Address any `review.md` findings or explicitly defer accepted non-blocking risks.
+- [x] 5.3 Run `sdd-review` as the local PR gate for Requirements, Scenarios, Epic truth, tests, security, docs, changelog, ADR consistency, and branch readiness.
+- [x] 5.4 Record review outcome as a `review.md` path, a clean review recorded in this ledger, or an explicit user-approved review waiver.
+- [x] 5.5 Address any `review.md` findings or explicitly defer accepted non-blocking risks.
 - [x] 5.6 Record manual UI confirmation status as `pending Taylor`, `Taylor confirmed`, or `accepted gap`.
 - [x] 5.7 Confirm closeout state has no contradictory Resume Here, checklist, review, manual confirmation, changelog, ADR, PR/merge, deferred-gap, or folder-location claims.
 - [ ] 5.8 Create a PR or merge only after `sdd-review` is ready and the app branch policy plus user authorization allow it.
@@ -86,7 +86,13 @@ Record meaningful Requirement, Scenario, enabling, or delegated slices as they h
 | 2026-07-01 | Search UI | Codex | `apps/web/src/App.tsx`, `apps/web/src/styles.css`, `tests/e2e/dashboard-fixture.spec.ts` | Added sidebar search input, result list/snippets, no-results/error states, draft-safe result selection, and E2E coverage. | 2d08805 |
 | 2026-07-01 | SDD/docs alignment | Codex | `docs/epics/DASH-E001-core-markdown-editing-experience/epic.md`, `README.md`, `CHANGELOG.md`, `docs/data-model.md`, `docs/architecture.md`, `docs/changes/2026-07-01-indexed-search-ui/design.md` | Promoted `DASH-009` into the Epic, updated verification maps, and documented search as disposable derived index state. | 2d08805 |
 | 2026-07-02 | Search responsiveness fix | Codex; Taylor feedback | `apps/server/src/server.ts`, `apps/server/src/http.ts`, `packages/vault-core/src/index.ts`, tests, README, CHANGELOG, SDD docs | Removed blocking startup reconciliation, skipped unchanged FTS rewrites, changed watcher events to targeted path refreshes, ignored `.dashboard/` watcher events, serialized queued index work, and confirmed real-vault search returns quickly. | 377e754 |
-| 2026-07-02 | Review remediation | Codex; `sdd-review` main thread | `apps/server/src/http.ts`, `apps/server/src/http.test.ts`, `packages/vault-core/src/index.ts`, this task ledger | Guarded pre-transaction reconcile errors from invalid rollback masking and kept queued watcher refreshes targeted instead of escalating to full reconciliation. | uncommitted |
+| 2026-07-02 | Review remediation | Codex; `sdd-review` main thread | `apps/server/src/http.ts`, `apps/server/src/http.test.ts`, `packages/vault-core/src/index.ts`, this task ledger | Guarded pre-transaction reconcile errors from invalid rollback masking and kept queued watcher refreshes targeted instead of escalating to full reconciliation. | 5268cf2 |
+
+## Review Ledger
+
+| Date | Scope | Source | Target | Verdict | Notes |
+|---|---|---|---|---|---|
+| 2026-07-02 | Default `sdd-review`; main thread only because subagent spawning was not explicitly authorized | `change/indexed-search-ui` | `develop` | ready | Clean after safe remediation commit `5268cf2`; `git merge-tree --write-tree develop HEAD` was clean; no `review.md` created; PR, merge, and closeout remain pending Taylor authorization. |
 
 ## Verification Ledger
 
@@ -111,6 +117,7 @@ Record proof as it happens.
 | 2026-07-02 | `pnpm build` | Production build and TypeScript build checks pass after the performance fix. | Passing; Vite large chunk warning remains |
 | 2026-07-02 | `curl /api/vault/summary` against default real vault | The local API responds after startup against 10,458 notes without blocking on full-vault reconciliation. | Passing: about 0.41s after a live Markdown watcher event |
 | 2026-07-02 | `curl /api/search?query=dashboard` against default real vault | Indexed search over the default vault returns quickly from `.dashboard/index.sqlite`. | Passing: about 0.03s after a live Markdown watcher event |
+| 2026-07-02 | `git merge-tree --write-tree develop HEAD` | Source branch can merge into `develop` without textual conflicts. | Passing |
 
 ## Manual Feedback
 
@@ -158,11 +165,11 @@ Record `/sdd-propose --replan` updates when implementation or feedback discovers
 - Verified By maps current: yes
 - ADR status: not applicable; follows existing disposable-index/source-of-truth decision
 - Changelog current: yes
-- `sdd-review` verdict: pending
-- Review record: pending
-- `review.md` findings resolved: pending
+- `sdd-review` verdict: ready
+- Review record: clean review recorded in this ledger on 2026-07-02; no `review.md` created
+- `review.md` findings resolved: not applicable; no `review.md` created and safe review findings were fixed in `5268cf2`
 - Planning updates resolved: pending
 - Manual UI confirmation status: pending Taylor
-- PR / merge state: pending
+- PR / merge state: pending Taylor authorization
 - Deferred scope accepted: yes; command palette, saved searches, filters/facets, backlinks, semantic search, embeddings, and relation-aware discovery remain deferred
 - Change moved to `docs/changes/closed/`: no
