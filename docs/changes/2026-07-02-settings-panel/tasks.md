@@ -2,9 +2,9 @@
 
 ## Resume Here
 
-- Current state: committed after changes-requested review; fresh `/sdd-review` rerun pending
-- Last completed action: committed the intended Settings change files as `1e64679 Add settings panel`, excluding the unrelated `.llm/epic-template-backups/DASH-E001-core-markdown-editing-experience.epic.md.bak` deletion
-- Next action: rerun `/sdd-review` so the source-vs-target branch diff can be reviewed from commit `1e64679`
+- Current state: clean `/sdd-review` rerun completed; ready for user-authorized merge-and-close
+- Last completed action: refreshed `docs/changes/2026-07-02-settings-panel/review.md` with a `ready` verdict after reviewing the committed `develop...change/settings-panel` diff
+- Next action: merge `change/settings-panel` into `develop` and move this change folder to `docs/changes/closed/` only after explicit user authorization
 - Active branch/ref: `change/settings-panel`
 - Expected dirty files: none for this change after the ledger/review follow-up commit; unrelated pre-existing deletion remains at `.llm/epic-template-backups/DASH-E001-core-markdown-editing-experience.epic.md.bak`
 - Known blockers: none identified; unrelated pre-existing dirty deletion remains at `.llm/epic-template-backups/DASH-E001-core-markdown-editing-experience.epic.md.bak` and should not be staged for this change
@@ -70,7 +70,7 @@
 - [x] 5.2 Update `README.md` to describe Settings as the home for active-directory management and read-only app-state details.
 - [x] 5.3 Run `sdd-review` as the local PR gate for Requirements, Scenarios, Epic truth, tests, security, docs, changelog, ADR consistency, and branch readiness.
 - [x] 5.4 Record review outcome as a `review.md` path, a clean review recorded in this ledger, or an explicit user-approved review waiver.
-- [ ] 5.5 Address any `review.md` findings or explicitly defer accepted non-blocking risks.
+- [x] 5.5 Address any `review.md` findings or explicitly defer accepted non-blocking risks.
 - [x] 5.6 Record manual UI confirmation status as `pending Taylor`, `Taylor confirmed`, or `accepted gap`.
 - [x] 5.7 Confirm proposal/design/tasks/review artifacts do not still claim completed work is not implemented, not verified, pending, or accepted under obsolete manual status vocabulary.
 - [x] 5.8 Confirm closeout state has no contradictory Resume Here, checklist, review, manual confirmation, changelog, ADR, PR/merge, deferred-gap, or folder-location claims.
@@ -89,8 +89,9 @@ Record meaningful Requirement, Scenario, enabling, or delegated slices as they h
 | 2026-07-02 | `DASH-010/R1-R4` E2E and fixture isolation | Codex | `tests/e2e/dashboard-fixture.spec.ts` | Added Settings, index-path, root-switch, and draft-guard coverage; added fixture-root reset before each test to avoid root-switch leakage. | `1e64679` |
 | 2026-07-02 | Epic and docs reconciliation | Codex | `docs/epics/DASH-E001-core-markdown-editing-experience/epic.md`, `README.md`, `CHANGELOG.md`, `docs/changes/2026-07-02-settings-panel/design.md` | Added `DASH-010`, revised `DASH-001` and `DASH-007`, updated scenario-mapped evidence, documented Settings, and recorded changelog entry. | `1e64679` |
 | 2026-07-02 | Implementation self-check | Codex | proposal/design/tasks, Epic, UI, tests, README, CHANGELOG | Confirmed scope, design fallback, Epic truth, manual UI checklist, changelog/docs, and branch/dirty state are consistent; remaining lifecycle work is `/sdd-review`, Taylor manual confirmation, and merge/closeout authorization. | `1e64679` |
-| 2026-07-02 | `sdd-review` | Codex; main-thread review | `develop...change/settings-panel`, working-tree implementation, SDD artifacts | Created `review.md`; implementation gates passed, but branch readiness was blocked until the intended change was committed. | `1e64679` addressed blocker; rerun pending |
+| 2026-07-02 | `sdd-review` | Codex; main-thread review | `develop...change/settings-panel`, working-tree implementation, SDD artifacts | Created `review.md`; implementation gates passed, but branch readiness was blocked until the intended change was committed. | `1e64679` addressed blocker |
 | 2026-07-02 | Commit | Codex | Intended Settings files and SDD artifacts | Committed the Settings implementation and review record; unrelated backup deletion was left unstaged. | `1e64679` |
+| 2026-07-02 | `sdd-review` rerun | Codex; main-thread review | `develop...change/settings-panel`, review ledger | Reviewed committed source-vs-target diff, reran verification, found no blocking or required issues, and refreshed `review.md` to `ready`. | review artifact update |
 
 ## Verification Ledger
 
@@ -107,6 +108,8 @@ Record proof as it happens. Keep chronological command output here; summarize on
 | 2026-07-02 | `pnpm test:e2e` | deterministic E2E | Full read-only browser suite remains green after moving active-directory controls and adding fixture-root reset. | Passing: 23 tests |
 | 2026-07-02 | `sdd-review` verification rerun: `pnpm test && pnpm typecheck && pnpm build` | broad supporting gate | Rechecked unit/API suites, TypeScript, and production build during review. | Passing |
 | 2026-07-02 | `sdd-review` verification rerun: `pnpm exec playwright test --grep "settings\|directory chooser\|refreshing or changing directory"` | deterministic E2E | Rechecked Settings open/close, app-state path visibility, root switch path refresh, directory browser launch, and draft guard during review. | Passing: 4 tests |
+| 2026-07-02 | `git diff --check develop...change/settings-panel` | static diff hygiene | Checked source-vs-target diff for whitespace errors. | Passing |
+| 2026-07-02 | `pnpm test:e2e` | deterministic E2E | Rechecked the full read-only browser suite after moving active-directory controls into Settings. | Passing: 23 tests |
 
 ## Manual Feedback
 
@@ -153,11 +156,11 @@ Record `/sdd-propose --replan` updates when implementation or feedback discovers
 - Superseded earlier Epic truth reconciled: yes; `DASH-001` now points active-directory visibility and Choose Directory entry through Settings, and `DASH-007` records Settings visibility for `.dashboard/index.sqlite`
 - ADR status: not applicable
 - Changelog current: yes
-- `sdd-review` verdict: changes-requested
+- `sdd-review` verdict: ready
 - Review record: `docs/changes/2026-07-02-settings-panel/review.md`
-- `review.md` findings resolved: original branch-state blocker addressed by `1e64679`; fresh `/sdd-review` rerun pending
+- `review.md` findings resolved: yes; original branch-state blocker addressed by `1e64679`, and fresh committed-diff review found no blocking or required findings
 - Planning updates resolved: yes
 - Manual UI confirmation status: pending Taylor
-- PR / merge state: implementation branch `change/settings-panel`; merge blocked until review reruns clean
+- PR / merge state: implementation branch `change/settings-panel`; ready for user-authorized merge into `develop`
 - Deferred scope accepted: yes; editable `.dashboard` settings, index management controls, plugin settings, source-control policy, and command palette settings remain deferred
 - Change moved to `docs/changes/closed/`: no
