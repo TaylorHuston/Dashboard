@@ -2,11 +2,11 @@
 
 ## Resume Here
 
-- Current state: reviewed; changes requested
-- Last completed action: ran `/sdd-review`; code/artifact/security/docs/test gates passed, but branch readiness is blocked because the implementation is uncommitted
-- Next action: commit the intended Settings change files on `change/settings-panel`, excluding the unrelated `.llm/epic-template-backups/DASH-E001-core-markdown-editing-experience.epic.md.bak` deletion, then rerun `/sdd-review`
+- Current state: committed after changes-requested review; fresh `/sdd-review` rerun pending
+- Last completed action: committed the intended Settings change files as `1e64679 Add settings panel`, excluding the unrelated `.llm/epic-template-backups/DASH-E001-core-markdown-editing-experience.epic.md.bak` deletion
+- Next action: rerun `/sdd-review` so the source-vs-target branch diff can be reviewed from commit `1e64679`
 - Active branch/ref: `change/settings-panel`
-- Expected dirty files: `CHANGELOG.md`, `README.md`, `apps/web/src/App.tsx`, `apps/web/src/styles.css`, `docs/epics/DASH-E001-core-markdown-editing-experience/epic.md`, `docs/changes/2026-07-02-settings-panel/`, `tests/e2e/dashboard-fixture.spec.ts`
+- Expected dirty files: none for this change after the ledger/review follow-up commit; unrelated pre-existing deletion remains at `.llm/epic-template-backups/DASH-E001-core-markdown-editing-experience.epic.md.bak`
 - Known blockers: none identified; unrelated pre-existing dirty deletion remains at `.llm/epic-template-backups/DASH-E001-core-markdown-editing-experience.epic.md.bak` and should not be staged for this change
 
 ## Task Checklist
@@ -83,13 +83,14 @@ Record meaningful Requirement, Scenario, enabling, or delegated slices as they h
 
 | Date | Slice | Agent / Guidance | Files / Areas | Result | Commit / Ref |
 |---|---|---|---|---|---|
-| 2026-07-02 | Planning | Codex; `sdd-propose` | `docs/changes/2026-07-02-settings-panel/` | Created proposal, design, and task ledger for the Settings modal and active-directory relocation. | uncommitted |
-| 2026-07-02 | Discovery and branch setup | Codex; `sdd-apply`; specialist routing checked; no subagents used because current tool policy only allows spawning when the user explicitly asks for delegation | `AGENTS.md`, `README.md`, `CHANGELOG.md`, `docs/epics/`, app UI/tests | Confirmed active change scope, branch policy, no ADR requirement, and unrelated dirty deletion to preserve; created `change/settings-panel` from `develop`. | uncommitted |
-| 2026-07-02 | `DASH-010/R1-R4` Settings panel | Codex; shared visual guidance | `apps/web/src/App.tsx`, `apps/web/src/styles.css` | Added sidebar gear, Settings modal, read-only summary/app-state display, Settings-launched directory browser, focus return, and removed old sidebar mode badge / Active Directory panel. | uncommitted |
-| 2026-07-02 | `DASH-010/R1-R4` E2E and fixture isolation | Codex | `tests/e2e/dashboard-fixture.spec.ts` | Added Settings, index-path, root-switch, and draft-guard coverage; added fixture-root reset before each test to avoid root-switch leakage. | uncommitted |
-| 2026-07-02 | Epic and docs reconciliation | Codex | `docs/epics/DASH-E001-core-markdown-editing-experience/epic.md`, `README.md`, `CHANGELOG.md`, `docs/changes/2026-07-02-settings-panel/design.md` | Added `DASH-010`, revised `DASH-001` and `DASH-007`, updated scenario-mapped evidence, documented Settings, and recorded changelog entry. | uncommitted |
-| 2026-07-02 | Implementation self-check | Codex | proposal/design/tasks, Epic, UI, tests, README, CHANGELOG | Confirmed scope, design fallback, Epic truth, manual UI checklist, changelog/docs, and branch/dirty state are consistent; remaining lifecycle work is `/sdd-review`, Taylor manual confirmation, and merge/closeout authorization. | commit candidate |
-| 2026-07-02 | `sdd-review` | Codex; main-thread review | `develop...change/settings-panel`, working-tree implementation, SDD artifacts | Created `review.md`; implementation gates passed, but branch readiness is blocked until the intended change is committed. | uncommitted review record |
+| 2026-07-02 | Planning | Codex; `sdd-propose` | `docs/changes/2026-07-02-settings-panel/` | Created proposal, design, and task ledger for the Settings modal and active-directory relocation. | `1e64679` |
+| 2026-07-02 | Discovery and branch setup | Codex; `sdd-apply`; specialist routing checked; no subagents used because current tool policy only allows spawning when the user explicitly asks for delegation | `AGENTS.md`, `README.md`, `CHANGELOG.md`, `docs/epics/`, app UI/tests | Confirmed active change scope, branch policy, no ADR requirement, and unrelated dirty deletion to preserve; created `change/settings-panel` from `develop`. | `1e64679` |
+| 2026-07-02 | `DASH-010/R1-R4` Settings panel | Codex; shared visual guidance | `apps/web/src/App.tsx`, `apps/web/src/styles.css` | Added sidebar gear, Settings modal, read-only summary/app-state display, Settings-launched directory browser, focus return, and removed old sidebar mode badge / Active Directory panel. | `1e64679` |
+| 2026-07-02 | `DASH-010/R1-R4` E2E and fixture isolation | Codex | `tests/e2e/dashboard-fixture.spec.ts` | Added Settings, index-path, root-switch, and draft-guard coverage; added fixture-root reset before each test to avoid root-switch leakage. | `1e64679` |
+| 2026-07-02 | Epic and docs reconciliation | Codex | `docs/epics/DASH-E001-core-markdown-editing-experience/epic.md`, `README.md`, `CHANGELOG.md`, `docs/changes/2026-07-02-settings-panel/design.md` | Added `DASH-010`, revised `DASH-001` and `DASH-007`, updated scenario-mapped evidence, documented Settings, and recorded changelog entry. | `1e64679` |
+| 2026-07-02 | Implementation self-check | Codex | proposal/design/tasks, Epic, UI, tests, README, CHANGELOG | Confirmed scope, design fallback, Epic truth, manual UI checklist, changelog/docs, and branch/dirty state are consistent; remaining lifecycle work is `/sdd-review`, Taylor manual confirmation, and merge/closeout authorization. | `1e64679` |
+| 2026-07-02 | `sdd-review` | Codex; main-thread review | `develop...change/settings-panel`, working-tree implementation, SDD artifacts | Created `review.md`; implementation gates passed, but branch readiness was blocked until the intended change was committed. | `1e64679` addressed blocker; rerun pending |
+| 2026-07-02 | Commit | Codex | Intended Settings files and SDD artifacts | Committed the Settings implementation and review record; unrelated backup deletion was left unstaged. | `1e64679` |
 
 ## Verification Ledger
 
@@ -154,9 +155,9 @@ Record `/sdd-propose --replan` updates when implementation or feedback discovers
 - Changelog current: yes
 - `sdd-review` verdict: changes-requested
 - Review record: `docs/changes/2026-07-02-settings-panel/review.md`
-- `review.md` findings resolved: no; blocking finding remains for uncommitted implementation branch state
-- Planning updates resolved: pending
+- `review.md` findings resolved: original branch-state blocker addressed by `1e64679`; fresh `/sdd-review` rerun pending
+- Planning updates resolved: yes
 - Manual UI confirmation status: pending Taylor
-- PR / merge state: implementation branch `change/settings-panel`; merge blocked until intended changes are committed and review reruns clean
+- PR / merge state: implementation branch `change/settings-panel`; merge blocked until review reruns clean
 - Deferred scope accepted: yes; editable `.dashboard` settings, index management controls, plugin settings, source-control policy, and command palette settings remain deferred
 - Change moved to `docs/changes/closed/`: no
