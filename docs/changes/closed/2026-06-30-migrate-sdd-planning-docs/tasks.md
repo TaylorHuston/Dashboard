@@ -2,12 +2,12 @@
 
 ## Resume Here
 
-- Current state: merged to `develop` by explicit Taylor override; closeout not performed
-- Last completed action: force-merged `feature/dash-004-rendered-readability-repair` into `develop` at merge commit `d072480`
-- Next action: run or create a separate implementation SDD review for the DASH-004 app behavior before any promotion to `main`, then decide whether to close this change folder
-- Active branch/ref: `feature/dash-004-rendered-readability-repair`
+- Current state: closed after merge to `develop` by explicit Taylor override
+- Last completed action: moved this change folder to `docs/changes/closed/2026-06-30-migrate-sdd-planning-docs/`
+- Next action: none for this docs-migration change; run or create a separate implementation SDD review for the DASH-004 app behavior before any promotion to `main`
+- Active branch/ref: `develop`
 - Branch note: the selected SDD change is documentation-only, but this source branch is mixed because it also contains `apps/web/src/MarkdownEditor.tsx`, `apps/web/src/styles.css`, and `tests/e2e/dashboard-fixture.spec.ts` changes from earlier DASH-004 work.
-- Expected dirty files: none after the merge-override ledger update is committed
+- Expected dirty files: none for this closed change after the closeout move is committed
 - Known blockers: unresolved process-scope finding remains accepted for `develop` integration only; do not promote to `main` until app behavior has its own review path
 
 ## Task Checklist
@@ -44,7 +44,7 @@
 - [x] 4.5 Record manual UI confirmation status as `not applicable`.
 - [x] 4.6 Confirm closeout state has no contradictory Resume Here, checklist, review, manual confirmation, changelog, PR/merge, deferred-gap, or folder-location claims.
 - [x] 4.7 Create a PR or merge only after `sdd-review` is ready, or after Taylor explicitly accepts the review finding as a process override.
-- [ ] 4.8 After review/PR/merge/acceptance is complete, move this change folder to `docs/changes/closed/`.
+- [x] 4.8 After review/PR/merge/acceptance is complete, move this change folder to `docs/changes/closed/`.
 
 ## Implementation Ledger
 
@@ -53,6 +53,7 @@ Record meaningful Requirement, Scenario, enabling, or delegated slices as they h
 | Date | Slice | Agent / Guidance | Files / Areas | Result | Commit / Ref |
 |---|---|---|---|---|---|
 | 2026-06-30 | Docs shape migration | Codex; `sdd-propose` | `docs/epics/`, `docs/changes/`, `docs/stories/`, `AGENTS.md`, `README.md` | Migrated legacy Story files into embedded Epic truth and removed parallel Story docs. | `6867d3f` |
+| 2026-07-01 | Closeout | Codex; Taylor authorized closeout | `docs/changes/closed/2026-06-30-migrate-sdd-planning-docs/` | Closed the docs-migration change after the earlier explicit override merge to `develop`; preserved the separate DASH-004 review-before-main note. | uncommitted |
 
 ## Verification Ledger
 
@@ -118,7 +119,6 @@ Record `/sdd-propose --replan` updates when implementation or feedback discovers
 ### Deferred Scope
 
 - Optional generated Epic index under `docs/epics/`.
-- Closeout move to `docs/changes/closed/`.
 - Separate implementation-change review before production promotion.
 - Separate Epics for future search, typed metadata editing, relations, plugins, task workflows, or file-management capabilities.
 
@@ -135,10 +135,10 @@ Record `/sdd-propose --replan` updates when implementation or feedback discovers
 - Verified By maps current: yes
 - Changelog current: not applicable
 - `sdd-review` verdict: changes-requested
-- Review record: `docs/changes/2026-06-30-migrate-sdd-planning-docs/review.md`
+- Review record: `docs/changes/closed/2026-06-30-migrate-sdd-planning-docs/review.md`
 - `review.md` findings resolved: accepted by Taylor override for `develop` integration
 - Planning updates resolved: accepted by Taylor override for `develop` integration
 - Manual UI confirmation status: not applicable
 - PR / merge state: merged to `develop` at `d072480`; PR not created
 - Deferred scope accepted: yes
-- Change moved to `docs/changes/closed/`: no
+- Change moved to `docs/changes/closed/`: yes

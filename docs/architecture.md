@@ -1,0 +1,41 @@
+# Architecture
+
+Dashboard is a local-first web workbench for Markdown directories, including Obsidian vaults. It runs as a Vite React UI plus a local Node API that reads, indexes, and can safely write Markdown files under a configured directory root.
+
+## System Boundaries
+
+- `apps/web`: Vite React UI with CodeMirror, file tree, editor, preview, properties, and local API client calls.
+- `apps/server`: local Node HTTP API for directory browsing, Markdown note reads/writes, root switching, summary data, and Dashboard app state.
+- `packages/vault-core`: path safety, Markdown note access, YAML parsing, file tree helpers, and shared vault/domain logic.
+- `.dashboard/`: Dashboard-owned app configuration and local SQLite index under the active Markdown root.
+- `test/fixtures/`: safe fixture roots for automated tests.
+
+## Source Of Truth
+
+- Markdown files in the active directory are the source of truth for note content.
+- `.dashboard/config.json` is Dashboard-owned local app configuration.
+- `.dashboard/index.sqlite` is disposable derived state and must be rebuildable from Markdown files.
+- `.obsidian/` belongs to Obsidian, not Dashboard.
+
+## Data Flow
+
+1. The browser UI requests directory, note, summary, or app-state data from the local API.
+2. The server validates and confines requested paths to the active root.
+3. Shared logic in `packages/vault-core` reads, parses, writes, renames, or summarizes Markdown files.
+4. Dashboard-owned state is stored under `.dashboard/`.
+5. The UI renders local state without receiving unrestricted filesystem access.
+
+## Important Boundaries
+
+- Keep privileged filesystem operations in `apps/server` or `packages/vault-core`; the browser UI should call local API endpoints.
+- Validate and confine all paths before reading, writing, renaming, indexing, or switching roots.
+- Preserve Markdown, YAML frontmatter, wiki links, embeds, Dataview blocks, and Tasks syntax.
+- Keep read-only mode authoritative for every write path.
+- Do not treat `.dashboard/index.sqlite` as canonical note content.
+
+## Related Docs
+
+- `docs/data-model.md`
+- `docs/testing.md`
+- `docs/style-guide.md`
+- `docs/epics/`

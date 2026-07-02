@@ -1,0 +1,44 @@
+# Testing
+
+## Strategy
+
+Dashboard should prove filesystem safety and Markdown behavior below the UI when possible, then use Playwright for user-visible workflows such as directory selection, editing, saving, renaming, read-only blocking, rendering, and write-path confirmation.
+
+## Commands
+
+```bash
+pnpm test
+pnpm typecheck
+pnpm build
+pnpm test:e2e
+pnpm test:e2e:write
+```
+
+## What They Cover
+
+| Command | Use When |
+|---|---|
+| `pnpm test` | Shared vault logic or server behavior changes. |
+| `pnpm typecheck` | TypeScript shape changes anywhere in the workspace. |
+| `pnpm build` | Release readiness or changes to app/package build behavior. |
+| `pnpm test:e2e` | Fixture-backed browser behavior that should avoid writes. |
+| `pnpm test:e2e:write` | Intentional write-path coverage for save, rename, and app-state behavior. |
+
+## Fixtures And Write Safety
+
+- Automated Playwright tests provide their own fixture vault configuration.
+- Use `DASHBOARD_READONLY=true` when a task should stay read-only.
+- Use `DASHBOARD_VAULT_PATH=/path/to/vault` to target a specific local Markdown root.
+- Do not run broad write tests against a real vault unless Taylor explicitly asks.
+
+## Manual Verification
+
+Manually smoke the UI when a change affects browsing, editing, saving, directory switching, Markdown rendering, root-level `.dashboard/` state, or read-only/write-mode behavior.
+
+For tracked SDD changes, record manual UI confirmation status in the active `docs/changes/**/tasks.md`.
+
+## Safety Rules
+
+- Add or update path traversal tests for any new file access surface.
+- Keep raw private note bodies out of logs, review artifacts, and durable docs unless explicitly requested.
+- Verify read-only mode fails closed for new write paths.

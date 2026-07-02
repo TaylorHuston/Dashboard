@@ -2,108 +2,146 @@
 id: DASH-E001
 status: active
 created: 2026-06-12
-modified: 2026-06-30
+modified: 2026-07-01
+last_verified:
+stories:
+  - DASH-001
+  - DASH-002
+  - DASH-003
+  - DASH-004
+  - DASH-005
+  - DASH-006
+  - DASH-007
+  - DASH-008
 ---
 
 # DASH-E001 Core Markdown Editing Experience
 
 ## Product Context
-
 - PRD: [[03-spaces/spaces-docs/dashboard/prd|Dashboard Product Brief / PRD]]
 
 The PRD frames Dashboard as a filesystem-first editor for structured Markdown knowledge bases. This Epic covers the core editing foundation for that direction: choosing a Markdown directory, browsing notes, opening a file, understanding its metadata, editing source-preserving Markdown, and saving changes explicitly.
 
-## Description
+Description:
 
 A user starts by choosing a local Markdown directory, browses its Markdown files, opens a note, understands its frontmatter metadata, switches between readable live-preview and raw Markdown source, edits the note safely, and explicitly saves local changes without losing Markdown source fidelity.
 
 ## Outcome
-
 Users can complete the basic Markdown editing loop in Dashboard while preserving the local directory as the source of truth and keeping writes explicit, scoped, and safe.
 
 ## Current Scope
-
 This Epic covers the core local Markdown editing journey: selecting an active directory, navigating Markdown files as a tree, inspecting YAML properties, switching between rendered and raw Markdown views, editing note content, protecting unsaved drafts, and saving through the local API when write mode is explicitly enabled.
 
 It intentionally focuses on the editor foundation before broader structured-knowledge features such as note types, relations, backlinks, search, dashboards, task workflows, or plugins.
 
-## Stories
+## Deferred Scope
+- File creation, move, delete, folder rename, bulk rename, and broader file-management workflows beyond selected-note filename rename.
+- Search, filtering, saved queries, backlinks, outgoing links, unresolved links, and relation-aware discovery.
+- First-class note types, typed metadata editing, and relation editing beyond YAML property display.
+- Full-text search/discovery querying, backlink graphs, chunking, embeddings, and relation-aware indexes beyond the current file-level Markdown catalog.
+- Task-specific workflows such as task parsing, completion toggles, boards, or calendars.
+- Plugin runtime, Core Plugins, Community Plugins, and plugin permission management.
+- Richer relation visualizations, dashboards, timelines, and workflow-specific views.
+- Hosted sync, team collaboration, mobile-first UX, and AI-assisted editing.
 
+## Candidate Stories
+Candidate Stories are planning signals only. They are not accepted Epic/Story truth until promoted into `## Stories`, and they do not receive `S#` labels until promotion.
+
+| Candidate | Status | Story Shape | Acceptance Signals |
+|---|---|---|---|
+|  |  |  |  |
+
+## Story Index
+| Story | Status | Capability | Last Verified | Notes |
+|---|---|---|---|---|
+| DASH-001 | verified | Choose Markdown Directory in UI | 2026-06-12 |  |
+| DASH-002 | verified | Browse Markdown Files as Directory Tree | 2026-06-12 |  |
+| DASH-003 | verified | Show Note YAML Properties | 2026-06-12 |  |
+| DASH-004 | implemented | Toggle Rendered and Raw Markdown |  |  |
+| DASH-005 | implemented | Edit and Save Markdown Notes |  |  |
+| DASH-006 | implemented | Rename Note From Title |  |  |
+| DASH-007 | implemented | Store Dashboard App State Under Root |  |  |
+| DASH-008 | implemented | Keep Dashboard Index Current | 2026-06-30 |  |
+
+## Stories
 ### Story DASH-001: Choose Markdown Directory in UI
 
 Status: verified
 Created: 2026-06-11
+Modified:
 Last verified: 2026-06-12
 
 As a user, I want to browse for and choose a local directory from the UI, so that Dashboard can surface the Markdown files in that directory without requiring a command-line restart or environment variable edit.
 
-#### R1: Active Directory Visibility
+#### Requirements And Scenarios
+
+##### Requirement R1: Active Directory Visibility
 
 The system SHALL show the currently active local directory and read-only/read-write mode before a Markdown file is opened.
 
-##### Scenario R1-S1: Initial Fixture Root Is Visible
+###### Scenario R1-S1: Initial Fixture Root Is Visible
 
 - WHEN Dashboard loads against the fixture vault
 - THEN the active directory path is visible before any note is selected
 - AND the current read-only/read-write mode is visible.
 
-##### Scenario R1-S2: Directory Path Stays Local
+###### Scenario R1-S2: Directory Path Stays Local
 
 - WHEN Dashboard shows or changes the active directory
 - THEN the selected directory path remains local to the user's machine
 - AND the path is not sent to an external service.
 
-#### R2: Modal Directory Browsing
+##### Requirement R2: Modal Directory Browsing
 
 The system SHALL let the user open an in-app directory browser, inspect local directories, and navigate without activating a new root until confirmation.
 
-##### Scenario R2-S1: Open And Cancel Directory Browser
+###### Scenario R2-S1: Open And Cancel Directory Browser
 
 - WHEN the user opens the Choose Directory control
 - THEN Dashboard shows a modal browser with the current directory context
 - AND canceling the modal keeps the active directory unchanged
 - AND focus returns to the Choose control.
 
-##### Scenario R2-S2: Navigate Without Activating
+###### Scenario R2-S2: Navigate Without Activating
 
 - WHEN the user navigates into or out of directories in the modal
 - THEN Dashboard updates the browsed location inside the modal
 - AND the active Markdown directory remains unchanged until the user confirms.
 
-##### Scenario R2-S3: Confirm Readable Directory
+###### Scenario R2-S3: Confirm Readable Directory
 
 - WHEN the user confirms a readable local directory
 - THEN Dashboard reloads the Markdown file list, selected editor state, and summary from the confirmed directory
 - AND read-only/read-write mode remains explicit and unchanged.
 
-#### R3: Invalid Directory Recovery
+##### Requirement R3: Invalid Directory Recovery
 
 The system SHALL reject invalid, missing, unreadable, or non-directory selections with a visible error while preserving the previously active directory.
 
-##### Scenario R3-S1: Removed Directory Fails Safe
+###### Scenario R3-S1: Removed Directory Fails Safe
 
 - WHEN the user confirms a browsed directory that no longer exists
 - THEN the modal shows a visible filesystem error
 - AND the previously active directory remains active
 - AND the previously loaded Markdown content remains visible.
 
-##### Scenario R3-S2: Server Rejects Invalid Root
+###### Scenario R3-S2: Server Rejects Invalid Root
 
 - WHEN the local API receives an invalid active-root request
 - THEN it returns an error
 - AND it keeps the previous active root.
 
-#### R4: Root-Scoped File Access
+##### Requirement R4: Root-Scoped File Access
 
 The system SHALL validate selected directories before use and keep Markdown read/write operations scoped to the active directory root.
 
-##### Scenario R4-S1: Root Switches Only After Validation
+###### Scenario R4-S1: Root Switches Only After Validation
 
 - WHEN a valid root switch request succeeds
 - THEN subsequent note listing reads from the new root
 - AND note operations stay scoped to that root.
 
-##### Scenario R4-S2: Read-Only Mode Survives Root Switch
+###### Scenario R4-S2: Read-Only Mode Survives Root Switch
 
 - WHEN the active directory changes
 - THEN the server preserves the existing read-only/read-write mode
@@ -141,7 +179,7 @@ The system SHALL validate selected directories before use and keep Markdown read
 
 - No known verification gaps for accepted DASH-001 behavior. Current automated E2E covers opening/canceling the chooser, active directory visibility, and the unsaved-edit directory-change guard; recorded manual browser evidence covers sibling-directory confirmation and removed-directory error paths.
 
-#### Notes
+#### Story Notes
 
 - Dashboard is local-first; this Story should not introduce hosted account state, telemetry, or cloud sync.
 - Current implementation uses an in-app modal file browser for choosing a local directory. A native OS directory picker is out of scope for this Story.
@@ -151,81 +189,84 @@ The system SHALL validate selected directories before use and keep Markdown read
 
 Status: verified
 Created: 2026-06-11
+Modified:
 Last verified: 2026-06-12
 
 As a user, I want the left sidebar file browser to show Markdown files in a directory tree, so that I can understand which directory each file belongs to and expand or collapse directories as I navigate.
 
-#### R1: Directory-First Markdown Tree
+#### Requirements And Scenarios
+
+##### Requirement R1: Directory-First Markdown Tree
 
 The system SHALL present Markdown notes as a directory tree rooted at the active local directory.
 
-##### Scenario R1-S1: Nested Markdown Files Render As A Tree
+###### Scenario R1-S1: Nested Markdown Files Render As A Tree
 
 - WHEN the active directory contains nested Markdown files
 - THEN the left sidebar shows expandable directory nodes
 - AND file nodes appear under their containing directories.
 
-##### Scenario R1-S2: Markdown-Only Browser Scope
+###### Scenario R1-S2: Markdown-Only Browser Scope
 
 - WHEN a directory contains no Markdown descendants
 - THEN the file browser does not need to show that directory
 - AND arbitrary non-Markdown files remain outside this Story's browser scope.
 
-#### R2: Stable Ordering And Expansion
+##### Requirement R2: Stable Ordering And Expansion
 
 The system SHALL sort directory nodes before files and preserve useful expansion state while users navigate.
 
-##### Scenario R2-S1: Predictable Directory Ordering
+###### Scenario R2-S1: Predictable Directory Ordering
 
 - WHEN a directory contains child directories and Markdown files
 - THEN child directories appear first
 - AND each group is sorted alphabetically using a predictable case-insensitive order.
 
-##### Scenario R2-S2: Refresh Preserves Selected Ancestors
+###### Scenario R2-S2: Refresh Preserves Selected Ancestors
 
 - WHEN the user refreshes the active directory after selecting a nested file
 - THEN the selected file remains visible
 - AND its required ancestor directories remain expanded.
 
-##### Scenario R2-S3: Manual Collapse Remains Respected
+###### Scenario R2-S3: Manual Collapse Remains Respected
 
 - WHEN the user manually collapses a selected file's parent directory
 - THEN the collapsed directory hides its children
 - AND Dashboard does not force the directory open again until another file selection requires it.
 
-#### R3: File Selection And Root Changes
+##### Requirement R3: File Selection And Root Changes
 
 The system SHALL update selected-note state from tree file selection and clear stale tree state when the active directory changes.
 
-##### Scenario R3-S1: Selecting A Nested File Loads The Note
+###### Scenario R3-S1: Selecting A Nested File Loads The Note
 
 - WHEN the user expands nested directories and selects a Markdown file
 - THEN the editor loads that note's content
 - AND the selected file row is marked current.
 
-##### Scenario R3-S2: Unsaved Draft Guard Blocks Silent File Switches
+###### Scenario R3-S2: Unsaved Draft Guard Blocks Silent File Switches
 
 - WHEN the user selects another file while the current draft has unsaved changes
 - THEN Dashboard asks before discarding the draft
 - AND preserves the active file when the user keeps editing.
 
-##### Scenario R3-S3: Active Directory Change Resets Stale Tree State
+###### Scenario R3-S3: Active Directory Change Resets Stale Tree State
 
 - WHEN the active local directory changes
 - THEN Dashboard rebuilds the tree from the new root
 - AND stale expansion or selection state from the previous root is cleared.
 
-#### R4: Accessible Tree Controls
+##### Requirement R4: Accessible Tree Controls
 
 The system SHALL expose directory expansion, file selection, focus, and selected state clearly for keyboard and screen-reader users.
 
-##### Scenario R4-S1: Directory Controls Expose Expansion State
+###### Scenario R4-S1: Directory Controls Expose Expansion State
 
 - WHEN a directory row can expand or collapse
 - THEN the control exposes its expansion state
 - AND the user can toggle it from the keyboard.
 
-##### Scenario R4-S2: Selected File Is Programmatically Discernible
+###### Scenario R4-S2: Selected File Is Programmatically Discernible
 
 - WHEN a Markdown file is selected
 - THEN the selected state is visible
@@ -265,7 +306,7 @@ The system SHALL expose directory expansion, file selection, focus, and selected
 
 - No known verification gaps for accepted DASH-002 behavior. Current automated E2E covers nested tree browsing, selected-file loading, selected-state visibility, and unsaved-edit guards; recorded browser smoke covers root-switch reset behavior and manual collapse of selected-file ancestors.
 
-#### Notes
+#### Story Notes
 
 - Keep the file browser scoped to Markdown notes for this Story. Browsing arbitrary local non-Markdown files remains owned by the directory chooser Story and future file-management Stories.
 - The web app imports `@dashboard/vault-core/markdown-note-tree` instead of the package root so browser builds do not pull Node filesystem modules into the client bundle.
@@ -276,58 +317,61 @@ The system SHALL expose directory expansion, file selection, focus, and selected
 
 Status: verified
 Created: 2026-06-12
+Modified:
 Last verified: 2026-06-12
 
 As a user, when I navigate to a note, I want to see all of its YAML properties in the Dashboard editor properties section, so that I can understand the note's Obsidian metadata without reading the raw frontmatter block first.
 
-#### R1: Ordered YAML Property Display
+#### Requirements And Scenarios
+
+##### Requirement R1: Ordered YAML Property Display
 
 The system SHALL list every top-level YAML property from the selected note's leading frontmatter block in source order.
 
-##### Scenario R1-S1: Frontmatter Note Shows Properties
+###### Scenario R1-S1: Frontmatter Note Shows Properties
 
 - WHEN the selected Markdown note has YAML frontmatter
 - THEN the Properties section lists every top-level YAML property from the block
 - AND property names appear exactly as they appear in source.
 
-##### Scenario R1-S2: Common YAML Values Are Readable
+###### Scenario R1-S2: Common YAML Values Are Readable
 
 - WHEN YAML properties include strings, numbers, booleans, dates, nulls, arrays, or nested objects
 - THEN Dashboard renders those values in a readable form
 - AND keeps the property order aligned with the source frontmatter.
 
-#### R2: Empty And Invalid Frontmatter States
+##### Requirement R2: Empty And Invalid Frontmatter States
 
 The system SHALL show a clear empty state for notes without frontmatter and a clear parsing error for invalid frontmatter without blocking note opening.
 
-##### Scenario R2-S1: No Frontmatter Shows Empty State
+###### Scenario R2-S1: No Frontmatter Shows Empty State
 
 - WHEN the selected note has no YAML frontmatter
 - THEN the Properties section shows a clear empty state
 - AND no stale properties from the previous note remain visible.
 
-##### Scenario R2-S2: Invalid Frontmatter Keeps Note Open
+###### Scenario R2-S2: Invalid Frontmatter Keeps Note Open
 
 - WHEN the selected note has invalid or unsupported YAML frontmatter
 - THEN the editor still shows the raw Markdown
 - AND the Properties section shows a visible parsing error.
 
-##### Scenario R2-S3: Missing Closing Delimiter Does Not Parse Body Delimiters
+###### Scenario R2-S3: Missing Closing Delimiter Does Not Parse Body Delimiters
 
 - WHEN leading frontmatter starts but has no closing delimiter
 - THEN Dashboard reports a parse error
 - AND it does not treat later Markdown body delimiters as frontmatter.
 
-#### R3: Note Metadata Only
+##### Requirement R3: Note Metadata Only
 
 The system SHALL keep the Properties section focused on note YAML properties, not Dashboard application state.
 
-##### Scenario R3-S1: App Metadata Is Omitted
+###### Scenario R3-S1: App Metadata Is Omitted
 
 - WHEN a note is selected
 - THEN save status, read/write mode, relative path, and filesystem updated time are not shown as note YAML properties.
 
-##### Scenario R3-S2: YAML Display Is Local-Only
+###### Scenario R3-S2: YAML Display Is Local-Only
 
 - WHEN Dashboard reads and displays note metadata
 - THEN the metadata remains local
@@ -362,7 +406,7 @@ The system SHALL keep the Properties section focused on note YAML properties, no
 
 - No known verification gaps for accepted DASH-003 behavior. Current automated unit/API/E2E evidence covers parsing, API transport, fixture-backed visible YAML rows, and selected-note stability; recorded manual API/browser smoke covers no-frontmatter and invalid-frontmatter UI states.
 
-#### Notes
+#### Story Notes
 
 - This Story should preserve raw Markdown content exactly; displaying YAML properties must not rewrite frontmatter.
 - Implementation note: selected note YAML properties are returned by the local note-read API and rendered in the right sidebar without the previous App Metadata group.
@@ -372,76 +416,79 @@ The system SHALL keep the Properties section focused on note YAML properties, no
 
 Status: implemented
 Created: 2026-06-12
+Modified:
 Last verified:
 
 As a user, when I view a note, I want to toggle between a rendered view and a raw Markdown view, so that I can either read the note comfortably or inspect and edit the exact Markdown source.
 
-#### R1: Mode Toggle Availability
+#### Requirements And Scenarios
+
+##### Requirement R1: Mode Toggle Availability
 
 The system SHALL provide clear raw Markdown and rendered Markdown mode controls when a Markdown note is selected.
 
-##### Scenario R1-S1: Raw Mode Is Available By Default
+###### Scenario R1-S1: Raw Mode Is Available By Default
 
 - WHEN a Markdown note is selected
 - THEN the editor area shows Raw and Rendered mode controls
 - AND Raw mode is active by default.
 
-##### Scenario R1-S2: Empty State Exists In Both Modes
+###### Scenario R1-S2: Empty State Exists In Both Modes
 
 - WHEN no Markdown note is selected
 - THEN Raw mode shows a clear no-note-selected state
 - AND Rendered mode shows a clear no-note-selected state.
 
-#### R2: Source-Preserving Raw Mode
+##### Requirement R2: Source-Preserving Raw Mode
 
 The system SHALL show exact loaded Markdown source in raw mode, including YAML frontmatter, wiki links, embeds, Dataview blocks, and task syntax.
 
-##### Scenario R2-S1: Obsidian Syntax Remains Inspectable
+###### Scenario R2-S1: Obsidian Syntax Remains Inspectable
 
 - WHEN a selected note contains YAML frontmatter, wiki-link syntax, embed syntax, task syntax, or Dataview fenced code
 - THEN raw mode keeps that source text inspectable
 - AND rendered mode does not remove access to raw source.
 
-#### R3: Draft-Aware Rendered Mode
+##### Requirement R3: Draft-Aware Rendered Mode
 
 The system SHALL present a readable Markdown view that reflects the current draft content without writing to disk.
 
-##### Scenario R3-S1: Rendered Mode Shows Readable Markdown
+###### Scenario R3-S1: Rendered Mode Shows Readable Markdown
 
 - WHEN the user switches to rendered mode
 - THEN Markdown headings and task checkbox syntax are presented readably
 - AND source-like Obsidian syntax remains visible when semantic rendering is out of scope.
 
-##### Scenario R3-S2: Unsaved Draft Renders Without Writing
+###### Scenario R3-S2: Unsaved Draft Renders Without Writing
 
 - WHEN the user changes the raw draft and switches to rendered mode
 - THEN rendered mode reflects the current draft
 - AND no note write API request is made by the mode switch.
 
-##### Scenario R3-S3: Plain Dash Lists Render As Bullets
+###### Scenario R3-S3: Plain Dash Lists Render As Bullets
 
 - WHEN the current Markdown draft contains plain dash list items
 - THEN rendered mode presents them as readable bullet items
 - AND Raw mode still preserves the exact dash list source.
 
-#### R4: Mode Switching Safety And Accessibility
+##### Requirement R4: Mode Switching Safety And Accessibility
 
 The system SHALL preserve selected file, draft content, focus predictability, and assistive-technology state when switching modes.
 
-##### Scenario R4-S1: Keyboard Mode Switch Keeps Note Stable
+###### Scenario R4-S1: Keyboard Mode Switch Keeps Note Stable
 
 - WHEN the Rendered control is focused and activated from the keyboard
 - THEN the selected file stays stable
 - AND the active mode is exposed
 - AND selected-note YAML properties remain visible.
 
-##### Scenario R4-S2: Unsupported Markdown Does Not Crash
+###### Scenario R4-S2: Unsupported Markdown Does Not Crash
 
 - WHEN a selected note contains unsupported or Obsidian-specific Markdown syntax
 - THEN rendered mode remains readable
 - AND raw mode remains available as exact source.
 
-##### Scenario R4-S3: Mode State Is Local Only
+###### Scenario R4-S3: Mode State Is Local Only
 
 - WHEN the user switches editor modes
 - THEN mode state remains local UI state
@@ -477,7 +524,7 @@ The system SHALL preserve selected file, draft content, focus predictability, an
 - Taylor acceptance is still pending before this Story can move from `implemented` to `verified`.
 - Wikilink linking/rendering remains intentionally out of scope for DASH-004 because current Story notes defer full Obsidian semantic rendering; create or revise a follow-up Story if wikilinks should become navigable/rendered links.
 
-#### Notes
+#### Story Notes
 
 - This Story should not add autosave or implicit writes; saving Markdown remains a separate editing/write-safety concern.
 - Implementation note: rendered mode uses the local CodeMirror editor with presentation decorations over the current draft instead of replacing the editor with a separate rendered document. This keeps editing and source fidelity available while improving readability.
@@ -489,90 +536,93 @@ The system SHALL preserve selected file, draft content, focus predictability, an
 
 Status: implemented
 Created: 2026-06-12
+Modified:
 Last verified:
 
 As a user, I want to open a note in edit mode, edit its Markdown content, and explicitly save my changes, so that I can update local Markdown notes from Dashboard without leaving the app.
 
-#### R1: Source-Preserving Editing
+#### Requirements And Scenarios
+
+##### Requirement R1: Source-Preserving Editing
 
 The system SHALL let the user edit the selected note's Markdown draft in raw and rendered modes while preserving the same draft content across mode switches.
 
-##### Scenario R1-S1: Raw Edit Preserves Markdown Source
+###### Scenario R1-S1: Raw Edit Preserves Markdown Source
 
 - WHEN a Markdown note is selected in raw mode
 - THEN the user can type and edit exact Markdown source
 - AND YAML frontmatter, wiki links, embeds, Dataview blocks, and task checkbox syntax remain editable as source.
 
-##### Scenario R1-S2: Rendered Edit Preserves Raw Source
+###### Scenario R1-S2: Rendered Edit Preserves Raw Source
 
 - WHEN the user edits Markdown in rendered mode
 - THEN the editor presents live Markdown affordances while editing
 - AND switching back to raw mode preserves the exact underlying Markdown draft.
 
-##### Scenario R1-S3: Mode Switch Does Not Save
+###### Scenario R1-S3: Mode Switch Does Not Save
 
 - WHEN the user switches between raw and rendered edit modes
 - THEN Dashboard preserves the current draft
 - AND does not write to disk by itself.
 
-#### R2: Explicit Save Flow
+##### Requirement R2: Explicit Save Flow
 
 The system SHALL show a visible save action when the current draft differs from the saved baseline and update that baseline after a successful local API save.
 
-##### Scenario R2-S1: Dirty Draft Shows Save Action
+###### Scenario R2-S1: Dirty Draft Shows Save Action
 
 - WHEN the user changes the selected note draft
 - THEN Dashboard shows a visible save action
 - AND the save action is associated with the selected Markdown file.
 
-##### Scenario R2-S2: Successful Save Persists Draft
+###### Scenario R2-S2: Successful Save Persists Draft
 
 - WHEN the server is in read-write mode and the user saves
 - THEN the current draft is written through the local API
 - AND the saved baseline updates
 - AND the saved content remains visible after reload.
 
-##### Scenario R2-S3: Post-Save State Stays Coherent
+###### Scenario R2-S3: Post-Save State Stays Coherent
 
 - WHEN a save succeeds
 - THEN the selected file remains selected
 - AND the YAML properties panel and raw/rendered mode state remain coherent for the saved note.
 
-#### R3: Write Safety And Recovery
+##### Requirement R3: Write Safety And Recovery
 
 The system SHALL block unsafe writes, preserve unsaved drafts on failures, and avoid silently discarding edits.
 
-##### Scenario R3-S1: Read-Only Mode Blocks Save
+###### Scenario R3-S1: Read-Only Mode Blocks Save
 
 - WHEN the server is read-only and the user tries to save
 - THEN Dashboard blocks the write before a note write request occurs
 - AND shows a clear read-only message
 - AND keeps the local draft visible.
 
-##### Scenario R3-S2: Save Failure Keeps Draft
+###### Scenario R3-S2: Save Failure Keeps Draft
 
 - WHEN a local API save fails
 - THEN Dashboard leaves the draft visible
 - AND keeps the save action available
 - AND shows a recoverable error.
 
-##### Scenario R3-S3: File Selection Protects Unsaved Draft
+###### Scenario R3-S3: File Selection Protects Unsaved Draft
 
 - WHEN the user selects another file while the current draft has unsaved changes
 - THEN Dashboard prompts before discarding the draft
 - AND proceeds only after explicit discard.
 
-##### Scenario R3-S4: Refresh Or Directory Change Protects Unsaved Draft
+###### Scenario R3-S4: Refresh Or Directory Change Protects Unsaved Draft
 
 - WHEN the user refreshes the directory or changes the active directory while unsaved changes exist
 - THEN Dashboard prompts before discarding the draft
 - AND preserves the draft when the user cancels.
 
-#### R4: Local-Only Editing
+##### Requirement R4: Local-Only Editing
 
 The system SHALL keep editing and saving local to the selected Markdown directory and avoid sending note content to external services.
 
-##### Scenario R4-S1: Save Uses Local API Only
+###### Scenario R4-S1: Save Uses Local API Only
 
 - WHEN the user saves a note
 - THEN Dashboard writes through the local API under the active root
@@ -613,7 +663,7 @@ The system SHALL keep editing and saving local to the selected Markdown director
 - No known implementation-readiness gaps remain.
 - Taylor acceptance is still pending before this Story can move from `implemented` to `verified`.
 
-#### Notes
+#### Story Notes
 
 - This Story extends DASH-004. DASH-004 owns viewing and toggling between raw/rendered modes; DASH-005 owns edit mode, explicit save, rendered editing, and draft-loss protection.
 - Implementation started on `feature/dash-005-edit-and-save-markdown`.
@@ -627,38 +677,41 @@ The system SHALL keep editing and saving local to the selected Markdown director
 
 Status: implemented
 Created: 2026-06-30
+Modified:
 Last verified:
 
 As a user, I want to rename the selected note from its title, so that I can correct or clarify note names without leaving the Dashboard editor.
 
-#### R1: Editable Selected Note Title
+#### Requirements And Scenarios
+
+##### Requirement R1: Editable Selected Note Title
 
 The system SHALL let the user edit the selected note title from the editor header and submit or cancel the rename without editing note body content.
 
-##### Scenario R1-S1: Submit A New Title
+###### Scenario R1-S1: Submit A New Title
 
 - WHEN a Markdown note is selected
 - AND the user changes the note title to a valid different name
 - THEN Dashboard renames the selected `.md` file under the active directory
 - AND keeps the renamed note selected.
 
-##### Scenario R1-S2: Cancel Title Editing
+###### Scenario R1-S2: Cancel Title Editing
 
 - WHEN the user starts editing the selected note title
 - AND cancels the edit
 - THEN Dashboard keeps the existing filename and selected note unchanged.
 
-##### Scenario R1-S3: No-Op Title Edit Does Not Write
+###### Scenario R1-S3: No-Op Title Edit Does Not Write
 
 - WHEN the user submits a title that normalizes to the current filename
 - THEN Dashboard leaves the file unchanged
 - AND does not call the rename write operation.
 
-#### R2: Rename Safety And Recovery
+##### Requirement R2: Rename Safety And Recovery
 
 The system SHALL reject unsafe or unavailable rename targets while preserving the current note selection and draft state.
 
-##### Scenario R2-S1: Read-Only Mode Blocks Rename
+###### Scenario R2-S1: Read-Only Mode Blocks Rename
 
 - WHEN the server is in read-only mode
 - AND the user attempts to rename a selected note
@@ -666,48 +719,48 @@ The system SHALL reject unsafe or unavailable rename targets while preserving th
 - AND shows a clear read-only message
 - AND leaves the original note selected.
 
-##### Scenario R2-S2: Collision Fails Recoverably
+###### Scenario R2-S2: Collision Fails Recoverably
 
 - WHEN the submitted title maps to a Markdown file path that already exists
 - THEN the local API rejects the rename
 - AND Dashboard keeps the current note selected
 - AND keeps the attempted title available for correction.
 
-##### Scenario R2-S3: Invalid Title Fails Before Unsafe Write
+###### Scenario R2-S3: Invalid Title Fails Before Unsafe Write
 
 - WHEN the submitted title is empty, includes a path separator, escapes the active directory, or is not a Markdown note filename
 - THEN Dashboard rejects the title with a visible error
 - AND no filesystem rename occurs.
 
-#### R3: Rename State Coherence
+##### Requirement R3: Rename State Coherence
 
 The system SHALL keep selected-note, file-tree, draft, metadata, and save-state behavior coherent after rename attempts.
 
-##### Scenario R3-S1: Successful Rename Refreshes Navigation
+###### Scenario R3-S1: Successful Rename Refreshes Navigation
 
 - WHEN a rename succeeds
 - THEN the file tree shows the new note name in sorted position
 - AND the old file name no longer appears as a selectable note
 - AND selected note metadata and save state still refer to the renamed note.
 
-##### Scenario R3-S2: Unsaved Draft Is Protected
+###### Scenario R3-S2: Unsaved Draft Is Protected
 
 - WHEN the selected note has unsaved body edits
 - AND the user attempts to rename the note
 - THEN Dashboard either preserves the draft across the rename or requires an explicit user choice before discarding it
 - AND does not silently lose unsaved content.
 
-#### R4: Long Note Name Readability
+##### Requirement R4: Long Note Name Readability
 
 The system SHALL present long note names without incoherent clipping, overlap, or horizontal page overflow in the editor header and file browser.
 
-##### Scenario R4-S1: Long Editor Title Wraps Safely
+###### Scenario R4-S1: Long Editor Title Wraps Safely
 
 - WHEN the selected note has a very long title
 - THEN the editor title remains readable across desktop and narrow viewports
 - AND it does not overlap metadata, controls, or editor content.
 
-##### Scenario R4-S2: Long File Tree Name Remains Identifiable
+###### Scenario R4-S2: Long File Tree Name Remains Identifiable
 
 - WHEN a file tree row contains a very long note name
 - THEN the row preserves stable tree layout
@@ -745,7 +798,7 @@ The system SHALL present long note names without incoherent clipping, overlap, o
 
 - Taylor manual UI confirmation is pending before this Story can move from `implemented` to `verified`.
 
-#### Notes
+#### Story Notes
 
 - Rename is filename-only. It intentionally does not update Markdown headings, wiki links, embeds, backlinks, or other references.
 - Broader file creation, move, delete, folder rename, and bulk rename workflows remain deferred.
@@ -755,69 +808,72 @@ The system SHALL present long note names without incoherent clipping, overlap, o
 
 Status: implemented
 Created: 2026-06-30
+Modified:
 Last verified:
 
 As a local Dashboard user, I want Dashboard-owned configuration and index files to live under the selected Markdown root, so that app state remains visible, portable, and separate from my note content.
 
-#### R1: Root-Level App-State Directory
+#### Requirements And Scenarios
+
+##### Requirement R1: Root-Level App-State Directory
 
 The system SHALL create or use a `.dashboard/` directory at the active Markdown root for Dashboard-owned local state.
 
-##### Scenario R1-S1: App State Directory Is Created For Writable Root
+###### Scenario R1-S1: App State Directory Is Created For Writable Root
 
 - WHEN Dashboard starts or needs app-owned state for a writable active root
 - THEN `.dashboard/` exists directly under the active root
 - AND Dashboard-owned config and index paths resolve inside that directory.
 
-##### Scenario R1-S2: Existing App State Directory Is Reused
+###### Scenario R1-S2: Existing App State Directory Is Reused
 
 - WHEN the active root already contains `.dashboard/`
 - THEN Dashboard reuses that directory for app-owned files
 - AND it does not overwrite existing recognized configuration without an explicit write path.
 
-#### R2: File-Based App Configuration
+##### Requirement R2: File-Based App Configuration
 
 The system SHALL store Dashboard app configuration in files under `.dashboard/`.
 
-##### Scenario R2-S1: Config File Loads With Defaults
+###### Scenario R2-S1: Config File Loads With Defaults
 
 - WHEN no Dashboard config file exists yet
 - THEN Dashboard uses safe defaults
 - AND the first persisted app config file is written under `.dashboard/`.
 
-##### Scenario R2-S2: Config File Stays Root Scoped
+###### Scenario R2-S2: Config File Stays Root Scoped
 
 - WHEN Dashboard reads or writes app configuration
 - THEN all config paths stay within `<active-root>/.dashboard/`
 - AND path traversal input cannot read or write outside the active root.
 
-#### R3: SQLite Index Location
+##### Requirement R3: SQLite Index Location
 
 The system SHALL place the local SQLite index database under `.dashboard/`.
 
-##### Scenario R3-S1: Index Database Path Is Under App State
+###### Scenario R3-S1: Index Database Path Is Under App State
 
 - WHEN Dashboard initializes or opens the local index
 - THEN the SQLite database path resolves under `<active-root>/.dashboard/`
 - AND no local index database is created outside the active root.
 
-##### Scenario R3-S2: Index Database Survives Server Restart
+###### Scenario R3-S2: Index Database Survives Server Restart
 
 - WHEN Dashboard restarts against the same active root
 - THEN it can reuse the existing SQLite index database under `.dashboard/`
 - AND it does not require rebuilding solely because the server process restarted.
 
-#### R4: App-State Directory Excluded From Notes
+##### Requirement R4: App-State Directory Excluded From Notes
 
 The system SHALL exclude `.dashboard/` from Markdown note browsing, scanning, and note read/write operations.
 
-##### Scenario R4-S1: App State Files Do Not Appear As Notes
+###### Scenario R4-S1: App State Files Do Not Appear As Notes
 
 - WHEN `.dashboard/` contains config files, SQLite files, or Markdown-looking support files
 - THEN Dashboard does not list those files in the note browser
 - AND the Markdown tree does not render `.dashboard/` as a note directory.
 
-##### Scenario R4-S2: Note Operations Cannot Target App State
+###### Scenario R4-S2: Note Operations Cannot Target App State
 
 - WHEN a note read, write, or rename request targets `.dashboard/`
 - THEN Dashboard rejects the request as outside note-content scope
@@ -858,7 +914,7 @@ The system SHALL exclude `.dashboard/` from Markdown note browsing, scanning, an
 
 - No known implementation-readiness gaps remain. Manual UI confirmation is not applicable because this Story changes local app-state files and API/file safety behavior without adding a browser-visible workflow.
 
-#### Notes
+#### Story Notes
 
 - Dashboard uses Obsidian's root-level app-directory pattern as inspiration, not as a compatibility target. `.dashboard/` is Dashboard-owned and separate from `.obsidian/`.
 - App config currently starts with `.dashboard/config.json` containing a version marker and may grow through future tracked changes.
@@ -870,88 +926,91 @@ The system SHALL exclude `.dashboard/` from Markdown note browsing, scanning, an
 
 Status: implemented
 Created: 2026-06-30
+Modified:
 Last verified: 2026-06-30
 
 As a local Dashboard user, I want Dashboard's local index to reflect Markdown files as they are created, edited, moved, renamed, or deleted, so that index-backed views stay trustworthy while my Markdown files remain the source of truth.
 
-#### R1: Rebuildable File Catalog
+#### Requirements And Scenarios
+
+##### Requirement R1: Rebuildable File Catalog
 
 The system SHALL store a derived Markdown file catalog in `.dashboard/index.sqlite` that can be rebuilt from Markdown/plaintext source files.
 
-##### Scenario R1-S1: Initial Reconciliation Populates Catalog
+###### Scenario R1-S1: Initial Reconciliation Populates Catalog
 
 - WHEN Dashboard starts against an active Markdown root
 - THEN the local index contains one current file-catalog row for each indexed Markdown note under the root
 - AND `.dashboard/` files are not indexed as note content.
 
-##### Scenario R1-S2: Deleted Database Rebuilds From Source
+###### Scenario R1-S2: Deleted Database Rebuilds From Source
 
 - WHEN `.dashboard/index.sqlite` is deleted before Dashboard starts
 - THEN Dashboard recreates the database
 - AND rebuilds the file catalog from Markdown/plaintext source files
 - AND no user-authored Markdown content or app configuration is lost.
 
-#### R2: Source-File Reconciliation
+##### Requirement R2: Source-File Reconciliation
 
 The system SHALL reconcile the index from source files so file creation, edits, deletes, moves, and renames outside Dashboard are reflected in the derived catalog.
 
-##### Scenario R2-S1: External Create And Edit Are Indexed
+###### Scenario R2-S1: External Create And Edit Are Indexed
 
 - WHEN a Markdown file is created or edited under the active root outside Dashboard
 - THEN the next reconciliation records the new path, metadata, and content hash in the index
 - AND existing stale metadata for that path is replaced.
 
-##### Scenario R2-S2: External Delete Is Removed
+###### Scenario R2-S2: External Delete Is Removed
 
 - WHEN a previously indexed Markdown file no longer exists under the active root
 - THEN the next reconciliation removes that file from the active file catalog
 - AND later index reads do not report the deleted note as current.
 
-##### Scenario R2-S3: External Move Or Rename Updates Paths
+###### Scenario R2-S3: External Move Or Rename Updates Paths
 
 - WHEN a Markdown file is moved or renamed under the active root outside Dashboard
 - THEN the next reconciliation indexes the new relative path
 - AND removes the old relative path from the active file catalog.
 
-#### R3: Running-App Freshness
+##### Requirement R3: Running-App Freshness
 
 The system SHALL keep the index current while Dashboard is running by combining direct app mutation hooks with debounced filesystem watcher hints.
 
-##### Scenario R3-S1: Dashboard Write Refreshes Index
+###### Scenario R3-S1: Dashboard Write Refreshes Index
 
 - WHEN Dashboard successfully writes Markdown content through the local API
 - THEN the index refreshes the affected file entry or schedules it for prompt refresh
 - AND the Markdown write remains the source-of-truth operation.
 
-##### Scenario R3-S2: Dashboard Rename Refreshes Index
+###### Scenario R3-S2: Dashboard Rename Refreshes Index
 
 - WHEN Dashboard successfully renames a Markdown note through the local API
 - THEN the index removes or updates the old relative path
 - AND records the new relative path as current.
 
-##### Scenario R3-S3: Watcher Hint Refreshes External Change
+###### Scenario R3-S3: Watcher Hint Refreshes External Change
 
 - WHEN the running app receives a filesystem change hint for a Markdown path under the active root
 - THEN Dashboard debounces the hint and refreshes the relevant index entry or parent directory
 - AND missed or duplicated watcher events remain repairable by reconciliation.
 
-#### R4: Freshness State And Failure Recovery
+##### Requirement R4: Freshness State And Failure Recovery
 
 The system SHALL make index freshness failures recoverable without treating SQLite as canonical application state.
 
-##### Scenario R4-S1: Index Failure Does Not Roll Back Note Writes
+###### Scenario R4-S1: Index Failure Does Not Roll Back Note Writes
 
 - WHEN a Markdown write or rename succeeds but the index refresh fails
 - THEN Dashboard preserves the filesystem change
 - AND records or exposes that the derived index needs reconciliation.
 
-##### Scenario R4-S2: Root Switch Rebinds Index Lifecycle
+###### Scenario R4-S2: Root Switch Rebinds Index Lifecycle
 
 - WHEN the active root changes successfully
 - THEN Dashboard stops indexing the previous root
 - AND initializes, reconciles, and watches the new active root's `.dashboard/index.sqlite`.
 
-##### Scenario R4-S3: Periodic Reconciliation Repairs Missed Events
+###### Scenario R4-S3: Periodic Reconciliation Repairs Missed Events
 
 - WHEN a watcher event is missed, duplicated, or delivered out of order
 - THEN a later reconciliation compares the source files to indexed metadata
@@ -988,34 +1047,14 @@ The system SHALL make index freshness failures recoverable without treating SQLi
 
 - No known implementation-readiness gaps remain. Manual UI confirmation is not applicable because this Story changes internal local index state and local API behavior without adding a browser-visible workflow.
 
-#### Notes
+#### Story Notes
 
 - SQLite remains disposable derived state. Markdown notes and Dashboard-owned plaintext config remain the source of truth.
 - File moves and renames are represented as old-path removal plus new-path insertion. Stable cross-rename file identity is deferred until a user-visible feature needs it.
 - The initial catalog is intentionally file-level metadata only: path, title, size, mtime, content hash, and indexed timestamp. Full-text search, backlinks, chunking, and embeddings remain deferred.
 - Watcher events are optimization hints. Startup, root-switch, explicit API hooks, and periodic/source reconciliation remain the correctness path.
 
-## Deferred Scope
-
-- File creation, move, delete, folder rename, bulk rename, and broader file-management workflows beyond selected-note filename rename.
-- Search, filtering, saved queries, backlinks, outgoing links, unresolved links, and relation-aware discovery.
-- First-class note types, typed metadata editing, and relation editing beyond YAML property display.
-- Full-text search/discovery querying, backlink graphs, chunking, embeddings, and relation-aware indexes beyond the current file-level Markdown catalog.
-- Task-specific workflows such as task parsing, completion toggles, boards, or calendars.
-- Plugin runtime, Core Plugins, Community Plugins, and plugin permission management.
-- Richer relation visualizations, dashboards, timelines, and workflow-specific views.
-- Hosted sync, team collaboration, mobile-first UX, and AI-assisted editing.
-
-## Completion Criteria
-
-- Stories in this Epic are verified through user acceptance.
-- Deferred Scope is explicitly accepted as outside this Epic outcome.
-- Cross-story concerns have no unresolved blockers.
-- The Epic Description and Outcome accurately reflect the verified Stories.
-- The core editing loop remains local-first, source-preserving, and explicit about write behavior.
-
 ## Cross-Story Concerns
-
 - **Source fidelity:** raw Markdown, YAML frontmatter, wiki links, embeds, Dataview/query blocks, and task syntax must remain inspectable and preserved when editing or saving.
 - **Vault safety:** reads and writes must stay scoped to the active local directory; real-vault writes remain opt-in.
 - **Write clarity:** read-only/read-write mode must remain explicit, and saving must be a visible user action rather than an implicit side effect.
@@ -1023,7 +1062,18 @@ The system SHALL make index freshness failures recoverable without treating SQLi
 - **Accessibility:** directory navigation, mode switching, editing, save actions, status messages, and recovery paths should remain keyboard-accessible and screen-reader understandable.
 - **Public-safe docs:** this Epic may reference the private PRD path, but should only summarize product direction that is safe to keep in the app repository.
 
-## Migration Notes
+## Open Decisions
+- None recorded.
+
+## Completion Criteria
+- Stories in this Epic are verified through user acceptance.
+- Deferred Scope is explicitly accepted as outside this Epic outcome.
+- Cross-story concerns have no unresolved blockers.
+- The Epic Description and Outcome accurately reflect the verified Stories.
+- The core editing loop remains local-first, source-preserving, and explicit about write behavior.
+
+## Notes
+### Migration Notes
 
 - This file replaces the migration-era flat Epic file at `docs/epics/DASH-E001-basic-markdown-file-editing.md`.
 - The embedded Stories replace legacy standalone Story files under `docs/stories/`.
