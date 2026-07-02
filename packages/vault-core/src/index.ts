@@ -471,6 +471,7 @@ export async function reconcileDashboardIndex(vaultRoot: string): Promise<Dashbo
   const indexedAt = new Date().toISOString();
   const notes = await listMarkdownNotes(vaultRoot);
   const database = openDashboardIndexDatabase(paths.indexDatabasePath);
+  let transactionStarted = false;
 
   try {
     const existingRows = database
@@ -504,6 +505,7 @@ export async function reconcileDashboardIndex(vaultRoot: string): Promise<Dashbo
     ).filter((entry): entry is DashboardIndexedFileReconcileEntry => entry !== null);
 
     database.exec("BEGIN");
+    transactionStarted = true;
     const seenPaths = new Set<string>();
 
     for (const entry of entries) {
@@ -529,8 +531,11 @@ export async function reconcileDashboardIndex(vaultRoot: string): Promise<Dashbo
     }
 
     database.exec("COMMIT");
+    transactionStarted = false;
   } catch (error) {
-    database.exec("ROLLBACK");
+    if (transactionStarted) {
+      database.exec("ROLLBACK");
+    }
     throw error;
   } finally {
     database.close();

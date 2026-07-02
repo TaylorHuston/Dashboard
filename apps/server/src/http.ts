@@ -126,6 +126,10 @@ class DashboardIndexWatcher {
       this.needsFullReconciliation = true;
     }
 
+    this.armDebounceTimer();
+  }
+
+  private armDebounceTimer(): void {
     if (this.debounceTimer) {
       clearTimeout(this.debounceTimer);
     }
@@ -186,7 +190,7 @@ class DashboardIndexWatcher {
 
     if (this.reconcileQueued) {
       this.reconcileQueued = false;
-      this.scheduleReconciliation();
+      this.armDebounceTimer();
     }
   }
 }

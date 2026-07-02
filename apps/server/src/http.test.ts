@@ -573,6 +573,50 @@ describe("Dashboard API", () => {
     );
   });
 
+  it("DASH-009 keeps queued watcher refreshes targeted", async () => {
+    let reconcileCalls = 0;
+    const refreshedPaths: string[] = [];
+    let releaseFirstRefresh: (() => void) | null = null;
+    const firstRefreshStarted = new Promise<void>((resolve) => {
+      releaseFirstRefresh = resolve;
+    });
+
+    await withServer(
+      true,
+      async () => {
+        await writeFile(path.join(vaultRoot, "First.md"), "# First\n", "utf8");
+        await waitFor(async () => {
+          expect(refreshedPaths).toContain("First.md");
+        });
+
+        await writeFile(path.join(vaultRoot, "Second.md"), "# Second\n", "utf8");
+        releaseFirstRefresh?.();
+
+        await waitFor(async () => {
+          expect(refreshedPaths).toContain("Second.md");
+        });
+        expect(reconcileCalls).toBe(0);
+      },
+      {
+        watchFiles: true,
+        index: {
+          async reconcile(): Promise<void> {
+            reconcileCalls += 1;
+          },
+          async refreshEntry(_vaultRoot: string, notePath: string): Promise<void> {
+            refreshedPaths.push(notePath);
+            if (notePath === "First.md") {
+              await firstRefreshStarted;
+            }
+          },
+          async search(): Promise<[]> {
+            return [];
+          },
+        },
+      },
+    );
+  });
+
   it("rejects invalid vault roots without changing the active vault", async () => {
     await withServer(true, async (baseUrl) => {
       const response = await fetch(`${baseUrl}/api/vault/root`, {

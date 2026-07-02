@@ -85,7 +85,8 @@ Record meaningful Requirement, Scenario, enabling, or delegated slices as they h
 | 2026-07-01 | Local search API | Codex | `apps/server/src/http.ts`, `apps/server/src/http.test.ts` | Added `GET /api/search`, active-root/read-only search coverage, empty-query behavior, and recoverable index error behavior. | 2d08805 |
 | 2026-07-01 | Search UI | Codex | `apps/web/src/App.tsx`, `apps/web/src/styles.css`, `tests/e2e/dashboard-fixture.spec.ts` | Added sidebar search input, result list/snippets, no-results/error states, draft-safe result selection, and E2E coverage. | 2d08805 |
 | 2026-07-01 | SDD/docs alignment | Codex | `docs/epics/DASH-E001-core-markdown-editing-experience/epic.md`, `README.md`, `CHANGELOG.md`, `docs/data-model.md`, `docs/architecture.md`, `docs/changes/2026-07-01-indexed-search-ui/design.md` | Promoted `DASH-009` into the Epic, updated verification maps, and documented search as disposable derived index state. | 2d08805 |
-| 2026-07-02 | Search responsiveness fix | Codex; Taylor feedback | `apps/server/src/server.ts`, `apps/server/src/http.ts`, `packages/vault-core/src/index.ts`, tests, README, CHANGELOG, SDD docs | Removed blocking startup reconciliation, skipped unchanged FTS rewrites, changed watcher events to targeted path refreshes, ignored `.dashboard/` watcher events, serialized queued index work, and confirmed real-vault search returns quickly. | uncommitted |
+| 2026-07-02 | Search responsiveness fix | Codex; Taylor feedback | `apps/server/src/server.ts`, `apps/server/src/http.ts`, `packages/vault-core/src/index.ts`, tests, README, CHANGELOG, SDD docs | Removed blocking startup reconciliation, skipped unchanged FTS rewrites, changed watcher events to targeted path refreshes, ignored `.dashboard/` watcher events, serialized queued index work, and confirmed real-vault search returns quickly. | 377e754 |
+| 2026-07-02 | Review remediation | Codex; `sdd-review` main thread | `apps/server/src/http.ts`, `apps/server/src/http.test.ts`, `packages/vault-core/src/index.ts`, this task ledger | Guarded pre-transaction reconcile errors from invalid rollback masking and kept queued watcher refreshes targeted instead of escalating to full reconciliation. | uncommitted |
 
 ## Verification Ledger
 
@@ -104,9 +105,9 @@ Record proof as it happens.
 | 2026-07-01 | `pnpm test:e2e` | Full read-only fixture-backed browser suite passes with search included. | Passing: 21 tests |
 | 2026-07-01 | `pnpm test:e2e:write` | Write-mode save/rename browser flows still pass after search refresh hooks. | Passing: 6 tests |
 | 2026-07-02 | `pnpm --filter @dashboard/vault-core test -- --runInBand` | Repeated reconciliation preserves unchanged search rows while search remains available. | Passing: 51 tests |
-| 2026-07-02 | `pnpm --filter @dashboard/server test -- --runInBand` | Watcher events refresh changed Markdown paths and ignore `.dashboard/` app-state changes. | Passing: 25 tests |
+| 2026-07-02 | `pnpm --filter @dashboard/server test -- --runInBand` | Watcher events refresh changed Markdown paths, ignore `.dashboard/` app-state changes, and keep queued watcher refreshes targeted. | Passing: 26 tests |
 | 2026-07-02 | `pnpm typecheck` | TypeScript remains valid after the performance fix. | Passing |
-| 2026-07-02 | `pnpm test` | Full unit/API suite passes after the performance fix. | Passing: 76 tests |
+| 2026-07-02 | `pnpm test` | Full unit/API suite passes after the performance fix and review remediation. | Passing: 77 tests |
 | 2026-07-02 | `pnpm build` | Production build and TypeScript build checks pass after the performance fix. | Passing; Vite large chunk warning remains |
 | 2026-07-02 | `curl /api/vault/summary` against default real vault | The local API responds after startup against 10,458 notes without blocking on full-vault reconciliation. | Passing: about 0.41s after a live Markdown watcher event |
 | 2026-07-02 | `curl /api/search?query=dashboard` against default real vault | Indexed search over the default vault returns quickly from `.dashboard/index.sqlite`. | Passing: about 0.03s after a live Markdown watcher event |
