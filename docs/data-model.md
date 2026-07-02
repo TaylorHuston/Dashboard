@@ -9,7 +9,7 @@ Dashboard works with local Markdown files and app-owned local state. Markdown re
 | Note content | Markdown files under the active root | Preserve source text and Obsidian-oriented syntax. |
 | Frontmatter properties | Leading YAML frontmatter in Markdown files | Parsed for display; source text stays canonical. |
 | Active root / app config | `.dashboard/config.json` | Dashboard-owned app state under the selected root. |
-| Local index | `.dashboard/index.sqlite` | Disposable derived state; rebuild from Markdown. |
+| Local index | `.dashboard/index.sqlite` | Disposable derived catalog and search state; rebuild from Markdown. |
 | Obsidian settings | `.obsidian/` | Owned by Obsidian, not Dashboard. |
 
 ## Local State Rules
@@ -17,6 +17,7 @@ Dashboard works with local Markdown files and app-owned local state. Markdown re
 - Dashboard-owned state lives under `.dashboard/` at the active Markdown directory root.
 - `.dashboard/` must be excluded from note browsing, note reads/writes, and note rename operations.
 - The SQLite index is a cache, not product truth.
+- The index may contain derived catalog rows and title/path/body full-text search rows.
 - If the index is missing, stale, or invalid, the app should be able to rebuild it from Markdown files.
 
 ## Path Safety

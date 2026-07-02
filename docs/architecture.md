@@ -5,8 +5,8 @@ Dashboard is a local-first web workbench for Markdown directories, including Obs
 ## System Boundaries
 
 - `apps/web`: Vite React UI with CodeMirror, file tree, editor, preview, properties, and local API client calls.
-- `apps/server`: local Node HTTP API for directory browsing, Markdown note reads/writes, root switching, summary data, and Dashboard app state.
-- `packages/vault-core`: path safety, Markdown note access, YAML parsing, file tree helpers, and shared vault/domain logic.
+- `apps/server`: local Node HTTP API for directory browsing, Markdown note reads/writes, root switching, indexed search, summary data, and Dashboard app state.
+- `packages/vault-core`: path safety, Markdown note access, YAML parsing, file tree helpers, local index/search logic, and shared vault/domain logic.
 - `.dashboard/`: Dashboard-owned app configuration and local SQLite index under the active Markdown root.
 - `test/fixtures/`: safe fixture roots for automated tests.
 
@@ -14,14 +14,14 @@ Dashboard is a local-first web workbench for Markdown directories, including Obs
 
 - Markdown files in the active directory are the source of truth for note content.
 - `.dashboard/config.json` is Dashboard-owned local app configuration.
-- `.dashboard/index.sqlite` is disposable derived state and must be rebuildable from Markdown files.
+- `.dashboard/index.sqlite` is disposable derived catalog and search state and must be rebuildable from Markdown files.
 - `.obsidian/` belongs to Obsidian, not Dashboard.
 
 ## Data Flow
 
 1. The browser UI requests directory, note, summary, or app-state data from the local API.
 2. The server validates and confines requested paths to the active root.
-3. Shared logic in `packages/vault-core` reads, parses, writes, renames, or summarizes Markdown files.
+3. Shared logic in `packages/vault-core` reads, parses, writes, renames, indexes, searches, or summarizes Markdown files.
 4. Dashboard-owned state is stored under `.dashboard/`.
 5. The UI renders local state without receiving unrestricted filesystem access.
 

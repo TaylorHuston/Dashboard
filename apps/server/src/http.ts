@@ -9,14 +9,17 @@ import {
   reconcileDashboardIndex,
   refreshDashboardIndexEntry,
   renameMarkdownNote,
+  searchDashboardIndex,
   validateVaultRoot,
   writeMarkdownNote,
 } from "@dashboard/vault-core";
+import type { DashboardSearchResult } from "@dashboard/vault-core";
 import type { ServerConfig } from "./config.js";
 
 interface DashboardIndexController {
   reconcile(vaultRoot: string): Promise<void>;
   refreshEntry(vaultRoot: string, notePath: string): Promise<void>;
+  search(vaultRoot: string, query: string): Promise<DashboardSearchResult[]>;
 }
 
 interface DashboardServerOptions {
@@ -39,6 +42,9 @@ const defaultIndexController: DashboardIndexController = {
   },
   async refreshEntry(vaultRoot: string, notePath: string): Promise<void> {
     await refreshDashboardIndexEntry(vaultRoot, notePath);
+  },
+  async search(vaultRoot: string, query: string): Promise<DashboardSearchResult[]> {
+    return searchDashboardIndex(vaultRoot, query);
   },
 };
 
@@ -210,6 +216,24 @@ async function routeRequest(
 
   if (request.method === "GET" && url.pathname === "/api/notes") {
     sendJson(response, { body: await listMarkdownNotes(state.vaultRoot) });
+    return;
+  }
+
+  if (request.method === "GET" && url.pathname === "/api/search") {
+    const query = url.searchParams.get("query") ?? "";
+
+    if (!query.trim()) {
+      sendJson(response, { body: [] });
+      return;
+    }
+
+    try {
+      const results = await index.search(state.vaultRoot, query);
+      sendJson(response, { body: results });
+    } catch {
+      state.indexNeedsReconciliation = true;
+      sendJson(response, { status: 500, body: { error: "Failed to search index" } });
+    }
     return;
   }
 

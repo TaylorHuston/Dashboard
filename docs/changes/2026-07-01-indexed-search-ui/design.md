@@ -127,16 +127,15 @@ The system SHALL keep search local, read-safe, and recoverable when the derived 
 
 ##### Implemented By
 
-Not implemented yet.
+Implemented in `DASH-E001` Story `DASH-009`. Canonical implementation mapping lives in `docs/epics/DASH-E001-core-markdown-editing-experience/epic.md`.
 
 ##### Verified By
 
-Not verified yet.
+Automated verification is recorded in `DASH-E001` Story `DASH-009`. Canonical verification mapping lives in `docs/epics/DASH-E001-core-markdown-editing-experience/epic.md`.
 
 ##### Verification Gaps
 
-- Implementation and verification are pending.
-- Manual UI confirmation is required because this adds visible search behavior.
+- Taylor manual UI confirmation is pending because this adds visible search behavior.
 
 ## Epic File Rules
 

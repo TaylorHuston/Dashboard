@@ -1,5 +1,9 @@
 import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
-import { ensureDashboardAppState, getDashboardIndexedFiles } from "@dashboard/vault-core";
+import {
+  ensureDashboardAppState,
+  getDashboardIndexedFiles,
+  reconcileDashboardIndex,
+} from "@dashboard/vault-core";
 import http from "node:http";
 import os from "node:os";
 import path from "node:path";
@@ -134,6 +138,64 @@ describe("Dashboard API", () => {
     });
   });
 
+  it("DASH-009 R2-S1 returns indexed search results from the active root in read-only mode", async () => {
+    await writeFile(path.join(vaultRoot, "Projects", "Searchable.md"), "# Searchable\n\nalpenglow body\n", "utf8");
+    await reconcileDashboardIndex(vaultRoot);
+    await withServer(true, async (baseUrl) => {
+      const response = await fetch(`${baseUrl}/api/search?query=alpenglow`);
+
+      expect(response.status).toBe(200);
+      await expect(response.json()).resolves.toMatchObject([
+        { path: "Projects/Searchable.md", title: "Searchable" },
+      ]);
+      await expect(readFile(path.join(vaultRoot, "Projects", "Searchable.md"), "utf8")).resolves
+        .toBe("# Searchable\n\nalpenglow body\n");
+    });
+  });
+
+  it("DASH-009 R1-S2 returns an empty result list for missing or empty search queries", async () => {
+    await withServer(true, async (baseUrl) => {
+      const missingResponse = await fetch(`${baseUrl}/api/search`);
+      const emptyResponse = await fetch(`${baseUrl}/api/search?query=`);
+
+      expect(missingResponse.status).toBe(200);
+      expect(emptyResponse.status).toBe(200);
+      await expect(missingResponse.json()).resolves.toEqual([]);
+      await expect(emptyResponse.json()).resolves.toEqual([]);
+    });
+  });
+
+  it("DASH-009 R4-S3 reports search index errors without changing selected content", async () => {
+    await withServer(
+      true,
+      async (baseUrl) => {
+        const response = await fetch(`${baseUrl}/api/search?query=Daily`);
+
+        expect(response.status).toBe(500);
+        await expect(response.json()).resolves.toMatchObject({
+          error: "Failed to search index",
+        });
+
+        const summaryResponse = await fetch(`${baseUrl}/api/vault/summary`);
+        await expect(summaryResponse.json()).resolves.toMatchObject({
+          index: { needsReconciliation: true },
+        });
+        await expect(readFile(path.join(vaultRoot, "Daily.md"), "utf8")).resolves.toBe(
+          "# Daily\n\n- [ ] Review\n",
+        );
+      },
+      {
+        index: {
+          async reconcile(): Promise<void> {},
+          async refreshEntry(): Promise<void> {},
+          async search(): Promise<never> {
+            throw new Error("Injected search failure");
+          },
+        },
+      },
+    );
+  });
+
   it("blocks writes in read-only mode", async () => {
     await withServer(true, async (baseUrl) => {
       const response = await fetch(`${baseUrl}/api/notes/write`, {
@@ -199,6 +261,9 @@ describe("Dashboard API", () => {
           async reconcile(): Promise<void> {},
           async refreshEntry(): Promise<void> {
             throw new Error("Injected index failure");
+          },
+          async search(): Promise<[]> {
+            return [];
           },
         },
       },

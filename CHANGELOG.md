@@ -11,6 +11,7 @@ The format is based on Keep a Changelog 1.1.0.
 - Add local note rename from the editor title and improve long note-name handling.
 - Store Dashboard-owned local app configuration and the SQLite index database under `.dashboard/` at the active Markdown directory root.
 - Keep the local `.dashboard/index.sqlite` Markdown file catalog current for creates, edits, deletes, moves, and renames while preserving Markdown files as the source of truth.
+- Add sidebar search for indexed Markdown titles, paths, and body text using the disposable local SQLite index.
 
 ### Changed
 

@@ -63,6 +63,46 @@ test.describe("Dashboard fixture vault", () => {
     await expect(notesTree.getByRole("button", { name: /Roadmap\.md/ })).toHaveAttribute("aria-current", "true");
   });
 
+  test("searches indexed note title, path, and body text then opens a result", async ({ page }) => {
+    await page.goto("/");
+
+    const searchInput = page.getByLabel("Search Files");
+    await searchInput.fill("deeply nested fixture");
+
+    const searchResults = page.getByRole("navigation", { name: "Search results" });
+    const roadmapResult = searchResults.getByRole("button", { name: /Roadmap/ });
+    await expect(roadmapResult).toBeVisible();
+    await expect(roadmapResult).toContainText("Areas/Deep/Roadmap.md");
+    await expect(roadmapResult).toContainText("deeply nested fixture note");
+
+    await searchInput.fill("Areas/Deep");
+    await expect(searchResults.getByRole("button", { name: /Roadmap/ })).toBeVisible();
+
+    await searchInput.fill("Dashboard Fixture");
+    const dashboardResult = searchResults.getByRole("button", { name: /^Dashboard Dashboard\.md/ });
+    await expect(dashboardResult).toBeVisible();
+    await dashboardResult.click();
+
+    await expect(dashboardResult).toHaveAttribute("aria-current", "true");
+    await expect(page.getByLabel("Markdown editor")).toContainText("Dashboard Fixture");
+  });
+
+  test("recovers from no search results and restores the file tree when cleared", async ({ page }) => {
+    await page.goto("/");
+
+    const searchInput = page.getByLabel("Search Files");
+    await searchInput.fill("no indexed note should match this phrase");
+
+    const searchResults = page.getByRole("navigation", { name: "Search results" });
+    await expect(searchResults).toContainText("No matching notes.");
+    await expect(page.getByRole("navigation", { name: "Markdown notes" })).toBeHidden();
+
+    await searchInput.fill("");
+    const notesTree = page.getByRole("navigation", { name: "Markdown notes" });
+    await expect(notesTree).toBeVisible();
+    await expect(notesTree.getByRole("button", { name: /Dashboard\.md/ })).toBeVisible();
+  });
+
   test("opens and closes the directory chooser safely", async ({ page }) => {
     await page.goto("/");
 
@@ -469,6 +509,34 @@ test.describe("Dashboard fixture vault", () => {
     await page.getByRole("dialog", { name: "Unsaved Changes" }).getByRole("button", { name: "Discard Changes" }).click();
     await expect(notesTree.getByRole("button", { name: /Today\.md/ })).toHaveAttribute("aria-current", "true");
     await expect(page.getByLabel("Markdown editor")).not.toContainText("Selection guard draft");
+  });
+
+  test("protects unsaved edits when selecting a search result", async ({ page }) => {
+    await page.goto("/");
+
+    const notesTree = page.getByRole("navigation", { name: "Markdown notes" });
+    await notesTree.getByRole("button", { name: /Dashboard\.md/ }).click();
+    await page.locator(".cm-content").click();
+    await page.keyboard.press("End");
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("Search guard draft");
+
+    await page.getByLabel("Search Files").fill("Today");
+    const todaySearchResult = page
+      .getByRole("navigation", { name: "Search results" })
+      .getByRole("button", { name: /^Today Today\.md/ });
+    await todaySearchResult.click();
+
+    const dialog = page.getByRole("dialog", { name: "Unsaved Changes" });
+    await expect(dialog).toBeVisible();
+    await dialog.getByRole("button", { name: "Keep Editing" }).click();
+    await expect(dialog).toBeHidden();
+    await expect(page.getByLabel("Markdown editor")).toContainText("Search guard draft");
+
+    await todaySearchResult.click();
+    await page.getByRole("dialog", { name: "Unsaved Changes" }).getByRole("button", { name: "Discard Changes" }).click();
+    await expect(page.getByLabel("Markdown editor")).not.toContainText("Search guard draft");
+    await expect(page.getByLabel("Note title")).toHaveValue("Today");
   });
 
   test("protects unsaved edits when refreshing or changing directory", async ({ page }) => {

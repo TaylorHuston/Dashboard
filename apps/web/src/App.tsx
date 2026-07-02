@@ -41,6 +41,13 @@ interface MarkdownNote extends NoteSummary {
   yamlParseError: string | null;
 }
 
+interface DashboardSearchResult {
+  path: string;
+  title: string;
+  snippet: string | null;
+  mtimeIso: string;
+}
+
 interface VaultSummary {
   vaultRoot: string;
   notes: number;
@@ -173,9 +180,14 @@ export function App() {
   const [titleDraft, setTitleDraft] = useState("");
   const [renameState, setRenameState] = useState<RenameState>("idle");
   const [renameMessage, setRenameMessage] = useState("");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [searchResults, setSearchResults] = useState<DashboardSearchResult[]>([]);
+  const [searchState, setSearchState] = useState<"idle" | "loading" | "error">("idle");
+  const [searchMessage, setSearchMessage] = useState("");
   const [status, setStatus] = useState("Loading local directory...");
   const [error, setError] = useState<string | null>(null);
   const [vaultRevision, setVaultRevision] = useState(0);
+  const [searchRevision, setSearchRevision] = useState(0);
   const [isDirectoryBrowserOpen, setIsDirectoryBrowserOpen] = useState(false);
   const [directoryBrowser, setDirectoryBrowser] = useState<DirectoryBrowseResult | null>(null);
   const [directoryBrowserError, setDirectoryBrowserError] = useState<string | null>(null);
@@ -195,6 +207,8 @@ export function App() {
   const hasUnsavedChanges = Boolean(selectedNote && draft !== savedContent);
   const normalizedTitleDraft = titleDraft.trim().replace(/\.md$/i, "");
   const hasTitleChanges = Boolean(selectedNote && normalizedTitleDraft !== selectedNote.title);
+  const normalizedSearchQuery = searchQuery.trim();
+  const isSearching = normalizedSearchQuery.length > 0;
 
   const directoryCounts = useMemo(() => {
     const entries = directoryBrowser?.entries ?? [];
@@ -208,6 +222,51 @@ export function App() {
     () => buildMarkdownNoteTree(notes.map((note) => note.path)),
     [notes],
   );
+
+  useEffect(() => {
+    if (!normalizedSearchQuery) {
+      setSearchResults([]);
+      setSearchState("idle");
+      setSearchMessage("");
+      return;
+    }
+
+    const abortController = new AbortController();
+    const searchTimer = window.setTimeout(() => {
+      setSearchState("loading");
+      setSearchMessage("");
+
+      fetch(`/api/search?query=${encodeURIComponent(normalizedSearchQuery)}`, {
+        signal: abortController.signal,
+      })
+        .then(async (response) => {
+          if (!response.ok) {
+            throw new Error(await readApiError(response));
+          }
+
+          return response.json() as Promise<DashboardSearchResult[]>;
+        })
+        .then((results) => {
+          setSearchResults(results);
+          setSearchState("idle");
+          setSearchMessage(results.length === 0 ? "No matching notes." : "");
+        })
+        .catch((currentError: unknown) => {
+          if (abortController.signal.aborted) {
+            return;
+          }
+
+          setSearchResults([]);
+          setSearchState("error");
+          setSearchMessage(errorMessage(currentError, "Failed to search notes"));
+        });
+    }, 160);
+
+    return () => {
+      abortController.abort();
+      window.clearTimeout(searchTimer);
+    };
+  }, [normalizedSearchQuery, searchRevision, vaultRevision]);
 
   useEffect(() => {
     setExpandedDirectories(new Set());
@@ -317,6 +376,7 @@ export function App() {
       }
 
       setStatus(`Loaded ${nextNotes.length} notes from local directory`);
+      setSearchRevision((current) => current + 1);
       setError(null);
     } catch (currentError) {
       setError(errorMessage(currentError, "Failed to load directory"));
@@ -479,6 +539,7 @@ export function App() {
       setRenameState("idle");
       setRenameMessage("");
       setVaultRevision((current) => current + 1);
+      setSearchRevision((current) => current + 1);
       closeDirectoryBrowser({ force: true });
       await refresh({ resetSelection: true });
     } catch (currentError) {
@@ -633,6 +694,7 @@ export function App() {
       setRenameMessage("Renamed.");
       setError(null);
       await refresh();
+      setSearchRevision((current) => current + 1);
       setStatus(`Renamed ${selectedNote.path} to ${renamedNote.path}`);
     } catch (currentError) {
       setRenameState("error");
@@ -690,6 +752,7 @@ export function App() {
       setSaveState("saved");
       setSaveMessage("Saved.");
       setStatus(`Saved ${savedNote.path}`);
+      setSearchRevision((current) => current + 1);
       setError(null);
     } catch (currentError) {
       setSaveState("error");
@@ -756,6 +819,55 @@ export function App() {
     });
   }
 
+  function selectSearchResult(result: DashboardSearchResult) {
+    requestDraftDiscard(`open ${result.title}`, () => setSelectedPath(result.path));
+  }
+
+  function renderSearchResults() {
+    if (searchState === "loading") {
+      return <p className="search-empty">Searching...</p>;
+    }
+
+    if (searchState === "error") {
+      return (
+        <p className="search-empty search-error" role="status">
+          {searchMessage}
+        </p>
+      );
+    }
+
+    if (searchResults.length === 0) {
+      return <p className="search-empty">{searchMessage || "No matching notes."}</p>;
+    }
+
+    return (
+      <ul className="search-results">
+        {searchResults.map((result) => {
+          const isSelected = result.path === selectedPath;
+
+          return (
+            <li key={result.path}>
+              <button
+                type="button"
+                className={isSelected ? "search-result active" : "search-result"}
+                onClick={() => selectSearchResult(result)}
+                aria-current={isSelected ? "true" : undefined}
+              >
+                <span className="search-result-title" title={result.title}>
+                  {result.title}
+                </span>
+                <span className="search-result-path" title={result.path}>
+                  {result.path}
+                </span>
+                {result.snippet ? <span className="search-result-snippet">{result.snippet}</span> : null}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    );
+  }
+
   return (
     <div className="app-shell">
       <aside ref={fileBrowserRef} className="file-browser" aria-label="File browser">
@@ -793,20 +905,31 @@ export function App() {
           name="file-search"
           type="search"
           autoComplete="off"
-          value={selectedNote?.title ?? ""}
-          readOnly
+          value={searchQuery}
+          onChange={(event) => setSearchQuery(event.target.value)}
+          placeholder="Search notes"
+          aria-describedby={searchMessage ? "file-search-status" : undefined}
         />
+        <div id="file-search-status" className="sr-only" aria-live="polite">
+          {searchMessage}
+        </div>
 
         <section className="tree-section">
           <div className="section-heading">
-            <h2>Markdown Files</h2>
+            <h2>{isSearching ? "Search Results" : "Markdown Files"}</h2>
             <button type="button" onClick={() => requestDraftDiscard("refresh the file list", () => refresh())}>
               Refresh
             </button>
           </div>
-          <nav className="file-tree" aria-label="Markdown notes">
-            <ul className="file-tree-root">{renderNoteTree(noteTree)}</ul>
-          </nav>
+          {isSearching ? (
+            <nav className="file-tree" aria-label="Search results" aria-busy={searchState === "loading"}>
+              {renderSearchResults()}
+            </nav>
+          ) : (
+            <nav className="file-tree" aria-label="Markdown notes">
+              <ul className="file-tree-root">{renderNoteTree(noteTree)}</ul>
+            </nav>
+          )}
         </section>
       </aside>
 

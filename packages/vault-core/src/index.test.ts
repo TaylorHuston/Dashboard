@@ -28,6 +28,7 @@ import {
   refreshDashboardIndexEntry,
   renameMarkdownNote,
   resolveVaultPath,
+  searchDashboardIndex,
   validateVaultRoot,
   writeMarkdownNote,
 } from "./index.js";
@@ -289,6 +290,81 @@ describe("dashboard index catalog", () => {
     await expect(getDashboardIndexedFiles(vaultRoot)).resolves.toMatchObject([
       { path: "Renamed Today.md", title: "Renamed Today" },
     ]);
+  });
+
+  it("DASH-009 R2-S1 searches indexed title, path, and Markdown body text", async () => {
+    await writeFile(
+      path.join(vaultRoot, "Projects", "Plan.md"),
+      "# Plan\n\nThe alpenglow roadmap lives here.\n",
+      "utf8",
+    );
+
+    await reconcileDashboardIndex(vaultRoot);
+
+    await expect(searchDashboardIndex(vaultRoot, "Plan")).resolves.toMatchObject([
+      { path: "Projects/Plan.md", title: "Plan" },
+    ]);
+    await expect(searchDashboardIndex(vaultRoot, "Projects")).resolves.toMatchObject([
+      { path: "Projects/Plan.md", title: "Plan" },
+    ]);
+    const bodyResults = await searchDashboardIndex(vaultRoot, "alpenglow");
+    expect(bodyResults).toMatchObject([{ path: "Projects/Plan.md", title: "Plan" }]);
+    expect(bodyResults[0]?.snippet).toContain("alpenglow");
+  });
+
+  it("DASH-009 R2-S2 restores search after deleting the disposable database", async () => {
+    const paths = await ensureDashboardAppState(vaultRoot);
+    await reconcileDashboardIndex(vaultRoot);
+    await rm(paths.indexDatabasePath);
+
+    await reconcileDashboardIndex(vaultRoot);
+
+    await expect(searchDashboardIndex(vaultRoot, "Ship scaffold")).resolves.toMatchObject([
+      { path: "Today.md", title: "Today" },
+    ]);
+  });
+
+  it("DASH-009 R2-S3 reconciles stale search paths after external delete, move, and rename", async () => {
+    await writeFile(path.join(vaultRoot, "Projects", "Plan.md"), "# Plan\n\nFindable target\n", "utf8");
+    await reconcileDashboardIndex(vaultRoot);
+
+    await rename(path.join(vaultRoot, "Projects", "Plan.md"), path.join(vaultRoot, "Archive", "Moved.md"));
+    await rm(path.join(vaultRoot, "Today.md"));
+    await reconcileDashboardIndex(vaultRoot);
+
+    await expect(searchDashboardIndex(vaultRoot, "Findable")).resolves.toMatchObject([
+      { path: "Archive/Moved.md", title: "Moved" },
+    ]);
+    await expect(searchDashboardIndex(vaultRoot, "Projects")).resolves.toEqual([]);
+    await expect(searchDashboardIndex(vaultRoot, "Ship scaffold")).resolves.toEqual([]);
+  });
+
+  it("DASH-009 R2 keeps search rows current after targeted write and rename refreshes", async () => {
+    await reconcileDashboardIndex(vaultRoot);
+
+    await writeMarkdownNote(vaultRoot, "Today.md", "# Changed\n\nneedle after write\n");
+    await refreshDashboardIndexEntry(vaultRoot, "Today.md");
+    await expect(searchDashboardIndex(vaultRoot, "needle")).resolves.toMatchObject([
+      { path: "Today.md", title: "Today" },
+    ]);
+
+    await renameMarkdownNote(vaultRoot, "Today.md", "Renamed Today");
+    await refreshDashboardIndexEntry(vaultRoot, "Today.md");
+    await refreshDashboardIndexEntry(vaultRoot, "Renamed Today.md");
+
+    await expect(searchDashboardIndex(vaultRoot, "needle")).resolves.toMatchObject([
+      { path: "Renamed Today.md", title: "Renamed Today" },
+    ]);
+  });
+
+  it("DASH-009 R4 handles empty and punctuation-only search queries without mutation", async () => {
+    await reconcileDashboardIndex(vaultRoot);
+    const before = await getDashboardIndexedFiles(vaultRoot);
+
+    await expect(searchDashboardIndex(vaultRoot, "")).resolves.toEqual([]);
+    await expect(searchDashboardIndex(vaultRoot, ":-")).resolves.toEqual([]);
+
+    await expect(getDashboardIndexedFiles(vaultRoot)).resolves.toEqual(before);
   });
 });
 

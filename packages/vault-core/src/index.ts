@@ -59,6 +59,13 @@ export interface DashboardIndexedFile {
   indexedAt: string;
 }
 
+export interface DashboardSearchResult {
+  path: string;
+  title: string;
+  snippet: string | null;
+  mtimeIso: string;
+}
+
 export interface DirectoryBrowseEntry {
   name: string;
   path: string;
@@ -320,6 +327,8 @@ async function ensureDashboardIndexDatabase(indexDatabasePath: string): Promise<
         content_hash TEXT NOT NULL,
         indexed_at TEXT NOT NULL
       );
+      CREATE VIRTUAL TABLE IF NOT EXISTS dashboard_markdown_search
+      USING fts5(path, title, content);
       INSERT INTO dashboard_index_metadata (key, value)
       VALUES ('schema_version', '1')
       ON CONFLICT(key) DO UPDATE SET value = excluded.value;
@@ -348,11 +357,19 @@ function contentHash(content: string): string {
   return createHash("sha256").update(content).digest("hex");
 }
 
+type DashboardIndexedFileWithContent = DashboardIndexedFile & {
+  content: string;
+};
+
+interface DashboardSearchRow extends DashboardSearchResult {
+  rank: number;
+}
+
 async function readIndexedFileFromDisk(
   vaultRoot: string,
   notePath: string,
   indexedAt: string,
-): Promise<DashboardIndexedFile | null> {
+): Promise<DashboardIndexedFileWithContent | null> {
   if (!isMarkdownFile(notePath)) {
     return null;
   }
@@ -382,10 +399,11 @@ async function readIndexedFileFromDisk(
     mtimeIso: noteStat.mtime.toISOString(),
     contentHash: contentHash(content),
     indexedAt,
+    content,
   };
 }
 
-function upsertIndexedFile(database: DatabaseSync, entry: DashboardIndexedFile): void {
+function upsertIndexedFile(database: DatabaseSync, entry: DashboardIndexedFileWithContent): void {
   database
     .prepare(`
       INSERT INTO dashboard_markdown_files (
@@ -415,6 +433,13 @@ function upsertIndexedFile(database: DatabaseSync, entry: DashboardIndexedFile):
       entry.contentHash,
       entry.indexedAt,
     );
+  database.prepare("DELETE FROM dashboard_markdown_search WHERE path = ?").run(entry.path);
+  database
+    .prepare(`
+      INSERT INTO dashboard_markdown_search (path, title, content)
+      VALUES (?, ?, ?)
+    `)
+    .run(entry.path, entry.title, entry.content);
 }
 
 export async function reconcileDashboardIndex(vaultRoot: string): Promise<DashboardIndexedFile[]> {
@@ -425,7 +450,7 @@ export async function reconcileDashboardIndex(vaultRoot: string): Promise<Dashbo
     await Promise.all(
       notes.map((note) => readIndexedFileFromDisk(vaultRoot, note.path, indexedAt)),
     )
-  ).filter((entry): entry is DashboardIndexedFile => entry !== null);
+  ).filter((entry): entry is DashboardIndexedFileWithContent => entry !== null);
   const database = openDashboardIndexDatabase(paths.indexDatabasePath);
 
   try {
@@ -441,10 +466,14 @@ export async function reconcileDashboardIndex(vaultRoot: string): Promise<Dashbo
       .prepare("SELECT path FROM dashboard_markdown_files")
       .all() as { path: string }[];
     const deleteEntry = database.prepare("DELETE FROM dashboard_markdown_files WHERE path = ?");
+    const deleteSearchEntry = database.prepare(
+      "DELETE FROM dashboard_markdown_search WHERE path = ?",
+    );
 
     for (const row of existingRows) {
       if (!seenPaths.has(row.path)) {
         deleteEntry.run(row.path);
+        deleteSearchEntry.run(row.path);
       }
     }
 
@@ -470,11 +499,17 @@ export async function refreshDashboardIndexEntry(
   const database = openDashboardIndexDatabase(paths.indexDatabasePath);
 
   try {
+    database.exec("BEGIN");
     if (entry) {
       upsertIndexedFile(database, entry);
     } else {
       database.prepare("DELETE FROM dashboard_markdown_files WHERE path = ?").run(normalizedNotePath);
+      database.prepare("DELETE FROM dashboard_markdown_search WHERE path = ?").run(normalizedNotePath);
     }
+    database.exec("COMMIT");
+  } catch (error) {
+    database.exec("ROLLBACK");
+    throw error;
   } finally {
     database.close();
   }
@@ -503,6 +538,61 @@ export async function getDashboardIndexedFiles(vaultRoot: string): Promise<Dashb
       .all() as unknown as DashboardIndexedFile[];
 
     return rows;
+  } finally {
+    database.close();
+  }
+}
+
+function normalizeDashboardSearchQuery(query: string): string | null {
+  const terms = query.match(/[\p{L}\p{N}_]+/gu) ?? [];
+  const uniqueTerms = Array.from(new Set(terms.map((term) => term.toLocaleLowerCase())));
+
+  if (uniqueTerms.length === 0) {
+    return null;
+  }
+
+  return uniqueTerms.map((term) => `"${term.replaceAll('"', '""')}"*`).join(" AND ");
+}
+
+export async function searchDashboardIndex(
+  vaultRoot: string,
+  query: string,
+  options: { limit?: number } = {},
+): Promise<DashboardSearchResult[]> {
+  const searchQuery = normalizeDashboardSearchQuery(query);
+
+  if (!searchQuery) {
+    return [];
+  }
+
+  const paths = await ensureDashboardAppState(vaultRoot);
+  const database = openDashboardIndexDatabase(paths.indexDatabasePath);
+  const limit = Math.max(1, Math.min(options.limit ?? 30, 100));
+
+  try {
+    const rows = database
+      .prepare(`
+        SELECT
+          files.path AS path,
+          files.title AS title,
+          snippet(dashboard_markdown_search, -1, '', '', ' ... ', 16) AS snippet,
+          files.mtime_iso AS mtimeIso,
+          bm25(dashboard_markdown_search) AS rank
+        FROM dashboard_markdown_search
+        JOIN dashboard_markdown_files AS files
+          ON files.path = dashboard_markdown_search.path
+        WHERE dashboard_markdown_search MATCH ?
+        ORDER BY rank, files.path
+        LIMIT ?
+      `)
+      .all(searchQuery, limit) as unknown as DashboardSearchRow[];
+
+    return rows.map(({ path: resultPath, title, snippet, mtimeIso }) => ({
+      path: resultPath,
+      title,
+      snippet: snippet || null,
+      mtimeIso,
+    }));
   } finally {
     database.close();
   }

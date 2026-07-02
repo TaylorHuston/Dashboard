@@ -136,6 +136,66 @@ label {
   padding: 0 9px;
 }
 
+.search-results {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.search-result {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: var(--text);
+  padding: 7px 8px;
+  text-align: left;
+}
+
+.search-result:hover,
+.search-result.active {
+  background: #202328;
+}
+
+.search-result-title,
+.search-result-path,
+.search-result-snippet {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.search-result-title {
+  font-size: 0.86rem;
+  font-weight: 700;
+}
+
+.search-result-path {
+  color: var(--muted);
+  font-size: 0.72rem;
+}
+
+.search-result-snippet,
+.search-empty {
+  color: var(--dim);
+  font-size: 0.76rem;
+  line-height: 1.35;
+}
+
+.search-empty {
+  margin: 0;
+  padding: 7px 8px;
+}
+
+.search-error {
+  color: var(--danger);
+}
+
 .directory-panel {
   display: grid;
   gap: 6px;
