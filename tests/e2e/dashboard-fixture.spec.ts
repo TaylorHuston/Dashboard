@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { fixtureVaultPath } from "../../playwright.paths.js";
 
 async function replaceEditorSource(page: Page, content: string) {
   await page.locator(".cm-content").click();
@@ -23,12 +24,16 @@ async function openAreasNote(page: Page, fileName: string) {
 }
 
 test.describe("Dashboard fixture vault", () => {
+  test.beforeEach(async ({ page }) => {
+    await page.request.put("/api/vault/root", { data: { path: fixtureVaultPath } });
+  });
+
   test("loads the fixture vault without touching the real vault", async ({ page }) => {
     await page.goto("/");
 
-    await expect(page.getByRole("button", { name: "Choose" })).toBeVisible();
-    await expect(page.getByLabel("File browser").getByText("Read-only")).toBeVisible();
-    await expect(page.locator(".active-directory-path")).toContainText("test/fixtures/vault");
+    await expect(page.getByRole("button", { name: "Open settings" })).toBeVisible();
+    await expect(page.getByLabel("File browser").getByText("Read-only")).toBeHidden();
+    await expect(page.getByText("Active Directory")).toBeHidden();
     await expect(page.getByText(/Loaded \d+ notes from local directory/)).toBeVisible();
 
     const notesTree = page.getByRole("navigation", { name: "Markdown notes" });
@@ -36,6 +41,29 @@ test.describe("Dashboard fixture vault", () => {
     await expect(page.getByText("Dashboard Fixture")).toBeVisible();
     await expect(page.getByLabel("Note YAML").getByText("created", { exact: true })).toBeVisible();
     await expect(page.getByLabel("Note YAML").getByText("dashboard", { exact: true })).toBeVisible();
+  });
+
+  test("opens settings with local app state and closes back to the gear", async ({ page }) => {
+    await page.goto("/");
+
+    const settingsButton = page.getByRole("button", { name: "Open settings" });
+    await settingsButton.click();
+
+    const dialog = page.getByRole("dialog", { name: "Settings" });
+    await expect(dialog).toBeVisible();
+    await expect(dialog).toContainText("Active directory");
+    await expect(dialog).toContainText("test/fixtures/vault");
+    await expect(dialog).toContainText("Mode");
+    await expect(dialog).toContainText("Read-only");
+    await expect(dialog).toContainText("Notes");
+    await expect(dialog).toContainText("Index database");
+    await expect(dialog.locator(".settings-value").filter({ hasText: ".dashboard/index.sqlite" })).toBeVisible();
+    await expect(dialog.getByRole("button", { name: "Choose Directory" })).toBeVisible();
+    await expect(dialog.locator(".settings-value").filter({ hasText: ".dashboard/index.sqlite" })).toHaveCount(1);
+
+    await dialog.getByRole("button", { name: "Close settings" }).click();
+    await expect(dialog).toBeHidden();
+    await expect(settingsButton).toBeFocused();
   });
 
   test("browses nested Markdown files from the directory tree", async ({ page }) => {
@@ -106,7 +134,8 @@ test.describe("Dashboard fixture vault", () => {
   test("opens and closes the directory chooser safely", async ({ page }) => {
     await page.goto("/");
 
-    await page.getByRole("button", { name: "Choose" }).click();
+    await page.getByRole("button", { name: "Open settings" }).click();
+    await page.getByRole("dialog", { name: "Settings" }).getByRole("button", { name: "Choose Directory" }).click();
 
     const dialog = page.getByRole("dialog", { name: "Choose Directory" });
     await expect(dialog).toBeVisible();
@@ -116,7 +145,29 @@ test.describe("Dashboard fixture vault", () => {
 
     await dialog.getByRole("button", { name: "Cancel" }).click();
     await expect(dialog).toBeHidden();
-    await expect(page.getByRole("button", { name: "Choose" })).toBeFocused();
+    await expect(page.getByRole("button", { name: "Open settings" })).toBeFocused();
+  });
+
+  test("changes active directory from settings and refreshes settings paths", async ({ page }) => {
+    await page.goto("/");
+
+    await page.getByRole("button", { name: "Open settings" }).click();
+    await page.getByRole("dialog", { name: "Settings" }).getByRole("button", { name: "Choose Directory" }).click();
+
+    const chooser = page.getByRole("dialog", { name: "Choose Directory" });
+    await chooser.getByRole("button", { name: "Parent Directory" }).click();
+    await chooser.getByRole("button", { name: /alternate-vault/ }).click();
+    await expect(chooser.locator(".directory-current code")).toContainText("test/fixtures/alternate-vault");
+    await chooser.getByRole("button", { name: "Use Directory" }).click();
+
+    await expect(chooser).toBeHidden();
+    await expect(page.getByText(/Loaded 1 notes from (selected|local) directory/)).toBeVisible();
+    await expect(page.getByRole("navigation", { name: "Markdown notes" }).getByRole("button", { name: /Other\.md/ })).toBeVisible();
+
+    await page.getByRole("button", { name: "Open settings" }).click();
+    const settings = page.getByRole("dialog", { name: "Settings" });
+    await expect(settings).toContainText("test/fixtures/alternate-vault");
+    await expect(settings.locator(".settings-value").filter({ hasText: "alternate-vault/.dashboard/index.sqlite" })).toBeVisible();
   });
 
   test("shows a raw and rendered editor mode toggle with raw source active by default", async ({ page }) => {
@@ -556,7 +607,8 @@ test.describe("Dashboard fixture vault", () => {
     await dialog.getByRole("button", { name: "Keep Editing" }).click();
     await expect(page.getByLabel("Markdown editor")).toContainText("Refresh guard draft");
 
-    await page.getByRole("button", { name: "Choose" }).click();
+    await page.getByRole("button", { name: "Open settings" }).click();
+    await page.getByRole("dialog", { name: "Settings" }).getByRole("button", { name: "Choose Directory" }).click();
     await page.getByRole("dialog", { name: "Choose Directory" }).getByRole("button", { name: "Use Directory" }).click();
     dialog = page.getByRole("dialog", { name: "Unsaved Changes" });
     await expect(dialog).toBeVisible();

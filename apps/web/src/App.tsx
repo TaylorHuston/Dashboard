@@ -52,6 +52,11 @@ interface VaultSummary {
   vaultRoot: string;
   notes: number;
   readonly: boolean;
+  appState: {
+    directoryPath: string;
+    configPath: string;
+    indexDatabasePath: string;
+  };
 }
 
 interface DirectoryBrowseEntry {
@@ -188,6 +193,7 @@ export function App() {
   const [error, setError] = useState<string | null>(null);
   const [vaultRevision, setVaultRevision] = useState(0);
   const [searchRevision, setSearchRevision] = useState(0);
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isDirectoryBrowserOpen, setIsDirectoryBrowserOpen] = useState(false);
   const [directoryBrowser, setDirectoryBrowser] = useState<DirectoryBrowseResult | null>(null);
   const [directoryBrowserError, setDirectoryBrowserError] = useState<string | null>(null);
@@ -196,7 +202,9 @@ export function App() {
   const [expandedDirectories, setExpandedDirectories] = useState<Set<string>>(() => new Set());
   const [pendingDiscardAction, setPendingDiscardAction] = useState<PendingDiscardAction | null>(null);
   const fileBrowserRef = useRef<HTMLElement | null>(null);
-  const openDirectoryButtonRef = useRef<HTMLButtonElement | null>(null);
+  const settingsButtonRef = useRef<HTMLButtonElement | null>(null);
+  const settingsDialogRef = useRef<HTMLDivElement | null>(null);
+  const directoryBrowserReturnFocusRef = useRef<HTMLElement | null>(null);
   const directoryDialogRef = useRef<HTMLDivElement | null>(null);
   const directoryBrowseRequestId = useRef(0);
   const pendingSelectedNoteState = useRef<PendingSelectedNoteState | null>(null);
@@ -217,6 +225,28 @@ export function App() {
       markdownFiles: entries.filter((entry) => entry.isMarkdown).length,
     };
   }, [directoryBrowser]);
+
+  const settingsRows = useMemo(
+    () => [
+      {
+        label: "Active directory",
+        value: summary?.vaultRoot ?? "Loading directory...",
+      },
+      {
+        label: "Mode",
+        value: summary?.readonly ? "Read-only" : "Read-write",
+      },
+      {
+        label: "Notes",
+        value: summary ? `${summary.notes} notes` : "Loading notes...",
+      },
+      {
+        label: "Index database",
+        value: summary?.appState.indexDatabasePath ?? "Loading index path...",
+      },
+    ],
+    [summary],
+  );
 
   const noteTree = useMemo(
     () => buildMarkdownNoteTree(notes.map((note) => note.path)),
@@ -471,6 +501,15 @@ export function App() {
     }
   }, []);
 
+  const closeSettings = useCallback(() => {
+    setIsSettingsOpen(false);
+    window.setTimeout(() => settingsButtonRef.current?.focus(), 0);
+  }, []);
+
+  const openSettings = useCallback(() => {
+    setIsSettingsOpen(true);
+  }, []);
+
   const closeDirectoryBrowser = useCallback(
     (options: { force?: boolean } = {}) => {
       if (isConfirmingDirectory && !options.force) {
@@ -481,18 +520,28 @@ export function App() {
       setIsDirectoryBrowserOpen(false);
       setIsDirectoryBrowserLoading(false);
       setDirectoryBrowserError(null);
-      window.setTimeout(() => openDirectoryButtonRef.current?.focus(), 0);
+      window.setTimeout(() => {
+        const returnFocus = directoryBrowserReturnFocusRef.current;
+        if (returnFocus && document.contains(returnFocus)) {
+          returnFocus.focus();
+          return;
+        }
+
+        settingsButtonRef.current?.focus();
+      }, 0);
     },
     [isConfirmingDirectory],
   );
 
-  const openDirectoryBrowser = useCallback(() => {
+  const openDirectoryBrowser = useCallback((returnFocusElement?: HTMLElement | null) => {
     if (!summary) {
       return;
     }
 
+    directoryBrowserReturnFocusRef.current = returnFocusElement ?? settingsButtonRef.current;
     setDirectoryBrowser(null);
     setDirectoryBrowserError(null);
+    setIsSettingsOpen(false);
     setIsDirectoryBrowserOpen(true);
     void browseDirectory(summary.vaultRoot);
   }, [browseDirectory, summary]);
@@ -506,6 +555,16 @@ export function App() {
 
     return () => window.clearTimeout(focusTimer);
   }, [isDirectoryBrowserOpen]);
+
+  useEffect(() => {
+    if (!isSettingsOpen) {
+      return;
+    }
+
+    const focusTimer = window.setTimeout(() => settingsDialogRef.current?.focus(), 0);
+
+    return () => window.clearTimeout(focusTimer);
+  }, [isSettingsOpen]);
 
   async function applyBrowsedDirectory() {
     if (!directoryBrowser) {
@@ -570,6 +629,40 @@ export function App() {
     if (elements.length === 0) {
       event.preventDefault();
       directoryDialogRef.current.focus();
+      return;
+    }
+
+    const first = elements[0];
+    const last = elements[elements.length - 1];
+
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+      return;
+    }
+
+    if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  }
+
+  function handleSettingsDialogKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      closeSettings();
+      return;
+    }
+
+    if (event.key !== "Tab" || !settingsDialogRef.current) {
+      return;
+    }
+
+    const elements = focusableElements(settingsDialogRef.current);
+
+    if (elements.length === 0) {
+      event.preventDefault();
+      settingsDialogRef.current.focus();
       return;
     }
 
@@ -873,30 +966,19 @@ export function App() {
       <aside ref={fileBrowserRef} className="file-browser" aria-label="File browser">
         <div className="brand">
           <strong>Dashboard</strong>
-          <span className={summary?.readonly ? "mode mode-readonly" : "mode mode-write"}>
-            {summary?.readonly ? "Read-only" : "Read-write"}
-          </span>
+          <button
+            ref={settingsButtonRef}
+            type="button"
+            className="settings-trigger"
+            onClick={openSettings}
+            aria-label="Open settings"
+            aria-haspopup="dialog"
+            aria-expanded={isSettingsOpen}
+            aria-controls="settings-dialog"
+          >
+            <span aria-hidden="true">⚙</span>
+          </button>
         </div>
-
-        <section className="directory-panel" aria-labelledby="active-directory-heading">
-          <div className="directory-panel-heading">
-            <h2 id="active-directory-heading">Active Directory</h2>
-            <button
-              ref={openDirectoryButtonRef}
-              type="button"
-              onClick={openDirectoryBrowser}
-              disabled={!summary}
-              aria-haspopup="dialog"
-              aria-expanded={isDirectoryBrowserOpen}
-              aria-controls="directory-browser-dialog"
-            >
-              Choose
-            </button>
-          </div>
-          <code className="active-directory-path" title={summary?.vaultRoot}>
-            {summary?.vaultRoot ?? "Loading directory..."}
-          </code>
-        </section>
 
         <label htmlFor="file-search">Search Files</label>
         <input
@@ -1082,6 +1164,63 @@ export function App() {
           </div>
         </section>
       </aside>
+
+      {isSettingsOpen ? (
+        <div className="modal-backdrop">
+          <div
+            id="settings-dialog"
+            ref={settingsDialogRef}
+            className="settings-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="settings-dialog-title"
+            aria-describedby="settings-dialog-description"
+            tabIndex={-1}
+            onKeyDown={handleSettingsDialogKeyDown}
+          >
+            <div className="dialog-header">
+              <div className="dialog-title-group">
+                <h2 id="settings-dialog-title">Settings</h2>
+                <p id="settings-dialog-description" className="sr-only">
+                  View local Dashboard settings and change the active directory.
+                </p>
+              </div>
+              <button
+                className="dialog-close"
+                type="button"
+                onClick={closeSettings}
+                aria-label="Close settings"
+              >
+                Close
+              </button>
+            </div>
+
+            <div className="settings-list">
+              {settingsRows.map((row) => (
+                <div className="settings-row" key={row.label}>
+                  <span>{row.label}</span>
+                  <code className="settings-value" title={row.value}>
+                    {row.value}
+                  </code>
+                </div>
+              ))}
+            </div>
+
+            <div className="settings-actions">
+              <button
+                type="button"
+                onClick={(event) => openDirectoryBrowser(event.currentTarget)}
+                disabled={!summary}
+                aria-haspopup="dialog"
+                aria-expanded={isDirectoryBrowserOpen}
+                aria-controls="directory-browser-dialog"
+              >
+                Choose Directory
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
 
       {isDirectoryBrowserOpen ? (
         <div className="modal-backdrop">

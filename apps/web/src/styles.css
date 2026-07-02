@@ -44,6 +44,7 @@ button {
 
 button:focus-visible,
 input:focus-visible,
+.settings-dialog:focus-visible,
 .directory-dialog:focus-visible,
 .cm-editor.cm-focused {
   outline: 2px solid var(--accent);
@@ -103,19 +104,6 @@ code {
   font-size: 0.94rem;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.mode {
-  flex-shrink: 0;
-  font-size: 0.75rem;
-}
-
-.mode-readonly {
-  color: var(--accent);
-}
-
-.mode-write {
-  color: var(--green);
 }
 
 label {
@@ -196,28 +184,10 @@ label {
   color: var(--danger);
 }
 
-.directory-panel {
-  display: grid;
-  gap: 6px;
-  margin: 0 0 14px;
-  border-bottom: 1px solid var(--line-soft);
-  padding-bottom: 13px;
-}
-
-.directory-panel-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.directory-panel-heading h2 {
-  margin-left: 6px;
-}
-
-.directory-panel-heading button,
+.settings-trigger,
 .dialog-actions button,
 .dialog-close,
+.settings-actions button,
 .directory-toolbar button {
   border: 1px solid var(--line);
   border-radius: 3px;
@@ -227,20 +197,23 @@ label {
   font-size: 0.78rem;
 }
 
-.directory-panel-heading button:hover:not(:disabled),
+.settings-trigger:hover:not(:disabled),
 .dialog-actions button:hover:not(:disabled),
 .dialog-close:hover:not(:disabled),
+.settings-actions button:hover:not(:disabled),
 .directory-toolbar button:hover:not(:disabled) {
   background: #202328;
 }
 
-.active-directory-path {
-  display: block;
-  width: 100%;
-  border: 1px solid var(--line-soft);
-  border-radius: 3px;
-  background: #101113;
-  padding: 7px 8px;
+.settings-trigger {
+  display: inline-grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 32px;
+  height: 30px;
+  padding: 0;
+  font-size: 1rem;
+  line-height: 1;
 }
 
 .tree-section {
@@ -859,9 +832,9 @@ h2 {
   padding: 18px;
 }
 
+.settings-dialog,
 .directory-dialog {
   display: grid;
-  grid-template-rows: auto auto auto minmax(180px, 1fr) auto auto;
   gap: 12px;
   width: min(760px, 100%);
   max-height: min(720px, calc(100vh - 36px));
@@ -871,6 +844,15 @@ h2 {
   background: var(--sidebar);
   box-shadow: 0 18px 60px rgb(0 0 0 / 0.48);
   padding: 14px;
+}
+
+.settings-dialog {
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  width: min(620px, 100%);
+}
+
+.directory-dialog {
+  grid-template-rows: auto auto auto minmax(180px, 1fr) auto auto;
 }
 
 .discard-dialog {
@@ -919,6 +901,57 @@ h2 {
 
 .dialog-close {
   flex-shrink: 0;
+}
+
+.settings-list {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: #111214;
+  padding: 8px;
+}
+
+.settings-row {
+  display: grid;
+  grid-template-columns: 132px minmax(0, 1fr);
+  align-items: start;
+  gap: 12px;
+  min-width: 0;
+  border-bottom: 1px solid var(--line-soft);
+  padding: 8px 0;
+}
+
+.settings-row:last-child {
+  border-bottom: 0;
+}
+
+.settings-row span {
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: uppercase;
+}
+
+.settings-value {
+  display: block;
+  width: 100%;
+  overflow: auto;
+  border: 1px solid var(--line-soft);
+  border-radius: 3px;
+  background: #101113;
+  padding: 7px 8px;
+  overflow-wrap: anywhere;
+  text-overflow: unset;
+  white-space: normal;
+}
+
+.settings-actions {
+  display: flex;
+  justify-content: flex-end;
 }
 
 .directory-current {
@@ -1097,7 +1130,13 @@ h2 {
   }
 
   .dialog-close,
+  .settings-actions button,
   .dialog-actions button {
     width: 100%;
+  }
+
+  .settings-row {
+    grid-template-columns: 1fr;
+    gap: 6px;
   }
 }

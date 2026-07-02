@@ -15,6 +15,8 @@ The format is based on Keep a Changelog 1.1.0.
 
 ### Changed
 
+- Move active-directory controls into a Settings modal and expose the local Dashboard index database path.
+
 ### Deprecated
 
 ### Removed

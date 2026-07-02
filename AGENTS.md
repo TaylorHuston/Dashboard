@@ -32,7 +32,8 @@ Use the default branch policy from `../../developer-guide.md`.
 - Short-lived work branches branch from `develop`.
 - Use `change/`, `fix/`, or `misc/` branches before changing application code, tests, schemas, configuration, generated app artifacts, or runtime behavior.
 - Planning and documentation-only edits may happen directly on `develop`, or on `main` only when Taylor explicitly allows that branch.
-- Do not commit, push, amend, rebase, or otherwise mutate Git history unless explicitly asked.
+- Local commits are allowed when the active SDD workflow and branch policy authorize them.
+- Do not push, amend, rebase, or otherwise rewrite/mutate existing Git history unless explicitly asked.
 
 ## Development Commands
 

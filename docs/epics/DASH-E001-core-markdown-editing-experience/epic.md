@@ -2,7 +2,7 @@
 id: DASH-E001
 status: active
 created: 2026-06-12
-modified: 2026-07-01
+modified: 2026-07-02
 last_verified:
 stories:
   - DASH-001
@@ -14,6 +14,7 @@ stories:
   - DASH-007
   - DASH-008
   - DASH-009
+  - DASH-010
 ---
 
 # DASH-E001 Core Markdown Editing Experience
@@ -31,7 +32,7 @@ A user starts by choosing a local Markdown directory, browses its Markdown files
 Users can complete the basic Markdown editing loop in Dashboard while preserving the local directory as the source of truth and keeping writes explicit, scoped, and safe.
 
 ## Current Scope
-This Epic covers the core local Markdown editing journey: selecting an active directory, navigating Markdown files as a tree, inspecting YAML properties, switching between rendered and raw Markdown views, editing note content, protecting unsaved drafts, and saving through the local API when write mode is explicitly enabled.
+This Epic covers the core local Markdown editing journey: selecting an active directory from Settings, navigating Markdown files as a tree, inspecting YAML properties, switching between rendered and raw Markdown views, editing note content, protecting unsaved drafts, and saving through the local API when write mode is explicitly enabled.
 
 It intentionally focuses on the editor foundation before broader structured-knowledge features such as note types, relations, backlinks, dashboards, task workflows, or plugins.
 
@@ -55,7 +56,7 @@ Candidate Stories are planning signals only. They are not accepted Epic/Story tr
 ## Story Index
 | Story | Status | Capability | Last Verified | Notes |
 |---|---|---|---|---|
-| DASH-001 | verified | Choose Markdown Directory in UI | 2026-06-12 |  |
+| DASH-001 | implemented | Choose Markdown Directory in UI | 2026-07-02 | Revised so active-directory visibility and directory changing live in Settings. |
 | DASH-002 | verified | Browse Markdown Files as Directory Tree | 2026-06-12 |  |
 | DASH-003 | verified | Show Note YAML Properties | 2026-06-12 |  |
 | DASH-004 | implemented | Toggle Rendered and Raw Markdown |  |  |
@@ -64,14 +65,15 @@ Candidate Stories are planning signals only. They are not accepted Epic/Story tr
 | DASH-007 | implemented | Store Dashboard App State Under Root |  |  |
 | DASH-008 | implemented | Keep Dashboard Index Current | 2026-06-30 |  |
 | DASH-009 | implemented | Search Indexed Markdown Files | 2026-07-01 |  |
+| DASH-010 | implemented | Open Settings Panel | 2026-07-02 |  |
 
 ## Stories
 ### Story DASH-001: Choose Markdown Directory in UI
 
-Status: verified
+Status: implemented
 Created: 2026-06-11
-Modified:
-Last verified: 2026-06-12
+Modified: 2026-07-02
+Last verified: 2026-07-02
 
 As a user, I want to browse for and choose a local directory from the UI, so that Dashboard can surface the Markdown files in that directory without requiring a command-line restart or environment variable edit.
 
@@ -79,13 +81,13 @@ As a user, I want to browse for and choose a local directory from the UI, so tha
 
 ##### Requirement R1: Active Directory Visibility
 
-The system SHALL show the currently active local directory and read-only/read-write mode before a Markdown file is opened.
+The system SHALL make the currently active local directory and read-only/read-write mode available from Settings before a Markdown file is opened.
 
 ###### Scenario R1-S1: Initial Fixture Root Is Visible
 
 - WHEN Dashboard loads against the fixture vault
-- THEN the active directory path is visible before any note is selected
-- AND the current read-only/read-write mode is visible.
+- THEN the Settings modal shows the active directory path before any note is selected
+- AND the current read-only/read-write mode is visible in Settings.
 
 ###### Scenario R1-S2: Directory Path Stays Local
 
@@ -99,10 +101,10 @@ The system SHALL let the user open an in-app directory browser, inspect local di
 
 ###### Scenario R2-S1: Open And Cancel Directory Browser
 
-- WHEN the user opens the Choose Directory control
+- WHEN the user opens Settings and activates Choose Directory
 - THEN Dashboard shows a modal browser with the current directory context
 - AND canceling the modal keeps the active directory unchanged
-- AND focus returns to the Choose control.
+- AND focus returns to the Settings gear.
 
 ###### Scenario R2-S2: Navigate Without Activating
 
@@ -114,7 +116,7 @@ The system SHALL let the user open an in-app directory browser, inspect local di
 
 - WHEN the user confirms a readable local directory
 - THEN Dashboard reloads the Markdown file list, selected editor state, and summary from the confirmed directory
-- AND read-only/read-write mode remains explicit and unchanged.
+- AND read-only/read-write mode remains available in Settings and unchanged.
 
 ##### Requirement R3: Invalid Directory Recovery
 
@@ -157,8 +159,8 @@ The system SHALL validate selected directories before use and keep Markdown read
 | `packages/vault-core/src/index.ts` | Primary support | Recheck when directory browsing, local directory validation, path normalization, Markdown listing, or root-scoped read/write behavior changes. |
 | `apps/server/src/http.test.ts` | Verification support | Recheck when API tests for directory listing, invalid directory handling, or active root switching change. |
 | `packages/vault-core/src/index.test.ts` | Verification support | Recheck when directory validation, one-level browsing, Markdown eligibility, or Markdown-only file surfacing tests change. |
-| `apps/web/src/App.tsx` | Primary | Recheck when the modal directory browser, confirm/cancel behavior, active directory state, or reload behavior changes. |
-| `apps/web/src/styles.css` | Supporting | Recheck when modal layout, directory rows, path breadcrumbs, focus states, or validation states change. |
+| `apps/web/src/App.tsx` | Primary | Recheck when Settings, the modal directory browser, confirm/cancel behavior, active directory state, or reload behavior changes. |
+| `apps/web/src/styles.css` | Supporting | Recheck when Settings layout, modal layout, directory rows, path breadcrumbs, focus states, or validation states change. |
 
 #### Verified By
 
@@ -170,22 +172,24 @@ The system SHALL validate selected directories before use and keep Markdown read
 | R3-S2, R4 | `packages/vault-core/src/index.test.ts` - vault root validation cases | Vault root validation accepts an existing directory and rejects missing paths or files. | Passing |
 | R2, R3 | `packages/vault-core/src/index.test.ts` - directory browsing cases | One-level browsing returns child directories and files with parent path, absolute paths, Markdown eligibility, directory-first sorting, non-recursive behavior, and invalid/unreadable root rejection. | Passing |
 | R2, R3 | `apps/server/src/http.test.ts` - directory browser API cases | `GET /api/directories/browse?path=...` returns entries for valid directories, rejects missing or invalid paths with 400 errors, and does not change the active root while browsing. | Passing |
-| R1-S1 | `tests/e2e/dashboard-fixture.spec.ts` - `loads the fixture vault without touching the real vault` | The active directory path and read-only mode are visible before selecting a note, and the fixture vault loads without using the real vault. | Passing |
-| R2-S1 | `tests/e2e/dashboard-fixture.spec.ts` - `opens and closes the directory chooser safely` | The user can open the `Choose Directory` modal, inspect the current directory and counts, cancel safely, and return focus to the `Choose` button. | Passing |
-| R2-S3 | `tests/e2e/dashboard-fixture.spec.ts` - `protects unsaved edits when refreshing or changing directory` | A directory change request is guarded when unsaved edits exist, and keeping edits preserves the current draft. | Passing |
+| R1-S1 | `tests/e2e/dashboard-fixture.spec.ts` - `opens settings with local app state and closes back to the gear` | Settings shows the active directory path and read-only mode before selecting a note. | Passing via `pnpm exec playwright test --grep "settings\|directory chooser\|refreshing or changing directory"` |
+| R2-S1 | `tests/e2e/dashboard-fixture.spec.ts` - `opens and closes the directory chooser safely` | The user can open the `Choose Directory` modal from Settings, inspect the current directory and counts, cancel safely, and return focus to the Settings gear. | Passing via `pnpm exec playwright test --grep "settings\|directory chooser\|refreshing or changing directory"` |
+| R2-S3, R4-S1 | `tests/e2e/dashboard-fixture.spec.ts` - `changes active directory from settings and refreshes settings paths` | A confirmed directory switch from Settings reloads note state and summary from the new root. | Passing via `pnpm exec playwright test --grep "settings\|directory chooser\|refreshing or changing directory"` |
+| R2-S3 | `tests/e2e/dashboard-fixture.spec.ts` - `protects unsaved edits when refreshing or changing directory` | A directory change request is guarded when unsaved edits exist, and keeping edits preserves the current draft. | Passing via `pnpm exec playwright test --grep "settings\|directory chooser\|refreshing or changing directory"` |
 | R2-S3 | Manual `/` - choose a sibling temp directory through the modal browser | The user can confirm a sibling local directory and see active directory, Markdown list, note counter, selected editor state, and read-only mode reload from that directory. | Passing |
 | R2-S1, R2-S2 | Manual `/` - cancel after browsing away from the active directory | Cancel closes the modal, restores focus to Choose, keeps the active directory unchanged, and keeps loaded Markdown content visible. | Passing |
 | R3-S1 | Manual `/` - confirm a browsed directory that was removed before activation | The modal shows a visible filesystem error, stays open for correction, keeps the active directory unchanged, and preserves loaded Markdown content. | Passing |
 
 #### Verification Gaps
 
-- No known verification gaps for accepted DASH-001 behavior. Current automated E2E covers opening/canceling the chooser, active directory visibility, and the unsaved-edit directory-change guard; recorded manual browser evidence covers sibling-directory confirmation and removed-directory error paths.
+- Taylor manual UI acceptance is pending for the revised Settings entry path.
+- Removed-directory recovery remains covered by earlier recorded manual browser evidence; add deterministic E2E if this recovery path changes again.
 
 #### Story Notes
 
 - Dashboard is local-first; this Story should not introduce hosted account state, telemetry, or cloud sync.
-- Current implementation uses an in-app modal file browser for choosing a local directory. A native OS directory picker is out of scope for this Story.
-- `verified` status and `last_verified: 2026-06-12` record Taylor acceptance of the current modal directory chooser behavior. A separate acceptance walkthrough report was not found during the 2026-06-17 Story verification pass.
+- Current implementation opens the directory browser from Settings. A native OS directory picker is out of scope for this Story.
+- Historical `verified` status and `last_verified: 2026-06-12` recorded Taylor acceptance of the earlier modal directory chooser behavior before the entry point moved into Settings.
 
 ### Story DASH-002: Browse Markdown Files as Directory Tree
 
@@ -679,8 +683,8 @@ The system SHALL keep editing and saving local to the selected Markdown director
 
 Status: implemented
 Created: 2026-06-30
-Modified:
-Last verified:
+Modified: 2026-07-02
+Last verified: 2026-07-02
 
 As a user, I want to rename the selected note from its title, so that I can correct or clarify note names without leaving the Dashboard editor.
 
@@ -851,7 +855,7 @@ The system SHALL store Dashboard app configuration in files under `.dashboard/`.
 
 ##### Requirement R3: SQLite Index Location
 
-The system SHALL place the local SQLite index database under `.dashboard/`.
+The system SHALL place the local SQLite index database under `.dashboard/` and expose that resolved path as read-only Settings information.
 
 ###### Scenario R3-S1: Index Database Path Is Under App State
 
@@ -864,6 +868,12 @@ The system SHALL place the local SQLite index database under `.dashboard/`.
 - WHEN Dashboard restarts against the same active root
 - THEN it can reuse the existing SQLite index database under `.dashboard/`
 - AND it does not require rebuilding solely because the server process restarted.
+
+###### Scenario R3-S3: Index Database Path Is Visible In Settings
+
+- WHEN the user opens Settings
+- THEN Dashboard shows the current `.dashboard/index.sqlite` path for the active root
+- AND the path is displayed as read-only information.
 
 ##### Requirement R4: App-State Directory Excluded From Notes
 
@@ -887,6 +897,8 @@ The system SHALL exclude `.dashboard/` from Markdown note browsing, scanning, an
 |---|---|---|
 | `packages/vault-core/src/index.ts` | Primary | Owns `.dashboard/` path resolution, config loading/persistence, SQLite index database initialization, root containment, note-scan exclusion, and note-operation rejection for app-state paths. |
 | `apps/server/src/http.ts` | Primary | Surfaces app-state paths through vault summary, initializes app state during validated root switches, and converts app-state note-operation rejections into recoverable 400 API responses. |
+| `apps/web/src/App.tsx` | Primary | Displays the summary-provided `.dashboard/index.sqlite` path in Settings as read-only app-state information. |
+| `apps/web/src/styles.css` | Supporting | Keeps long local Settings paths readable without implying direct editability. |
 | `apps/server/src/server.ts` | Primary | Initializes Dashboard app state during normal server startup before the local API listens. |
 | `apps/server/src/config.ts` | Supporting | Keeps startup root/read-only configuration that drives app-state initialization under the active root. |
 | `packages/vault-core/src/index.test.ts` | Verification support | Covers app-state path creation, config reuse, traversal rejection, SQLite file creation/reuse, symlink and hard-link containment, browse/list exclusion, and note-operation rejection. |
@@ -910,11 +922,13 @@ The system SHALL exclude `.dashboard/` from Markdown note browsing, scanning, an
 | R1-S1, R3-S1 | `apps/server/src/http.test.ts` - `switches the active vault root after validating the path` | Switching roots initializes and rebinds app-state paths to the newly active root before changing the active root. | Passing via `pnpm --filter @dashboard/server test` |
 | R1, R2 | `apps/server/src/http.test.ts` - `preserves the active vault when app-state initialization fails during root switch` | A root switch with invalid app-state config fails recoverably before mutating the active root. | Passing via `pnpm --filter @dashboard/server test` |
 | R4-S2 | `apps/server/src/http.test.ts` - `rejects note API requests that target Dashboard app-state files` | Read, write, and rename API requests for `.dashboard/*.md` return recoverable 400 responses while preserving the original app-state file and avoiding a renamed app-state note. | Passing via `pnpm --filter @dashboard/server test` |
-| R1-R4 | `pnpm typecheck` | TypeScript remains valid across vault-core, server, and web packages, including the `node:sqlite` path. | Passing |
+| R3-S3 | `tests/e2e/dashboard-fixture.spec.ts` - `opens settings with local app state and closes back to the gear` | Settings displays the active root's `.dashboard/index.sqlite` path as read-only app-state information. | Passing via `pnpm exec playwright test --grep "settings\|directory chooser\|refreshing or changing directory"` |
+| R3-S3 | `tests/e2e/dashboard-fixture.spec.ts` - `changes active directory from settings and refreshes settings paths` | Settings refreshes the displayed `.dashboard/index.sqlite` path after a successful root switch. | Passing via `pnpm exec playwright test --grep "settings\|directory chooser\|refreshing or changing directory"` |
+| R1-R4 | `pnpm typecheck` | TypeScript remains valid across vault-core, server, and web packages, including the `node:sqlite` path. | Passing via `pnpm typecheck` |
 
 #### Verification Gaps
 
-- No known implementation-readiness gaps remain. Manual UI confirmation is not applicable because this Story changes local app-state files and API/file safety behavior without adding a browser-visible workflow.
+- Taylor manual UI acceptance is pending for the new browser-visible Settings display of the index database path.
 
 #### Story Notes
 
@@ -1193,10 +1207,125 @@ The system SHALL keep search local, read-safe, and recoverable when the derived 
 - Snippets are local UI display only. Avoid printing real-vault snippets in diagnostics or logs.
 - Search result selection intentionally reuses `selectedPath` and the existing note-read workflow instead of introducing a parallel editor loading path.
 
+### Story DASH-010: Open Settings Panel
+
+Status: implemented
+Created: 2026-07-02
+Modified: 2026-07-02
+Last verified: 2026-07-02
+
+As a local Dashboard user, I want a settings panel for app-level local state and controls, so that browsing and editing stay focused while configuration details remain discoverable.
+
+#### Requirements And Scenarios
+
+##### Requirement R1: Settings Entry Point
+
+The system SHALL expose Settings from a gear icon in the left sidebar.
+
+###### Scenario R1-S1: Gear Opens Settings
+
+- WHEN Dashboard has loaded the left sidebar
+- THEN the sidebar brand area shows a gear icon button for Settings instead of a read-only/read-write text badge
+- AND activating the gear opens the Settings modal.
+
+###### Scenario R1-S2: Settings Modal Closes Recoverably
+
+- WHEN the Settings modal is open
+- THEN the user can dismiss it without changing the selected note, active directory, or Markdown draft
+- AND focus returns to the Settings gear.
+
+##### Requirement R2: Read-Only App State Visibility
+
+The system SHALL display current Dashboard app-state paths in Settings without allowing direct edits.
+
+###### Scenario R2-S1: Index Database Path Is Visible
+
+- WHEN the user opens Settings
+- THEN Settings shows the current `.dashboard/index.sqlite` path from the active root
+- AND the path is displayed as read-only information.
+
+###### Scenario R2-S2: Settings Reflect Root Switches
+
+- WHEN the user changes the active directory successfully
+- THEN Settings and the app summary reflect the new active root's `.dashboard/index.sqlite` path
+- AND stale paths from the previous root are not displayed as current.
+
+##### Requirement R3: Active Directory Management In Settings
+
+The system SHALL move active-directory display and changing into Settings.
+
+###### Scenario R3-S1: Active Directory Is Shown In Settings
+
+- WHEN the user opens Settings
+- THEN Settings shows the currently active local directory
+- AND it shows the current read-only/read-write mode and note count.
+
+###### Scenario R3-S2: Choose Directory Starts From Settings
+
+- WHEN the user chooses to change the active directory from Settings
+- THEN Dashboard opens the existing local directory browser flow from the Settings context
+- AND the persistent left sidebar no longer shows a separate Active Directory panel.
+
+###### Scenario R3-S3: Confirmed Directory Switch Preserves Existing Safety
+
+- WHEN the user confirms a readable local directory from the Settings directory flow
+- THEN Dashboard validates the directory before activating it
+- AND reloads notes, selected editor state, summary, and index state from the confirmed directory
+- AND read-only/read-write mode remains unchanged.
+
+##### Requirement R4: Draft Safety And Local Privacy
+
+The system SHALL keep Settings local and preserve existing unsaved-draft protections.
+
+###### Scenario R4-S1: Unsaved Draft Guard Applies To Directory Change
+
+- WHEN the current note has unsaved edits
+- AND the user tries to change the active directory from Settings
+- THEN Dashboard uses the existing discard-confirmation flow
+- AND does not switch directories unless the user confirms.
+
+###### Scenario R4-S2: Settings Does Not Expose Private Content
+
+- WHEN Settings displays app-state information
+- THEN it shows local paths and summary metadata only
+- AND it does not display note bodies, search snippets, or raw `.dashboard/config.json` contents.
+
+#### Implemented By
+
+| Path | Role | Recheck Trigger |
+|---|---|---|
+| `apps/web/src/App.tsx` | Primary | Owns the Settings gear, modal state, focus handling, summary field display, and Settings-to-directory-browser launch path. |
+| `apps/web/src/styles.css` | Supporting | Styles the Settings icon button, modal, read-only path rows, responsive layout, and focus states. |
+| `tests/e2e/dashboard-fixture.spec.ts` | Verification support | Covers Settings open/close, local app-state display, root-switch path refresh, old sidebar control removal, and draft guard continuity. |
+| `apps/server/src/http.ts` | Supporting | Provides `GET /api/vault/summary` and `PUT /api/vault/root`, including app-state paths consumed by Settings. |
+| `packages/vault-core/src/index.ts` | Supporting | Resolves root-scoped `.dashboard/` app-state paths returned through the summary API. |
+| `README.md` | Supporting | Documents Settings as the active-directory and app-state information surface. |
+| `CHANGELOG.md` | Supporting | Records the user-visible Settings relocation under `Unreleased` / `Changed`. |
+
+#### Verified By
+
+| Requirement / Scenario | Evidence | Proves | Status |
+|---|---|---|---|
+| R1-S1, R1-S2, R2-S1, R3-S1, R3-S2, R4-S2 | `tests/e2e/dashboard-fixture.spec.ts` - `opens settings with local app state and closes back to the gear` | The gear opens Settings, the old sidebar mode badge and Active Directory panel are absent, Settings shows active directory, mode, note count, and the index DB path, and closing returns focus to the gear. | Passing via `pnpm exec playwright test --grep "settings\|directory chooser\|refreshing or changing directory"` |
+| R2-S2, R3-S3 | `tests/e2e/dashboard-fixture.spec.ts` - `changes active directory from settings and refreshes settings paths` | A successful root switch from Settings reloads the tree and displays the new root's `.dashboard/index.sqlite` path. | Passing via `pnpm exec playwright test --grep "settings\|directory chooser\|refreshing or changing directory"` |
+| R3-S2 | `tests/e2e/dashboard-fixture.spec.ts` - `opens and closes the directory chooser safely` | Choose Directory starts from Settings, opens the existing directory browser, canceling keeps the active root unchanged, and focus returns to the Settings gear. | Passing via `pnpm exec playwright test --grep "settings\|directory chooser\|refreshing or changing directory"` |
+| R4-S1 | `tests/e2e/dashboard-fixture.spec.ts` - `protects unsaved edits when refreshing or changing directory` | Directory changes initiated from Settings use the existing unsaved-draft discard guard. | Passing via `pnpm exec playwright test --grep "settings\|directory chooser\|refreshing or changing directory"` |
+| R1-R4 | `pnpm --filter @dashboard/web typecheck` | The web Settings UI and summary typing compile. | Passing |
+
+#### Verification Gaps
+
+- Taylor manual UI acceptance is pending because this Story relocates visible controls.
+
+#### Story Notes
+
+- Settings currently shows read-only app-state information plus the existing active-directory change flow. Editable `.dashboard` config fields, index rebuild/reset controls, plugin settings, and command-palette settings remain deferred.
+- The directory browser is still the authoritative filesystem chooser and validation path; Settings is the entry point, not a new filesystem API.
+- Settings intentionally shows local paths and summary metadata only. It does not show note bodies, search snippets, or raw `.dashboard/config.json` contents.
+
 ## Cross-Story Concerns
 - **Source fidelity:** raw Markdown, YAML frontmatter, wiki links, embeds, Dataview/query blocks, and task syntax must remain inspectable and preserved when editing or saving.
 - **Vault safety:** reads and writes must stay scoped to the active local directory; real-vault writes remain opt-in.
-- **Write clarity:** read-only/read-write mode must remain explicit, and saving must be a visible user action rather than an implicit side effect.
+- **Write clarity:** read-only/read-write mode must remain discoverable in Settings, and saving must be a visible user action rather than an implicit side effect.
 - **Draft safety:** file selection, refresh, directory changes, mode switches, and save failures must not silently discard unsaved edits.
 - **Accessibility:** directory navigation, mode switching, editing, save actions, status messages, and recovery paths should remain keyboard-accessible and screen-reader understandable.
 - **Public-safe docs:** this Epic may reference the private PRD path, but should only summarize product direction that is safe to keep in the app repository.
@@ -1216,7 +1345,8 @@ The system SHALL keep search local, read-safe, and recoverable when the derived 
 
 - This file replaces the migration-era flat Epic file at `docs/epics/DASH-E001-basic-markdown-file-editing.md`.
 - The embedded Stories replace legacy standalone Story files under `docs/stories/`.
-- `DASH-001`, `DASH-002`, and `DASH-003` remain `verified` because their prior acceptance evidence is preserved.
+- `DASH-002` and `DASH-003` remain `verified` because their prior acceptance evidence is preserved.
+- `DASH-001` is revised back to `implemented` because its visible entry path moved from the persistent sidebar Active Directory panel into Settings.
 - `DASH-004` and `DASH-005` remain `implemented` because automated verification evidence is preserved but Taylor acceptance is still pending.
 - `DASH-006` and `DASH-007` remain `implemented` until Taylor acceptance and normal SDD review/closeout decide whether to mark them verified.
 - Search/filtering and plugin architecture are important Dashboard directions, but they should be separate Stories or Epics rather than completion blockers for the core Markdown editing journey.
