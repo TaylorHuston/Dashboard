@@ -2,10 +2,10 @@
 
 ## Resume Here
 
-- Current state: implemented; performance feedback addressed; `sdd-review` ready
-- Last completed action: Completed `sdd-review`, addressed safe review findings, restarted dev server, and verified real-vault search latency
-- Next action: close/merge after Taylor approval
-- Active branch/ref: `change/indexed-search-ui`
+- Current state: closed; merged to `develop`
+- Last completed action: Merged `change/indexed-search-ui` into `develop` and moved this change folder to `docs/changes/closed/`
+- Next action: none for this change; future production promotion should use the repo release process
+- Active branch/ref: `develop`
 - Expected dirty files: `packages/vault-core/src/index.ts`, `packages/vault-core/src/index.test.ts`, `apps/server/src/http.ts`, `apps/server/src/http.test.ts`, `apps/server/src/server.ts`, `apps/web/src/App.tsx`, `apps/web/src/styles.css`, `tests/e2e/dashboard-fixture.spec.ts`, `docs/epics/DASH-E001-core-markdown-editing-experience/epic.md`, `README.md`, `CHANGELOG.md`, `docs/data-model.md`, `docs/architecture.md`, `docs/changes/2026-07-01-indexed-search-ui/design.md`, and this task ledger
 - Known blockers: none for implementation; unrelated pre-existing dirty deletion remains at `.llm/epic-template-backups/DASH-E001-core-markdown-editing-experience.epic.md.bak` and should not be staged for this change
 
@@ -70,8 +70,8 @@
 - [x] 5.5 Address any `review.md` findings or explicitly defer accepted non-blocking risks.
 - [x] 5.6 Record manual UI confirmation status as `pending Taylor`, `Taylor confirmed`, or `accepted gap`.
 - [x] 5.7 Confirm closeout state has no contradictory Resume Here, checklist, review, manual confirmation, changelog, ADR, PR/merge, deferred-gap, or folder-location claims.
-- [ ] 5.8 Create a PR or merge only after `sdd-review` is ready and the app branch policy plus user authorization allow it.
-- [ ] 5.9 After review/PR/merge/acceptance is complete, move this change folder to `docs/changes/closed/`.
+- [x] 5.8 Create a PR or merge only after `sdd-review` is ready and the app branch policy plus user authorization allow it.
+- [x] 5.9 After review/PR/merge/acceptance is complete, move this change folder to `docs/changes/closed/`.
 
 ## Implementation Ledger
 
@@ -87,6 +87,7 @@ Record meaningful Requirement, Scenario, enabling, or delegated slices as they h
 | 2026-07-01 | SDD/docs alignment | Codex | `docs/epics/DASH-E001-core-markdown-editing-experience/epic.md`, `README.md`, `CHANGELOG.md`, `docs/data-model.md`, `docs/architecture.md`, `docs/changes/2026-07-01-indexed-search-ui/design.md` | Promoted `DASH-009` into the Epic, updated verification maps, and documented search as disposable derived index state. | 2d08805 |
 | 2026-07-02 | Search responsiveness fix | Codex; Taylor feedback | `apps/server/src/server.ts`, `apps/server/src/http.ts`, `packages/vault-core/src/index.ts`, tests, README, CHANGELOG, SDD docs | Removed blocking startup reconciliation, skipped unchanged FTS rewrites, changed watcher events to targeted path refreshes, ignored `.dashboard/` watcher events, serialized queued index work, and confirmed real-vault search returns quickly. | 377e754 |
 | 2026-07-02 | Review remediation | Codex; `sdd-review` main thread | `apps/server/src/http.ts`, `apps/server/src/http.test.ts`, `packages/vault-core/src/index.ts`, this task ledger | Guarded pre-transaction reconcile errors from invalid rollback masking and kept queued watcher refreshes targeted instead of escalating to full reconciliation. | 5268cf2 |
+| 2026-07-02 | Close and merge | Codex; Taylor authorization | `develop`, `docs/changes/closed/2026-07-01-indexed-search-ui/` | Fast-forward merged `change/indexed-search-ui` into `develop` and archived the change folder. | this closeout commit |
 
 ## Review Ledger
 
@@ -168,8 +169,8 @@ Record `/sdd-propose --replan` updates when implementation or feedback discovers
 - `sdd-review` verdict: ready
 - Review record: clean review recorded in this ledger on 2026-07-02; no `review.md` created
 - `review.md` findings resolved: not applicable; no `review.md` created and safe review findings were fixed in `5268cf2`
-- Planning updates resolved: pending
+- Planning updates resolved: yes; no `/sdd-propose --replan` updates were required
 - Manual UI confirmation status: pending Taylor
-- PR / merge state: pending Taylor authorization
+- PR / merge state: merged to `develop` by fast-forward after Taylor authorization
 - Deferred scope accepted: yes; command palette, saved searches, filters/facets, backlinks, semantic search, embeddings, and relation-aware discovery remain deferred
-- Change moved to `docs/changes/closed/`: no
+- Change moved to `docs/changes/closed/`: yes
