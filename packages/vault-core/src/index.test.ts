@@ -292,6 +292,18 @@ describe("dashboard index catalog", () => {
     ]);
   });
 
+  it("DASH-009 keeps unchanged search rows stable during repeated reconciliation", async () => {
+    await reconcileDashboardIndex(vaultRoot);
+    const before = await getDashboardIndexedFiles(vaultRoot);
+
+    await reconcileDashboardIndex(vaultRoot);
+
+    await expect(getDashboardIndexedFiles(vaultRoot)).resolves.toEqual(before);
+    await expect(searchDashboardIndex(vaultRoot, "Ship scaffold")).resolves.toMatchObject([
+      { path: "Today.md", title: "Today" },
+    ]);
+  });
+
   it("DASH-009 R2-S1 searches indexed title, path, and Markdown body text", async () => {
     await writeFile(
       path.join(vaultRoot, "Projects", "Plan.md"),

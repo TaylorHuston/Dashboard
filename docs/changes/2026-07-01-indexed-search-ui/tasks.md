@@ -2,11 +2,11 @@
 
 ## Resume Here
 
-- Current state: implemented; ready for `sdd-review`
-- Last completed action: Implementation, documentation alignment, and automated verification completed
+- Current state: implemented; performance feedback addressed; ready for `sdd-review`
+- Last completed action: Fixed slow search/startup feedback, restarted dev server, and verified real-vault search latency
 - Next action: run `sdd-review`, address findings, then close/merge after Taylor approval
 - Active branch/ref: `change/indexed-search-ui`
-- Expected dirty files: `packages/vault-core/src/index.ts`, `packages/vault-core/src/index.test.ts`, `apps/server/src/http.ts`, `apps/server/src/http.test.ts`, `apps/web/src/App.tsx`, `apps/web/src/styles.css`, `tests/e2e/dashboard-fixture.spec.ts`, `docs/epics/DASH-E001-core-markdown-editing-experience/epic.md`, `README.md`, `CHANGELOG.md`, `docs/data-model.md`, `docs/architecture.md`, `docs/changes/2026-07-01-indexed-search-ui/design.md`, and this task ledger
+- Expected dirty files: `packages/vault-core/src/index.ts`, `packages/vault-core/src/index.test.ts`, `apps/server/src/http.ts`, `apps/server/src/http.test.ts`, `apps/server/src/server.ts`, `apps/web/src/App.tsx`, `apps/web/src/styles.css`, `tests/e2e/dashboard-fixture.spec.ts`, `docs/epics/DASH-E001-core-markdown-editing-experience/epic.md`, `README.md`, `CHANGELOG.md`, `docs/data-model.md`, `docs/architecture.md`, `docs/changes/2026-07-01-indexed-search-ui/design.md`, and this task ledger
 - Known blockers: none for implementation; unrelated pre-existing dirty deletion remains at `.llm/epic-template-backups/DASH-E001-core-markdown-editing-experience.epic.md.bak` and should not be staged for this change
 
 ## Task Checklist
@@ -85,6 +85,7 @@ Record meaningful Requirement, Scenario, enabling, or delegated slices as they h
 | 2026-07-01 | Local search API | Codex | `apps/server/src/http.ts`, `apps/server/src/http.test.ts` | Added `GET /api/search`, active-root/read-only search coverage, empty-query behavior, and recoverable index error behavior. | 2d08805 |
 | 2026-07-01 | Search UI | Codex | `apps/web/src/App.tsx`, `apps/web/src/styles.css`, `tests/e2e/dashboard-fixture.spec.ts` | Added sidebar search input, result list/snippets, no-results/error states, draft-safe result selection, and E2E coverage. | 2d08805 |
 | 2026-07-01 | SDD/docs alignment | Codex | `docs/epics/DASH-E001-core-markdown-editing-experience/epic.md`, `README.md`, `CHANGELOG.md`, `docs/data-model.md`, `docs/architecture.md`, `docs/changes/2026-07-01-indexed-search-ui/design.md` | Promoted `DASH-009` into the Epic, updated verification maps, and documented search as disposable derived index state. | 2d08805 |
+| 2026-07-02 | Search responsiveness fix | Codex; Taylor feedback | `apps/server/src/server.ts`, `apps/server/src/http.ts`, `packages/vault-core/src/index.ts`, tests, README, CHANGELOG, SDD docs | Removed blocking startup reconciliation, skipped unchanged FTS rewrites, changed watcher events to targeted path refreshes, ignored `.dashboard/` watcher events, serialized queued index work, and confirmed real-vault search returns quickly. | uncommitted |
 
 ## Verification Ledger
 
@@ -102,6 +103,13 @@ Record proof as it happens.
 | 2026-07-01 | `pnpm build` | Production build and TypeScript build checks pass. | Passing; Vite large chunk warning remains |
 | 2026-07-01 | `pnpm test:e2e` | Full read-only fixture-backed browser suite passes with search included. | Passing: 21 tests |
 | 2026-07-01 | `pnpm test:e2e:write` | Write-mode save/rename browser flows still pass after search refresh hooks. | Passing: 6 tests |
+| 2026-07-02 | `pnpm --filter @dashboard/vault-core test -- --runInBand` | Repeated reconciliation preserves unchanged search rows while search remains available. | Passing: 51 tests |
+| 2026-07-02 | `pnpm --filter @dashboard/server test -- --runInBand` | Watcher events refresh changed Markdown paths and ignore `.dashboard/` app-state changes. | Passing: 25 tests |
+| 2026-07-02 | `pnpm typecheck` | TypeScript remains valid after the performance fix. | Passing |
+| 2026-07-02 | `pnpm test` | Full unit/API suite passes after the performance fix. | Passing: 76 tests |
+| 2026-07-02 | `pnpm build` | Production build and TypeScript build checks pass after the performance fix. | Passing; Vite large chunk warning remains |
+| 2026-07-02 | `curl /api/vault/summary` against default real vault | The local API responds after startup against 10,458 notes without blocking on full-vault reconciliation. | Passing: about 0.41s after a live Markdown watcher event |
+| 2026-07-02 | `curl /api/search?query=dashboard` against default real vault | Indexed search over the default vault returns quickly from `.dashboard/index.sqlite`. | Passing: about 0.03s after a live Markdown watcher event |
 
 ## Manual Feedback
 
@@ -109,7 +117,7 @@ Record the user's manual testing feedback after implementation starts.
 
 | Date | Feedback | Classification | Action / Artifact Updates | Status |
 |---|---|---|---|---|
-| YYYY-MM-DD | TBD | defect / verification gap / artifact drift / requirement refinement / scope expansion / product drift | TBD | open |
+| 2026-07-02 | Searching takes an extremely long time against the default vault. | defect | Removed blocking startup reconciliation, avoided unchanged FTS rewrites, switched watcher events to targeted path refreshes, ignored `.dashboard/` watcher events, serialized queued index work, updated docs, and restarted the dev server. | addressed |
 
 ## Planning Updates
 
@@ -133,6 +141,7 @@ Record `/sdd-propose --replan` updates when implementation or feedback discovers
   - Repeat selection while the current note has unsaved edits.
   - Clear the search query.
 - Expected result: results appear quickly, titles/paths/snippets remain legible, selecting a result opens the expected note, unsaved edits are guarded, no-results and clear-query states are recoverable, and Markdown files are not changed by searching.
+- Current real-vault timing: `query=dashboard` returned in about 0.03s against 10,458 indexed notes after the responsiveness fix and a live Markdown watcher event.
 - Feedback that would change artifacts: Taylor wants command-palette search in the MVP, wants search limited to title/path only, wants property/tag filters included now, or rejects snippets in results.
 
 ## Blockers / Open Questions

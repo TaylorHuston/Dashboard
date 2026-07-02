@@ -361,6 +361,15 @@ type DashboardIndexedFileWithContent = DashboardIndexedFile & {
   content: string;
 };
 
+type DashboardIndexedFileReconcileEntry = DashboardIndexedFile & {
+  content: string | null;
+  shouldWrite: boolean;
+};
+
+type ExistingDashboardIndexedFile = DashboardIndexedFile & {
+  hasSearchRow: number;
+};
+
 interface DashboardSearchRow extends DashboardSearchResult {
   rank: number;
 }
@@ -369,7 +378,8 @@ async function readIndexedFileFromDisk(
   vaultRoot: string,
   notePath: string,
   indexedAt: string,
-): Promise<DashboardIndexedFileWithContent | null> {
+  existingEntry?: ExistingDashboardIndexedFile,
+): Promise<DashboardIndexedFileReconcileEntry | null> {
   if (!isMarkdownFile(notePath)) {
     return null;
   }
@@ -385,21 +395,35 @@ async function readIndexedFileFromDisk(
     return null;
   }
 
-  const [content, noteStat] = await Promise.all([
-    fs.readFile(absolutePath, "utf8"),
-    fs.stat(absolutePath),
-  ]);
+  const noteStat = await fs.stat(absolutePath);
   const normalizedNotePath = normalizeVaultPathSeparators(notePath);
+  const mtimeIso = noteStat.mtime.toISOString();
+
+  if (
+    existingEntry &&
+    existingEntry.sizeBytes === noteStat.size &&
+    existingEntry.mtimeIso === mtimeIso &&
+    existingEntry.hasSearchRow > 0
+  ) {
+    return {
+      ...existingEntry,
+      content: null,
+      shouldWrite: false,
+    };
+  }
+
+  const content = await fs.readFile(absolutePath, "utf8");
 
   return {
     path: normalizedNotePath,
     title: noteTitleFromPath(normalizedNotePath),
     sizeBytes: noteStat.size,
     mtimeMs: noteStat.mtimeMs,
-    mtimeIso: noteStat.mtime.toISOString(),
+    mtimeIso,
     contentHash: contentHash(content),
     indexedAt,
     content,
+    shouldWrite: true,
   };
 }
 
@@ -446,25 +470,52 @@ export async function reconcileDashboardIndex(vaultRoot: string): Promise<Dashbo
   const paths = await ensureDashboardAppState(vaultRoot);
   const indexedAt = new Date().toISOString();
   const notes = await listMarkdownNotes(vaultRoot);
-  const entries = (
-    await Promise.all(
-      notes.map((note) => readIndexedFileFromDisk(vaultRoot, note.path, indexedAt)),
-    )
-  ).filter((entry): entry is DashboardIndexedFileWithContent => entry !== null);
   const database = openDashboardIndexDatabase(paths.indexDatabasePath);
 
   try {
+    const existingRows = database
+      .prepare(`
+        SELECT
+          files.path AS path,
+          files.title AS title,
+          files.size_bytes AS sizeBytes,
+          files.mtime_ms AS mtimeMs,
+          files.mtime_iso AS mtimeIso,
+          files.content_hash AS contentHash,
+          files.indexed_at AS indexedAt,
+          CASE WHEN search.path IS NULL THEN 0 ELSE 1 END AS hasSearchRow
+        FROM dashboard_markdown_files AS files
+        LEFT JOIN dashboard_markdown_search AS search
+          ON search.path = files.path
+      `)
+      .all() as unknown as ExistingDashboardIndexedFile[];
+    const existingRowsByPath = new Map(existingRows.map((row) => [row.path, row]));
+    const entries = (
+      await Promise.all(
+        notes.map((note) =>
+          readIndexedFileFromDisk(
+            vaultRoot,
+            note.path,
+            indexedAt,
+            existingRowsByPath.get(note.path),
+          ),
+        ),
+      )
+    ).filter((entry): entry is DashboardIndexedFileReconcileEntry => entry !== null);
+
     database.exec("BEGIN");
     const seenPaths = new Set<string>();
 
     for (const entry of entries) {
       seenPaths.add(entry.path);
-      upsertIndexedFile(database, entry);
+      if (entry.shouldWrite) {
+        upsertIndexedFile(database, {
+          ...entry,
+          content: entry.content ?? "",
+        });
+      }
     }
 
-    const existingRows = database
-      .prepare("SELECT path FROM dashboard_markdown_files")
-      .all() as { path: string }[];
     const deleteEntry = database.prepare("DELETE FROM dashboard_markdown_files WHERE path = ?");
     const deleteSearchEntry = database.prepare(
       "DELETE FROM dashboard_markdown_search WHERE path = ?",
@@ -500,8 +551,8 @@ export async function refreshDashboardIndexEntry(
 
   try {
     database.exec("BEGIN");
-    if (entry) {
-      upsertIndexedFile(database, entry);
+    if (entry && entry.content !== null) {
+      upsertIndexedFile(database, { ...entry, content: entry.content });
     } else {
       database.prepare("DELETE FROM dashboard_markdown_files WHERE path = ?").run(normalizedNotePath);
       database.prepare("DELETE FROM dashboard_markdown_search WHERE path = ?").run(normalizedNotePath);

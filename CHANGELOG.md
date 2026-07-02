@@ -21,4 +21,6 @@ The format is based on Keep a Changelog 1.1.0.
 
 ### Fixed
 
+- Avoid blocking Dashboard startup and search responsiveness on full-vault index reconciliation.
+
 ### Security

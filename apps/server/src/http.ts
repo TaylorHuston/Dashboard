@@ -52,6 +52,10 @@ class DashboardIndexWatcher {
   private watcher: FSWatcher | null = null;
   private debounceTimer: NodeJS.Timeout | null = null;
   private reconcileTimer: NodeJS.Timeout | null = null;
+  private isReconciling = false;
+  private reconcileQueued = false;
+  private needsFullReconciliation = false;
+  private pendingRefreshPaths = new Set<string>();
 
   constructor(
     private vaultRoot: string,
@@ -70,14 +74,16 @@ class DashboardIndexWatcher {
     try {
       try {
         this.watcher = watch(vaultRoot, { recursive: true }, (_eventType, filename) => {
-          if (!filename || filename.toString().toLowerCase().endsWith(".md")) {
-            this.scheduleReconciliation();
+          const refreshPath = this.refreshPathFromWatcherFilename(filename);
+          if (refreshPath !== false) {
+            this.scheduleReconciliation(refreshPath);
           }
         });
       } catch {
         this.watcher = watch(vaultRoot, (_eventType, filename) => {
-          if (!filename || filename.toString().toLowerCase().endsWith(".md")) {
-            this.scheduleReconciliation();
+          const refreshPath = this.refreshPathFromWatcherFilename(filename);
+          if (refreshPath !== false) {
+            this.scheduleReconciliation(refreshPath);
           }
         });
       }
@@ -107,19 +113,81 @@ class DashboardIndexWatcher {
 
     this.watcher?.close();
     this.watcher = null;
+    this.isReconciling = false;
+    this.reconcileQueued = false;
+    this.needsFullReconciliation = false;
+    this.pendingRefreshPaths.clear();
   }
 
-  private scheduleReconciliation(): void {
+  private scheduleReconciliation(refreshPath: string | null = null): void {
+    if (refreshPath) {
+      this.pendingRefreshPaths.add(refreshPath);
+    } else {
+      this.needsFullReconciliation = true;
+    }
+
     if (this.debounceTimer) {
       clearTimeout(this.debounceTimer);
     }
 
     this.debounceTimer = setTimeout(() => {
-      this.index.reconcile(this.vaultRoot).catch(() => {
-        this.markNeedsReconciliation();
-      });
+      void this.runReconciliation();
     }, 250);
     this.debounceTimer.unref();
+  }
+
+  private refreshPathFromWatcherFilename(filename: string | Buffer | null): string | null | false {
+    if (!filename) {
+      return null;
+    }
+
+    const normalizedFilename = filename.toString().replace(/\\/g, "/");
+
+    if (
+      normalizedFilename === ".dashboard" ||
+      normalizedFilename.startsWith(".dashboard/")
+    ) {
+      return false;
+    }
+
+    if (!normalizedFilename.toLowerCase().endsWith(".md")) {
+      return false;
+    }
+
+    return normalizedFilename;
+  }
+
+  private async runReconciliation(): Promise<void> {
+    if (this.isReconciling) {
+      this.reconcileQueued = true;
+      return;
+    }
+
+    this.isReconciling = true;
+
+    try {
+      const needsFullReconciliation = this.needsFullReconciliation;
+      const refreshPaths = Array.from(this.pendingRefreshPaths);
+      this.needsFullReconciliation = false;
+      this.pendingRefreshPaths.clear();
+
+      if (needsFullReconciliation) {
+        await this.index.reconcile(this.vaultRoot);
+      } else {
+        for (const refreshPath of refreshPaths) {
+          await this.index.refreshEntry(this.vaultRoot, refreshPath);
+        }
+      }
+    } catch {
+      this.markNeedsReconciliation();
+    } finally {
+      this.isReconciling = false;
+    }
+
+    if (this.reconcileQueued) {
+      this.reconcileQueued = false;
+      this.scheduleReconciliation();
+    }
   }
 }
 

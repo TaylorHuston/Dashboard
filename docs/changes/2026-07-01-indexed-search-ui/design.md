@@ -2,7 +2,7 @@
 
 ## Context
 
-`DASH-008` made `.dashboard/index.sqlite` a current, rebuildable Markdown file catalog. That catalog stores path, title, size, modified time, content hash, and indexed timestamp, and it is refreshed on startup, root switch, API writes/renames, watcher hints, and periodic reconciliation. It deliberately does not store searchable body text yet, and the web UI still shows a directory tree built from `/api/notes`.
+`DASH-008` made `.dashboard/index.sqlite` a current, rebuildable Markdown file catalog. That catalog stores path, title, size, modified time, content hash, and indexed timestamp, and it is refreshed by root switch, API writes/renames, targeted watcher hints, periodic reconciliation, and explicit rebuilds. It deliberately does not store searchable body text yet, and the web UI still shows a directory tree built from `/api/notes`.
 
 The requested change is to make the index useful from the UI by adding fast local search. Search should remain local-first, source-preserving, and recoverable from Markdown files.
 
@@ -195,7 +195,7 @@ Automated verification is recorded in `DASH-E001` Story `DASH-009`. Canonical ve
 
 Use Option 2. Extend the disposable SQLite index with a rebuildable full-text search layer for Markdown title, relative path, and body content. `packages/vault-core` should own schema initialization, reconciliation writes, targeted refresh/deletion, query normalization, result ranking, and safe snippet generation. `apps/server` should expose a local read-only search endpoint that uses the active root and reports recoverable index errors without mutating Markdown. `apps/web` should add a dense search control near the file tree, render search results in place of or above the tree while a query is active, and reuse the existing `requestDraftDiscard`/selected-path flow when opening a result.
 
-The FTS rows are derived state. Startup, root switch, rebuild, API write/rename hooks, watcher hints, and periodic reconciliation should keep the search index aligned with Markdown files, and deleting `.dashboard/index.sqlite` should only require a rebuild.
+The FTS rows are derived state. Startup can use an existing local index immediately; root switch, rebuild, API write/rename hooks, targeted watcher hints, periodic reconciliation, and explicit rebuilds should keep the search index aligned with Markdown files. Deleting `.dashboard/index.sqlite` should only require a rebuild.
 
 ## Client And API Boundary
 

@@ -87,6 +87,10 @@ async function waitFor(assertion: () => Promise<void>, timeoutMs = 2_000): Promi
   throw lastError;
 }
 
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
 describe("Dashboard API", () => {
   it("returns Dashboard app state paths under the initialized active vault root", async () => {
     await withServer(true, async (baseUrl) => {
@@ -529,6 +533,43 @@ describe("Dashboard API", () => {
         });
       },
       { watchFiles: true },
+    );
+  });
+
+  it("DASH-009 ignores Dashboard app-state watcher events", async () => {
+    let reconcileCalls = 0;
+    let refreshCalls = 0;
+
+    await withServer(
+      true,
+      async () => {
+        await writeFile(path.join(vaultRoot, "External.md"), "# External\n", "utf8");
+        await waitFor(async () => {
+          expect(refreshCalls).toBeGreaterThanOrEqual(1);
+        });
+
+        const refreshCallsAfterMarkdownChange = refreshCalls;
+        const callsAfterMarkdownChange = reconcileCalls;
+        await writeFile(path.join(vaultRoot, ".dashboard", "ignored.md"), "# Ignored\n", "utf8");
+        await sleep(500);
+
+        expect(reconcileCalls).toBe(callsAfterMarkdownChange);
+        expect(refreshCalls).toBe(refreshCallsAfterMarkdownChange);
+      },
+      {
+        watchFiles: true,
+        index: {
+          async reconcile(): Promise<void> {
+            reconcileCalls += 1;
+          },
+          async refreshEntry(): Promise<void> {
+            refreshCalls += 1;
+          },
+          async search(): Promise<[]> {
+            return [];
+          },
+        },
+      },
     );
   });
 

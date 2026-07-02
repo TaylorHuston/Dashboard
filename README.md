@@ -58,7 +58,7 @@ You can also change the active directory at runtime from the `Choose` control in
 
 Dashboard keeps app-owned local state in `.dashboard/` under the active Markdown directory root. This follows the inspectable root-level app-directory pattern familiar from Obsidian, but `.dashboard/` is Dashboard-owned and is not compatible with `.obsidian/`. The directory contains files such as `config.json` and `index.sqlite`; Dashboard excludes it from note browsing and note read/write/rename operations.
 
-The SQLite database is disposable derived state. Markdown files and Dashboard-owned plaintext config are the source of truth. On startup, root switch, API writes/renames, and watcher hints, Dashboard reconciles or refreshes a Markdown catalog with path, title, size, modified time, content hash, and derived full-text search rows for title, path, and Markdown body content. Deleting `.dashboard/index.sqlite` should only require Dashboard to rebuild the catalog and search rows from source files.
+The SQLite database is disposable derived state. Markdown files and Dashboard-owned plaintext config are the source of truth. Dashboard can use an existing local index immediately at startup, while root switch, API writes/renames, targeted watcher hints, periodic reconciliation, and explicit rebuilds reconcile or refresh a Markdown catalog with path, title, size, modified time, content hash, and derived full-text search rows for title, path, and Markdown body content. Deleting `.dashboard/index.sqlite` should only require Dashboard to rebuild the catalog and search rows from source files.
 
 The server is read-write by default. Enable read-only mode explicitly:
 
