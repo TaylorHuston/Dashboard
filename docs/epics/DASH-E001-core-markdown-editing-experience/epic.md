@@ -15,6 +15,7 @@ stories:
   - DASH-008
   - DASH-009
   - DASH-010
+  - DASH-011
 ---
 
 # DASH-E001 Core Markdown Editing Experience
@@ -34,7 +35,7 @@ Users can complete the basic Markdown editing loop in Dashboard while preserving
 ## Current Scope
 This Epic covers the core local Markdown editing journey: selecting an active directory from Settings, navigating Markdown files as a tree, inspecting YAML properties, switching between rendered and raw Markdown views, editing note content, protecting unsaved drafts, and saving through the local API when write mode is explicitly enabled.
 
-It intentionally focuses on the editor foundation before broader structured-knowledge features such as note types, relations, backlinks, dashboards, task workflows, or plugins.
+It intentionally focuses on the editor foundation before broader structured-knowledge features such as note types, relations, backlinks, dashboards, task workflows, or broad plugin ecosystems. A narrow optional Core Plugin surface is accepted only where it directly supports the note-adjacent editing workbench.
 
 ## Deferred Scope
 - File creation, move, delete, folder rename, bulk rename, and broader file-management workflows beyond selected-note filename rename.
@@ -42,9 +43,9 @@ It intentionally focuses on the editor foundation before broader structured-know
 - First-class note types, typed metadata editing, and relation editing beyond YAML property display.
 - Backlink graphs, chunking, embeddings, and relation-aware indexes beyond local indexed title/path/body search.
 - Task-specific workflows such as task parsing, completion toggles, boards, or calendars.
-- Plugin runtime, Core Plugins, Community Plugins, and plugin permission management.
+- Dynamic plugin runtime, Community Plugins, public plugin SDK, third-party plugin installation, and plugin permission management beyond statically shipped Core Plugins.
 - Richer relation visualizations, dashboards, timelines, and workflow-specific views.
-- Hosted sync, team collaboration, mobile-first UX, and AI-assisted editing.
+- Hosted sync, team collaboration, mobile-first UX, AI-assisted note editing, autonomous writes, shell access, raw filesystem access, and full coding-agent mode.
 
 ## Candidate Stories
 Candidate Stories are planning signals only. They are not accepted Epic/Story truth until promoted into `## Stories`, and they do not receive `S#` labels until promotion.
@@ -66,6 +67,7 @@ Candidate Stories are planning signals only. They are not accepted Epic/Story tr
 | DASH-008 | implemented | Keep Dashboard Index Current | 2026-06-30 |  |
 | DASH-009 | implemented | Search Indexed Markdown Files | 2026-07-01 |  |
 | DASH-010 | implemented | Open Settings Panel | 2026-07-02 |  |
+| DASH-011 | implemented | Core Plugin Pi Chat Agent | 2026-07-05 | Read-only optional agent chat; write-capable AI editing remains deferred. |
 
 ## Stories
 ### Story DASH-001: Choose Markdown Directory in UI
@@ -936,7 +938,7 @@ The system SHALL exclude `.dashboard/` from Markdown note browsing, scanning, an
 - App config currently starts with `.dashboard/config.json` containing a version marker and may grow through future tracked changes.
 - The local SQLite database currently initializes `.dashboard/index.sqlite` with a metadata table so the database path and persistence contract exist before broader search/discovery indexing work.
 - Read-only note mode still allows app-state initialization needed for read/index behavior; note writes and renames remain blocked by read-only mode and `.dashboard/` note-operation rejection.
-- Dashboard requires Node `>=22.13.0` because it uses the built-in `node:sqlite` module.
+- Dashboard requires Node `>=22.19.0` because it uses the built-in `node:sqlite` module and the Pi SDK dependency requires that runtime floor.
 
 ### Story DASH-008: Keep Dashboard Index Current
 
@@ -1321,6 +1323,200 @@ The system SHALL keep Settings local and preserve existing unsaved-draft protect
 - Settings currently shows read-only app-state information plus the existing active-directory change flow. Editable `.dashboard` config fields, index rebuild/reset controls, plugin settings, and command-palette settings remain deferred.
 - The directory browser is still the authoritative filesystem chooser and validation path; Settings is the entry point, not a new filesystem API.
 - Settings intentionally shows local paths and summary metadata only. It does not show note bodies, search snippets, or raw `.dashboard/config.json` contents.
+
+### Story DASH-011: Core Plugin Pi Chat Agent
+
+Status: implemented
+Created: 2026-07-05
+Modified: 2026-07-06
+Last verified: 2026-07-06
+
+As a Dashboard user, I want an optional built-in Pi chat plugin beside my note, so that I can ask a local agent about my Markdown workspace without leaving the editor or bypassing Dashboard's safety boundaries.
+
+#### Requirements And Scenarios
+
+##### Requirement R1: Core Plugin Registration And Enablement
+
+The system SHALL register Pi chat as a statically shipped Core Plugin with explicit metadata, contribution points, and persisted enable/disable state.
+
+###### Scenario R1-S1: Pi Chat Registers As Core Plugin
+
+- WHEN Dashboard initializes its plugin registry
+- THEN `core.pi-chat` is registered as a Core Plugin
+- AND its manifest declares its name, version, default enablement, contribution points, and capabilities.
+
+###### Scenario R1-S2: Plugin Enablement Comes From Dashboard Config
+
+- WHEN Dashboard loads `.dashboard/config.json`
+- THEN the Pi chat plugin enablement is resolved from plaintext Dashboard app config
+- AND missing plugin config falls back to the manifest default.
+
+###### Scenario R1-S3: Disabled Plugin Does Not Contribute UI Or Server Agent Routes
+
+- WHEN `core.pi-chat` is disabled
+- THEN the right sidebar does not show the Pi chat panel
+- AND Pi-specific prompt, abort, streaming, and tool routes are unavailable or return a clear disabled response.
+
+##### Requirement R2: Right Sidebar Chat Surface
+
+The system SHALL provide a chat section under the selected note's Properties panel in the right sidebar.
+
+###### Scenario R2-S1: Chat Appears Below Properties
+
+- WHEN Dashboard is wide enough to show the right sidebar
+- THEN the sidebar shows note Properties first
+- AND shows a Pi chat section below Properties without replacing the editor.
+
+###### Scenario R2-S2: No Selected Note Still Allows General Chat State
+
+- WHEN no note is selected
+- THEN the chat section remains visible as a local agent surface
+- AND it clearly indicates that selected-note context is unavailable.
+
+###### Scenario R2-S3: Narrow Layout Does Not Break Editing
+
+- WHEN the viewport hides or collapses the right sidebar under existing responsive rules
+- THEN the editor remains usable
+- AND the chat surface does not cause horizontal page overflow.
+
+##### Requirement R3: Prompt And Streaming Lifecycle
+
+The system SHALL let the user submit prompts to a server-owned Pi agent session and see response progress.
+
+###### Scenario R3-S1: Submit Prompt Streams Response
+
+- WHEN the user enters a prompt and submits it
+- THEN Dashboard sends the prompt to the local API
+- AND appends streamed assistant response text to the chat transcript.
+
+###### Scenario R3-S2: Abort Running Response
+
+- WHEN an agent response is running
+- AND the user activates Abort
+- THEN Dashboard asks the local API to stop the current agent run
+- AND the UI returns to a state that accepts a later prompt.
+
+###### Scenario R3-S3: Prompt Queueing Is Explicit
+
+- WHEN the user submits a prompt while a response is already running
+- THEN Dashboard either blocks the second prompt with visible state or explicitly queues it through a defined server contract
+- AND the UI does not silently drop the prompt.
+
+###### Scenario R3-S4: Latest Message Stays Visible
+
+- WHEN new user or assistant messages are appended to the chat transcript
+- THEN the transcript scrolls to the latest message
+- AND streamed response text remains visible as it arrives.
+
+###### Scenario R3-S5: Enter Sends Prompt
+
+- WHEN focus is in the Pi chat prompt box
+- AND the user presses Enter without a modifier
+- THEN Dashboard submits the prompt
+- AND Shift+Enter still inserts a newline for multi-line prompts.
+
+##### Requirement R4: Dashboard-Mediated Vault Context
+
+The system SHALL provide Pi with read-only context through Dashboard-owned tools instead of raw vault filesystem tools by default.
+
+###### Scenario R4-S1: Agent Can Read Selected Note Through Dashboard
+
+- WHEN the user asks about the selected note
+- THEN the agent can access selected-note path, title, and Markdown content through a Dashboard server tool
+- AND the note read follows the existing active-root path confinement and `.dashboard/` exclusion rules.
+
+###### Scenario R4-S2: Agent Can Search Through Dashboard Index
+
+- WHEN the user asks a question that requires finding related notes
+- THEN the agent can search title, path, and body text through Dashboard's local index-backed search tool
+- AND results identify notes by relative path without granting raw filesystem traversal.
+
+###### Scenario R4-S3: Agent Cannot Use Raw Vault Tools By Default
+
+- WHEN the Pi session is created for Dashboard chat
+- THEN Pi built-in shell, write, edit, and raw vault read tools are disabled by default
+- AND enabled tools are limited to Dashboard-owned read-only context tools.
+
+##### Requirement R5: Safety, Locality, And Failure Recovery
+
+The system SHALL preserve Dashboard's local-first safety model while the chat feature is enabled.
+
+###### Scenario R5-S1: Read-Only Mode Still Allows Read-Only Chat
+
+- WHEN Dashboard is running in read-only mode
+- THEN the chat can still answer using permitted read-only context
+- AND it cannot perform Markdown writes.
+
+###### Scenario R5-S2: Agent Unavailable Is Recoverable
+
+- WHEN Pi is not installed, no provider credentials are available, or the agent session fails to initialize
+- THEN the chat section shows a concise unavailable state
+- AND note browsing, reading, editing, search, and saving continue to work.
+
+###### Scenario R5-S3: Root Switch Rebinds Agent Context
+
+- WHEN the active Markdown root changes
+- THEN later agent context tools use the new active root
+- AND stale selected-note context from the previous root is not sent as current context.
+
+###### Scenario R5-S4: Chat Does Not Mutate Unsaved Drafts
+
+- WHEN a selected note has unsaved edits
+- AND the user chats with the agent
+- THEN Dashboard does not save, discard, or overwrite the draft
+- AND any selected-note context behavior is explicit about whether it uses saved file content or current draft content.
+
+###### Scenario R5-S5: External Calls Are Agent-Only
+
+- WHEN the user sends a chat prompt
+- THEN external model calls, if configured, are limited to the Pi agent provider path
+- AND Dashboard does not send note content to any other external service.
+
+#### Implemented By
+
+| Path | Role | Recheck Trigger |
+|---|---|---|
+| `plugins/core/pi-chat/manifest.ts` | Primary | Recheck when `core.pi-chat` metadata, capabilities, contribution points, or default enablement changes. |
+| `plugins/core/pi-chat/server/agent.ts` | Primary | Recheck when the agent adapter, fake-agent behavior, Dashboard-mediated tools, tool policy, or unavailable state changes. |
+| `package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml` | Supporting | Recheck when Pi SDK dependency ownership or dependency build-script policy changes. |
+| `packages/vault-core/src/index.ts` | Primary | Recheck when `.dashboard/config.json` loading, plugin enablement resolution, or config persistence changes. |
+| `apps/server/src/http.ts` | Primary | Recheck when plugin status routes, enablement routes, agent status/prompt/abort routes, route disabled behavior, or agent tool wiring changes. |
+| `apps/web/src/App.tsx` | Primary | Recheck when Settings plugin enablement, right-sidebar Pi chat UI, prompt streaming, abort behavior, selected-note context display, or unavailable state changes. |
+| `apps/web/src/styles.css` | Supporting | Recheck when right-sidebar chat layout, settings plugin controls, transcript sizing, or responsive sidebar behavior changes. |
+| `tests/e2e/dashboard-fixture.spec.ts` | Verification support | Covers enabling Pi chat from Settings, fake-agent prompt/response, transcript auto-scroll, no-selected-note state, saved-file context disclosure for unsaved drafts, and narrow viewport layout. |
+| `apps/server/src/http.test.ts` | Verification support | Covers plugin registry, config-backed enablement, disabled routes, unavailable state, live SDK status selection, fake-agent streaming, abort, queue blocking, root rebinding, and Dashboard-mediated tools. |
+| `packages/vault-core/src/index.test.ts` | Verification support | Covers plugin enablement defaults and `.dashboard/config.json` persistence. |
+| `playwright.config.ts` | Supporting | Enables deterministic fake-agent mode for fixture-backed browser checks. |
+
+#### Verified By
+
+| Requirement / Scenario | Evidence | Proves | Status |
+|---|---|---|---|
+| R1-S1 | `apps/server/src/http.test.ts` - `DASH-011 R1-S1 returns the statically registered Pi chat Core Plugin` | `core.pi-chat` is registered with Core Plugin metadata, default enablement, capabilities, and declared contribution points. | Passing |
+| R1-S2 | `packages/vault-core/src/index.test.ts` - `DASH-011 R1-S2 resolves missing plugin config from manifest defaults` | Missing plugin config falls back to manifest defaults. | Passing |
+| R1-S2 | `packages/vault-core/src/index.test.ts` - `DASH-011 R1-S2 persists plugin enablement in Dashboard config` | Plugin enablement is persisted under `.dashboard/config.json`. | Passing |
+| R1-S2 | `apps/server/src/http.test.ts` - `DASH-011 R1-S2 updates Pi chat enablement in Dashboard config` | The local API toggles `core.pi-chat` and later plugin reads reflect persisted config. | Passing |
+| R1-S3 | `apps/server/src/http.test.ts` - `DASH-011 R1-S3 returns a clear disabled response for Pi agent routes` | Disabled Pi chat returns a clear disabled response for agent routes. | Passing |
+| R1-S3 | `apps/server/src/http.test.ts` - `DASH-011 R1-S3 does not expose an undeclared agent events route` | The manifest and API contract do not expose a stale `/api/agent/events` route. | Passing |
+| R2-S1, R3-S1 | `tests/e2e/dashboard-fixture.spec.ts` - `enables Pi chat and streams a fake response below properties` | Settings can enable Pi chat, Properties remains first, Pi Chat appears below it, and fake-agent response text streams into the transcript. | Passing |
+| R2-S2 | `tests/e2e/dashboard-fixture.spec.ts` - `shows Pi chat no-selected state when there is no selected note` | Pi chat remains visible and clearly indicates when selected-note context is unavailable. | Passing |
+| R2-S3 | `tests/e2e/dashboard-fixture.spec.ts` - `does not overflow the editor when Pi chat is enabled on narrow viewports` | The responsive layout hides the right sidebar without horizontal overflow. | Passing |
+| R3-S1 | `apps/server/src/http.test.ts` - `DASH-011 R3-S1 streams a fake Pi response with selected-note context` | The prompt route streams a fake agent response with selected-note context through the server-owned agent seam. | Passing |
+| R3-S2 | `apps/server/src/http.test.ts` - `DASH-011 R3-S2 abort route stops the active agent run` | The abort route calls the active agent service and returns a recoverable aborted response. | Passing |
+| R3-S3 | `apps/server/src/http.test.ts` - `DASH-011 R3-S3 rejects a prompt while the agent is already running` | Concurrent prompt submission is rejected explicitly instead of silently dropped. | Passing |
+| R3-S4 | `tests/e2e/dashboard-fixture.spec.ts` - `keeps Pi chat scrolled to the latest message` | A long fake-agent chat transcript overflows its scroll container and remains pinned to the newest message after repeated prompts. | Passing |
+| R3-S5 | `tests/e2e/dashboard-fixture.spec.ts` - `sends Pi chat prompts with Enter and keeps Shift Enter for new lines` | Enter submits the prompt from the chat box, while Shift+Enter keeps a newline in the prompt before submission. | Passing |
+| R4-S1, R4-S2, R4-S3 | `apps/server/src/http.test.ts` - `DASH-011 R4 uses Dashboard-mediated read and search tools` | Agent tools read selected notes through Dashboard note logic, use the injected Dashboard index search boundary, and reject `.dashboard/` as note content. | Passing |
+| R5-S1, R5-S2, R5-S5 | `apps/server/src/http.test.ts` - `DASH-011 R5-S2 returns recoverable unavailable state when Pi is not configured` | Read-only mode still returns read-only tool policy, raw filesystem/shell/write tools remain disabled, and missing Pi/provider setup returns recoverable unavailable state. | Passing |
+| R5-S3 | `apps/server/src/http.test.ts` - `DASH-011 R5-S3 uses the switched active root for later agent context` | Later agent prompts use the active root after a root switch and do not use stale selected-note context from the previous root. | Passing |
+| R5-S4 | `tests/e2e/dashboard-fixture.spec.ts` - `shows saved-file context for unsaved drafts in Pi chat` | Pi chat discloses that saved file context is used and unsaved draft edits are not sent. | Passing |
+| R5-S5 | `apps/server/src/http.test.ts` - `DASH-011 R5-S5 exposes an opt-in Pi SDK agent status without prompting a provider` | Live Pi SDK mode is opt-in and reports the no-raw-tool policy without making a model call. | Passing |
+| R1-R5 | `pnpm --filter @dashboard/server typecheck`; `pnpm --filter @dashboard/web typecheck` | Server and web implementation types compile across plugin imports, route contracts, and UI state. | Passing |
+
+#### Verification Gaps
+
+- Taylor manual UI acceptance is pending for placement, transcript readability, prompt ergonomics, and failure-state clarity.
+- Live-provider testing depends on an intentionally configured Pi provider/model and is not required for deterministic CI-style coverage.
 
 ## Cross-Story Concerns
 - **Source fidelity:** raw Markdown, YAML frontmatter, wiki links, embeds, Dataview/query blocks, and task syntax must remain inspectable and preserved when editing or saving.

@@ -4,16 +4,27 @@ import {
   browseDirectory,
   ensureDashboardAppState,
   getVaultSummary,
+  isDashboardPluginEnabled,
   listMarkdownNotes,
   readMarkdownNote,
   reconcileDashboardIndex,
   refreshDashboardIndexEntry,
   renameMarkdownNote,
+  resolveDashboardPluginStates,
   searchDashboardIndex,
+  setDashboardPluginEnabled,
   validateVaultRoot,
   writeMarkdownNote,
 } from "@dashboard/vault-core";
 import type { DashboardSearchResult } from "@dashboard/vault-core";
+import { piChatPluginManifest } from "../../../plugins/core/pi-chat/manifest.js";
+import {
+  createFakePiChatAgentService,
+  createPiSdkChatAgentService,
+  createPiChatAgentTools,
+  createUnavailablePiChatAgentService,
+  type PiChatAgentService,
+} from "../../../plugins/core/pi-chat/server/agent.js";
 import type { ServerConfig } from "./config.js";
 
 interface DashboardIndexController {
@@ -23,6 +34,7 @@ interface DashboardIndexController {
 }
 
 interface DashboardServerOptions {
+  agent?: PiChatAgentService;
   index?: DashboardIndexController;
   watchFiles?: boolean;
 }
@@ -47,6 +59,29 @@ const defaultIndexController: DashboardIndexController = {
     return searchDashboardIndex(vaultRoot, query);
   },
 };
+
+const corePluginManifests = [piChatPluginManifest];
+const piAgentRoutePaths = new Set([
+  "/api/agent/status",
+  "/api/agent/prompt",
+  "/api/agent/abort",
+]);
+
+function pluginResponse(
+  manifest: typeof piChatPluginManifest,
+  enabled: boolean,
+) {
+  return {
+    id: manifest.id,
+    name: manifest.name,
+    kind: manifest.kind,
+    version: manifest.version,
+    enabled,
+    defaultEnabled: manifest.defaultEnabled,
+    capabilities: manifest.capabilities,
+    contributes: manifest.contributes,
+  };
+}
 
 class DashboardIndexWatcher {
   private watcher: FSWatcher | null = null;
@@ -220,6 +255,7 @@ async function routeRequest(
   response: ServerResponse,
   state: DashboardServerState,
   index: DashboardIndexController,
+  agent: PiChatAgentService,
   indexWatcher: DashboardIndexWatcher | null,
 ): Promise<void> {
   const url = new URL(request.url ?? "/", `http://${request.headers.host ?? "localhost"}`);
@@ -236,6 +272,31 @@ async function routeRequest(
         index: { needsReconciliation: state.indexNeedsReconciliation },
       },
     });
+    return;
+  }
+
+  if (request.method === "GET" && url.pathname === "/api/plugins") {
+    const states = await resolveDashboardPluginStates(state.vaultRoot, corePluginManifests);
+    const enabledById = new Map(states.map((pluginState) => [pluginState.id, pluginState.enabled]));
+
+    sendJson(response, {
+      body: corePluginManifests.map((manifest) =>
+        pluginResponse(manifest, enabledById.get(manifest.id) ?? manifest.defaultEnabled),
+      ),
+    });
+    return;
+  }
+
+  if (request.method === "PUT" && url.pathname === "/api/plugins/core.pi-chat/enabled") {
+    const payload = JSON.parse(await readBody(request)) as { enabled?: unknown };
+
+    if (typeof payload.enabled !== "boolean") {
+      sendJson(response, { status: 400, body: { error: "Expected enabled boolean" } });
+      return;
+    }
+
+    await setDashboardPluginEnabled(state.vaultRoot, piChatPluginManifest.id, payload.enabled);
+    sendJson(response, { body: pluginResponse(piChatPluginManifest, payload.enabled) });
     return;
   }
 
@@ -306,6 +367,106 @@ async function routeRequest(
       state.indexNeedsReconciliation = true;
       sendJson(response, { status: 500, body: { error: "Failed to search index" } });
     }
+    return;
+  }
+
+  if (piAgentRoutePaths.has(url.pathname)) {
+    const isEnabled = await isDashboardPluginEnabled(state.vaultRoot, piChatPluginManifest);
+
+    if (!isEnabled) {
+      sendJson(response, {
+        status: 403,
+        body: { error: "Pi chat plugin is disabled", pluginId: piChatPluginManifest.id },
+      });
+      return;
+    }
+
+    if (request.method === "GET" && url.pathname === "/api/agent/status") {
+      sendJson(response, { body: { pluginId: piChatPluginManifest.id, ...agent.status() } });
+      return;
+    }
+
+    if (request.method === "POST" && url.pathname === "/api/agent/abort") {
+      await agent.abort();
+      sendJson(response, { body: { aborted: true, pluginId: piChatPluginManifest.id } });
+      return;
+    }
+
+    if (request.method === "POST" && url.pathname === "/api/agent/prompt") {
+      if (agent.status().running) {
+        sendJson(response, {
+          status: 409,
+          body: { error: "Pi chat is already responding", pluginId: piChatPluginManifest.id },
+        });
+        return;
+      }
+
+      const payload = JSON.parse(await readBody(request)) as {
+        prompt?: unknown;
+        selectedNotePath?: unknown;
+      };
+
+      if (typeof payload.prompt !== "string" || !payload.prompt.trim()) {
+        sendJson(response, { status: 400, body: { error: "Expected prompt" } });
+        return;
+      }
+
+      if (
+        payload.selectedNotePath !== undefined &&
+        payload.selectedNotePath !== null &&
+        typeof payload.selectedNotePath !== "string"
+      ) {
+        sendJson(response, { status: 400, body: { error: "Expected selected note path" } });
+        return;
+      }
+
+      const status = agent.status();
+      if (!status.available) {
+        sendJson(response, {
+          status: 503,
+          body: { error: status.message, pluginId: piChatPluginManifest.id },
+        });
+        return;
+      }
+
+      const abortController = new AbortController();
+      request.on("close", () => abortController.abort());
+      response.writeHead(200, {
+        "Content-Type": "text/plain; charset=utf-8",
+        "Cache-Control": "no-store",
+      });
+
+      try {
+        await agent.run({
+          prompt: payload.prompt.trim(),
+          vaultRoot: state.vaultRoot,
+          selectedNotePath: payload.selectedNotePath ?? null,
+          readonly: state.readonly,
+          tools: createPiChatAgentTools({
+            vaultRoot: state.vaultRoot,
+            selectedNotePath: payload.selectedNotePath ?? null,
+            search: index.search.bind(index),
+          }),
+          emit(chunk) {
+            response.write(chunk);
+          },
+          signal: abortController.signal,
+        });
+        response.end();
+      } catch (error) {
+        if (!response.headersSent) {
+          const message = error instanceof Error ? error.message : "Pi chat failed";
+          sendJson(response, { status: 500, body: { error: message } });
+          return;
+        }
+
+        response.write("\n[Pi chat stopped]");
+        response.end();
+      }
+      return;
+    }
+
+    sendJson(response, { status: 404, body: { error: "Not found" } });
     return;
   }
 
@@ -390,6 +551,13 @@ async function routeRequest(
 
 export function createDashboardServer(config: ServerConfig, options: DashboardServerOptions = {}) {
   const state: DashboardServerState = { ...config, indexNeedsReconciliation: false };
+  const agent = options.agent ?? (
+    process.env.DASHBOARD_FAKE_PI_AGENT === "true"
+      ? createFakePiChatAgentService()
+      : process.env.DASHBOARD_PI_AGENT === "true"
+        ? createPiSdkChatAgentService()
+      : createUnavailablePiChatAgentService()
+  );
   const index = options.index ?? defaultIndexController;
   const indexWatcher = options.watchFiles
     ? new DashboardIndexWatcher(state.vaultRoot, index, () => {
@@ -399,7 +567,7 @@ export function createDashboardServer(config: ServerConfig, options: DashboardSe
   indexWatcher?.start();
 
   const server = createServer((request, response) => {
-    routeRequest(request, response, state, index, indexWatcher).catch((error: unknown) => {
+    routeRequest(request, response, state, index, agent, indexWatcher).catch((error: unknown) => {
       const message = error instanceof Error ? error.message : "Unknown server error";
       sendJson(response, { status: 500, body: { error: message } });
     });

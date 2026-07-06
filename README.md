@@ -14,6 +14,8 @@ The app defaults to Taylor's local vault at `/Users/taylor/src/my-life/my-vault`
 - Rename the selected note by editing its title, with read-only blocking and collision recovery.
 - Store Dashboard-owned app configuration and the local SQLite index database under `.dashboard/` at the active Markdown directory root.
 - Open Settings from the sidebar gear to inspect the active directory, read-only/read-write mode, note count, and local SQLite index database path.
+- Enable or disable the optional `core.pi-chat` Core Plugin from Settings.
+- Use the optional Pi chat panel below Properties for read-only note-adjacent assistance when an agent provider is available, or deterministic fake-agent testing is enabled.
 - Keep the local SQLite file catalog current for Markdown creates, edits, deletes, moves, and renames through rebuildable source reconciliation, API write hooks, and watcher hints.
 - Search indexed Markdown notes by title, relative path, and body text from the sidebar, with local snippets and draft-safe result selection.
 - Keep unsaved drafts protected when selecting another file, refreshing, or changing the active directory.
@@ -66,6 +68,20 @@ The server is read-write by default. Enable read-only mode explicitly:
 ```bash
 DASHBOARD_READONLY=true pnpm dev
 ```
+
+Use a deterministic fake Pi chat agent for local UI or E2E checks without provider credentials:
+
+```bash
+DASHBOARD_FAKE_PI_AGENT=true pnpm dev
+```
+
+Use the live Pi SDK adapter only when provider credentials and local Pi settings are intentionally configured:
+
+```bash
+DASHBOARD_PI_AGENT=true pnpm dev
+```
+
+Live Pi chat still receives Markdown context only through Dashboard-mediated saved-note reads and index search. Built-in Pi shell, write, edit, and raw filesystem tools are disabled for this chat surface.
 
 ## Verification
 

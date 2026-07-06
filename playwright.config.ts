@@ -27,6 +27,7 @@ export default defineConfig({
     {
       command: "pnpm dev:server",
       env: {
+        DASHBOARD_FAKE_PI_AGENT: "true",
         DASHBOARD_READONLY: readonlyMode,
         DASHBOARD_SERVER_PORT: String(serverPort),
         DASHBOARD_VAULT_PATH: fixtureVaultPath,

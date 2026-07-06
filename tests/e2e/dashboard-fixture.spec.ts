@@ -26,6 +26,7 @@ async function openAreasNote(page: Page, fileName: string) {
 test.describe("Dashboard fixture vault", () => {
   test.beforeEach(async ({ page }) => {
     await page.request.put("/api/vault/root", { data: { path: fixtureVaultPath } });
+    await page.request.put("/api/plugins/core.pi-chat/enabled", { data: { enabled: false } });
   });
 
   test("loads the fixture vault without touching the real vault", async ({ page }) => {
@@ -60,10 +61,134 @@ test.describe("Dashboard fixture vault", () => {
     await expect(dialog.locator(".settings-value").filter({ hasText: ".dashboard/index.sqlite" })).toBeVisible();
     await expect(dialog.getByRole("button", { name: "Choose Directory" })).toBeVisible();
     await expect(dialog.locator(".settings-value").filter({ hasText: ".dashboard/index.sqlite" })).toHaveCount(1);
+    await expect(dialog.getByRole("button", { name: "Disabled" })).toBeVisible();
 
     await dialog.getByRole("button", { name: "Close settings" }).click();
     await expect(dialog).toBeHidden();
     await expect(settingsButton).toBeFocused();
+  });
+
+  test("enables Pi chat and streams a fake response below properties", async ({ page }) => {
+    await page.goto("/");
+
+    await expect(page.getByRole("heading", { name: "Pi Chat" })).toBeHidden();
+
+    await page.getByRole("button", { name: "Open settings" }).click();
+    const settings = page.getByRole("dialog", { name: "Settings" });
+    await settings.getByRole("button", { name: "Disabled" }).click();
+    await expect(settings.getByRole("button", { name: "Enabled" })).toBeVisible();
+    await settings.getByRole("button", { name: "Close settings" }).click();
+
+    const notesTree = page.getByRole("navigation", { name: "Markdown notes" });
+    await notesTree.getByRole("button", { name: /Dashboard\.md/ }).click();
+
+    const rightbar = page.getByLabel("Note properties");
+    await expect(rightbar.getByRole("heading", { name: "Properties" })).toBeVisible();
+    await expect(rightbar.getByRole("heading", { name: "Pi Chat" })).toBeVisible();
+    await expect(rightbar.getByText("Context: saved file Dashboard.md")).toBeVisible();
+    await expect(rightbar.getByLabel("Pi chat prompt")).toHaveCSS("resize", "none");
+
+    await rightbar.getByLabel("Pi chat prompt").fill("Summarize this note");
+    await rightbar.getByRole("button", { name: "Send" }).click();
+
+    await expect(rightbar.getByText("Pi test response about Dashboard: Summarize this note")).toBeVisible();
+    await expect(rightbar.getByText("Response complete.")).toBeVisible();
+  });
+
+  test("sends Pi chat prompts with Enter and keeps Shift Enter for new lines", async ({ page }) => {
+    await page.goto("/");
+
+    await page.request.put("/api/plugins/core.pi-chat/enabled", { data: { enabled: true } });
+    await page.reload();
+
+    const notesTree = page.getByRole("navigation", { name: "Markdown notes" });
+    await notesTree.getByRole("button", { name: /Dashboard\.md/ }).click();
+
+    const rightbar = page.getByLabel("Note properties");
+    const prompt = rightbar.getByLabel("Pi chat prompt");
+    await prompt.fill("Keyboard");
+    await prompt.press("Shift+Enter");
+    await expect(prompt).toHaveValue("Keyboard\n");
+    await prompt.pressSequentially("send");
+    await prompt.press("Enter");
+
+    await expect(rightbar.getByText("Pi test response about Dashboard: Keyboard\nsend")).toBeVisible();
+    await expect(rightbar.getByText("Response complete.")).toBeVisible();
+  });
+
+  test("keeps Pi chat scrolled to the latest message", async ({ page }) => {
+    await page.goto("/");
+
+    await page.request.put("/api/plugins/core.pi-chat/enabled", { data: { enabled: true } });
+    await page.reload();
+
+    const notesTree = page.getByRole("navigation", { name: "Markdown notes" });
+    await notesTree.getByRole("button", { name: /Dashboard\.md/ }).click();
+
+    const rightbar = page.getByLabel("Note properties");
+    const transcript = rightbar.locator(".pi-chat-transcript");
+    await expect(transcript).toBeVisible();
+
+    for (let index = 1; index <= 8; index += 1) {
+      const prompt = `Scroll check ${index} ${"detail ".repeat(20)}`;
+      await rightbar.getByLabel("Pi chat prompt").fill(prompt);
+      await rightbar.getByRole("button", { name: "Send" }).click();
+      await expect(rightbar.getByText(`Pi test response about Dashboard: ${prompt}`)).toBeVisible();
+    }
+
+    const scrollState = await transcript.evaluate((element) => ({
+      clientHeight: element.clientHeight,
+      scrollHeight: element.scrollHeight,
+      scrollTop: element.scrollTop,
+    }));
+
+    expect(scrollState.scrollHeight).toBeGreaterThan(scrollState.clientHeight);
+    expect(scrollState.scrollTop + scrollState.clientHeight).toBeGreaterThanOrEqual(scrollState.scrollHeight - 2);
+  });
+
+  test("shows Pi chat no-selected state when there is no selected note", async ({ page }) => {
+    await page.route("**/api/notes", async (route) => {
+      await route.fulfill({
+        contentType: "application/json",
+        body: "[]",
+      });
+    });
+    await page.goto("/");
+
+    await page.getByRole("button", { name: "Open settings" }).click();
+    const settings = page.getByRole("dialog", { name: "Settings" });
+    await settings.getByRole("button", { name: "Disabled" }).click();
+    await settings.getByRole("button", { name: "Close settings" }).click();
+
+    const rightbar = page.getByLabel("Note properties");
+    await expect(rightbar.getByText("No selected note")).toBeVisible();
+  });
+
+  test("shows saved-file context for unsaved drafts in Pi chat", async ({ page }) => {
+    await page.goto("/");
+
+    await page.getByRole("button", { name: "Open settings" }).click();
+    const settings = page.getByRole("dialog", { name: "Settings" });
+    await settings.getByRole("button", { name: "Disabled" }).click();
+    await settings.getByRole("button", { name: "Close settings" }).click();
+
+    const notesTree = page.getByRole("navigation", { name: "Markdown notes" });
+    await notesTree.getByRole("button", { name: /Dashboard\.md/ }).click();
+    const rightbar = page.getByLabel("Note properties");
+    await replaceEditorSource(page, "# Unsaved Dashboard Draft\n");
+    await expect(rightbar.getByText("Context: saved file Dashboard.md; unsaved edits are not sent")).toBeVisible();
+  });
+
+  test("does not overflow the editor when Pi chat is enabled on narrow viewports", async ({ page }) => {
+    await page.setViewportSize({ width: 900, height: 720 });
+    await page.goto("/");
+
+    await page.request.put("/api/plugins/core.pi-chat/enabled", { data: { enabled: true } });
+    await page.reload();
+
+    await expect(page.getByLabel("Note properties")).toBeHidden();
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
+    expect(overflow).toBe(false);
   });
 
   test("browses nested Markdown files from the directory tree", async ({ page }) => {

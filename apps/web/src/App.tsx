@@ -72,6 +72,25 @@ interface DirectoryBrowseResult {
   entries: DirectoryBrowseEntry[];
 }
 
+interface DashboardPlugin {
+  id: string;
+  name: string;
+  enabled: boolean;
+  capabilities: string[];
+}
+
+interface PiAgentStatus {
+  pluginId: string;
+  available: boolean;
+  running: boolean;
+  message: string;
+}
+
+interface ChatMessage {
+  role: "user" | "assistant";
+  content: string;
+}
+
 type EditorMode = "raw" | "rendered";
 type SaveState = "idle" | "saving" | "saved" | "error";
 type RenameState = "idle" | "renaming" | "renamed" | "error";
@@ -189,6 +208,13 @@ export function App() {
   const [searchResults, setSearchResults] = useState<DashboardSearchResult[]>([]);
   const [searchState, setSearchState] = useState<"idle" | "loading" | "error">("idle");
   const [searchMessage, setSearchMessage] = useState("");
+  const [plugins, setPlugins] = useState<DashboardPlugin[]>([]);
+  const [isUpdatingPlugin, setIsUpdatingPlugin] = useState(false);
+  const [piAgentStatus, setPiAgentStatus] = useState<PiAgentStatus | null>(null);
+  const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
+  const [chatPrompt, setChatPrompt] = useState("");
+  const [chatState, setChatState] = useState<"idle" | "streaming" | "error">("idle");
+  const [chatMessage, setChatMessage] = useState("");
   const [status, setStatus] = useState("Loading local directory...");
   const [error, setError] = useState<string | null>(null);
   const [vaultRevision, setVaultRevision] = useState(0);
@@ -209,6 +235,7 @@ export function App() {
   const directoryBrowseRequestId = useRef(0);
   const pendingSelectedNoteState = useRef<PendingSelectedNoteState | null>(null);
   const titleInputRef = useRef<HTMLTextAreaElement | null>(null);
+  const chatTranscriptRef = useRef<HTMLDivElement | null>(null);
 
   const selectedYamlProperties = selectedNote?.yamlProperties ?? [];
   const selectedYamlParseError = selectedNote?.yamlParseError ?? null;
@@ -217,6 +244,10 @@ export function App() {
   const hasTitleChanges = Boolean(selectedNote && normalizedTitleDraft !== selectedNote.title);
   const normalizedSearchQuery = searchQuery.trim();
   const isSearching = normalizedSearchQuery.length > 0;
+  const piChatPlugin = plugins.find((plugin) => plugin.id === "core.pi-chat") ?? null;
+  const isPiChatEnabled = Boolean(piChatPlugin?.enabled);
+  const chatAbortController = useRef<AbortController | null>(null);
+  const latestChatMessageContent = chatMessages.at(-1)?.content ?? "";
 
   const directoryCounts = useMemo(() => {
     const entries = directoryBrowser?.entries ?? [];
@@ -247,6 +278,30 @@ export function App() {
     ],
     [summary],
   );
+
+  const refreshPlugins = useCallback(async () => {
+    const nextPlugins = await getJson<DashboardPlugin[]>("/api/plugins");
+    setPlugins(nextPlugins);
+    return nextPlugins;
+  }, []);
+
+  const refreshPiAgentStatus = useCallback(async () => {
+    if (!isPiChatEnabled) {
+      setPiAgentStatus(null);
+      return;
+    }
+
+    try {
+      setPiAgentStatus(await getJson<PiAgentStatus>("/api/agent/status"));
+    } catch (currentError) {
+      setPiAgentStatus({
+        pluginId: "core.pi-chat",
+        available: false,
+        running: false,
+        message: errorMessage(currentError, "Pi chat agent unavailable"),
+      });
+    }
+  }, [isPiChatEnabled]);
 
   const noteTree = useMemo(
     () => buildMarkdownNoteTree(notes.map((note) => note.path)),
@@ -386,6 +441,7 @@ export function App() {
       const [nextSummary, nextNotes] = await Promise.all([
         getJson<VaultSummary>("/api/vault/summary"),
         getJson<NoteSummary[]>("/api/notes"),
+        refreshPlugins(),
       ]);
 
       setSummary(nextSummary);
@@ -412,7 +468,7 @@ export function App() {
       setError(errorMessage(currentError, "Failed to load directory"));
       setStatus("Local API unavailable");
     }
-  }, []);
+  }, [refreshPlugins]);
 
   const requestDraftDiscard = useCallback(
     (actionLabel: string, run: () => void | Promise<void>) => {
@@ -442,6 +498,25 @@ export function App() {
   useEffect(() => {
     void refresh();
   }, [refresh]);
+
+  useEffect(() => {
+    void refreshPiAgentStatus();
+  }, [refreshPiAgentStatus, summary?.vaultRoot]);
+
+  useEffect(() => {
+    if (!isPiChatEnabled) {
+      return;
+    }
+
+    const animationFrame = window.requestAnimationFrame(() => {
+      const transcript = chatTranscriptRef.current;
+      if (transcript) {
+        transcript.scrollTop = transcript.scrollHeight;
+      }
+    });
+
+    return () => window.cancelAnimationFrame(animationFrame);
+  }, [chatMessages.length, isPiChatEnabled, latestChatMessageContent]);
 
   useEffect(() => {
     if (!selectedPath) {
@@ -599,6 +674,7 @@ export function App() {
       setRenameMessage("");
       setVaultRevision((current) => current + 1);
       setSearchRevision((current) => current + 1);
+      await refreshPlugins();
       closeDirectoryBrowser({ force: true });
       await refresh({ resetSelection: true });
     } catch (currentError) {
@@ -851,6 +927,121 @@ export function App() {
       setSaveState("error");
       setSaveMessage(errorMessage(currentError, "Failed to save note"));
     }
+  }
+
+  async function setPiChatEnabled(enabled: boolean) {
+    setIsUpdatingPlugin(true);
+    try {
+      const response = await fetch("/api/plugins/core.pi-chat/enabled", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ enabled }),
+      });
+
+      if (!response.ok) {
+        throw new Error(await readApiError(response));
+      }
+
+      await refreshPlugins();
+      setPiAgentStatus(null);
+      setChatMessage(enabled ? "Pi chat enabled." : "Pi chat disabled.");
+      setChatState("idle");
+    } catch (currentError) {
+      setChatState("error");
+      setChatMessage(errorMessage(currentError, "Failed to update Pi chat"));
+    } finally {
+      setIsUpdatingPlugin(false);
+    }
+  }
+
+  async function submitChatPrompt(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+
+    const prompt = chatPrompt.trim();
+    if (!prompt || chatState === "streaming") {
+      return;
+    }
+
+    const abortController = new AbortController();
+    chatAbortController.current = abortController;
+    setChatPrompt("");
+    setChatState("streaming");
+    setChatMessage("Pi is responding...");
+    setChatMessages((current) => [
+      ...current,
+      { role: "user", content: prompt },
+      { role: "assistant", content: "" },
+    ]);
+
+    try {
+      const response = await fetch("/api/agent/prompt", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ prompt, selectedNotePath: selectedNote?.path ?? null }),
+        signal: abortController.signal,
+      });
+
+      if (!response.ok) {
+        throw new Error(await readApiError(response));
+      }
+
+      const reader = response.body?.getReader();
+      const decoder = new TextDecoder();
+
+      if (!reader) {
+        const text = await response.text();
+        setChatMessages((current) => {
+          const next = [...current];
+          const last = next[next.length - 1];
+          if (last?.role === "assistant") {
+            next[next.length - 1] = { ...last, content: text };
+          }
+          return next;
+        });
+        setChatState("idle");
+        setChatMessage("Response complete.");
+        return;
+      }
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) {
+          break;
+        }
+
+        const chunk = decoder.decode(value, { stream: true });
+        setChatMessages((current) => {
+          const next = [...current];
+          const last = next[next.length - 1];
+          if (last?.role === "assistant") {
+            next[next.length - 1] = { ...last, content: `${last.content}${chunk}` };
+          }
+          return next;
+        });
+      }
+
+      setChatState("idle");
+      setChatMessage("Response complete.");
+      await refreshPiAgentStatus();
+    } catch (currentError) {
+      if (abortController.signal.aborted) {
+        setChatState("idle");
+        setChatMessage("Response aborted.");
+        return;
+      }
+
+      setChatState("error");
+      setChatMessage(errorMessage(currentError, "Pi chat failed"));
+    } finally {
+      chatAbortController.current = null;
+    }
+  }
+
+  async function abortChatResponse() {
+    chatAbortController.current?.abort();
+    await fetch("/api/agent/abort", { method: "POST" }).catch(() => undefined);
+    setChatState("idle");
+    setChatMessage("Response aborted.");
   }
 
   function renderNoteTree(nodes: MarkdownNoteTreeNode[], depth = 0) {
@@ -1163,6 +1354,72 @@ export function App() {
             {!selectedNote ? <p className="property-empty">No note selected</p> : null}
           </div>
         </section>
+        {isPiChatEnabled ? (
+          <section className="panel pi-chat-panel" aria-labelledby="pi-chat-heading">
+            <div className="pi-chat-header">
+              <h2 id="pi-chat-heading">Pi Chat</h2>
+              {chatState === "streaming" ? (
+                <button type="button" onClick={() => void abortChatResponse()}>
+                  Abort
+                </button>
+              ) : null}
+            </div>
+
+            <div className="pi-chat-status" role={chatState === "error" ? "alert" : "status"}>
+              {piAgentStatus?.available === false
+                ? piAgentStatus.message
+                : selectedNote
+                  ? `Context: saved file ${selectedNote.path}${hasUnsavedChanges ? "; unsaved edits are not sent" : ""}`
+                  : "No selected note"}
+            </div>
+
+            <div className="pi-chat-transcript" aria-live="polite" ref={chatTranscriptRef}>
+              {chatMessages.length ? (
+                chatMessages.map((message, index) => (
+                  <div className={`chat-message chat-message-${message.role}`} key={`${message.role}-${index}`}>
+                    <span>{message.role === "user" ? "You" : "Pi"}</span>
+                    <p>{message.content || (message.role === "assistant" ? "..." : "")}</p>
+                  </div>
+                ))
+              ) : (
+                <p className="pi-chat-empty">Ask about the current note or local Markdown workspace.</p>
+              )}
+            </div>
+
+            <form className="pi-chat-form" onSubmit={submitChatPrompt}>
+              <label className="sr-only" htmlFor="pi-chat-prompt">
+                Pi chat prompt
+              </label>
+              <textarea
+                id="pi-chat-prompt"
+                rows={3}
+                value={chatPrompt}
+                onChange={(event) => setChatPrompt(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key !== "Enter" || event.shiftKey || event.metaKey || event.ctrlKey || event.altKey) {
+                    return;
+                  }
+
+                  event.preventDefault();
+                  event.currentTarget.form?.requestSubmit();
+                }}
+                placeholder={piAgentStatus?.available === false ? "Pi unavailable" : "Ask Pi"}
+                disabled={chatState === "streaming" || piAgentStatus?.available === false}
+              />
+              <button
+                type="submit"
+                disabled={!chatPrompt.trim() || chatState === "streaming" || piAgentStatus?.available === false}
+              >
+                Send
+              </button>
+            </form>
+            {chatMessage ? (
+              <p className={chatState === "error" ? "pi-chat-message pi-chat-error" : "pi-chat-message"}>
+                {chatMessage}
+              </p>
+            ) : null}
+          </section>
+        ) : null}
       </aside>
 
       {isSettingsOpen ? (
@@ -1204,6 +1461,20 @@ export function App() {
                   </code>
                 </div>
               ))}
+            </div>
+
+            <div className="settings-list settings-plugin-list" aria-label="Core plugins">
+              <div className="settings-row">
+                <span>Pi Chat</span>
+                <button
+                  type="button"
+                  onClick={() => void setPiChatEnabled(!isPiChatEnabled)}
+                  disabled={isUpdatingPlugin || !piChatPlugin}
+                  aria-pressed={isPiChatEnabled}
+                >
+                  {isPiChatEnabled ? "Enabled" : "Disabled"}
+                </button>
+              </div>
             </div>
 
             <div className="settings-actions">

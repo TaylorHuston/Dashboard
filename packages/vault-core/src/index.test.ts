@@ -27,8 +27,10 @@ import {
   reconcileDashboardIndex,
   refreshDashboardIndexEntry,
   renameMarkdownNote,
+  resolveDashboardPluginStates,
   resolveVaultPath,
   searchDashboardIndex,
+  setDashboardPluginEnabled,
   validateVaultRoot,
   writeMarkdownNote,
 } from "./index.js";
@@ -101,6 +103,28 @@ describe("dashboard app state", () => {
       theme: "system",
     });
     await expect(readFile(paths.configPath, "utf8")).resolves.toContain('"theme": "system"');
+  });
+
+  it("DASH-011 R1-S2 resolves missing plugin config from manifest defaults", async () => {
+    await expect(
+      resolveDashboardPluginStates(vaultRoot, [
+        { id: "core.pi-chat", defaultEnabled: false },
+        { id: "core.example", defaultEnabled: true },
+      ]),
+    ).resolves.toEqual([
+      { id: "core.pi-chat", enabled: false },
+      { id: "core.example", enabled: true },
+    ]);
+  });
+
+  it("DASH-011 R1-S2 persists plugin enablement in Dashboard config", async () => {
+    await setDashboardPluginEnabled(vaultRoot, "core.pi-chat", true);
+
+    await expect(
+      resolveDashboardPluginStates(vaultRoot, [{ id: "core.pi-chat", defaultEnabled: false }]),
+    ).resolves.toEqual([{ id: "core.pi-chat", enabled: true }]);
+    await expect(readFile(getDashboardAppStatePaths(vaultRoot).configPath, "utf8")).resolves
+      .toContain('"core.pi-chat"');
   });
 
   it("rejects app state path traversal", () => {

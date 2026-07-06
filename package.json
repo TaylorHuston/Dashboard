@@ -5,7 +5,7 @@
   "type": "module",
   "packageManager": "pnpm@11.5.2",
   "engines": {
-    "node": ">=22.13.0"
+    "node": ">=22.19.0"
   },
   "scripts": {
     "dev": "pnpm --parallel --filter @dashboard/server --filter @dashboard/web dev",
@@ -23,5 +23,8 @@
     "@playwright/test": "1.60.0",
     "cross-env": "^10.1.0",
     "typescript": "^5.9.3"
+  },
+  "dependencies": {
+    "@earendil-works/pi-coding-agent": "0.80.3"
   }
 }

@@ -46,7 +46,23 @@ export interface DashboardAppStatePaths {
 
 export interface DashboardAppConfig {
   version: number;
+  plugins?: Record<string, DashboardPluginConfig>;
   [key: string]: unknown;
+}
+
+export interface DashboardPluginConfig {
+  enabled?: boolean;
+  [key: string]: unknown;
+}
+
+export interface DashboardPluginConfigManifest {
+  id: string;
+  defaultEnabled: boolean;
+}
+
+export interface DashboardPluginState {
+  id: string;
+  enabled: boolean;
 }
 
 export interface DashboardIndexedFile {
@@ -293,6 +309,80 @@ export async function loadDashboardAppConfig(vaultRoot: string): Promise<Dashboa
   }
 
   return config;
+}
+
+async function writeDashboardAppConfig(
+  vaultRoot: string,
+  config: DashboardAppConfig,
+): Promise<DashboardAppConfig> {
+  const paths = await ensureDashboardAppStateDirectory(vaultRoot);
+  const existingConfig = await lstatIfExists(paths.configPath);
+
+  if (existingConfig?.isSymbolicLink()) {
+    throw new Error("Dashboard app config cannot be a symlink");
+  }
+
+  if (existingConfig && !existingConfig.isFile()) {
+    throw new Error("Dashboard app config path must be a file");
+  }
+
+  if (existingConfig && existingConfig.nlink !== 1) {
+    throw new Error("Dashboard app config cannot be a hard link");
+  }
+
+  await fs.writeFile(paths.configPath, `${JSON.stringify(config, null, 2)}\n`, "utf8");
+  return config;
+}
+
+function pluginEnabledFromConfig(
+  config: DashboardAppConfig,
+  manifest: DashboardPluginConfigManifest,
+): boolean {
+  const pluginConfig = config.plugins?.[manifest.id];
+
+  if (typeof pluginConfig?.enabled === "boolean") {
+    return pluginConfig.enabled;
+  }
+
+  return manifest.defaultEnabled;
+}
+
+export async function resolveDashboardPluginStates(
+  vaultRoot: string,
+  manifests: DashboardPluginConfigManifest[],
+): Promise<DashboardPluginState[]> {
+  const config = await loadDashboardAppConfig(vaultRoot);
+
+  return manifests.map((manifest) => ({
+    id: manifest.id,
+    enabled: pluginEnabledFromConfig(config, manifest),
+  }));
+}
+
+export async function isDashboardPluginEnabled(
+  vaultRoot: string,
+  manifest: DashboardPluginConfigManifest,
+): Promise<boolean> {
+  const config = await loadDashboardAppConfig(vaultRoot);
+  return pluginEnabledFromConfig(config, manifest);
+}
+
+export async function setDashboardPluginEnabled(
+  vaultRoot: string,
+  pluginId: string,
+  enabled: boolean,
+): Promise<DashboardAppConfig> {
+  const config = await loadDashboardAppConfig(vaultRoot);
+  const plugins = { ...(config.plugins ?? {}) };
+  plugins[pluginId] = {
+    ...(plugins[pluginId] ?? {}),
+    enabled,
+  };
+
+  return writeDashboardAppConfig(vaultRoot, {
+    ...config,
+    plugins,
+  });
 }
 
 async function ensureDashboardIndexDatabase(indexDatabasePath: string): Promise<void> {
