@@ -2,47 +2,41 @@
 
 ## Verdict
 
-changes-requested
+ready
 
-The implementation, SDD artifacts, Epic truth, focused tests, broad checks, docs, changelog, and security boundary are acceptable after review-time artifact fixes. Integration readiness is blocked because the feature is still entirely uncommitted on `change/pi-chat-sidebar`, so `develop...change/pi-chat-sidebar` is empty, and because an unrelated app-repo deletion remains in the working tree.
+The committed `change/pi-chat-sidebar` branch is ready to integrate into `develop`. The prior branch-readiness findings are resolved: the Pi chat implementation is committed, the stale epic backup deletion is committed separately by explicit user request, the app repo worktree is clean, and the source-vs-target review diff is now meaningful.
 
 ## Gate Scorecard
 
 | Gate | Result | Notes |
 |---|---|---|
-| Change artifacts | pass | `proposal.md`, `design.md`, and `tasks.md` match the implemented scope after review fixed stale R3/design/runtime wording. |
+| Change artifacts | pass | `proposal.md`, `design.md`, `tasks.md`, and this review record agree with the implemented scope and lifecycle state. |
 | Epic truth | pass | `DASH-E001/DASH-011` is implemented with scenario-mapped `Implemented By`, `Verified By`, and explicit gaps. |
 | Requirements and Scenarios | pass | R1-R5 are implemented or explicitly deferred; manual feedback added R3-S4 and R3-S5 and both have evidence. |
 | Story reference traceability | pass | `DASH-E001/DASH-011` uses stable local Requirement and Scenario IDs; no duplicate `DASH-011` references found. |
-| Tests and verification | pass | Focused server/vault-core/E2E evidence plus broad `pnpm test`, `pnpm typecheck`, `pnpm build`, `pnpm test:e2e`, install, and diff checks passed. |
+| Tests and verification | pass | Focused server/vault-core/E2E evidence plus broad `pnpm install --frozen-lockfile`, `pnpm test`, `pnpm typecheck`, `pnpm build`, `pnpm test:e2e`, and diff checks passed. |
 | Manual UI confirmation | pass with pending status | `tasks.md` has a useful walkthrough and accepted status vocabulary: `pending Taylor`. |
-| Code review | pass | Working-tree implementation is scoped to plugin config, server agent routes/tools, web chat UI, tests, and docs. No blocking correctness issue found. |
+| Code review | pass | The committed diff is scoped to plugin config, server agent routes/tools, web chat UI, tests, docs, dependency metadata, and the explicitly requested stale-backup cleanup. |
 | Visual / UX consistency | pass | Right-sidebar panel is compact, under Properties, responsive, keyboard usable, auto-scrolls, and does not expose manual textarea resizing. |
 | Security review | pass | Browser does not receive Pi credentials; raw Pi filesystem/shell/write/edit tools are disabled; note context uses Dashboard path-confined tools; `.dashboard/` note reads are rejected. |
-| Documentation | pass | README, ADR index, two ADRs, Epic, and change artifacts are current after review fixes. |
+| Documentation | pass | README, ADR index, two ADRs, Epic, and change artifacts are current. |
 | Changelog | pass | `CHANGELOG.md` has a public-safe `Added` entry under `Unreleased`. |
-| Branch and merge readiness | changes-requested | Source branch has no committed feature diff against `develop`; working tree also contains unrelated `.llm/epic-template-backups/...bak` deletion. |
-| PRD alignment | pass | Scope follows the private PRD direction already summarized in the proposal: optional Core Plugin, not mandatory core editor behavior. |
+| Branch and merge readiness | pass | Source branch has committed changes, app repo is clean, and `git merge-tree --write-tree develop HEAD` reports a clean merge tree. |
+| PRD alignment | pass | Scope follows the private PRD direction summarized in the proposal: optional Core Plugin, not mandatory core editor behavior. |
 
 ## Findings
 
 ### BLOCKING
 
-- [ ] Branch state - `change/pi-chat-sidebar` currently points at the same commit as `develop`, so the PR-style source-vs-target diff is empty even though the working tree contains the implemented feature. Impact: this branch is not merge-ready and cannot be reviewed as a stable integration branch until the intended Pi chat files are committed. Recommendation: commit the intended Pi chat implementation/docs/tests on `change/pi-chat-sidebar`, excluding unrelated dirty state, then rerun `/sdd-review`.
+- None.
 
 ### REQUIRED
 
-- [ ] Working tree state - `.llm/epic-template-backups/DASH-E001-core-markdown-editing-experience.epic.md.bak` is deleted in the app repo but is outside the Pi chat change. Impact: this unrelated deletion can be accidentally included in the feature commit or carried into merge/closeout. Recommendation: restore it, intentionally commit it separately, or explicitly keep it unstaged and verify it is not part of the Pi chat commit before integration.
+- None.
 
 ### SUGGESTION
 
-- [ ] Live-provider validation - The live Pi SDK path is intentionally opt-in and not provider-tested in deterministic review. Impact: deterministic coverage proves Dashboard's boundary and fake-agent UI, but not provider-specific behavior. Recommendation: run one manual live-provider prompt after the provider/model environment is intentionally configured, or keep the current explicit gap.
-
-## Review-Time Fixes
-
-- Updated `docs/changes/2026-07-05-pi-chat-sidebar/design.md` so `DASH-011` is marked implemented, includes R3-S4/R3-S5, and describes streamed prompt responses instead of the stale event-route wording.
-- Updated `docs/epics/DASH-E001-core-markdown-editing-experience/epic.md` so `DASH-011` modification/verification dates reflect 2026-07-06 and the older Node runtime note matches the current `>=22.19.0` engine floor.
-- No review-fix commit was created because the safe artifact fixes are in files that also contain the uncommitted feature changes; a review-fix-only commit cannot be isolated cleanly before the feature commit exists.
+- Live-provider validation remains optional. The live Pi SDK path is intentionally opt-in and not provider-tested in deterministic review. Deterministic coverage proves Dashboard's boundary and fake-agent UI, but not provider-specific behavior. Run one manual live-provider prompt after provider/model environment is intentionally configured, or keep the current explicit gap.
 
 ## Verification Evidence
 
@@ -53,7 +47,7 @@ The implementation, SDD artifacts, Epic truth, focused tests, broad checks, docs
 | `pnpm typecheck` | broad supporting gate | R1-R5 | pass | Workspace TypeScript checks pass across vault-core, server, web, and plugin imports. |
 | `pnpm build` | broad supporting gate | R1-R5 | pass | Server/web production checks and Vite build pass; Vite still reports the existing large chunk warning. |
 | `pnpm test:e2e` | deterministic E2E | R2, R3, R5 plus existing UI flows | pass | Full read-only fixture suite passes with 29 tests, including Pi chat placement, streaming, Enter-to-send, auto-scroll, no-selected state, unsaved-draft disclosure, and narrow viewport behavior. |
-| `git diff --check` | broad supporting gate | repo hygiene | pass | Working diff has no whitespace errors. |
+| `git diff --check develop...HEAD`; `git diff --check` | broad supporting gate | repo hygiene | pass | Committed diff and working tree have no whitespace errors. |
 | Source inspection | security review | R4, R5 | pass | Pi status/prompt/abort routes are server-owned; raw tools are disabled; Dashboard note/search tools preserve path confinement and `.dashboard/` exclusion. |
 
 ## Review Bundle
@@ -61,36 +55,38 @@ The implementation, SDD artifacts, Epic truth, focused tests, broad checks, docs
 - Source branch/ref: `change/pi-chat-sidebar`
 - Target branch/ref: `develop`
 - Merge base: `2496327375b09bb119eb0f0bfc0a86f57a2b6493`
-- Source-only commits: none
+- Source-only commits:
+  - `fea07f0 Remove stale epic backup`
+  - `a2619ab Add Pi chat core plugin`
 - Target-only commits: none
-- Changed files in `develop...HEAD`: none
-- Working-tree changed files: Pi chat source/docs/tests/config plus unrelated `.llm/epic-template-backups/DASH-E001-core-markdown-editing-experience.epic.md.bak` deletion
-- Working-tree diff stat: 17 tracked files changed, plus untracked `plugins/`, two ADRs, and `docs/changes/2026-07-05-pi-chat-sidebar/`
-- Conflict check: `git merge-tree --write-tree develop HEAD` returned tree `c53be433f7afebcd6763f3a21f3767ab918ebfed`
-- Dirty state: app repo dirty with intended Pi chat implementation and unrelated backup deletion; root vault also has unrelated dirty state outside this app repo
-- Branch policy: code changes are correctly on `change/pi-chat-sidebar` branched from `develop`; local merge target is `develop` after clean review and committed change
+- Changed files in `develop...HEAD`: stale `.llm/epic-template-backups/...bak` deletion, Pi chat implementation/docs/tests/dependency metadata
+- Diff stat: 28 files changed, 3870 insertions, 1049 deletions
+- Conflict check: `git merge-tree --write-tree develop HEAD` returned tree `cf8387a76193420e25786e3a353de1ce4b9a070e`
+- Dirty state: app repo clean; root vault has unrelated dirty state outside this app repo
+- Branch policy: code changes are correctly on `change/pi-chat-sidebar` branched from `develop`; local merge target is `develop`
 
 ## Delegated Review Passes
 
 | Pass | Reviewer | Result | Notes |
 |---|---|---|---|
-| Artifact truth | main thread | pass after fix | Safe stale artifact wording was fixed during review. |
-| Code diff | main thread | pass | Reviewed working-tree implementation because committed branch diff is empty. |
+| Artifact truth | main thread | pass | Existing artifacts and review state reconciled to committed branch reality. |
+| Code diff | main thread | pass | Reviewed committed `develop...HEAD` implementation diff. |
 | Verification coverage | main thread | pass | Focused and broad evidence covers all accepted scenarios except the explicit live-provider gap. |
 | Security | main thread | pass | No raw Pi filesystem/shell/write/edit tools; no browser provider credentials; no private note bodies in docs/logging. |
 | UI / visual identity | main thread | pass | Compact workbench pattern preserved; no layout overflow in E2E. |
-| Docs / changelog / PRD | main thread | pass after fix | README/changelog/ADRs/Epic/change artifacts aligned. |
-| Integration readiness | main thread | changes-requested | Commit state and unrelated deletion block readiness. |
+| Docs / changelog / PRD | main thread | pass | README/changelog/ADRs/Epic/change artifacts aligned. |
+| Integration readiness | main thread | pass | Source branch is committed, merge check is clean, and app repo worktree is clean. |
 
 ## PR / Merge Readiness
 
 - Source branch: `change/pi-chat-sidebar`
 - Target branch: `develop`
-- Conflict check: clean for committed branch state, but source has no committed feature diff
-- Commit state: not ready; feature is uncommitted
-- PR status: not created
-- Merge status: blocked until intended feature files are committed and unrelated deletion is resolved/excluded
+- Conflict check: clean
+- Commit state: ready
+- PR status: not created; remote PR not required for routine non-production integration by local policy
+- Merge status: ready for policy-defined local merge-and-close when authorized
 
 ## Review Log
 
-- 2026-07-06: Review created with `changes-requested`; safe artifact drift fixed; branch readiness remains blocked by uncommitted feature state and unrelated deletion.
+- 2026-07-06: Initial review fixed safe artifact drift and identified branch-readiness blockers before the feature and cleanup commits existed.
+- 2026-07-06: Review rerun after commits `fea07f0` and `a2619ab`; verdict updated to `ready`.

@@ -2,9 +2,9 @@
 
 ## Resume Here
 
-- Current state: implemented and broadly verified; `/sdd-review` returned `changes-requested`
-- Last completed action: completed `/sdd-review`, fixed safe artifact drift, and recorded remaining branch-readiness findings in `review.md`
-- Next action: commit the intended Pi chat change while excluding the unrelated `.llm/epic-template-backups/...bak` deletion, then rerun `/sdd-review`
+- Current state: implemented, committed, and `/sdd-review` returned `ready`
+- Last completed action: reran `/sdd-review` against committed `change/pi-chat-sidebar` and updated `review.md` to `ready`
+- Next action: merge-and-close into `develop` when authorized
 - Active branch/ref: `change/pi-chat-sidebar`
 - Expected dirty files: Pi chat implementation, tests, README/CHANGELOG, Epic, ADRs, and this change folder; unrelated pre-existing `.llm/epic-template-backups/...bak` deletion remains outside this change
 - Known blockers: none; provider/model choice for live playtest can remain an implementation assumption
@@ -98,19 +98,22 @@ Record meaningful Requirement, Scenario, enabling, or delegated slices as they h
 
 | Date | Slice | Agent / Guidance | Files / Areas | Result | Commit / Ref |
 |---|---|---|---|---|---|
-| 2026-07-05 | Proposal and ADR draft | main; `sdd-propose`; `sdd-adr` threshold applied | `docs/changes/2026-07-05-pi-chat-sidebar/`, `docs/adrs/` | Proposed right-sidebar Pi chat with Dashboard-mediated read-only context boundary. | uncommitted |
-| 2026-07-05 | Core Plugin refinement | main; user agreed to Core Plugin architecture boundary | `docs/changes/2026-07-05-pi-chat-sidebar/`, `docs/adrs/` | Revised proposal so Pi chat is `core.pi-chat`; added minimal static Core Plugin registry and `.dashboard/config.json` enablement boundary. | uncommitted |
-| 2026-07-05 | Plugin source layout refinement | main; user agreed Next.js migration is not needed | `docs/changes/2026-07-05-pi-chat-sidebar/`, `docs/adrs/` | Revised proposal so Pi chat source lives in `plugins/core/pi-chat/` with web/server/shared entrypoints while preserving Vite + local Node server architecture. | uncommitted |
-| 2026-07-05 | Discovery and Epic reconciliation | main; `sdd-apply`; specialist routing loaded | `docs/epics/DASH-E001-core-markdown-editing-experience/epic.md`, `docs/changes/2026-07-05-pi-chat-sidebar/tasks.md` | Created `change/pi-chat-sidebar`, updated `DASH-E001` with proposed `DASH-011`, and reconciled Deferred Scope for static read-only Core Plugins. | uncommitted |
-| 2026-07-05 | DASH-E001/DASH-011/R1 | main; explorer discovery | `plugins/core/pi-chat/manifest.ts`, `packages/vault-core/src/index.ts`, `apps/server/src/http.ts` | Added static Core Plugin manifest, config-backed plugin enablement, `/api/plugins`, and disabled agent route behavior. | uncommitted |
-| 2026-07-05 | DASH-E001/DASH-011/R3-R5 server agent seam | main | `plugins/core/pi-chat/server/`, `apps/server/src/http.ts` | Added injectable fake/unavailable Pi agent service, streaming prompt route, abort route, queue rejection, and Dashboard-mediated read/search tools with raw tools disabled. | uncommitted |
-| 2026-07-05 | DASH-E001/DASH-011/R2-R3 UI | main | `apps/web/src/App.tsx`, `apps/web/src/styles.css`, `playwright.config.ts`, `tests/e2e/dashboard-fixture.spec.ts` | Added Settings enable/disable control and right-sidebar Pi chat panel below Properties, with fake-agent browser coverage. | uncommitted |
-| 2026-07-05 | Docs and Epic reconciliation | main | `README.md`, `CHANGELOG.md`, `docs/adrs/`, `docs/epics/DASH-E001-core-markdown-editing-experience/epic.md`, `docs/changes/2026-07-05-pi-chat-sidebar/tasks.md` | Marked ADRs accepted, documented fake-agent mode, added changelog entry, and updated Story Implemented By / Verified By / gaps. | uncommitted |
-| 2026-07-05 | Apply self-check remediation | main; review agent findings validated | `plugins/core/pi-chat/server/agent.ts`, `apps/server/src/http.ts`, `apps/web/src/App.tsx`, `docs/changes/2026-07-05-pi-chat-sidebar/`, `docs/epics/DASH-E001-core-markdown-editing-experience/epic.md`, `package.json`, `CHANGELOG.md` | Added opt-in live Pi SDK adapter, removed undeclared events route, clarified saved-file context, added no-selected/narrow/abort/root-switch evidence, aligned ADR statuses, and raised Node engine to the Pi SDK requirement. | uncommitted |
-| 2026-07-05 | Manual feedback: chat auto-scroll | main | `apps/web/src/App.tsx`, `tests/e2e/dashboard-fixture.spec.ts`, `docs/epics/DASH-E001-core-markdown-editing-experience/epic.md`, `docs/changes/2026-07-05-pi-chat-sidebar/tasks.md` | Added transcript auto-scroll to the newest message during appended and streamed chat updates; added deterministic E2E coverage and `R3-S4` Epic evidence. | uncommitted |
-| 2026-07-06 | Manual feedback: Enter-to-send | main | `apps/web/src/App.tsx`, `tests/e2e/dashboard-fixture.spec.ts`, `docs/epics/DASH-E001-core-markdown-editing-experience/epic.md`, `docs/changes/2026-07-05-pi-chat-sidebar/tasks.md` | Added Enter-to-send from the Pi chat prompt while preserving Shift+Enter for newlines; added deterministic E2E coverage and `R3-S5` Epic evidence. | uncommitted |
-| 2026-07-06 | Manual feedback: remove chat prompt resize | main | `apps/web/src/styles.css`, `tests/e2e/dashboard-fixture.spec.ts`, `docs/changes/2026-07-05-pi-chat-sidebar/tasks.md` | Disabled drag resize on the Pi chat prompt and added focused E2E style coverage. | uncommitted |
-| 2026-07-06 | `/sdd-review` safe artifact fixes | main; no delegation due local subagent permission policy | `docs/changes/2026-07-05-pi-chat-sidebar/design.md`, `docs/epics/DASH-E001-core-markdown-editing-experience/epic.md`, `docs/changes/2026-07-05-pi-chat-sidebar/review.md`, `docs/changes/2026-07-05-pi-chat-sidebar/tasks.md` | Fixed stale design/Epic runtime and scenario metadata; recorded `changes-requested` for uncommitted branch state and unrelated deletion. | uncommitted |
+| 2026-07-05 | Proposal and ADR draft | main; `sdd-propose`; `sdd-adr` threshold applied | `docs/changes/2026-07-05-pi-chat-sidebar/`, `docs/adrs/` | Proposed right-sidebar Pi chat with Dashboard-mediated read-only context boundary. | `a2619ab` |
+| 2026-07-05 | Core Plugin refinement | main; user agreed to Core Plugin architecture boundary | `docs/changes/2026-07-05-pi-chat-sidebar/`, `docs/adrs/` | Revised proposal so Pi chat is `core.pi-chat`; added minimal static Core Plugin registry and `.dashboard/config.json` enablement boundary. | `a2619ab` |
+| 2026-07-05 | Plugin source layout refinement | main; user agreed Next.js migration is not needed | `docs/changes/2026-07-05-pi-chat-sidebar/`, `docs/adrs/` | Revised proposal so Pi chat source lives in `plugins/core/pi-chat/` with web/server/shared entrypoints while preserving Vite + local Node server architecture. | `a2619ab` |
+| 2026-07-05 | Discovery and Epic reconciliation | main; `sdd-apply`; specialist routing loaded | `docs/epics/DASH-E001-core-markdown-editing-experience/epic.md`, `docs/changes/2026-07-05-pi-chat-sidebar/tasks.md` | Created `change/pi-chat-sidebar`, updated `DASH-E001` with proposed `DASH-011`, and reconciled Deferred Scope for static read-only Core Plugins. | `a2619ab` |
+| 2026-07-05 | DASH-E001/DASH-011/R1 | main; explorer discovery | `plugins/core/pi-chat/manifest.ts`, `packages/vault-core/src/index.ts`, `apps/server/src/http.ts` | Added static Core Plugin manifest, config-backed plugin enablement, `/api/plugins`, and disabled agent route behavior. | `a2619ab` |
+| 2026-07-05 | DASH-E001/DASH-011/R3-R5 server agent seam | main | `plugins/core/pi-chat/server/`, `apps/server/src/http.ts` | Added injectable fake/unavailable Pi agent service, streaming prompt route, abort route, queue rejection, and Dashboard-mediated read/search tools with raw tools disabled. | `a2619ab` |
+| 2026-07-05 | DASH-E001/DASH-011/R2-R3 UI | main | `apps/web/src/App.tsx`, `apps/web/src/styles.css`, `playwright.config.ts`, `tests/e2e/dashboard-fixture.spec.ts` | Added Settings enable/disable control and right-sidebar Pi chat panel below Properties, with fake-agent browser coverage. | `a2619ab` |
+| 2026-07-05 | Docs and Epic reconciliation | main | `README.md`, `CHANGELOG.md`, `docs/adrs/`, `docs/epics/DASH-E001-core-markdown-editing-experience/epic.md`, `docs/changes/2026-07-05-pi-chat-sidebar/tasks.md` | Marked ADRs accepted, documented fake-agent mode, added changelog entry, and updated Story Implemented By / Verified By / gaps. | `a2619ab` |
+| 2026-07-05 | Apply self-check remediation | main; review agent findings validated | `plugins/core/pi-chat/server/agent.ts`, `apps/server/src/http.ts`, `apps/web/src/App.tsx`, `docs/changes/2026-07-05-pi-chat-sidebar/`, `docs/epics/DASH-E001-core-markdown-editing-experience/epic.md`, `package.json`, `CHANGELOG.md` | Added opt-in live Pi SDK adapter, removed undeclared events route, clarified saved-file context, added no-selected/narrow/abort/root-switch evidence, aligned ADR statuses, and raised Node engine to the Pi SDK requirement. | `a2619ab` |
+| 2026-07-05 | Manual feedback: chat auto-scroll | main | `apps/web/src/App.tsx`, `tests/e2e/dashboard-fixture.spec.ts`, `docs/epics/DASH-E001-core-markdown-editing-experience/epic.md`, `docs/changes/2026-07-05-pi-chat-sidebar/tasks.md` | Added transcript auto-scroll to the newest message during appended and streamed chat updates; added deterministic E2E coverage and `R3-S4` Epic evidence. | `a2619ab` |
+| 2026-07-06 | Manual feedback: Enter-to-send | main | `apps/web/src/App.tsx`, `tests/e2e/dashboard-fixture.spec.ts`, `docs/epics/DASH-E001-core-markdown-editing-experience/epic.md`, `docs/changes/2026-07-05-pi-chat-sidebar/tasks.md` | Added Enter-to-send from the Pi chat prompt while preserving Shift+Enter for newlines; added deterministic E2E coverage and `R3-S5` Epic evidence. | `a2619ab` |
+| 2026-07-06 | Manual feedback: remove chat prompt resize | main | `apps/web/src/styles.css`, `tests/e2e/dashboard-fixture.spec.ts`, `docs/changes/2026-07-05-pi-chat-sidebar/tasks.md` | Disabled drag resize on the Pi chat prompt and added focused E2E style coverage. | `a2619ab` |
+| 2026-07-06 | `/sdd-review` safe artifact fixes | main; no delegation due local subagent permission policy | `docs/changes/2026-07-05-pi-chat-sidebar/design.md`, `docs/epics/DASH-E001-core-markdown-editing-experience/epic.md`, `docs/changes/2026-07-05-pi-chat-sidebar/review.md`, `docs/changes/2026-07-05-pi-chat-sidebar/tasks.md` | Fixed stale design/Epic runtime and scenario metadata during the first review pass. | `a2619ab` |
+| 2026-07-06 | Commit cleanup | main; user requested | `.llm/epic-template-backups/DASH-E001-core-markdown-editing-experience.epic.md.bak` | Removed stale Epic backup in its own app-repo commit before feature commit. | `fea07f0` |
+| 2026-07-06 | Commit Pi chat implementation | main; user requested | Pi chat implementation, tests, docs, ADRs, SDD artifacts | Committed the full Pi chat Core Plugin change. | `a2619ab` |
+| 2026-07-06 | `/sdd-review` rerun | main; no delegation due local subagent permission policy | `docs/changes/2026-07-05-pi-chat-sidebar/review.md`, `docs/changes/2026-07-05-pi-chat-sidebar/tasks.md` | Reran review against committed `develop...HEAD`; review is ready for integration. | commit pending |
 
 ## Specialist Checkpoint
 
@@ -123,7 +126,7 @@ Record meaningful Requirement, Scenario, enabling, or delegated slices as they h
 | 2026-07-05 | DASH-E001/DASH-011/R3-S4 | browser-visible chat transcript behavior / streaming readability | browser verification selected through Playwright; no separate specialist skill needed for small React effect | skipped / local verification | Added a transcript ref and effect that keeps the chat scrolled to the newest content as messages stream. |
 | 2026-07-06 | DASH-E001/DASH-011/R3-S5 | browser-visible chat keyboard behavior / prompt ergonomics | browser verification selected through Playwright; no separate specialist skill needed for small React textarea handler | skipped / local verification | Added Enter-to-send from the chat prompt and kept Shift+Enter as the multiline escape hatch. |
 | 2026-07-06 | Pi chat prompt resize feedback | compact browser-visible styling / prompt ergonomics | browser verification selected through Playwright; no separate specialist skill needed for CSS-only tweak | skipped / local verification | Removed manual drag resizing from the Pi chat prompt to keep the panel layout stable. |
-| 2026-07-06 | `/sdd-review` | artifact truth / code review / security / docs / branch readiness | `sdd-review` main-thread pass; delegated review skipped because the currently exposed subagent tool policy requires an explicit subagent request | skipped / local review | Review fixed safe artifact drift and found branch-readiness blockers: feature is uncommitted and unrelated `.llm` deletion remains dirty. |
+| 2026-07-06 | `/sdd-review` | artifact truth / code review / security / docs / branch readiness | `sdd-review` main-thread pass; delegated review skipped because the currently exposed subagent tool policy requires an explicit subagent request | skipped / local review | Initial review fixed safe artifact drift and found branch-readiness blockers; rerun after commits returned ready. |
 
 ## Verification Ledger
 
@@ -161,6 +164,12 @@ Record proof as it happens. Keep chronological command output here; summarize on
 | 2026-07-06 | `pnpm build` | broad supporting gate | Production build/type checks pass during `/sdd-review`; Vite reports the existing large chunk warning. | pass |
 | 2026-07-06 | `pnpm test:e2e` | deterministic E2E | Full read-only fixture browser suite passes during `/sdd-review` with 29 tests. | pass |
 | 2026-07-06 | `git diff --check` | broad supporting gate | Working diff has no whitespace errors during `/sdd-review`. | pass |
+| 2026-07-06 | `pnpm install --frozen-lockfile` | broad supporting gate | Dependency metadata remains installable during committed-branch review rerun. | pass |
+| 2026-07-06 | `pnpm test` | broad supporting gate | Full package test suite passes during committed-branch review rerun: vault-core 53 tests and server 37 tests. | pass |
+| 2026-07-06 | `pnpm typecheck` | broad supporting gate | Workspace TypeScript checks pass during committed-branch review rerun. | pass |
+| 2026-07-06 | `pnpm build` | broad supporting gate | Production build/type checks pass during committed-branch review rerun; Vite reports the existing large chunk warning. | pass |
+| 2026-07-06 | `pnpm test:e2e` | deterministic E2E | Full read-only fixture browser suite passes during committed-branch review rerun with 29 tests. | pass |
+| 2026-07-06 | `git diff --check develop...HEAD`; `git diff --check` | broad supporting gate | Committed branch diff and working tree have no whitespace errors. | pass |
 
 ## Manual Feedback
 
@@ -210,11 +219,11 @@ Record `/sdd-propose --replan` updates when implementation or feedback discovers
 - Superseded earlier Epic truth reconciled: yes, Deferred Scope now allows static read-only Core Plugins while deferring write-capable AI editing and raw tools
 - ADR status: accepted for Core Plugin registry and Dashboard-mediated Pi access
 - Changelog current: yes
-- `sdd-review` verdict: changes-requested
+- `sdd-review` verdict: ready
 - Review record: `docs/changes/2026-07-05-pi-chat-sidebar/review.md`
-- `review.md` findings resolved: no; remaining findings are uncommitted feature state and unrelated `.llm` deletion
+- `review.md` findings resolved: yes
 - Planning updates resolved: yes
 - Manual UI confirmation status: pending Taylor
-- PR / merge state: not started
+- PR / merge state: ready for local merge to `develop` when authorized
 - Deferred scope accepted: writes, raw Pi tools, persistent sessions, provider setup UI, dynamic community plugins, public plugin SDK, Next.js migration, plugin permission model, and live-provider playtest deferred
 - Change moved to `docs/changes/closed/`: no
