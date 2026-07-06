@@ -37,7 +37,7 @@ This change proposes a settings pop-up modal opened from a gear icon in the left
 
 ## Change Folder
 
-- Active location: `docs/changes/2026-07-02-settings-panel/`
+- Original active location: `docs/changes/2026-07-02-settings-panel/`
 - Closed location: `docs/changes/closed/2026-07-02-settings-panel/`
 
 ## Impact

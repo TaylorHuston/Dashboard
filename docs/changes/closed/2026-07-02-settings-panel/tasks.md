@@ -2,10 +2,10 @@
 
 ## Resume Here
 
-- Current state: clean `/sdd-review` rerun completed; ready for user-authorized merge-and-close
-- Last completed action: refreshed `docs/changes/2026-07-02-settings-panel/review.md` with a `ready` verdict after reviewing the committed `develop...change/settings-panel` diff
-- Next action: merge `change/settings-panel` into `develop` and move this change folder to `docs/changes/closed/` only after explicit user authorization
-- Active branch/ref: `change/settings-panel`
+- Current state: closed on `develop` under `docs/changes/closed/2026-07-02-settings-panel/`
+- Last completed action: fast-forward merged `change/settings-panel` into `develop`, moved the change folder to closed, and recorded closeout after fresh pre-merge verification
+- Next action: none
+- Active branch/ref: `develop`
 - Expected dirty files: none for this change after the ledger/review follow-up commit; unrelated pre-existing deletion remains at `.llm/epic-template-backups/DASH-E001-core-markdown-editing-experience.epic.md.bak`
 - Known blockers: none identified; unrelated pre-existing dirty deletion remains at `.llm/epic-template-backups/DASH-E001-core-markdown-editing-experience.epic.md.bak` and should not be staged for this change
 
@@ -74,8 +74,8 @@
 - [x] 5.6 Record manual UI confirmation status as `pending Taylor`, `Taylor confirmed`, or `accepted gap`.
 - [x] 5.7 Confirm proposal/design/tasks/review artifacts do not still claim completed work is not implemented, not verified, pending, or accepted under obsolete manual status vocabulary.
 - [x] 5.8 Confirm closeout state has no contradictory Resume Here, checklist, review, manual confirmation, changelog, ADR, PR/merge, deferred-gap, or folder-location claims.
-- [ ] 5.9 Create a PR or merge only after `sdd-review` is ready and the app branch policy plus user authorization allow it.
-- [ ] 5.10 After review/PR/merge/acceptance is complete, move this change folder to `docs/changes/closed/`.
+- [x] 5.9 Create a PR or merge only after `sdd-review` is ready and the app branch policy plus user authorization allow it.
+- [x] 5.10 After review/PR/merge/acceptance is complete, move this change folder to `docs/changes/closed/`.
 
 ## Implementation Ledger
 
@@ -92,6 +92,7 @@ Record meaningful Requirement, Scenario, enabling, or delegated slices as they h
 | 2026-07-02 | `sdd-review` | Codex; main-thread review | `develop...change/settings-panel`, working-tree implementation, SDD artifacts | Created `review.md`; implementation gates passed, but branch readiness was blocked until the intended change was committed. | `1e64679` addressed blocker |
 | 2026-07-02 | Commit | Codex | Intended Settings files and SDD artifacts | Committed the Settings implementation and review record; unrelated backup deletion was left unstaged. | `1e64679` |
 | 2026-07-02 | `sdd-review` rerun | Codex; main-thread review | `develop...change/settings-panel`, review ledger | Reviewed committed source-vs-target diff, reran verification, found no blocking or required issues, and refreshed `review.md` to `ready`. | review artifact update |
+| 2026-07-05 | Merge and closeout | Codex; `sdd-review` merge-and-close path | `develop`, `docs/changes/closed/2026-07-02-settings-panel/` | Rechecked merge readiness, ran fresh verification, fast-forward merged `change/settings-panel` into `develop`, and moved the change folder to closed. | closeout commit |
 
 ## Verification Ledger
 
@@ -110,6 +111,11 @@ Record proof as it happens. Keep chronological command output here; summarize on
 | 2026-07-02 | `sdd-review` verification rerun: `pnpm exec playwright test --grep "settings\|directory chooser\|refreshing or changing directory"` | deterministic E2E | Rechecked Settings open/close, app-state path visibility, root switch path refresh, directory browser launch, and draft guard during review. | Passing: 4 tests |
 | 2026-07-02 | `git diff --check develop...change/settings-panel` | static diff hygiene | Checked source-vs-target diff for whitespace errors. | Passing |
 | 2026-07-02 | `pnpm test:e2e` | deterministic E2E | Rechecked the full read-only browser suite after moving active-directory controls into Settings. | Passing: 23 tests |
+| 2026-07-05 | `git merge-tree --write-tree develop change/settings-panel` | merge readiness | Confirmed the source branch could merge cleanly before updating `develop`. | Passing: tree `28044a1aa1a7aa4f94532fea900b5771da30276c` |
+| 2026-07-05 | `pnpm test` | broad supporting gate | Fresh pre-merge unit/API verification. | Passing: vault-core 51 tests, server 26 tests |
+| 2026-07-05 | `pnpm typecheck` | broad supporting gate | Fresh pre-merge TypeScript verification. | Passing |
+| 2026-07-05 | `pnpm build` | broad supporting gate | Fresh pre-merge production build verification. | Passing; Vite emitted existing large-chunk warning |
+| 2026-07-05 | `pnpm test:e2e` | deterministic E2E | Fresh pre-merge read-only browser verification. | Passing: 23 tests |
 
 ## Manual Feedback
 
@@ -157,10 +163,10 @@ Record `/sdd-propose --replan` updates when implementation or feedback discovers
 - ADR status: not applicable
 - Changelog current: yes
 - `sdd-review` verdict: ready
-- Review record: `docs/changes/2026-07-02-settings-panel/review.md`
+- Review record: `docs/changes/closed/2026-07-02-settings-panel/review.md`
 - `review.md` findings resolved: yes; original branch-state blocker addressed by `1e64679`, and fresh committed-diff review found no blocking or required findings
 - Planning updates resolved: yes
 - Manual UI confirmation status: pending Taylor
-- PR / merge state: implementation branch `change/settings-panel`; ready for user-authorized merge into `develop`
+- PR / merge state: fast-forward merged `change/settings-panel` into `develop` on 2026-07-05 after explicit user authorization
 - Deferred scope accepted: yes; editable `.dashboard` settings, index management controls, plugin settings, source-control policy, and command palette settings remain deferred
-- Change moved to `docs/changes/closed/`: no
+- Change moved to `docs/changes/closed/`: yes; `docs/changes/closed/2026-07-02-settings-panel/`
