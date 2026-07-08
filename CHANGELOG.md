@@ -29,3 +29,5 @@ The format is based on Keep a Changelog 1.1.0.
 - Avoid blocking Dashboard startup and search responsiveness on full-vault index reconciliation.
 
 ### Security
+
+- Block Dashboard app-configuration writes while the local server is in read-only mode.

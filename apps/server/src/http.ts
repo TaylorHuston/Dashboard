@@ -278,7 +278,9 @@ async function routeRequest(
   }
 
   if (request.method === "GET" && url.pathname === "/api/plugins") {
-    const states = await resolveDashboardPluginStates(state.vaultRoot, corePluginManifests);
+    const states = await resolveDashboardPluginStates(state.vaultRoot, corePluginManifests, {
+      createIfMissing: !state.readonly,
+    });
     const enabledById = new Map(states.map((pluginState) => [pluginState.id, pluginState.enabled]));
 
     sendJson(response, {
@@ -290,6 +292,11 @@ async function routeRequest(
   }
 
   if (request.method === "PUT" && url.pathname === "/api/plugins/core.pi-chat/enabled") {
+    if (state.readonly) {
+      sendJson(response, { status: 403, body: { error: "Read-only mode is enabled" } });
+      return;
+    }
+
     const payload = JSON.parse(await readBody(request)) as { enabled?: unknown };
 
     if (typeof payload.enabled !== "boolean") {
@@ -303,11 +310,20 @@ async function routeRequest(
   }
 
   if (request.method === "GET" && url.pathname === "/api/layout/sidebars") {
-    sendJson(response, { body: await getDashboardSidebarLayout(state.vaultRoot) });
+    sendJson(response, {
+      body: await getDashboardSidebarLayout(state.vaultRoot, {
+        createIfMissing: !state.readonly,
+      }),
+    });
     return;
   }
 
   if (request.method === "PUT" && url.pathname === "/api/layout/sidebars") {
+    if (state.readonly) {
+      sendJson(response, { status: 403, body: { error: "Read-only mode is enabled" } });
+      return;
+    }
+
     const payload = JSON.parse(await readBody(request)) as unknown;
     sendJson(response, { body: await setDashboardSidebarLayout(state.vaultRoot, payload) });
     return;
@@ -384,7 +400,9 @@ async function routeRequest(
   }
 
   if (piAgentRoutePaths.has(url.pathname)) {
-    const isEnabled = await isDashboardPluginEnabled(state.vaultRoot, piChatPluginManifest);
+    const isEnabled = await isDashboardPluginEnabled(state.vaultRoot, piChatPluginManifest, {
+      createIfMissing: !state.readonly,
+    });
 
     if (!isEnabled) {
       sendJson(response, {

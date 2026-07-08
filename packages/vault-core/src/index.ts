@@ -78,6 +78,10 @@ export interface DashboardPluginState {
   enabled: boolean;
 }
 
+interface LoadDashboardAppConfigOptions {
+  createIfMissing?: boolean;
+}
+
 export interface DashboardIndexedFile {
   path: string;
   title: string;
@@ -296,8 +300,37 @@ async function ensureDashboardAppStateDirectory(vaultRoot: string): Promise<Dash
   return paths;
 }
 
-export async function loadDashboardAppConfig(vaultRoot: string): Promise<DashboardAppConfig> {
-  const paths = await ensureDashboardAppStateDirectory(vaultRoot);
+export async function loadDashboardAppConfig(
+  vaultRoot: string,
+  options: LoadDashboardAppConfigOptions = {},
+): Promise<DashboardAppConfig> {
+  const createIfMissing = options.createIfMissing ?? true;
+  const paths = createIfMissing
+    ? await ensureDashboardAppStateDirectory(vaultRoot)
+    : getDashboardAppStatePaths(vaultRoot);
+
+  if (!createIfMissing) {
+    const existingDirectory = await lstatIfExists(paths.directoryPath);
+
+    if (!existingDirectory) {
+      return { ...defaultDashboardAppConfig };
+    }
+
+    if (existingDirectory.isSymbolicLink()) {
+      throw new Error("Dashboard app state directory cannot be a symlink");
+    }
+
+    if (!existingDirectory.isDirectory()) {
+      throw new Error("Dashboard app state path must be a directory");
+    }
+
+    const [rootRealPath, appStateRealPath] = await Promise.all([
+      fs.realpath(resolveVaultPath(vaultRoot)),
+      fs.realpath(paths.directoryPath),
+    ]);
+    assertRealPathContained(rootRealPath, appStateRealPath, "Dashboard app state directory");
+  }
+
   const existingConfig = await lstatIfExists(paths.configPath);
 
   if (existingConfig?.isSymbolicLink()) {
@@ -310,6 +343,10 @@ export async function loadDashboardAppConfig(vaultRoot: string): Promise<Dashboa
 
   if (existingConfig && existingConfig.nlink !== 1) {
     throw new Error("Dashboard app config cannot be a hard link");
+  }
+
+  if (!existingConfig && !createIfMissing) {
+    return { ...defaultDashboardAppConfig };
   }
 
   if (!existingConfig) {
@@ -400,8 +437,9 @@ export function normalizeDashboardSidebarLayout(
 
 export async function getDashboardSidebarLayout(
   vaultRoot: string,
+  options: LoadDashboardAppConfigOptions = {},
 ): Promise<DashboardSidebarLayoutConfig> {
-  const config = await loadDashboardAppConfig(vaultRoot);
+  const config = await loadDashboardAppConfig(vaultRoot, options);
   return normalizeDashboardSidebarLayout(config.layout?.sidebars);
 }
 
@@ -439,8 +477,9 @@ function pluginEnabledFromConfig(
 export async function resolveDashboardPluginStates(
   vaultRoot: string,
   manifests: DashboardPluginConfigManifest[],
+  options: LoadDashboardAppConfigOptions = {},
 ): Promise<DashboardPluginState[]> {
-  const config = await loadDashboardAppConfig(vaultRoot);
+  const config = await loadDashboardAppConfig(vaultRoot, options);
 
   return manifests.map((manifest) => ({
     id: manifest.id,
@@ -451,8 +490,9 @@ export async function resolveDashboardPluginStates(
 export async function isDashboardPluginEnabled(
   vaultRoot: string,
   manifest: DashboardPluginConfigManifest,
+  options: LoadDashboardAppConfigOptions = {},
 ): Promise<boolean> {
-  const config = await loadDashboardAppConfig(vaultRoot);
+  const config = await loadDashboardAppConfig(vaultRoot, options);
   return pluginEnabledFromConfig(config, manifest);
 }
 

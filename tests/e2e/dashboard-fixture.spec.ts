@@ -1,5 +1,44 @@
+import fs from "node:fs";
+import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 import { fixtureVaultPath } from "../../playwright.paths.js";
+
+const defaultSidebarLayout = {
+  leftWidth: 270,
+  rightWidth: 300,
+  leftCollapsed: false,
+  rightCollapsed: false,
+};
+
+function writeFixtureDashboardConfig({
+  piChatEnabled = false,
+  sidebarLayout = defaultSidebarLayout,
+}: {
+  piChatEnabled?: boolean;
+  sidebarLayout?: typeof defaultSidebarLayout;
+} = {}) {
+  const dashboardDirectory = path.join(fixtureVaultPath, ".dashboard");
+  fs.mkdirSync(dashboardDirectory, { recursive: true });
+  fs.writeFileSync(
+    path.join(dashboardDirectory, "config.json"),
+    `${JSON.stringify(
+      {
+        version: 1,
+        plugins: {
+          "core.pi-chat": {
+            enabled: piChatEnabled,
+          },
+        },
+        layout: {
+          sidebars: sidebarLayout,
+        },
+      },
+      null,
+      2,
+    )}\n`,
+    "utf8",
+  );
+}
 
 async function replaceEditorSource(page: Page, content: string) {
   await page.locator(".cm-content").click();
@@ -25,16 +64,8 @@ async function openAreasNote(page: Page, fileName: string) {
 
 test.describe("Dashboard fixture vault", () => {
   test.beforeEach(async ({ page }) => {
+    writeFixtureDashboardConfig();
     await page.request.put("/api/vault/root", { data: { path: fixtureVaultPath } });
-    await page.request.put("/api/plugins/core.pi-chat/enabled", { data: { enabled: false } });
-    await page.request.put("/api/layout/sidebars", {
-      data: {
-        leftWidth: 270,
-        rightWidth: 300,
-        leftCollapsed: false,
-        rightCollapsed: false,
-      },
-    });
   });
 
   test("loads the fixture vault without touching the real vault", async ({ page }) => {
@@ -76,16 +107,9 @@ test.describe("Dashboard fixture vault", () => {
     await expect(settingsButton).toBeFocused();
   });
 
-  test("enables Pi chat and streams a fake response below properties", async ({ page }) => {
+  test("shows enabled Pi chat and streams a fake response below properties", async ({ page }) => {
+    writeFixtureDashboardConfig({ piChatEnabled: true });
     await page.goto("/");
-
-    await expect(page.getByRole("heading", { name: "Pi Chat" })).toBeHidden();
-
-    await page.getByRole("button", { name: "Open settings" }).click();
-    const settings = page.getByRole("dialog", { name: "Settings" });
-    await settings.getByRole("button", { name: "Disabled" }).click();
-    await expect(settings.getByRole("button", { name: "Enabled" })).toBeVisible();
-    await settings.getByRole("button", { name: "Close settings" }).click();
 
     const notesTree = page.getByRole("navigation", { name: "Markdown notes" });
     await notesTree.getByRole("button", { name: /Dashboard\.md/ }).click();
@@ -104,10 +128,8 @@ test.describe("Dashboard fixture vault", () => {
   });
 
   test("sends Pi chat prompts with Enter and keeps Shift Enter for new lines", async ({ page }) => {
+    writeFixtureDashboardConfig({ piChatEnabled: true });
     await page.goto("/");
-
-    await page.request.put("/api/plugins/core.pi-chat/enabled", { data: { enabled: true } });
-    await page.reload();
 
     const notesTree = page.getByRole("navigation", { name: "Markdown notes" });
     await notesTree.getByRole("button", { name: /Dashboard\.md/ }).click();
@@ -125,10 +147,8 @@ test.describe("Dashboard fixture vault", () => {
   });
 
   test("keeps Pi chat scrolled to the latest message", async ({ page }) => {
+    writeFixtureDashboardConfig({ piChatEnabled: true });
     await page.goto("/");
-
-    await page.request.put("/api/plugins/core.pi-chat/enabled", { data: { enabled: true } });
-    await page.reload();
 
     const notesTree = page.getByRole("navigation", { name: "Markdown notes" });
     await notesTree.getByRole("button", { name: /Dashboard\.md/ }).click();
@@ -163,22 +183,16 @@ test.describe("Dashboard fixture vault", () => {
     });
     await page.goto("/");
 
-    await page.getByRole("button", { name: "Open settings" }).click();
-    const settings = page.getByRole("dialog", { name: "Settings" });
-    await settings.getByRole("button", { name: "Disabled" }).click();
-    await settings.getByRole("button", { name: "Close settings" }).click();
+    writeFixtureDashboardConfig({ piChatEnabled: true });
+    await page.reload();
 
     const rightbar = page.getByLabel("Note properties");
     await expect(rightbar.getByText("No selected note")).toBeVisible();
   });
 
   test("shows saved-file context for unsaved drafts in Pi chat", async ({ page }) => {
+    writeFixtureDashboardConfig({ piChatEnabled: true });
     await page.goto("/");
-
-    await page.getByRole("button", { name: "Open settings" }).click();
-    const settings = page.getByRole("dialog", { name: "Settings" });
-    await settings.getByRole("button", { name: "Disabled" }).click();
-    await settings.getByRole("button", { name: "Close settings" }).click();
 
     const notesTree = page.getByRole("navigation", { name: "Markdown notes" });
     await notesTree.getByRole("button", { name: /Dashboard\.md/ }).click();
@@ -189,17 +203,15 @@ test.describe("Dashboard fixture vault", () => {
 
   test("does not overflow the editor when Pi chat is enabled on narrow viewports", async ({ page }) => {
     await page.setViewportSize({ width: 900, height: 720 });
+    writeFixtureDashboardConfig({ piChatEnabled: true });
     await page.goto("/");
-
-    await page.request.put("/api/plugins/core.pi-chat/enabled", { data: { enabled: true } });
-    await page.reload();
 
     await expect(page.getByRole("complementary", { name: "Note properties" })).toBeHidden();
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
     expect(overflow).toBe(false);
   });
 
-  test("resizes, collapses, expands, and reloads both workbench sidebars", async ({ page }) => {
+  test("resizes, collapses, expands, and reloads both workbench sidebars @write", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/");
 

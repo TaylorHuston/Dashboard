@@ -2,11 +2,11 @@
 
 ## Resume Here
 
-- Current state: implementation complete; ready for `/sdd-review`
-- Last completed action: committed manual UI/UX feedback as `5473e33`
-- Next action: run `/sdd-review`
+- Current state: `/sdd-review` passed after safe read-only app-config remediation; ready for merge-and-close when authorized
+- Last completed action: created `review.md`, fixed the review finding, and reran focused/broad verification
+- Next action: merge `change/resizable-collapsible-sidebars` into `develop` and close the change when authorized
 - Active branch/ref: `change/resizable-collapsible-sidebars` stacked on `change/pi-chat-sidebar`
-- Expected dirty files: `docs/changes/2026-07-07-resizable-collapsible-sidebars/`, `docs/epics/DASH-E001-core-markdown-editing-experience/epic.md`, `packages/vault-core/src/index.ts`, `packages/vault-core/src/index.test.ts`, `apps/server/src/http.ts`, `apps/server/src/http.test.ts`, `apps/web/src/App.tsx`, `apps/web/src/styles.css`, `tests/e2e/dashboard-fixture.spec.ts`, `README.md`, `CHANGELOG.md`
+- Expected dirty files: none after review remediation commit
 - Known blockers: none; Taylor manual UI confirmation remains pending for interaction feel
 
 ## Task Checklist
@@ -72,9 +72,9 @@
 
 - [x] 6.1 Update root `CHANGELOG.md` under `Unreleased` / `Added`.
 - [x] 6.2 Update README current features/local app-state notes if layout persistence changes documented behavior.
-- [ ] 6.3 Run `sdd-review` as the local PR gate for Requirements, Scenarios, Epic truth, tests, security, docs, changelog, ADR consistency, and branch readiness.
-- [ ] 6.4 Record review outcome as a `review.md` path, a clean review recorded in this ledger, or an explicit user-approved review waiver.
-- [ ] 6.5 Address any `review.md` findings or explicitly defer accepted non-blocking risks.
+- [x] 6.3 Run `sdd-review` as the local PR gate for Requirements, Scenarios, Epic truth, tests, security, docs, changelog, ADR consistency, and branch readiness.
+- [x] 6.4 Record review outcome as a `review.md` path, a clean review recorded in this ledger, or an explicit user-approved review waiver.
+- [x] 6.5 Address any `review.md` findings or explicitly defer accepted non-blocking risks.
 - [x] 6.6 Record manual UI confirmation status as `not applicable`, `pending Taylor`, `Taylor confirmed`, or `accepted gap`.
 - [x] 6.7 Confirm proposal/design/tasks/review artifacts do not still claim completed work is not implemented, not verified, pending, or accepted under obsolete manual status vocabulary.
 - [x] 6.8 Confirm closeout state has no contradictory Resume Here, checklist, review, manual confirmation, changelog, ADR, PR/merge, deferred-gap, or folder-location claims.
@@ -94,6 +94,7 @@ Record meaningful Requirement, Scenario, enabling, or delegated slices as they h
 | 2026-07-07 | Epic/docs reconciliation | main; `sdd-apply` | `docs/epics/DASH-E001-core-markdown-editing-experience/epic.md`, `README.md`, `CHANGELOG.md` | Added `DASH-012`, reconciled older sidebar-adjacent Stories, documented the new user-visible layout behavior, and resolved the collapsed-rail planning question. | `4d1950a` |
 | 2026-07-07 | Implementation self-check remediation | main; delegated `test_engineer` self-check | `tasks.md`, `proposal.md`, `tests/e2e/dashboard-fixture.spec.ts`, `apps/web/src/App.tsx`, Epic evidence | Remediated stale ledger/open-question findings, added deterministic pointer-drag evidence, and kept manual UI confirmation pending Taylor. | `4d1950a`; ledger follow-up committed separately |
 | 2026-07-08 | Manual UI/UX feedback for `DASH-E001/DASH-012` R4 | main; `sdd-apply`; `ui-ux-pro-max` findings applied locally | `apps/web/src/App.tsx`, `apps/web/src/styles.css`, `tests/e2e/dashboard-fixture.spec.ts`, Epic/design/tasks/changelog | Moved the expanded left-collapse control to the far-left edge, replaced glyph controls with vector icons, reduced selected-title scale, strengthened dividers, increased mobile touch targets, reduced mobile file-browser dominance, added reduced-motion handling, and added focused E2E coverage. | `5473e33` |
+| 2026-07-08 | `/sdd-review` remediation for read-only app-config safety | main; delegated security and verification review passes | `packages/vault-core/src/index.ts`, `apps/server/src/http.ts`, `apps/server/src/http.test.ts`, `tests/e2e/dashboard-fixture.spec.ts`, Epic/tasks/review/changelog | Fixed read-only plugin/layout app-config writes, made read-only plugin/layout GETs non-creating, split write-mode sidebar E2E setup from read-only default setup, and recorded the review verdict. | review remediation commit |
 
 ## Specialist Checkpoint
 
@@ -121,7 +122,17 @@ Record proof as it happens. Keep chronological command output here; summarize on
 | 2026-07-08 | `pnpm test` | broad supporting gate | All package unit/API tests pass after UI artifact reconciliation and test updates. | pass |
 | 2026-07-08 | `pnpm typecheck` | broad supporting gate | TypeScript compiles after adding local SVG icon components and E2E assertions. | pass |
 | 2026-07-08 | `pnpm build` | broad supporting gate | Production build still completes after UI/CSS refinements; Vite reports the existing large chunk warning. | pass with non-blocking warning |
-| 2026-07-08 | `pnpm test:e2e` | deterministic E2E | 31 fixture-backed non-write E2E tests pass, including the new narrow viewport usability check and existing Settings, Pi chat, tree, search, edit, rename, draft-guard, and sidebar regressions. | pass |
+| 2026-07-08 | `pnpm test:e2e` | deterministic E2E | Pre-review UI refinement suite passed before sidebar persistence was split into the write-mode E2E suite. | pass, 31 tests |
+| 2026-07-08 | `pnpm --filter @dashboard/server test -- --runInBand` | focused automated test | `DASH-011/R1-S2` and `DASH-012/R3-S1`: read-only mode rejects plugin/layout app-config PUTs with 403 and read-only plugin/layout GETs return defaults without creating `.dashboard/config.json`. | pass, 44 tests |
+| 2026-07-08 | `env -u DASHBOARD_READONLY pnpm exec playwright test tests/e2e/dashboard-fixture.spec.ts --grep "Pi chat\|keeps sidebar controls"` | deterministic E2E | Pi chat fixture behavior and narrow sidebar/title usability still pass after replacing E2E setup writes with direct fixture config seeding. | pass, 7 tests |
+| 2026-07-08 | `DASHBOARD_READONLY=false pnpm exec playwright test tests/e2e/dashboard-fixture.spec.ts --grep "resizes, collapses, expands"` | deterministic E2E | `DASH-012/R1-R3`: write-mode sidebar resize, collapse/expand, reload persistence, and Settings access still pass. | pass, 1 test |
+| 2026-07-08 | `pnpm test` | broad supporting gate | Vault-core and server tests pass together after read-only remediation. | pass, 99 tests |
+| 2026-07-08 | `pnpm typecheck` | broad supporting gate | TypeScript compiles after read-only config helper API changes. | pass |
+| 2026-07-08 | `pnpm build` | broad supporting gate | Production build still completes; Vite reports the existing large chunk warning. | pass with non-blocking warning |
+| 2026-07-08 | `env -u DASHBOARD_READONLY pnpm test:e2e` | deterministic E2E | Default read-only fixture suite passes without using write-only app-config routes for test setup. | pass, 30 tests |
+| 2026-07-08 | `pnpm test:e2e:write` | deterministic E2E | Write-mode browser suite passes, including sidebar layout persistence and existing note save/rename flows. | pass, 7 tests |
+| 2026-07-08 | `pnpm audit --prod` | security dependency check | No known production dependency vulnerabilities reported after stacked Pi SDK dependency changes. | pass |
+| 2026-07-08 | `git diff --check develop...HEAD`; `git diff --check` | repo hygiene | Source-vs-target diff and working tree have no whitespace errors. | pass |
 
 ## Manual Feedback
 
@@ -169,11 +180,11 @@ Record `/sdd-propose --replan` updates when implementation or feedback discovers
 - Superseded earlier Epic truth reconciled: yes, `DASH-002`, `DASH-003`, `DASH-010`, and `DASH-011` clarify intentional sidebar collapse
 - ADR status: not applicable
 - Changelog current: yes
-- `sdd-review` verdict: not run
-- Review record: none
-- `review.md` findings resolved: not applicable
+- `sdd-review` verdict: ready after review remediation
+- Review record: `docs/changes/2026-07-07-resizable-collapsible-sidebars/review.md`
+- `review.md` findings resolved: yes, read-only app-config writes now fail closed and read-only plugin/layout GETs avoid creating config
 - Planning updates resolved: yes
 - Manual UI confirmation status: pending Taylor
-- PR / merge state: not started; implementation committed as `4d1950a`; manual UI/UX feedback committed as `5473e33`; branch is stacked on `change/pi-chat-sidebar`
+- PR / merge state: not started; implementation committed as `4d1950a`; manual UI/UX feedback committed as `5473e33`; review remediation committed locally; branch is stacked on `change/pi-chat-sidebar`
 - Deferred scope accepted: mobile drawers, layout presets, dockable panels, split editors, plugin pane APIs, and workspace tabs deferred
 - Change moved to `docs/changes/closed/`: no

@@ -3,6 +3,7 @@ import {
   ensureDashboardAppState,
   getDashboardIndexedFiles,
   reconcileDashboardIndex,
+  setDashboardPluginEnabled,
 } from "@dashboard/vault-core";
 import http from "node:http";
 import os from "node:os";
@@ -39,11 +40,16 @@ async function withServer<T>(
     agent?: DashboardServerTestOptions["agent"];
     initializeAppState?: boolean;
     index?: DashboardServerTestOptions["index"];
+    piChatEnabled?: boolean;
     watchFiles?: boolean;
   } = { initializeAppState: true },
 ): Promise<T> {
   if (options.initializeAppState ?? true) {
     await ensureDashboardAppState(vaultRoot);
+  }
+
+  if (options.piChatEnabled) {
+    await setDashboardPluginEnabled(vaultRoot, "core.pi-chat", true);
   }
 
   const server = createDashboardServer(
@@ -166,8 +172,8 @@ describe("Dashboard API", () => {
     });
   });
 
-  it("DASH-011 R1-S2 updates Pi chat enablement in Dashboard config", async () => {
-    await withServer(true, async (baseUrl) => {
+  it("DASH-011 R1-S2 updates Pi chat enablement in Dashboard config when writable", async () => {
+    await withServer(false, async (baseUrl) => {
       const response = await fetch(`${baseUrl}/api/plugins/core.pi-chat/enabled`, {
         method: "PUT",
         body: JSON.stringify({ enabled: true }),
@@ -188,8 +194,43 @@ describe("Dashboard API", () => {
     });
   });
 
-  it("DASH-012 R3-S1 saves and reloads sidebar layout config for the active root", async () => {
-    await withServer(true, async (baseUrl) => {
+  it("DASH-011 R1-S2 rejects Pi chat enablement updates in read-only mode", async () => {
+    await withServer(
+      true,
+      async (baseUrl) => {
+        const response = await fetch(`${baseUrl}/api/plugins/core.pi-chat/enabled`, {
+          method: "PUT",
+          body: JSON.stringify({ enabled: true }),
+        });
+
+        expect(response.status).toBe(403);
+        await expect(response.json()).resolves.toEqual({
+          error: "Read-only mode is enabled",
+        });
+        await expect(stat(path.join(vaultRoot, ".dashboard", "config.json"))).rejects.toThrow();
+      },
+      { initializeAppState: false },
+    );
+  });
+
+  it("DASH-011 R1-S2 reads plugin defaults without creating config in read-only mode", async () => {
+    await withServer(
+      true,
+      async (baseUrl) => {
+        const response = await fetch(`${baseUrl}/api/plugins`);
+
+        expect(response.status).toBe(200);
+        await expect(response.json()).resolves.toMatchObject([
+          { id: "core.pi-chat", enabled: false },
+        ]);
+        await expect(stat(path.join(vaultRoot, ".dashboard"))).rejects.toThrow();
+      },
+      { initializeAppState: false },
+    );
+  });
+
+  it("DASH-012 R3-S1 saves and reloads sidebar layout config for the active root when writable", async () => {
+    await withServer(false, async (baseUrl) => {
       const updateResponse = await fetch(`${baseUrl}/api/layout/sidebars`, {
         method: "PUT",
         body: JSON.stringify({
@@ -220,8 +261,51 @@ describe("Dashboard API", () => {
     });
   });
 
+  it("DASH-012 R3-S1 rejects sidebar layout updates in read-only mode", async () => {
+    await withServer(
+      true,
+      async (baseUrl) => {
+        const response = await fetch(`${baseUrl}/api/layout/sidebars`, {
+          method: "PUT",
+          body: JSON.stringify({
+            leftWidth: 336,
+            rightWidth: 384,
+            leftCollapsed: true,
+            rightCollapsed: false,
+          }),
+        });
+
+        expect(response.status).toBe(403);
+        await expect(response.json()).resolves.toEqual({
+          error: "Read-only mode is enabled",
+        });
+        await expect(stat(path.join(vaultRoot, ".dashboard", "config.json"))).rejects.toThrow();
+      },
+      { initializeAppState: false },
+    );
+  });
+
+  it("DASH-012 R3-S1 reads sidebar layout defaults without creating config in read-only mode", async () => {
+    await withServer(
+      true,
+      async (baseUrl) => {
+        const response = await fetch(`${baseUrl}/api/layout/sidebars`);
+
+        expect(response.status).toBe(200);
+        await expect(response.json()).resolves.toEqual({
+          leftWidth: 270,
+          rightWidth: 300,
+          leftCollapsed: false,
+          rightCollapsed: false,
+        });
+        await expect(stat(path.join(vaultRoot, ".dashboard"))).rejects.toThrow();
+      },
+      { initializeAppState: false },
+    );
+  });
+
   it("DASH-012 R3-S2 keeps sidebar layout config scoped to the active root", async () => {
-    await withServer(true, async (baseUrl) => {
+    await withServer(false, async (baseUrl) => {
       await fetch(`${baseUrl}/api/layout/sidebars`, {
         method: "PUT",
         body: JSON.stringify({
@@ -298,44 +382,42 @@ describe("Dashboard API", () => {
   });
 
   it("DASH-011 R1-S3 does not expose an undeclared agent events route", async () => {
-    await withServer(true, async (baseUrl) => {
-      await fetch(`${baseUrl}/api/plugins/core.pi-chat/enabled`, {
-        method: "PUT",
-        body: JSON.stringify({ enabled: true }),
-      });
+    await withServer(
+      true,
+      async (baseUrl) => {
+        const response = await fetch(`${baseUrl}/api/agent/events`);
 
-      const response = await fetch(`${baseUrl}/api/agent/events`);
-
-      expect(response.status).toBe(404);
-    });
+        expect(response.status).toBe(404);
+      },
+      { piChatEnabled: true },
+    );
   });
 
   it("DASH-011 R5-S2 returns recoverable unavailable state when Pi is not configured", async () => {
-    await withServer(true, async (baseUrl) => {
-      await fetch(`${baseUrl}/api/plugins/core.pi-chat/enabled`, {
-        method: "PUT",
-        body: JSON.stringify({ enabled: true }),
-      });
+    await withServer(
+      true,
+      async (baseUrl) => {
+        const statusResponse = await fetch(`${baseUrl}/api/agent/status`);
+        expect(statusResponse.status).toBe(200);
+        await expect(statusResponse.json()).resolves.toMatchObject({
+          pluginId: "core.pi-chat",
+          available: false,
+          running: false,
+          toolPolicy: {
+            rawFilesystemToolsEnabled: false,
+            shellToolsEnabled: false,
+            writeToolsEnabled: false,
+          },
+        });
 
-      const statusResponse = await fetch(`${baseUrl}/api/agent/status`);
-      expect(statusResponse.status).toBe(200);
-      await expect(statusResponse.json()).resolves.toMatchObject({
-        pluginId: "core.pi-chat",
-        available: false,
-        running: false,
-        toolPolicy: {
-          rawFilesystemToolsEnabled: false,
-          shellToolsEnabled: false,
-          writeToolsEnabled: false,
-        },
-      });
-
-      const promptResponse = await fetch(`${baseUrl}/api/agent/prompt`, {
-        method: "POST",
-        body: JSON.stringify({ prompt: "Hello" }),
-      });
-      expect(promptResponse.status).toBe(503);
-    });
+        const promptResponse = await fetch(`${baseUrl}/api/agent/prompt`, {
+          method: "POST",
+          body: JSON.stringify({ prompt: "Hello" }),
+        });
+        expect(promptResponse.status).toBe(503);
+      },
+      { piChatEnabled: true },
+    );
   });
 
   it("DASH-011 R5-S5 exposes an opt-in Pi SDK agent status without prompting a provider", async () => {
@@ -343,25 +425,24 @@ describe("Dashboard API", () => {
     process.env.DASHBOARD_PI_AGENT = "true";
 
     try {
-      await withServer(true, async (baseUrl) => {
-        await fetch(`${baseUrl}/api/plugins/core.pi-chat/enabled`, {
-          method: "PUT",
-          body: JSON.stringify({ enabled: true }),
-        });
+      await withServer(
+        true,
+        async (baseUrl) => {
+          const response = await fetch(`${baseUrl}/api/agent/status`);
 
-        const response = await fetch(`${baseUrl}/api/agent/status`);
-
-        expect(response.status).toBe(200);
-        await expect(response.json()).resolves.toMatchObject({
-          available: true,
-          message: "Pi SDK chat agent is enabled.",
-          toolPolicy: {
-            rawFilesystemToolsEnabled: false,
-            shellToolsEnabled: false,
-            writeToolsEnabled: false,
-          },
-        });
-      });
+          expect(response.status).toBe(200);
+          await expect(response.json()).resolves.toMatchObject({
+            available: true,
+            message: "Pi SDK chat agent is enabled.",
+            toolPolicy: {
+              rawFilesystemToolsEnabled: false,
+              shellToolsEnabled: false,
+              writeToolsEnabled: false,
+            },
+          });
+        },
+        { piChatEnabled: true },
+      );
     } finally {
       if (previousPiAgent === undefined) {
         delete process.env.DASHBOARD_PI_AGENT;
@@ -375,11 +456,6 @@ describe("Dashboard API", () => {
     await withServer(
       true,
       async (baseUrl) => {
-        await fetch(`${baseUrl}/api/plugins/core.pi-chat/enabled`, {
-          method: "PUT",
-          body: JSON.stringify({ enabled: true }),
-        });
-
         const response = await fetch(`${baseUrl}/api/agent/prompt`, {
           method: "POST",
           body: JSON.stringify({
@@ -391,7 +467,7 @@ describe("Dashboard API", () => {
         expect(response.status).toBe(200);
         await expect(response.text()).resolves.toContain("Pi test response about Daily: Summarize");
       },
-      { agent: createFakePiChatAgentService() },
+      { agent: createFakePiChatAgentService(), piChatEnabled: true },
     );
   });
 
@@ -417,11 +493,6 @@ describe("Dashboard API", () => {
     await withServer(
       true,
       async (baseUrl) => {
-        await fetch(`${baseUrl}/api/plugins/core.pi-chat/enabled`, {
-          method: "PUT",
-          body: JSON.stringify({ enabled: true }),
-        });
-
         const response = await fetch(`${baseUrl}/api/agent/prompt`, {
           method: "POST",
           body: JSON.stringify({ prompt: "Second prompt" }),
@@ -432,7 +503,7 @@ describe("Dashboard API", () => {
           error: "Pi chat is already responding",
         });
       },
-      { agent: busyAgent },
+      { agent: busyAgent, piChatEnabled: true },
     );
   });
 
@@ -461,18 +532,13 @@ describe("Dashboard API", () => {
     await withServer(
       true,
       async (baseUrl) => {
-        await fetch(`${baseUrl}/api/plugins/core.pi-chat/enabled`, {
-          method: "PUT",
-          body: JSON.stringify({ enabled: true }),
-        });
-
         const response = await fetch(`${baseUrl}/api/agent/abort`, { method: "POST" });
 
         expect(response.status).toBe(200);
         await expect(response.json()).resolves.toMatchObject({ aborted: true });
         expect(abortCalls).toBe(1);
       },
-      { agent: abortableAgent },
+      { agent: abortableAgent, piChatEnabled: true },
     );
   });
 
@@ -510,11 +576,6 @@ describe("Dashboard API", () => {
     await withServer(
       true,
       async (baseUrl) => {
-        await fetch(`${baseUrl}/api/plugins/core.pi-chat/enabled`, {
-          method: "PUT",
-          body: JSON.stringify({ enabled: true }),
-        });
-
         const response = await fetch(`${baseUrl}/api/agent/prompt`, {
           method: "POST",
           body: JSON.stringify({ prompt: "Use tools", selectedNotePath: "Daily.md" }),
@@ -534,6 +595,7 @@ describe("Dashboard API", () => {
             return [{ path: "Daily.md", title: "Daily", snippet: null, mtimeIso: new Date(0).toISOString() }];
           },
         },
+        piChatEnabled: true,
       },
     );
   });
@@ -562,20 +624,14 @@ describe("Dashboard API", () => {
       async abort(): Promise<void> {},
     };
 
+    await setDashboardPluginEnabled(otherVaultRoot, "core.pi-chat", true);
+
     await withServer(
       true,
       async (baseUrl) => {
-        await fetch(`${baseUrl}/api/plugins/core.pi-chat/enabled`, {
-          method: "PUT",
-          body: JSON.stringify({ enabled: true }),
-        });
         await fetch(`${baseUrl}/api/vault/root`, {
           method: "PUT",
           body: JSON.stringify({ path: otherVaultRoot }),
-        });
-        await fetch(`${baseUrl}/api/plugins/core.pi-chat/enabled`, {
-          method: "PUT",
-          body: JSON.stringify({ enabled: true }),
         });
 
         const response = await fetch(`${baseUrl}/api/agent/prompt`, {
@@ -587,7 +643,7 @@ describe("Dashboard API", () => {
         await expect(response.text()).resolves.toBe("Project.md");
         expect(seenVaultRoots).toEqual([path.resolve(otherVaultRoot)]);
       },
-      { agent: rootAwareAgent },
+      { agent: rootAwareAgent, piChatEnabled: true },
     );
   });
 
