@@ -2,11 +2,11 @@
 
 ## Resume Here
 
-- Current state: implemented, committed, and `/sdd-review` returned `ready`
-- Last completed action: reran `/sdd-review` against committed `change/pi-chat-sidebar` and updated `review.md` to `ready`
-- Next action: merge-and-close into `develop` when authorized
-- Active branch/ref: `change/pi-chat-sidebar`
-- Expected dirty files: Pi chat implementation, tests, README/CHANGELOG, Epic, ADRs, and this change folder; unrelated pre-existing `.llm/epic-template-backups/...bak` deletion remains outside this change
+- Current state: merged into `develop`; closed
+- Last completed action: fast-forwarded `develop` through `change/resizable-collapsible-sidebars`, which includes the reviewed Pi chat stack
+- Next action: none
+- Active branch/ref: `develop`
+- Expected dirty files: none after closeout commit
 - Known blockers: none; provider/model choice for live playtest can remain an implementation assumption
 
 ## Task Checklist
@@ -89,8 +89,8 @@
 - [x] 6.6 Record manual UI confirmation status as `not applicable`, `pending Taylor`, `Taylor confirmed`, or `accepted gap`.
 - [x] 6.7 Confirm proposal/design/tasks/review artifacts do not still claim completed work is not implemented, not verified, pending, or accepted under obsolete manual status vocabulary.
 - [x] 6.8 Confirm closeout state has no contradictory Resume Here, checklist, review, manual confirmation, changelog, ADR, PR/merge, deferred-gap, or folder-location claims.
-- [ ] 6.9 Create a PR or merge only after `sdd-review` is ready and the app branch policy plus user authorization allow it.
-- [ ] 6.10 After review/PR/merge/acceptance is complete, move this change folder to `docs/changes/closed/`.
+- [x] 6.9 Create a PR or merge only after `sdd-review` is ready and the app branch policy plus user authorization allow it.
+- [x] 6.10 After review/PR/merge/acceptance is complete, move this change folder to `docs/changes/closed/`.
 
 ## Implementation Ledger
 
@@ -220,10 +220,10 @@ Record `/sdd-propose --replan` updates when implementation or feedback discovers
 - ADR status: accepted for Core Plugin registry and Dashboard-mediated Pi access
 - Changelog current: yes
 - `sdd-review` verdict: ready
-- Review record: `docs/changes/2026-07-05-pi-chat-sidebar/review.md`
+- Review record: `docs/changes/closed/2026-07-05-pi-chat-sidebar/review.md`
 - `review.md` findings resolved: yes
 - Planning updates resolved: yes
 - Manual UI confirmation status: pending Taylor
-- PR / merge state: ready for local merge to `develop` when authorized
+- PR / merge state: merged into `develop` by fast-forward to `806c639`; no remote PR created or required for routine non-production integration
 - Deferred scope accepted: writes, raw Pi tools, persistent sessions, provider setup UI, dynamic community plugins, public plugin SDK, Next.js migration, plugin permission model, and live-provider playtest deferred
-- Change moved to `docs/changes/closed/`: no
+- Change moved to `docs/changes/closed/`: yes

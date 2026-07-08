@@ -2,11 +2,11 @@
 
 ## Resume Here
 
-- Current state: `/sdd-review` passed after safe read-only app-config and root-switch remediation; ready for merge-and-close when authorized
-- Last completed action: refreshed `review.md`, fixed the second read-only finding, and reran focused/broad verification
-- Next action: merge `change/resizable-collapsible-sidebars` into `develop` and close the change when authorized
-- Active branch/ref: `change/resizable-collapsible-sidebars` stacked on `change/pi-chat-sidebar`
-- Expected dirty files: none after artifact refresh commit
+- Current state: merged into `develop`; closed
+- Last completed action: fast-forwarded `develop` through `806c639`
+- Next action: none
+- Active branch/ref: `develop`
+- Expected dirty files: none after closeout commit
 - Known blockers: none; Taylor manual UI confirmation remains pending for interaction feel
 
 ## Task Checklist
@@ -78,8 +78,8 @@
 - [x] 6.6 Record manual UI confirmation status as `not applicable`, `pending Taylor`, `Taylor confirmed`, or `accepted gap`.
 - [x] 6.7 Confirm proposal/design/tasks/review artifacts do not still claim completed work is not implemented, not verified, pending, or accepted under obsolete manual status vocabulary.
 - [x] 6.8 Confirm closeout state has no contradictory Resume Here, checklist, review, manual confirmation, changelog, ADR, PR/merge, deferred-gap, or folder-location claims.
-- [ ] 6.9 Create a PR or merge only after `sdd-review` is ready and the app branch policy plus user authorization allow it.
-- [ ] 6.10 After review/PR/merge/acceptance is complete, move this change folder to `docs/changes/closed/`.
+- [x] 6.9 Create a PR or merge only after `sdd-review` is ready and the app branch policy plus user authorization allow it.
+- [x] 6.10 After review/PR/merge/acceptance is complete, move this change folder to `docs/changes/closed/`.
 
 ## Implementation Ledger
 
@@ -188,10 +188,10 @@ Record `/sdd-propose --replan` updates when implementation or feedback discovers
 - ADR status: not applicable
 - Changelog current: yes
 - `sdd-review` verdict: ready after review remediation
-- Review record: `docs/changes/2026-07-07-resizable-collapsible-sidebars/review.md`
+- Review record: `docs/changes/closed/2026-07-07-resizable-collapsible-sidebars/review.md`
 - `review.md` findings resolved: yes, read-only app-config writes now fail closed, read-only plugin/layout GETs avoid creating config, and read-only root switching avoids `.dashboard`/index writes
 - Planning updates resolved: yes
 - Manual UI confirmation status: pending Taylor
-- PR / merge state: not started; implementation committed as `4d1950a`; manual UI/UX feedback committed as `5473e33`; review remediations committed as `3446090` and `532cd58`; branch is stacked on `change/pi-chat-sidebar`
+- PR / merge state: merged into `develop` by fast-forward to `806c639`; no remote PR created or required for routine non-production integration
 - Deferred scope accepted: mobile drawers, layout presets, dockable panels, split editors, plugin pane APIs, and workspace tabs deferred
-- Change moved to `docs/changes/closed/`: no
+- Change moved to `docs/changes/closed/`: yes

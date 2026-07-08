@@ -60,8 +60,8 @@ This is a shell/layout refinement only. It does not change note browsing, search
 
 ## Change Folder
 
-- Active location: `docs/changes/2026-07-07-resizable-collapsible-sidebars/`
-- Closed location: `docs/changes/closed/2026-07-07-resizable-collapsible-sidebars/`
+- Former active location: `docs/changes/2026-07-07-resizable-collapsible-sidebars/`
+- Current closed location: `docs/changes/closed/2026-07-07-resizable-collapsible-sidebars/`
 
 ## Impact
 

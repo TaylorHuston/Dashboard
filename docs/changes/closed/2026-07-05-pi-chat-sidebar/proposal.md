@@ -61,8 +61,8 @@ The first version is read-only for Markdown content. Pi may use Dashboard-owned 
 
 ## Change Folder
 
-- Active location: `docs/changes/2026-07-05-pi-chat-sidebar/`
-- Closed location: `docs/changes/closed/2026-07-05-pi-chat-sidebar/`
+- Former active location: `docs/changes/2026-07-05-pi-chat-sidebar/`
+- Current closed location: `docs/changes/closed/2026-07-05-pi-chat-sidebar/`
 
 ## Impact
 

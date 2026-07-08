@@ -197,7 +197,7 @@ The system SHALL keep sidebar layout controls accessible and preserve existing r
 - `Verified By` or `Verification Gaps` entries that must be rewritten or reclassified:
   - Add new E2E evidence for the shell behavior rather than reusing fixed-width sidebar tests as proof of adjustable behavior.
 - Closed or active change artifacts likely to need lifecycle/status cleanup:
-  - Active Pi chat change `docs/changes/2026-07-05-pi-chat-sidebar/` may need no historical edits, but `/sdd-apply` should avoid contradicting its right-sidebar placement assertions.
+  - The Pi chat change was stacked under this branch and closed alongside this change after merge.
 - Manual confirmation status updates expected:
   - New manual UI confirmation for the adjustable shell controls.
 
