@@ -188,6 +188,100 @@ describe("Dashboard API", () => {
     });
   });
 
+  it("DASH-012 R3-S1 saves and reloads sidebar layout config for the active root", async () => {
+    await withServer(true, async (baseUrl) => {
+      const updateResponse = await fetch(`${baseUrl}/api/layout/sidebars`, {
+        method: "PUT",
+        body: JSON.stringify({
+          leftWidth: 336,
+          rightWidth: 384,
+          leftCollapsed: true,
+          rightCollapsed: false,
+        }),
+      });
+
+      expect(updateResponse.status).toBe(200);
+      await expect(updateResponse.json()).resolves.toEqual({
+        leftWidth: 336,
+        rightWidth: 384,
+        leftCollapsed: true,
+        rightCollapsed: false,
+      });
+
+      const getResponse = await fetch(`${baseUrl}/api/layout/sidebars`);
+      await expect(getResponse.json()).resolves.toEqual({
+        leftWidth: 336,
+        rightWidth: 384,
+        leftCollapsed: true,
+        rightCollapsed: false,
+      });
+      await expect(readFile(path.join(vaultRoot, ".dashboard", "config.json"), "utf8")).resolves
+        .toContain('"leftWidth": 336');
+    });
+  });
+
+  it("DASH-012 R3-S2 keeps sidebar layout config scoped to the active root", async () => {
+    await withServer(true, async (baseUrl) => {
+      await fetch(`${baseUrl}/api/layout/sidebars`, {
+        method: "PUT",
+        body: JSON.stringify({
+          leftWidth: 336,
+          rightWidth: 384,
+          leftCollapsed: true,
+          rightCollapsed: false,
+        }),
+      });
+
+      await fetch(`${baseUrl}/api/vault/root`, {
+        method: "PUT",
+        body: JSON.stringify({ path: otherVaultRoot }),
+      });
+
+      const switchedRootResponse = await fetch(`${baseUrl}/api/layout/sidebars`);
+      await expect(switchedRootResponse.json()).resolves.toEqual({
+        leftWidth: 270,
+        rightWidth: 300,
+        leftCollapsed: false,
+        rightCollapsed: false,
+      });
+    });
+  });
+
+  it("DASH-012 R3-S3 returns sanitized sidebar layout values for invalid config", async () => {
+    await ensureDashboardAppState(vaultRoot);
+    await writeFile(
+      path.join(vaultRoot, ".dashboard", "config.json"),
+      JSON.stringify({
+        version: 1,
+        layout: {
+          sidebars: {
+            leftWidth: 20,
+            rightWidth: "wide",
+            leftCollapsed: "yes",
+            rightCollapsed: true,
+          },
+        },
+      }),
+      "utf8",
+    );
+
+    await withServer(
+      true,
+      async (baseUrl) => {
+        const response = await fetch(`${baseUrl}/api/layout/sidebars`);
+
+        expect(response.status).toBe(200);
+        await expect(response.json()).resolves.toEqual({
+          leftWidth: 220,
+          rightWidth: 300,
+          leftCollapsed: false,
+          rightCollapsed: true,
+        });
+      },
+      { initializeAppState: false },
+    );
+  });
+
   it("DASH-011 R1-S3 returns a clear disabled response for Pi agent routes", async () => {
     await withServer(true, async (baseUrl) => {
       const response = await fetch(`${baseUrl}/api/agent/prompt`, {

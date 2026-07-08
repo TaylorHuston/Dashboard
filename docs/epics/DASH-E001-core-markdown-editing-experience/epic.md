@@ -2,7 +2,7 @@
 id: DASH-E001
 status: active
 created: 2026-06-12
-modified: 2026-07-02
+modified: 2026-07-07
 last_verified:
 stories:
   - DASH-001
@@ -16,6 +16,7 @@ stories:
   - DASH-009
   - DASH-010
   - DASH-011
+  - DASH-012
 ---
 
 # DASH-E001 Core Markdown Editing Experience
@@ -33,7 +34,7 @@ A user starts by choosing a local Markdown directory, browses its Markdown files
 Users can complete the basic Markdown editing loop in Dashboard while preserving the local directory as the source of truth and keeping writes explicit, scoped, and safe.
 
 ## Current Scope
-This Epic covers the core local Markdown editing journey: selecting an active directory from Settings, navigating Markdown files as a tree, inspecting YAML properties, switching between rendered and raw Markdown views, editing note content, protecting unsaved drafts, and saving through the local API when write mode is explicitly enabled.
+This Epic covers the core local Markdown editing journey: selecting an active directory from Settings, navigating Markdown files as a tree, inspecting YAML properties, adjusting the left navigation and right context sidebars, switching between rendered and raw Markdown views, editing note content, protecting unsaved drafts, and saving through the local API when write mode is explicitly enabled.
 
 It intentionally focuses on the editor foundation before broader structured-knowledge features such as note types, relations, backlinks, dashboards, task workflows, or broad plugin ecosystems. A narrow optional Core Plugin surface is accepted only where it directly supports the note-adjacent editing workbench.
 
@@ -68,6 +69,7 @@ Candidate Stories are planning signals only. They are not accepted Epic/Story tr
 | DASH-009 | implemented | Search Indexed Markdown Files | 2026-07-01 |  |
 | DASH-010 | implemented | Open Settings Panel | 2026-07-02 |  |
 | DASH-011 | implemented | Core Plugin Pi Chat Agent | 2026-07-05 | Read-only optional agent chat; write-capable AI editing remains deferred. |
+| DASH-012 | implemented | Adjustable Workbench Sidebars | 2026-07-07 | Left/right sidebar resize, collapse/expand, and root-scoped layout persistence. |
 
 ## Stories
 ### Story DASH-001: Choose Markdown Directory in UI
@@ -317,6 +319,7 @@ The system SHALL expose directory expansion, file selection, focus, and selected
 #### Story Notes
 
 - Keep the file browser scoped to Markdown notes for this Story. Browsing arbitrary local non-Markdown files remains owned by the directory chooser Story and future file-management Stories.
+- User-driven left-sidebar collapse from `DASH-012` is an intentional workbench state. This Story requires the tree to be available when the file browser is expanded, and collapse/expand must not reset tree selection or useful expansion state.
 - The web app imports `@dashboard/vault-core/markdown-note-tree` instead of the package root so browser builds do not pull Node filesystem modules into the client bundle.
 - No in-repo web component test harness exists yet; browser-level Playwright smoke checks covered the required UI interaction behavior for this Story.
 - `verified` status and `last_verified: 2026-06-12` record Taylor acceptance of the current directory tree file browser behavior. A separate acceptance walkthrough report was not found during the 2026-06-17 Story verification fix pass.
@@ -418,6 +421,7 @@ The system SHALL keep the Properties section focused on note YAML properties, no
 
 - This Story should preserve raw Markdown content exactly; displaying YAML properties must not rewrite frontmatter.
 - Implementation note: selected note YAML properties are returned by the local note-read API and rendered in the right sidebar without the previous App Metadata group.
+- User-driven right-sidebar collapse from `DASH-012` is an intentional workbench state. This Story requires Properties to remain the right-sidebar content when expanded, while responsive or user-driven collapse may temporarily hide the panel.
 - `verified` status and `last_verified: 2026-06-12` record Taylor acceptance of the current YAML properties behavior. A separate acceptance walkthrough report was not found during the 2026-06-18 Story verification fix pass.
 
 ### Story DASH-004: Toggle Rendered and Raw Markdown
@@ -1222,7 +1226,7 @@ As a local Dashboard user, I want a settings panel for app-level local state and
 
 ##### Requirement R1: Settings Entry Point
 
-The system SHALL expose Settings from a gear icon in the left sidebar.
+The system SHALL expose Settings from a gear icon in the left sidebar, including when the file browser content is collapsed.
 
 ###### Scenario R1-S1: Gear Opens Settings
 
@@ -1323,6 +1327,7 @@ The system SHALL keep Settings local and preserve existing unsaved-draft protect
 - Settings currently shows read-only app-state information plus the existing active-directory change flow. Editable `.dashboard` config fields, index rebuild/reset controls, plugin settings, and command-palette settings remain deferred.
 - The directory browser is still the authoritative filesystem chooser and validation path; Settings is the entry point, not a new filesystem API.
 - Settings intentionally shows local paths and summary metadata only. It does not show note bodies, search snippets, or raw `.dashboard/config.json` contents.
+- `DASH-012` keeps the Settings gear available in the collapsed left-sidebar rail so app settings remain reachable when navigation is hidden.
 
 ### Story DASH-011: Core Plugin Pi Chat Agent
 
@@ -1359,7 +1364,7 @@ The system SHALL register Pi chat as a statically shipped Core Plugin with expli
 
 ##### Requirement R2: Right Sidebar Chat Surface
 
-The system SHALL provide a chat section under the selected note's Properties panel in the right sidebar.
+The system SHALL provide a chat section under the selected note's Properties panel when the right sidebar is expanded.
 
 ###### Scenario R2-S1: Chat Appears Below Properties
 
@@ -1517,6 +1522,146 @@ The system SHALL preserve Dashboard's local-first safety model while the chat fe
 
 - Taylor manual UI acceptance is pending for placement, transcript readability, prompt ergonomics, and failure-state clarity.
 - Live-provider testing depends on an intentionally configured Pi provider/model and is not required for deterministic CI-style coverage.
+
+#### Story Notes
+
+- `DASH-012` covers user-driven right-sidebar collapse and expansion. Pi chat remains enabled while collapsed, but its panel is intentionally hidden until the right sidebar is expanded.
+
+### Story DASH-012: Adjustable Workbench Sidebars
+
+Status: implemented
+Created: 2026-07-07
+Modified: 2026-07-07
+Last verified: 2026-07-07
+
+As a Markdown knowledge-base maintainer, I want to resize and collapse the navigation and context sidebars, so that I can balance browsing, editing, and note context space for the task I am doing.
+
+#### Requirements And Scenarios
+
+##### Requirement R1: Sidebar Resize
+
+The system SHALL let the user resize both desktop sidebars within safe width limits while preserving a usable editor area.
+
+###### Scenario R1-S1: Resize Left Sidebar
+
+- WHEN the user drags or keyboard-adjusts the left sidebar resize handle on a desktop-width viewport
+- THEN the file browser width changes within the allowed minimum and maximum
+- AND the editor area adjusts without horizontal overflow.
+
+###### Scenario R1-S2: Resize Right Sidebar
+
+- WHEN the user drags or keyboard-adjusts the right sidebar resize handle on a desktop-width viewport
+- THEN the Properties/plugin sidebar width changes within the allowed minimum and maximum
+- AND the editor area adjusts without covering the right sidebar.
+
+###### Scenario R1-S3: Resize Clamps To Safe Bounds
+
+- WHEN a resize would make a sidebar too narrow, too wide, or leave the editor below its minimum usable width
+- THEN Dashboard clamps the layout to safe bounds
+- AND no text, controls, or editor surface overlap incoherently.
+
+##### Requirement R2: Collapse And Expand
+
+The system SHALL let the user collapse and expand the left and right sidebars independently.
+
+###### Scenario R2-S1: Collapse Left Sidebar
+
+- WHEN the user collapses the left sidebar
+- THEN the file browser/search content is hidden
+- AND the editor expands into the freed space
+- AND accessible controls remain available to expand the sidebar and open Settings.
+
+###### Scenario R2-S2: Collapse Right Sidebar
+
+- WHEN the user collapses the right sidebar
+- THEN Properties and enabled plugin panels are hidden
+- AND the editor expands into the freed space
+- AND an accessible control remains available to expand the sidebar again.
+
+###### Scenario R2-S3: Expand Restores Useful Width
+
+- WHEN the user expands a collapsed sidebar
+- THEN Dashboard restores that sidebar to its last saved width when available
+- AND falls back to the default sidebar width when no valid saved width exists.
+
+##### Requirement R3: Layout Persistence And Recovery
+
+The system SHALL persist valid sidebar layout preferences as Dashboard-owned app state and recover from missing or invalid values.
+
+###### Scenario R3-S1: Saved Layout Reloads
+
+- WHEN the user resizes or collapses a sidebar and reloads Dashboard against the same active root
+- THEN Dashboard restores the saved sidebar widths and collapsed states from Dashboard-owned app state.
+
+###### Scenario R3-S2: Root Switch Uses That Root's App State
+
+- WHEN the user switches the active root
+- THEN Dashboard loads the sidebar layout state associated with the new root's `.dashboard` app state
+- AND does not leak the previous root's layout config into the new root.
+
+###### Scenario R3-S3: Invalid Layout Config Recovers
+
+- WHEN `.dashboard/config.json` is missing layout values or contains invalid sidebar widths or collapsed-state values
+- THEN Dashboard falls back to safe default layout values
+- AND continues to load notes normally.
+
+##### Requirement R4: Accessibility And Responsive Safety
+
+The system SHALL keep sidebar layout controls accessible and preserve existing responsive behavior.
+
+###### Scenario R4-S1: Controls Are Keyboard Accessible
+
+- WHEN a keyboard user reaches sidebar layout controls
+- THEN collapse/expand controls can be activated from the keyboard
+- AND resize controls expose keyboard-supported width adjustments.
+
+###### Scenario R4-S2: Sidebar State Is Discernible
+
+- WHEN a sidebar is expanded, collapsed, or resizeable
+- THEN assistive technology can identify the control purpose and expanded/collapsed state
+- AND focus is not trapped inside hidden sidebar content.
+
+###### Scenario R4-S3: Narrow Viewports Do Not Overflow
+
+- WHEN the viewport is narrow enough for existing responsive shell rules to hide or stack sidebars
+- THEN saved desktop sidebar widths do not create horizontal overflow
+- AND the editor remains reachable.
+
+#### Implemented By
+
+| Path | Role | Recheck Trigger |
+|---|---|---|
+| `packages/vault-core/src/index.ts` | Primary | Defines default sidebar layout, width limits, layout normalization, and root-scoped `.dashboard/config.json` read/write helpers. |
+| `apps/server/src/http.ts` | Primary | Exposes `GET /api/layout/sidebars` and `PUT /api/layout/sidebars` so the browser persists layout through the local API instead of direct filesystem access. |
+| `apps/web/src/App.tsx` | Primary | Owns sidebar layout state, config loading after root changes, pointer and keyboard resize handlers, collapse/expand controls, and hidden-content rendering. |
+| `apps/web/src/styles.css` | Primary | Applies CSS grid variables, collapsed rails, resize handles, focus affordances, and responsive overflow safety. |
+| `packages/vault-core/src/index.test.ts` | Verification support | Covers layout normalization and `.dashboard/config.json` persistence. |
+| `apps/server/src/http.test.ts` | Verification support | Covers local API persistence, root scoping, and invalid config recovery. |
+| `tests/e2e/dashboard-fixture.spec.ts` | Verification support | Covers visible resize, collapse/expand, reload persistence, Settings access while collapsed, and no horizontal overflow. |
+| `README.md` | Supporting | Documents root-scoped sidebar layout state under `.dashboard/config.json`. |
+| `CHANGELOG.md` | Supporting | Records the user-visible workbench layout behavior under `Unreleased` / `Added`. |
+
+#### Verified By
+
+| Requirement / Scenario | Evidence | Proves | Status |
+|---|---|---|---|
+| R3-S3 | `packages/vault-core/src/index.test.ts` - `DASH-012 R3-S3 normalizes missing or invalid sidebar layout values` | Missing and malformed layout config falls back to safe defaults or clamps invalid widths. | Passing |
+| R3-S1 | `packages/vault-core/src/index.test.ts` - `DASH-012 R3-S1 persists sanitized sidebar layout in Dashboard config` | Valid sidebar widths and collapsed states persist under `.dashboard/config.json`. | Passing |
+| R3-S1 | `apps/server/src/http.test.ts` - `DASH-012 R3-S1 saves and reloads sidebar layout config for the active root` | The local API writes layout config and later reads the same active-root layout values. | Passing |
+| R3-S2 | `apps/server/src/http.test.ts` - `DASH-012 R3-S2 keeps sidebar layout config scoped to the active root` | Switching roots loads the new root's layout defaults instead of leaking the prior root's saved layout. | Passing |
+| R3-S3 | `apps/server/src/http.test.ts` - `DASH-012 R3-S3 returns sanitized sidebar layout values for invalid config` | The API returns safe values from invalid config while the app state remains loadable. | Passing |
+| R1, R2, R4 | `tests/e2e/dashboard-fixture.spec.ts` - `resizes, collapses, expands, and reloads both workbench sidebars` | Pointer-drag resizing changes both sidebars, keyboard resizing reaches safe bounds, both sidebars collapse and expand independently, the Settings gear stays reachable while the left sidebar is collapsed, saved collapsed states reload, expanded sidebars restore saved widths, and the page has no horizontal overflow while collapsed. | Passing |
+| R1-R4 | `pnpm --filter @dashboard/vault-core test -- --runInBand`; `pnpm --filter @dashboard/server test -- --runInBand`; `pnpm typecheck` | Focused unit/API tests and all package TypeScript checks pass for the config, route, and UI contracts. | Passing |
+
+#### Verification Gaps
+
+- Taylor manual UI confirmation is pending for resize handle feel, collapsed rail orientation, and the practical default width bounds.
+
+#### Story Notes
+
+- Sidebar layout state is optional Dashboard app config. The SQLite index remains disposable and is not involved in this Story.
+- Narrow viewport behavior keeps the existing responsive shell authority: the right sidebar can still be hidden by media queries even when saved layout says it is expanded.
+- Collapsing a sidebar hides content without disabling the underlying feature state. File browsing, Properties, Settings, and Pi chat remain available again when the relevant sidebar is expanded.
 
 ## Cross-Story Concerns
 - **Source fidelity:** raw Markdown, YAML frontmatter, wiki links, embeds, Dataview/query blocks, and task syntax must remain inspectable and preserved when editing or saving.

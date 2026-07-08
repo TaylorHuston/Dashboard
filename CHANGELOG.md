@@ -13,6 +13,7 @@ The format is based on Keep a Changelog 1.1.0.
 - Keep the local `.dashboard/index.sqlite` Markdown file catalog current for creates, edits, deletes, moves, and renames while preserving Markdown files as the source of truth.
 - Add sidebar search for indexed Markdown titles, paths, and body text using the disposable local SQLite index.
 - Add optional `core.pi-chat` Core Plugin with a right-sidebar chat panel, config-backed enablement, fake-agent test mode, an opt-in live Pi SDK adapter, and Dashboard-mediated read-only selected-note/index context.
+- Add resizable and collapsible left and right workbench sidebars with root-scoped layout persistence.
 
 ### Changed
 

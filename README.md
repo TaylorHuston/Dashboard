@@ -16,6 +16,7 @@ The app defaults to Taylor's local vault at `/Users/taylor/src/my-life/my-vault`
 - Open Settings from the sidebar gear to inspect the active directory, read-only/read-write mode, note count, and local SQLite index database path.
 - Enable or disable the optional `core.pi-chat` Core Plugin from Settings.
 - Use the optional Pi chat panel below Properties for read-only note-adjacent assistance when an agent provider is available, or deterministic fake-agent testing is enabled.
+- Resize, collapse, expand, and reload the left navigation sidebar and right properties/plugin sidebar with layout state stored in `.dashboard/config.json`.
 - Keep the local SQLite file catalog current for Markdown creates, edits, deletes, moves, and renames through rebuildable source reconciliation, API write hooks, and watcher hints.
 - Search indexed Markdown notes by title, relative path, and body text from the sidebar, with local snippets and draft-safe result selection.
 - Keep unsaved drafts protected when selecting another file, refreshing, or changing the active directory.
@@ -59,7 +60,7 @@ DASHBOARD_VAULT_PATH=/path/to/vault pnpm dev
 
 You can also change the active directory at runtime from Settings. Open the sidebar gear, choose `Choose Directory`, and use the in-app modal directory browser. The server validates the confirmed directory before switching, keeps read-only/read-write mode unchanged, and leaves the previous directory active if the selection is invalid.
 
-Dashboard keeps app-owned local state in `.dashboard/` under the active Markdown directory root. This follows the inspectable root-level app-directory pattern familiar from Obsidian, but `.dashboard/` is Dashboard-owned and is not compatible with `.obsidian/`. The directory contains files such as `config.json` and `index.sqlite`; Dashboard excludes it from note browsing and note read/write/rename operations. Settings displays the current `.dashboard/index.sqlite` path as read-only local app-state information.
+Dashboard keeps app-owned local state in `.dashboard/` under the active Markdown directory root. This follows the inspectable root-level app-directory pattern familiar from Obsidian, but `.dashboard/` is Dashboard-owned and is not compatible with `.obsidian/`. The directory contains files such as `config.json` and `index.sqlite`; Dashboard excludes it from note browsing and note read/write/rename operations. Settings displays the current `.dashboard/index.sqlite` path as read-only local app-state information. Workbench sidebar widths and collapsed states are optional config values under `.dashboard/config.json`; invalid or missing layout values fall back to safe defaults.
 
 The SQLite database is disposable derived state. Markdown files and Dashboard-owned plaintext config are the source of truth. Dashboard can use an existing local index immediately at startup, while root switch, API writes/renames, targeted watcher hints, periodic reconciliation, and explicit rebuilds reconcile or refresh a Markdown catalog with path, title, size, modified time, content hash, and derived full-text search rows for title, path, and Markdown body content. Deleting `.dashboard/index.sqlite` should only require Dashboard to rebuild the catalog and search rows from source files.
 

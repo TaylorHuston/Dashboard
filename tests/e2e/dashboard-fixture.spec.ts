@@ -27,6 +27,14 @@ test.describe("Dashboard fixture vault", () => {
   test.beforeEach(async ({ page }) => {
     await page.request.put("/api/vault/root", { data: { path: fixtureVaultPath } });
     await page.request.put("/api/plugins/core.pi-chat/enabled", { data: { enabled: false } });
+    await page.request.put("/api/layout/sidebars", {
+      data: {
+        leftWidth: 270,
+        rightWidth: 300,
+        leftCollapsed: false,
+        rightCollapsed: false,
+      },
+    });
   });
 
   test("loads the fixture vault without touching the real vault", async ({ page }) => {
@@ -186,9 +194,122 @@ test.describe("Dashboard fixture vault", () => {
     await page.request.put("/api/plugins/core.pi-chat/enabled", { data: { enabled: true } });
     await page.reload();
 
-    await expect(page.getByLabel("Note properties")).toBeHidden();
+    await expect(page.getByRole("complementary", { name: "Note properties" })).toBeHidden();
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
     expect(overflow).toBe(false);
+  });
+
+  test("resizes, collapses, expands, and reloads both workbench sidebars", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/");
+
+    const fileBrowser = page.getByRole("complementary", { name: "File browser" });
+    const rightbar = page.getByRole("complementary", { name: "Note properties" });
+    const leftResize = page.getByRole("separator", { name: "Resize file browser" });
+    const rightResize = page.getByRole("separator", { name: "Resize note properties" });
+
+    await expect(leftResize).toHaveAttribute("aria-valuenow", "270");
+    const leftBox = await leftResize.boundingBox();
+    expect(leftBox).not.toBeNull();
+    const leftStartX = leftBox!.x + leftBox!.width / 2;
+    const leftStartY = leftBox!.y + leftBox!.height / 2;
+    await leftResize.dispatchEvent("pointerdown", {
+      bubbles: true,
+      buttons: 1,
+      clientX: leftStartX,
+      clientY: leftStartY,
+      isPrimary: true,
+      pointerId: 1,
+      pointerType: "mouse",
+    });
+    await leftResize.dispatchEvent("pointermove", {
+      bubbles: true,
+      buttons: 1,
+      clientX: leftStartX + 48,
+      clientY: leftStartY,
+      isPrimary: true,
+      pointerId: 1,
+      pointerType: "mouse",
+    });
+    await leftResize.dispatchEvent("pointerup", {
+      bubbles: true,
+      buttons: 0,
+      clientX: leftStartX + 48,
+      clientY: leftStartY,
+      isPrimary: true,
+      pointerId: 1,
+      pointerType: "mouse",
+    });
+    await expect(leftResize).toHaveAttribute("aria-valuenow", "318");
+    await expect(fileBrowser).toHaveCSS("width", "318px");
+
+    await leftResize.press("End");
+    await expect(leftResize).toHaveAttribute("aria-valuenow", "420");
+    await expect(fileBrowser).toHaveCSS("width", "420px");
+
+    const rightBox = await rightResize.boundingBox();
+    expect(rightBox).not.toBeNull();
+    const rightStartX = rightBox!.x + rightBox!.width / 2;
+    const rightStartY = rightBox!.y + rightBox!.height / 2;
+    await rightResize.dispatchEvent("pointerdown", {
+      bubbles: true,
+      buttons: 1,
+      clientX: rightStartX,
+      clientY: rightStartY,
+      isPrimary: true,
+      pointerId: 2,
+      pointerType: "mouse",
+    });
+    await rightResize.dispatchEvent("pointermove", {
+      bubbles: true,
+      buttons: 1,
+      clientX: rightStartX - 52,
+      clientY: rightStartY,
+      isPrimary: true,
+      pointerId: 2,
+      pointerType: "mouse",
+    });
+    await rightResize.dispatchEvent("pointerup", {
+      bubbles: true,
+      buttons: 0,
+      clientX: rightStartX - 52,
+      clientY: rightStartY,
+      isPrimary: true,
+      pointerId: 2,
+      pointerType: "mouse",
+    });
+    await expect(rightResize).toHaveAttribute("aria-valuenow", "352");
+    await expect(rightbar).toHaveCSS("width", "352px");
+
+    await rightResize.press("End");
+    await expect(rightResize).toHaveAttribute("aria-valuenow", "480");
+    await expect(rightbar).toHaveCSS("width", "480px");
+
+    await page.getByRole("button", { name: "Collapse file browser" }).click();
+    await expect(page.getByLabel("Search Files")).toBeHidden();
+    await expect(page.getByRole("button", { name: "Open settings" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Expand file browser" })).toBeVisible();
+
+    await page.getByRole("button", { name: "Collapse note properties" }).click();
+    await expect(rightbar.getByRole("heading", { name: "Properties" })).toBeHidden();
+    await expect(page.getByRole("button", { name: "Expand note properties" })).toBeVisible();
+
+    const overflowWhileCollapsed = await page.evaluate(
+      () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+    );
+    expect(overflowWhileCollapsed).toBe(false);
+
+    await page.reload();
+    await expect(page.getByRole("button", { name: "Expand file browser" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Expand note properties" })).toBeVisible();
+
+    await page.getByRole("button", { name: "Expand file browser" }).click();
+    await expect(fileBrowser).toHaveCSS("width", "420px");
+    await expect(page.getByLabel("Search Files")).toBeVisible();
+
+    await page.getByRole("button", { name: "Expand note properties" }).click();
+    await expect(rightbar).toHaveCSS("width", "480px");
+    await expect(rightbar.getByRole("heading", { name: "Properties" })).toBeVisible();
   });
 
   test("browses nested Markdown files from the directory tree", async ({ page }) => {

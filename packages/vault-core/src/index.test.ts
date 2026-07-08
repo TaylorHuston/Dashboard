@@ -20,8 +20,10 @@ import {
   ensureDashboardAppState,
   getDashboardAppStatePaths,
   getDashboardIndexedFiles,
+  getDashboardSidebarLayout,
   listMarkdownNotes,
   loadDashboardAppConfig,
+  normalizeDashboardSidebarLayout,
   parseMarkdownYamlProperties,
   readMarkdownNote,
   reconcileDashboardIndex,
@@ -30,6 +32,7 @@ import {
   resolveDashboardPluginStates,
   resolveVaultPath,
   searchDashboardIndex,
+  setDashboardSidebarLayout,
   setDashboardPluginEnabled,
   validateVaultRoot,
   writeMarkdownNote,
@@ -125,6 +128,47 @@ describe("dashboard app state", () => {
     ).resolves.toEqual([{ id: "core.pi-chat", enabled: true }]);
     await expect(readFile(getDashboardAppStatePaths(vaultRoot).configPath, "utf8")).resolves
       .toContain('"core.pi-chat"');
+  });
+
+  it("DASH-012 R3-S3 normalizes missing or invalid sidebar layout values", () => {
+    expect(
+      normalizeDashboardSidebarLayout({
+        leftWidth: 10,
+        rightWidth: 9_999,
+        leftCollapsed: "yes",
+        rightCollapsed: true,
+      }),
+    ).toEqual({
+      leftWidth: 220,
+      rightWidth: 480,
+      leftCollapsed: false,
+      rightCollapsed: true,
+    });
+
+    expect(normalizeDashboardSidebarLayout(null)).toEqual({
+      leftWidth: 270,
+      rightWidth: 300,
+      leftCollapsed: false,
+      rightCollapsed: false,
+    });
+  });
+
+  it("DASH-012 R3-S1 persists sanitized sidebar layout in Dashboard config", async () => {
+    await setDashboardSidebarLayout(vaultRoot, {
+      leftWidth: 318,
+      rightWidth: 372,
+      leftCollapsed: true,
+      rightCollapsed: false,
+    });
+
+    await expect(getDashboardSidebarLayout(vaultRoot)).resolves.toEqual({
+      leftWidth: 318,
+      rightWidth: 372,
+      leftCollapsed: true,
+      rightCollapsed: false,
+    });
+    await expect(readFile(getDashboardAppStatePaths(vaultRoot).configPath, "utf8")).resolves
+      .toContain('"sidebars"');
   });
 
   it("rejects app state path traversal", () => {

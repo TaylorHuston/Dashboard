@@ -1,0 +1,166 @@
+# Tasks: Resizable Collapsible Sidebars
+
+## Resume Here
+
+- Current state: implementation complete; ready for `/sdd-review`
+- Last completed action: implemented and verified `DASH-E001/DASH-012`
+- Next action: run `/sdd-review`
+- Active branch/ref: `change/resizable-collapsible-sidebars` stacked on `change/pi-chat-sidebar`
+- Expected dirty files: `docs/changes/2026-07-07-resizable-collapsible-sidebars/`, `docs/epics/DASH-E001-core-markdown-editing-experience/epic.md`, `packages/vault-core/src/index.ts`, `packages/vault-core/src/index.test.ts`, `apps/server/src/http.ts`, `apps/server/src/http.test.ts`, `apps/web/src/App.tsx`, `apps/web/src/styles.css`, `tests/e2e/dashboard-fixture.spec.ts`, `README.md`, `CHANGELOG.md`
+- Known blockers: none; Taylor manual UI confirmation remains pending for interaction feel
+
+## Task Checklist
+
+### 1. Planning Quality
+
+- [x] 1.1 Summarize the proposed scope boundary and confirm any unresolved decisions.
+- [x] 1.2 Challenge each proposed Story for user-path fit, Epic ownership, and unnecessary UI-task fragmentation.
+- [x] 1.3 Refine Requirements and Scenarios into observable behavior, including happy path, responsive behavior, invalid config recovery, accessibility, and editor-overflow safety.
+- [x] 1.4 Record assumptions, open questions, candidate Stories, and deferred scope instead of silently promoting uncertain behavior into accepted Requirements.
+- [x] 1.5 Confirm the planned `Verified By` sections can become scenario-mapped evidence indexes.
+
+### 2. Epic Artifacts
+
+- [x] 2.1 Update `docs/epics/DASH-E001-core-markdown-editing-experience/epic.md`.
+- [x] 2.2 Add Story `DASH-012: Adjustable Workbench Sidebars`.
+- [x] 2.3 Confirm `DASH-012` has local Requirement IDs, local Scenario IDs, Implemented By, Verified By, and Verification Gaps.
+- [x] 2.4 Reconcile `DASH-002`, `DASH-003`, `DASH-010`, and `DASH-011` so intentional sidebar collapse does not contradict existing Story truth.
+
+### 3. Architecture Decisions
+
+- [x] 3.1 Confirm `design.md` compares viable technical options or records why only one path is reasonable.
+- [x] 3.2 Create or update ADRs named in `design.md` when the change makes durable architecture decisions.
+- [x] 3.3 Confirm ADR status is accurate: not applicable.
+
+### 4. Implementation
+
+- [x] 4.1 Implement `DASH-E001/DASH-012` Requirements through BDD/TDD phases.
+  - [x] Story: `DASH-E001/DASH-012` - Adjustable Workbench Sidebars
+    - [x] Requirement R1: Sidebar Resize
+      - [x] Scenario R1-S1: Resize Left Sidebar
+      - [x] Scenario R1-S2: Resize Right Sidebar
+      - [x] Scenario R1-S3: Resize Clamps To Safe Bounds
+    - [x] Requirement R2: Collapse And Expand
+      - [x] Scenario R2-S1: Collapse Left Sidebar
+      - [x] Scenario R2-S2: Collapse Right Sidebar
+      - [x] Scenario R2-S3: Expand Restores Useful Width
+    - [x] Requirement R3: Layout Persistence And Recovery
+      - [x] Scenario R3-S1: Saved Layout Reloads
+      - [x] Scenario R3-S2: Root Switch Uses That Root's App State
+      - [x] Scenario R3-S3: Invalid Layout Config Recovers
+    - [x] Requirement R4: Accessibility And Responsive Safety
+      - [x] Scenario R4-S1: Controls Are Keyboard Accessible
+      - [x] Scenario R4-S2: Sidebar State Is Discernible
+      - [x] Scenario R4-S3: Narrow Viewports Do Not Overflow
+- [x] 4.2 Add or extend config helpers for optional sidebar layout state in `.dashboard/config.json`.
+- [x] 4.3 Add web shell state, resize handles, collapse/expand controls, and safe width clamping.
+- [x] 4.4 Keep Settings reachable while the left sidebar is collapsed.
+- [x] 4.5 Keep right-sidebar content order intact when expanded.
+- [x] 4.6 Update Story-level Implemented By maps with current code locations.
+
+### 5. Verification
+
+- [x] 5.1 Add or update focused verification for each implemented Requirement and Scenario.
+- [x] 5.2 Update Story-level Verified By maps with scenario-mapped evidence, not chronological command logs.
+- [x] 5.3 Label evidence types where useful: focused automated test, broad supporting gate, deterministic E2E, manual UI confirmation, or debug/log inspection.
+- [x] 5.4 Verify ADR assumptions or record the remaining decision risk.
+- [x] 5.5 Run broad supporting gates: `pnpm test`, `pnpm typecheck`, and `pnpm build`.
+- [x] 5.6 Run relevant Playwright checks for sidebar resize/collapse and existing file browser/properties/Pi chat regressions.
+
+### 6. Review And Closeout
+
+- [x] 6.1 Update root `CHANGELOG.md` under `Unreleased` / `Added`.
+- [x] 6.2 Update README current features/local app-state notes if layout persistence changes documented behavior.
+- [ ] 6.3 Run `sdd-review` as the local PR gate for Requirements, Scenarios, Epic truth, tests, security, docs, changelog, ADR consistency, and branch readiness.
+- [ ] 6.4 Record review outcome as a `review.md` path, a clean review recorded in this ledger, or an explicit user-approved review waiver.
+- [ ] 6.5 Address any `review.md` findings or explicitly defer accepted non-blocking risks.
+- [x] 6.6 Record manual UI confirmation status as `not applicable`, `pending Taylor`, `Taylor confirmed`, or `accepted gap`.
+- [x] 6.7 Confirm proposal/design/tasks/review artifacts do not still claim completed work is not implemented, not verified, pending, or accepted under obsolete manual status vocabulary.
+- [x] 6.8 Confirm closeout state has no contradictory Resume Here, checklist, review, manual confirmation, changelog, ADR, PR/merge, deferred-gap, or folder-location claims.
+- [ ] 6.9 Create a PR or merge only after `sdd-review` is ready and the app branch policy plus user authorization allow it.
+- [ ] 6.10 After review/PR/merge/acceptance is complete, move this change folder to `docs/changes/closed/`.
+
+## Implementation Ledger
+
+Record meaningful Requirement, Scenario, enabling, or delegated slices as they happen. Keep entries short.
+
+| Date | Slice | Agent / Guidance | Files / Areas | Result | Commit / Ref |
+|---|---|---|---|---|---|
+| 2026-07-07 | Proposal | main; `sdd-propose` | `docs/changes/2026-07-07-resizable-collapsible-sidebars/` | Proposed adjustable left/right workbench sidebars with resize, collapse/expand, config persistence, accessibility, and responsive safety requirements. | pending |
+| 2026-07-07 | Discovery | main; `sdd-apply` | change artifacts, branch policy, app guidance, shell/config/server/test surfaces | Selected active change, confirmed no artifact blockers, created `change/resizable-collapsible-sidebars` stacked on the Pi chat branch because `DASH-012` reconciles `DASH-011` right-sidebar behavior not yet on `develop`. | uncommitted |
+| 2026-07-07 | `DASH-E001/DASH-012` R3 | main; `sdd-apply` | `packages/vault-core/src/index.ts`, `packages/vault-core/src/index.test.ts`, `apps/server/src/http.ts`, `apps/server/src/http.test.ts` | Added sanitized sidebar layout config defaults, root-scoped layout read/write helpers, and local API routes for `.dashboard/config.json` persistence and recovery. | uncommitted |
+| 2026-07-07 | `DASH-E001/DASH-012` R1, R2, R4 | main; `sdd-apply` | `apps/web/src/App.tsx`, `apps/web/src/styles.css`, `tests/e2e/dashboard-fixture.spec.ts` | Added CSS-grid sidebar layout variables, resize separator controls, collapsed rails, Settings access while left sidebar is collapsed, reload persistence, and E2E coverage. | uncommitted |
+| 2026-07-07 | Epic/docs reconciliation | main; `sdd-apply` | `docs/epics/DASH-E001-core-markdown-editing-experience/epic.md`, `README.md`, `CHANGELOG.md` | Added `DASH-012`, reconciled older sidebar-adjacent Stories, and documented the new user-visible layout behavior. | uncommitted |
+
+## Specialist Checkpoint
+
+| Date | Slice | Touched Surface / Risk | Specialist Guidance Selected | Loaded / Delegated? | Consequence |
+|---|---|---|---|---|---|
+| 2026-07-07 | `DASH-E001/DASH-012` R1-R4 | React workbench UI, keyboard accessibility, responsive layout, local `.dashboard/config.json` persistence, local API route, Playwright coverage | `references/specialist-routing.md`; UI/accessibility and browser verification considered; no Next.js guidance because Dashboard is Vite React plus local Node API | loaded / delegation skipped for first implementation pass because the files are tightly coupled and edits are small enough to keep coherent locally | Implement config validation in `vault-core`, expose a narrow local API, keep pointer drag state in React, prove behavior with unit/server/E2E tests, and leave manual UI feel pending Taylor. |
+
+## Verification Ledger
+
+Record proof as it happens. Keep chronological command output here; summarize only durable scenario-mapped evidence into Epic `Verified By`. Do not blur deterministic E2E, manual UI confirmation, broad gates, and debug/log inspection into one evidence bucket.
+
+| Date | Check | Evidence Type | What It Proves | Result |
+|---|---|---|---|---|
+| 2026-07-07 | Artifact self-check | planning review | Proposal, design, and tasks exist and are internally consistent before implementation. | pass |
+| 2026-07-07 | `pnpm --filter @dashboard/vault-core test -- --runInBand` | focused automated test | `DASH-012/R3-S1` and `R3-S3`: layout config persists in `.dashboard/config.json`, missing/invalid values are sanitized, and safe width bounds are enforced. | pass |
+| 2026-07-07 | `pnpm --filter @dashboard/server test -- --runInBand` | focused automated test | `DASH-012/R3-S1`, `R3-S2`, and `R3-S3`: local API saves/reloads layout, keeps layout root-scoped, and recovers from invalid config values. | pass |
+| 2026-07-07 | `pnpm exec playwright test tests/e2e/dashboard-fixture.spec.ts --grep "resizes, collapses, expands"` | deterministic E2E | `DASH-012/R1`, `R2`, and `R4`: pointer-drag resizing, keyboard resizing, collapse/expand, Settings access while collapsed, reload persistence, restored widths, and collapsed overflow safety. | pass |
+| 2026-07-07 | `pnpm test` | broad supporting gate | All package unit/API tests pass after config and route changes. | pass |
+| 2026-07-07 | `pnpm typecheck` | broad supporting gate | TypeScript compiles across vault-core, server, and web contracts. | pass |
+| 2026-07-07 | `pnpm build` | broad supporting gate | Production build completes; Vite reports the existing large chunk warning. | pass with non-blocking warning |
+| 2026-07-07 | `pnpm test:e2e` | deterministic E2E | 30 fixture-backed non-write E2E tests pass, including sidebar resize/collapse plus existing Settings, Pi chat, tree, search, edit, rename, and draft-guard regressions. | pass |
+
+## Manual Feedback
+
+Record the user's manual testing feedback after implementation starts.
+
+| Date | Feedback | Classification | Action / Artifact Updates | Status |
+|---|---|---|---|---|
+| YYYY-MM-DD | TBD | defect / verification gap / artifact drift / requirement refinement / scope expansion / product drift | TBD | open |
+
+## Planning Updates
+
+Record `/sdd-propose --replan` updates when implementation or feedback discovers planning-level requirements.
+
+| Date | Discovery | Classification | Planning Updates | Next Apply Starting Point |
+|---|---|---|---|---|
+| 2026-07-07 | Initial proposal | in-scope refinement | proposal.md / design.md / tasks.md | `/sdd-apply` from `DASH-E001/DASH-012` Epic update, layout config helpers, and web shell controls |
+
+## Manual UI Confirmation
+
+- Status: pending Taylor
+- App URL / route: `http://127.0.0.1:5173/`
+- Required setup or test data: normal Dashboard dev server against fixture or local vault; Pi chat enabled only if right-sidebar plugin regression needs manual review
+- Steps for the user:
+  - Resize the left sidebar and confirm the file tree/search remain readable.
+  - Resize the right sidebar and confirm Properties and any enabled plugin panels remain readable.
+  - Collapse and expand each sidebar independently.
+  - Reload Dashboard and confirm useful widths/collapsed states return.
+  - Try a narrow browser width and confirm the editor remains reachable without horizontal overflow.
+- Expected result: the shell feels like a compact workbench where navigation/context can get out of the way without losing the path back.
+- Feedback that would change artifacts: collapsed sidebars should use rails instead of edge controls, layout should be browser-local instead of root-scoped `.dashboard` config, or mobile drawer behavior should enter this change.
+
+## Blockers / Open Questions
+
+- Resolved for this implementation: collapsed sidebars use compact rails with accessible controls. Taylor manual UI confirmation can refine the rail feel without changing the accepted behavior contract.
+
+## Closeout
+
+- Epic files updated: yes, `docs/epics/DASH-E001-core-markdown-editing-experience/epic.md`
+- Story labels/references and Requirement/Scenario IDs current: yes, `DASH-E001/DASH-012` with local `R#` and `R#-S#`
+- Implemented By maps current: yes
+- Scenario-mapped Verified By maps current: yes
+- Superseded earlier Epic truth reconciled: yes, `DASH-002`, `DASH-003`, `DASH-010`, and `DASH-011` clarify intentional sidebar collapse
+- ADR status: not applicable
+- Changelog current: yes
+- `sdd-review` verdict: not run
+- Review record: none
+- `review.md` findings resolved: not applicable
+- Planning updates resolved: yes
+- Manual UI confirmation status: pending Taylor
+- PR / merge state: not started; branch is stacked on `change/pi-chat-sidebar`
+- Deferred scope accepted: mobile drawers, layout presets, dockable panels, split editors, plugin pane APIs, and workspace tabs deferred
+- Change moved to `docs/changes/closed/`: no

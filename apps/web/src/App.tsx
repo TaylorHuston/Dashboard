@@ -3,6 +3,7 @@ import {
   type ChangeEvent,
   type FormEvent,
   type KeyboardEvent,
+  type PointerEvent,
   useCallback,
   useEffect,
   useMemo,
@@ -91,6 +92,14 @@ interface ChatMessage {
   content: string;
 }
 
+interface SidebarLayout {
+  leftWidth: number;
+  rightWidth: number;
+  leftCollapsed: boolean;
+  rightCollapsed: boolean;
+}
+
+type SidebarSide = "left" | "right";
 type EditorMode = "raw" | "rendered";
 type SaveState = "idle" | "saving" | "saved" | "error";
 type RenameState = "idle" | "renaming" | "renamed" | "error";
@@ -116,6 +125,21 @@ const focusableSelector = [
   "a[href]",
   '[tabindex]:not([tabindex="-1"])',
 ].join(",");
+
+const defaultSidebarLayout: SidebarLayout = {
+  leftWidth: 270,
+  rightWidth: 300,
+  leftCollapsed: false,
+  rightCollapsed: false,
+};
+
+const sidebarWidthLimits = {
+  left: { min: 220, max: 420 },
+  right: { min: 260, max: 480 },
+} as const;
+
+const sidebarRailWidth = 42;
+const minEditorWidth = 420;
 
 async function getJson<T>(url: string): Promise<T> {
   const response = await fetch(url);
@@ -154,6 +178,27 @@ function focusableElements(container: HTMLElement): HTMLElement[] {
   return Array.from(container.querySelectorAll<HTMLElement>(focusableSelector)).filter(
     (element) => !element.hasAttribute("disabled") && element.getAttribute("aria-hidden") !== "true",
   );
+}
+
+function clamp(value: number, min: number, max: number): number {
+  return Math.min(Math.max(Math.round(value), min), max);
+}
+
+function normalizeSidebarLayout(input: SidebarLayout): SidebarLayout {
+  return {
+    leftWidth: clamp(
+      input.leftWidth,
+      sidebarWidthLimits.left.min,
+      sidebarWidthLimits.left.max,
+    ),
+    rightWidth: clamp(
+      input.rightWidth,
+      sidebarWidthLimits.right.min,
+      sidebarWidthLimits.right.max,
+    ),
+    leftCollapsed: input.leftCollapsed,
+    rightCollapsed: input.rightCollapsed,
+  };
 }
 
 function ancestorDirectoryPaths(notePath: string): string[] {
@@ -225,6 +270,7 @@ export function App() {
   const [directoryBrowserError, setDirectoryBrowserError] = useState<string | null>(null);
   const [isDirectoryBrowserLoading, setIsDirectoryBrowserLoading] = useState(false);
   const [isConfirmingDirectory, setIsConfirmingDirectory] = useState(false);
+  const [sidebarLayout, setSidebarLayout] = useState<SidebarLayout>(defaultSidebarLayout);
   const [expandedDirectories, setExpandedDirectories] = useState<Set<string>>(() => new Set());
   const [pendingDiscardAction, setPendingDiscardAction] = useState<PendingDiscardAction | null>(null);
   const fileBrowserRef = useRef<HTMLElement | null>(null);
@@ -236,6 +282,13 @@ export function App() {
   const pendingSelectedNoteState = useRef<PendingSelectedNoteState | null>(null);
   const titleInputRef = useRef<HTMLTextAreaElement | null>(null);
   const chatTranscriptRef = useRef<HTMLDivElement | null>(null);
+  const sidebarLayoutRef = useRef(sidebarLayout);
+  const resizePointerRef = useRef<{
+    side: SidebarSide;
+    pointerId: number;
+    startX: number;
+    startWidth: number;
+  } | null>(null);
 
   const selectedYamlProperties = selectedNote?.yamlProperties ?? [];
   const selectedYamlParseError = selectedNote?.yamlParseError ?? null;
@@ -277,6 +330,87 @@ export function App() {
       },
     ],
     [summary],
+  );
+
+  const appShellStyle = useMemo(
+    () =>
+      ({
+        "--left-sidebar-width": `${sidebarLayout.leftWidth}px`,
+        "--right-sidebar-width": `${sidebarLayout.rightWidth}px`,
+      }) as CSSProperties,
+    [sidebarLayout.leftWidth, sidebarLayout.rightWidth],
+  );
+
+  const clampSidebarWidth = useCallback(
+    (side: SidebarSide, width: number, candidateLayout = sidebarLayoutRef.current): number => {
+      const limits = sidebarWidthLimits[side];
+      const viewportWidth = typeof window === "undefined" ? 1440 : window.innerWidth;
+      const otherWidth =
+        side === "left"
+          ? candidateLayout.rightCollapsed
+            ? sidebarRailWidth
+            : candidateLayout.rightWidth
+          : candidateLayout.leftCollapsed
+            ? sidebarRailWidth
+            : candidateLayout.leftWidth;
+      const availableMax = viewportWidth - otherWidth - minEditorWidth;
+      const max = Math.max(limits.min, Math.min(limits.max, availableMax));
+
+      return clamp(width, limits.min, max);
+    },
+    [],
+  );
+
+  const sanitizeLayoutForViewport = useCallback(
+    (layout: SidebarLayout): SidebarLayout => {
+      const normalized = normalizeSidebarLayout(layout);
+      const leftWidth = normalized.leftCollapsed
+        ? normalized.leftWidth
+        : clampSidebarWidth("left", normalized.leftWidth, normalized);
+      const rightWidth = normalized.rightCollapsed
+        ? normalized.rightWidth
+        : clampSidebarWidth("right", normalized.rightWidth, { ...normalized, leftWidth });
+
+      return { ...normalized, leftWidth, rightWidth };
+    },
+    [clampSidebarWidth],
+  );
+
+  const persistSidebarLayout = useCallback(async (layout: SidebarLayout) => {
+    const sanitized = normalizeSidebarLayout(layout);
+    try {
+      const response = await fetch("/api/layout/sidebars", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(sanitized),
+      });
+
+      if (!response.ok) {
+        throw new Error(await readApiError(response));
+      }
+
+      const savedLayout = (await response.json()) as SidebarLayout;
+      const nextLayout = sanitizeLayoutForViewport(savedLayout);
+      sidebarLayoutRef.current = nextLayout;
+      setSidebarLayout(nextLayout);
+    } catch (currentError) {
+      setStatus(errorMessage(currentError, "Failed to save sidebar layout"));
+    }
+  }, [sanitizeLayoutForViewport]);
+
+  const updateSidebarLayout = useCallback(
+    (updater: (current: SidebarLayout) => SidebarLayout, options: { persist?: boolean } = {}) => {
+      const nextLayout = sanitizeLayoutForViewport(updater(sidebarLayoutRef.current));
+      sidebarLayoutRef.current = nextLayout;
+      setSidebarLayout(nextLayout);
+
+      if (options.persist) {
+        void persistSidebarLayout(nextLayout);
+      }
+
+      return nextLayout;
+    },
+    [persistSidebarLayout, sanitizeLayoutForViewport],
   );
 
   const refreshPlugins = useCallback(async () => {
@@ -352,6 +486,47 @@ export function App() {
       window.clearTimeout(searchTimer);
     };
   }, [normalizedSearchQuery, searchRevision, vaultRevision]);
+
+  useEffect(() => {
+    sidebarLayoutRef.current = sidebarLayout;
+  }, [sidebarLayout]);
+
+  useEffect(() => {
+    if (!summary?.vaultRoot) {
+      return;
+    }
+
+    let isActive = true;
+
+    getJson<SidebarLayout>("/api/layout/sidebars")
+      .then((layout) => {
+        if (!isActive) {
+          return;
+        }
+
+        const nextLayout = sanitizeLayoutForViewport(layout);
+        sidebarLayoutRef.current = nextLayout;
+        setSidebarLayout(nextLayout);
+      })
+      .catch((currentError: unknown) => {
+        if (isActive) {
+          setStatus(errorMessage(currentError, "Failed to load sidebar layout"));
+        }
+      });
+
+    return () => {
+      isActive = false;
+    };
+  }, [sanitizeLayoutForViewport, summary?.vaultRoot]);
+
+  useEffect(() => {
+    const handleResize = () => {
+      updateSidebarLayout((current) => current);
+    };
+
+    window.addEventListener("resize", handleResize);
+    return () => window.removeEventListener("resize", handleResize);
+  }, [updateSidebarLayout]);
 
   useEffect(() => {
     setExpandedDirectories(new Set());
@@ -1044,6 +1219,98 @@ export function App() {
     setChatMessage("Response aborted.");
   }
 
+  function toggleSidebar(side: SidebarSide) {
+    updateSidebarLayout(
+      (current) => ({
+        ...current,
+        [`${side}Collapsed`]: !current[`${side}Collapsed`],
+      }),
+      { persist: true },
+    );
+  }
+
+  function resizeSidebar(side: SidebarSide, width: number, options: { persist?: boolean } = {}) {
+    updateSidebarLayout(
+      (current) => ({
+        ...current,
+        [`${side}Width`]: clampSidebarWidth(side, width, current),
+      }),
+      options,
+    );
+  }
+
+  function handleResizePointerDown(side: SidebarSide, event: PointerEvent<HTMLButtonElement>) {
+    try {
+      event.currentTarget.setPointerCapture(event.pointerId);
+    } catch {
+      // Synthetic pointer checks may not create an active pointer capture slot.
+    }
+    resizePointerRef.current = {
+      side,
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startWidth: side === "left" ? sidebarLayoutRef.current.leftWidth : sidebarLayoutRef.current.rightWidth,
+    };
+  }
+
+  function handleResizePointerMove(event: PointerEvent<HTMLButtonElement>) {
+    const resizeState = resizePointerRef.current;
+    if (!resizeState || resizeState.pointerId !== event.pointerId) {
+      return;
+    }
+
+    const delta = event.clientX - resizeState.startX;
+    const nextWidth =
+      resizeState.side === "left"
+        ? resizeState.startWidth + delta
+        : resizeState.startWidth - delta;
+    resizeSidebar(resizeState.side, nextWidth);
+  }
+
+  function finishResize(event: PointerEvent<HTMLButtonElement>) {
+    const resizeState = resizePointerRef.current;
+    if (!resizeState || resizeState.pointerId !== event.pointerId) {
+      return;
+    }
+
+    resizePointerRef.current = null;
+    try {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    } catch {
+      // Capture may be unavailable when tests dispatch pointer events directly.
+    }
+    void persistSidebarLayout(sidebarLayoutRef.current);
+  }
+
+  function handleResizeKeyDown(side: SidebarSide, event: KeyboardEvent<HTMLButtonElement>) {
+    const currentWidth =
+      side === "left" ? sidebarLayoutRef.current.leftWidth : sidebarLayoutRef.current.rightWidth;
+    const direction = side === "left" ? 1 : -1;
+
+    if (event.key === "ArrowLeft") {
+      event.preventDefault();
+      resizeSidebar(side, currentWidth - 16 * direction, { persist: true });
+      return;
+    }
+
+    if (event.key === "ArrowRight") {
+      event.preventDefault();
+      resizeSidebar(side, currentWidth + 16 * direction, { persist: true });
+      return;
+    }
+
+    if (event.key === "Home") {
+      event.preventDefault();
+      resizeSidebar(side, sidebarWidthLimits[side].min, { persist: true });
+      return;
+    }
+
+    if (event.key === "End") {
+      event.preventDefault();
+      resizeSidebar(side, sidebarWidthLimits[side].max, { persist: true });
+    }
+  }
+
   function renderNoteTree(nodes: MarkdownNoteTreeNode[], depth = 0) {
     return nodes.map((node) => {
       const depthStyle = { "--tree-indent": `${depth * 12}px` } as CSSProperties;
@@ -1153,57 +1420,122 @@ export function App() {
   }
 
   return (
-    <div className="app-shell">
-      <aside ref={fileBrowserRef} className="file-browser" aria-label="File browser">
-        <div className="brand">
-          <strong>Dashboard</strong>
-          <button
-            ref={settingsButtonRef}
-            type="button"
-            className="settings-trigger"
-            onClick={openSettings}
-            aria-label="Open settings"
-            aria-haspopup="dialog"
-            aria-expanded={isSettingsOpen}
-            aria-controls="settings-dialog"
-          >
-            <span aria-hidden="true">⚙</span>
-          </button>
-        </div>
-
-        <label htmlFor="file-search">Search Files</label>
-        <input
-          id="file-search"
-          className="search"
-          name="file-search"
-          type="search"
-          autoComplete="off"
-          value={searchQuery}
-          onChange={(event) => setSearchQuery(event.target.value)}
-          placeholder="Search notes"
-          aria-describedby={searchMessage ? "file-search-status" : undefined}
-        />
-        <div id="file-search-status" className="sr-only" aria-live="polite">
-          {searchMessage}
-        </div>
-
-        <section className="tree-section">
-          <div className="section-heading">
-            <h2>{isSearching ? "Search Results" : "Markdown Files"}</h2>
-            <button type="button" onClick={() => requestDraftDiscard("refresh the file list", () => refresh())}>
-              Refresh
+    <div
+      className="app-shell"
+      style={appShellStyle}
+      data-left-collapsed={sidebarLayout.leftCollapsed}
+      data-right-collapsed={sidebarLayout.rightCollapsed}
+    >
+      <aside
+        ref={fileBrowserRef}
+        className={sidebarLayout.leftCollapsed ? "file-browser sidebar-collapsed" : "file-browser"}
+        aria-label="File browser"
+      >
+        {sidebarLayout.leftCollapsed ? (
+          <div className="sidebar-rail" aria-label="Collapsed file browser controls">
+            <button
+              ref={settingsButtonRef}
+              type="button"
+              className="settings-trigger"
+              onClick={openSettings}
+              aria-label="Open settings"
+              aria-haspopup="dialog"
+              aria-expanded={isSettingsOpen}
+              aria-controls="settings-dialog"
+            >
+              <span aria-hidden="true">⚙</span>
+            </button>
+            <button
+              type="button"
+              className="sidebar-toggle"
+              onClick={() => toggleSidebar("left")}
+              aria-label="Expand file browser"
+              aria-expanded="false"
+            >
+              <span aria-hidden="true">›</span>
             </button>
           </div>
-          {isSearching ? (
-            <nav className="file-tree" aria-label="Search results" aria-busy={searchState === "loading"}>
-              {renderSearchResults()}
-            </nav>
-          ) : (
-            <nav className="file-tree" aria-label="Markdown notes">
-              <ul className="file-tree-root">{renderNoteTree(noteTree)}</ul>
-            </nav>
-          )}
-        </section>
+        ) : (
+          <div className="sidebar-content">
+            <div className="brand">
+              <strong>Dashboard</strong>
+              <div className="sidebar-actions">
+                <button
+                  type="button"
+                  className="sidebar-toggle"
+                  onClick={() => toggleSidebar("left")}
+                  aria-label="Collapse file browser"
+                  aria-expanded="true"
+                >
+                  <span aria-hidden="true">‹</span>
+                </button>
+                <button
+                  ref={settingsButtonRef}
+                  type="button"
+                  className="settings-trigger"
+                  onClick={openSettings}
+                  aria-label="Open settings"
+                  aria-haspopup="dialog"
+                  aria-expanded={isSettingsOpen}
+                  aria-controls="settings-dialog"
+                >
+                  <span aria-hidden="true">⚙</span>
+                </button>
+              </div>
+            </div>
+
+            <label htmlFor="file-search">Search Files</label>
+            <input
+              id="file-search"
+              className="search"
+              name="file-search"
+              type="search"
+              autoComplete="off"
+              value={searchQuery}
+              onChange={(event) => setSearchQuery(event.target.value)}
+              placeholder="Search notes"
+              aria-describedby={searchMessage ? "file-search-status" : undefined}
+            />
+            <div id="file-search-status" className="sr-only" aria-live="polite">
+              {searchMessage}
+            </div>
+
+            <section className="tree-section">
+              <div className="section-heading">
+                <h2>{isSearching ? "Search Results" : "Markdown Files"}</h2>
+                <button type="button" onClick={() => requestDraftDiscard("refresh the file list", () => refresh())}>
+                  Refresh
+                </button>
+              </div>
+              {isSearching ? (
+                <nav className="file-tree" aria-label="Search results" aria-busy={searchState === "loading"}>
+                  {renderSearchResults()}
+                </nav>
+              ) : (
+                <nav className="file-tree" aria-label="Markdown notes">
+                  <ul className="file-tree-root">{renderNoteTree(noteTree)}</ul>
+                </nav>
+              )}
+            </section>
+          </div>
+        )}
+        {!sidebarLayout.leftCollapsed ? (
+          <button
+            type="button"
+            className="sidebar-resize-handle sidebar-resize-handle-left"
+            aria-label="Resize file browser"
+            role="separator"
+            aria-orientation="vertical"
+            aria-valuemin={sidebarWidthLimits.left.min}
+            aria-valuemax={sidebarWidthLimits.left.max}
+            aria-valuenow={sidebarLayout.leftWidth}
+            onPointerDown={(event) => handleResizePointerDown("left", event)}
+            onPointerMove={handleResizePointerMove}
+            onPointerUp={finishResize}
+            onPointerCancel={finishResize}
+            onKeyDown={(event) => handleResizeKeyDown("left", event)}
+          />
+        ) : null}
       </aside>
 
       <main className="editor-shell">
@@ -1328,97 +1660,146 @@ export function App() {
         </footer>
       </main>
 
-      <aside className="rightbar" aria-label="Note properties">
-        <section className="panel">
-          <h2>Properties</h2>
-
-          <div className="property-group" aria-labelledby="note-yaml-properties-heading">
-            <h3 id="note-yaml-properties-heading">Note YAML</h3>
-            {selectedYamlParseError ? (
-              <div className="property property-error" role="status">
-                <span>YAML error</span>
-                <span className="property-value">{selectedYamlParseError}</span>
-              </div>
-            ) : null}
-            {!selectedYamlParseError && selectedYamlProperties.length ? (
-              selectedYamlProperties.map((property) => (
-                <div className="property" key={`${property.name}-${formatYamlPropertyValue(property.value)}`}>
-                  <span>{property.name}</span>
-                  <span className="property-value">{formatYamlPropertyValue(property.value)}</span>
-                </div>
-              ))
-            ) : null}
-            {!selectedYamlParseError && selectedNote && selectedYamlProperties.length === 0 ? (
-              <p className="property-empty">No YAML properties</p>
-            ) : null}
-            {!selectedNote ? <p className="property-empty">No note selected</p> : null}
+      <aside
+        className={sidebarLayout.rightCollapsed ? "rightbar sidebar-collapsed" : "rightbar"}
+        aria-label="Note properties"
+      >
+        {sidebarLayout.rightCollapsed ? (
+          <div className="sidebar-rail" aria-label="Collapsed note properties controls">
+            <button
+              type="button"
+              className="sidebar-toggle"
+              onClick={() => toggleSidebar("right")}
+              aria-label="Expand note properties"
+              aria-expanded="false"
+            >
+              <span aria-hidden="true">‹</span>
+            </button>
           </div>
-        </section>
-        {isPiChatEnabled ? (
-          <section className="panel pi-chat-panel" aria-labelledby="pi-chat-heading">
-            <div className="pi-chat-header">
-              <h2 id="pi-chat-heading">Pi Chat</h2>
-              {chatState === "streaming" ? (
-                <button type="button" onClick={() => void abortChatResponse()}>
-                  Abort
-                </button>
-              ) : null}
-            </div>
-
-            <div className="pi-chat-status" role={chatState === "error" ? "alert" : "status"}>
-              {piAgentStatus?.available === false
-                ? piAgentStatus.message
-                : selectedNote
-                  ? `Context: saved file ${selectedNote.path}${hasUnsavedChanges ? "; unsaved edits are not sent" : ""}`
-                  : "No selected note"}
-            </div>
-
-            <div className="pi-chat-transcript" aria-live="polite" ref={chatTranscriptRef}>
-              {chatMessages.length ? (
-                chatMessages.map((message, index) => (
-                  <div className={`chat-message chat-message-${message.role}`} key={`${message.role}-${index}`}>
-                    <span>{message.role === "user" ? "You" : "Pi"}</span>
-                    <p>{message.content || (message.role === "assistant" ? "..." : "")}</p>
-                  </div>
-                ))
-              ) : (
-                <p className="pi-chat-empty">Ask about the current note or local Markdown workspace.</p>
-              )}
-            </div>
-
-            <form className="pi-chat-form" onSubmit={submitChatPrompt}>
-              <label className="sr-only" htmlFor="pi-chat-prompt">
-                Pi chat prompt
-              </label>
-              <textarea
-                id="pi-chat-prompt"
-                rows={3}
-                value={chatPrompt}
-                onChange={(event) => setChatPrompt(event.target.value)}
-                onKeyDown={(event) => {
-                  if (event.key !== "Enter" || event.shiftKey || event.metaKey || event.ctrlKey || event.altKey) {
-                    return;
-                  }
-
-                  event.preventDefault();
-                  event.currentTarget.form?.requestSubmit();
-                }}
-                placeholder={piAgentStatus?.available === false ? "Pi unavailable" : "Ask Pi"}
-                disabled={chatState === "streaming" || piAgentStatus?.available === false}
-              />
+        ) : (
+          <div className="sidebar-content">
+            <div className="rightbar-header">
+              <h2>Context</h2>
               <button
-                type="submit"
-                disabled={!chatPrompt.trim() || chatState === "streaming" || piAgentStatus?.available === false}
+                type="button"
+                className="sidebar-toggle"
+                onClick={() => toggleSidebar("right")}
+                aria-label="Collapse note properties"
+                aria-expanded="true"
               >
-                Send
+                <span aria-hidden="true">›</span>
               </button>
-            </form>
-            {chatMessage ? (
-              <p className={chatState === "error" ? "pi-chat-message pi-chat-error" : "pi-chat-message"}>
-                {chatMessage}
-              </p>
+            </div>
+
+            <section className="panel">
+              <h2>Properties</h2>
+
+              <div className="property-group" aria-labelledby="note-yaml-properties-heading">
+                <h3 id="note-yaml-properties-heading">Note YAML</h3>
+                {selectedYamlParseError ? (
+                  <div className="property property-error" role="status">
+                    <span>YAML error</span>
+                    <span className="property-value">{selectedYamlParseError}</span>
+                  </div>
+                ) : null}
+                {!selectedYamlParseError && selectedYamlProperties.length ? (
+                  selectedYamlProperties.map((property) => (
+                    <div className="property" key={`${property.name}-${formatYamlPropertyValue(property.value)}`}>
+                      <span>{property.name}</span>
+                      <span className="property-value">{formatYamlPropertyValue(property.value)}</span>
+                    </div>
+                  ))
+                ) : null}
+                {!selectedYamlParseError && selectedNote && selectedYamlProperties.length === 0 ? (
+                  <p className="property-empty">No YAML properties</p>
+                ) : null}
+                {!selectedNote ? <p className="property-empty">No note selected</p> : null}
+              </div>
+            </section>
+            {isPiChatEnabled ? (
+              <section className="panel pi-chat-panel" aria-labelledby="pi-chat-heading">
+                <div className="pi-chat-header">
+                  <h2 id="pi-chat-heading">Pi Chat</h2>
+                  {chatState === "streaming" ? (
+                    <button type="button" onClick={() => void abortChatResponse()}>
+                      Abort
+                    </button>
+                  ) : null}
+                </div>
+
+                <div className="pi-chat-status" role={chatState === "error" ? "alert" : "status"}>
+                  {piAgentStatus?.available === false
+                    ? piAgentStatus.message
+                    : selectedNote
+                      ? `Context: saved file ${selectedNote.path}${hasUnsavedChanges ? "; unsaved edits are not sent" : ""}`
+                      : "No selected note"}
+                </div>
+
+                <div className="pi-chat-transcript" aria-live="polite" ref={chatTranscriptRef}>
+                  {chatMessages.length ? (
+                    chatMessages.map((message, index) => (
+                      <div className={`chat-message chat-message-${message.role}`} key={`${message.role}-${index}`}>
+                        <span>{message.role === "user" ? "You" : "Pi"}</span>
+                        <p>{message.content || (message.role === "assistant" ? "..." : "")}</p>
+                      </div>
+                    ))
+                  ) : (
+                    <p className="pi-chat-empty">Ask about the current note or local Markdown workspace.</p>
+                  )}
+                </div>
+
+                <form className="pi-chat-form" onSubmit={submitChatPrompt}>
+                  <label className="sr-only" htmlFor="pi-chat-prompt">
+                    Pi chat prompt
+                  </label>
+                  <textarea
+                    id="pi-chat-prompt"
+                    rows={3}
+                    value={chatPrompt}
+                    onChange={(event) => setChatPrompt(event.target.value)}
+                    onKeyDown={(event) => {
+                      if (event.key !== "Enter" || event.shiftKey || event.metaKey || event.ctrlKey || event.altKey) {
+                        return;
+                      }
+
+                      event.preventDefault();
+                      event.currentTarget.form?.requestSubmit();
+                    }}
+                    placeholder={piAgentStatus?.available === false ? "Pi unavailable" : "Ask Pi"}
+                    disabled={chatState === "streaming" || piAgentStatus?.available === false}
+                  />
+                  <button
+                    type="submit"
+                    disabled={!chatPrompt.trim() || chatState === "streaming" || piAgentStatus?.available === false}
+                  >
+                    Send
+                  </button>
+                </form>
+                {chatMessage ? (
+                  <p className={chatState === "error" ? "pi-chat-message pi-chat-error" : "pi-chat-message"}>
+                    {chatMessage}
+                  </p>
+                ) : null}
+              </section>
             ) : null}
-          </section>
+          </div>
+        )}
+        {!sidebarLayout.rightCollapsed ? (
+          <button
+            type="button"
+            className="sidebar-resize-handle sidebar-resize-handle-right"
+            aria-label="Resize note properties"
+            role="separator"
+            aria-orientation="vertical"
+            aria-valuemin={sidebarWidthLimits.right.min}
+            aria-valuemax={sidebarWidthLimits.right.max}
+            aria-valuenow={sidebarLayout.rightWidth}
+            onPointerDown={(event) => handleResizePointerDown("right", event)}
+            onPointerMove={handleResizePointerMove}
+            onPointerUp={finishResize}
+            onPointerCancel={finishResize}
+            onKeyDown={(event) => handleResizeKeyDown("right", event)}
+          />
         ) : null}
       </aside>
 

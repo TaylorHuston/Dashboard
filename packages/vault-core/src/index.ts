@@ -46,8 +46,21 @@ export interface DashboardAppStatePaths {
 
 export interface DashboardAppConfig {
   version: number;
+  layout?: DashboardLayoutConfig;
   plugins?: Record<string, DashboardPluginConfig>;
   [key: string]: unknown;
+}
+
+export interface DashboardLayoutConfig {
+  sidebars?: Partial<DashboardSidebarLayoutConfig>;
+  [key: string]: unknown;
+}
+
+export interface DashboardSidebarLayoutConfig {
+  leftWidth: number;
+  rightWidth: number;
+  leftCollapsed: boolean;
+  rightCollapsed: boolean;
 }
 
 export interface DashboardPluginConfig {
@@ -179,6 +192,18 @@ export function resolveVaultPath(vaultRoot: string, relativePath = "."): string 
 export const DASHBOARD_APP_STATE_DIRECTORY_NAME = ".dashboard";
 export const DASHBOARD_CONFIG_FILE_NAME = "config.json";
 export const DASHBOARD_INDEX_DATABASE_FILE_NAME = "index.sqlite";
+
+export const DASHBOARD_DEFAULT_SIDEBAR_LAYOUT: DashboardSidebarLayoutConfig = {
+  leftWidth: 270,
+  rightWidth: 300,
+  leftCollapsed: false,
+  rightCollapsed: false,
+};
+
+export const DASHBOARD_SIDEBAR_WIDTH_LIMITS = {
+  left: { min: 220, max: 420 },
+  right: { min: 260, max: 480 },
+} as const;
 
 const defaultDashboardAppConfig: DashboardAppConfig = {
   version: 1,
@@ -332,6 +357,70 @@ async function writeDashboardAppConfig(
 
   await fs.writeFile(paths.configPath, `${JSON.stringify(config, null, 2)}\n`, "utf8");
   return config;
+}
+
+function clampNumber(value: unknown, min: number, max: number, fallback: number): number {
+  if (typeof value !== "number" || !Number.isFinite(value)) {
+    return fallback;
+  }
+
+  return Math.min(Math.max(Math.round(value), min), max);
+}
+
+export function normalizeDashboardSidebarLayout(
+  input: unknown,
+): DashboardSidebarLayoutConfig {
+  const candidate = input && typeof input === "object" && !Array.isArray(input)
+    ? (input as Partial<DashboardSidebarLayoutConfig>)
+    : {};
+
+  return {
+    leftWidth: clampNumber(
+      candidate.leftWidth,
+      DASHBOARD_SIDEBAR_WIDTH_LIMITS.left.min,
+      DASHBOARD_SIDEBAR_WIDTH_LIMITS.left.max,
+      DASHBOARD_DEFAULT_SIDEBAR_LAYOUT.leftWidth,
+    ),
+    rightWidth: clampNumber(
+      candidate.rightWidth,
+      DASHBOARD_SIDEBAR_WIDTH_LIMITS.right.min,
+      DASHBOARD_SIDEBAR_WIDTH_LIMITS.right.max,
+      DASHBOARD_DEFAULT_SIDEBAR_LAYOUT.rightWidth,
+    ),
+    leftCollapsed:
+      typeof candidate.leftCollapsed === "boolean"
+        ? candidate.leftCollapsed
+        : DASHBOARD_DEFAULT_SIDEBAR_LAYOUT.leftCollapsed,
+    rightCollapsed:
+      typeof candidate.rightCollapsed === "boolean"
+        ? candidate.rightCollapsed
+        : DASHBOARD_DEFAULT_SIDEBAR_LAYOUT.rightCollapsed,
+  };
+}
+
+export async function getDashboardSidebarLayout(
+  vaultRoot: string,
+): Promise<DashboardSidebarLayoutConfig> {
+  const config = await loadDashboardAppConfig(vaultRoot);
+  return normalizeDashboardSidebarLayout(config.layout?.sidebars);
+}
+
+export async function setDashboardSidebarLayout(
+  vaultRoot: string,
+  layout: unknown,
+): Promise<DashboardSidebarLayoutConfig> {
+  const config = await loadDashboardAppConfig(vaultRoot);
+  const sidebars = normalizeDashboardSidebarLayout(layout);
+
+  await writeDashboardAppConfig(vaultRoot, {
+    ...config,
+    layout: {
+      ...(config.layout ?? {}),
+      sidebars,
+    },
+  });
+
+  return sidebars;
 }
 
 function pluginEnabledFromConfig(

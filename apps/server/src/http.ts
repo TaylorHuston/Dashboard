@@ -3,6 +3,7 @@ import { watch, type FSWatcher } from "node:fs";
 import {
   browseDirectory,
   ensureDashboardAppState,
+  getDashboardSidebarLayout,
   getVaultSummary,
   isDashboardPluginEnabled,
   listMarkdownNotes,
@@ -12,6 +13,7 @@ import {
   renameMarkdownNote,
   resolveDashboardPluginStates,
   searchDashboardIndex,
+  setDashboardSidebarLayout,
   setDashboardPluginEnabled,
   validateVaultRoot,
   writeMarkdownNote,
@@ -297,6 +299,17 @@ async function routeRequest(
 
     await setDashboardPluginEnabled(state.vaultRoot, piChatPluginManifest.id, payload.enabled);
     sendJson(response, { body: pluginResponse(piChatPluginManifest, payload.enabled) });
+    return;
+  }
+
+  if (request.method === "GET" && url.pathname === "/api/layout/sidebars") {
+    sendJson(response, { body: await getDashboardSidebarLayout(state.vaultRoot) });
+    return;
+  }
+
+  if (request.method === "PUT" && url.pathname === "/api/layout/sidebars") {
+    const payload = JSON.parse(await readBody(request)) as unknown;
+    sendJson(response, { body: await setDashboardSidebarLayout(state.vaultRoot, payload) });
     return;
   }
 
