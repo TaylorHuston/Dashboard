@@ -2,9 +2,9 @@
 
 ## Resume Here
 
-- Current state: manual UI/UX feedback implemented and verified; commit pending
-- Last completed action: passed focused E2E, full non-write E2E, package tests, typecheck, and build for the feedback slice
-- Next action: commit the verified feedback slice, then update this ledger with the commit hash and run `/sdd-review`
+- Current state: implementation complete; ready for `/sdd-review`
+- Last completed action: committed manual UI/UX feedback as `5473e33`
+- Next action: run `/sdd-review`
 - Active branch/ref: `change/resizable-collapsible-sidebars` stacked on `change/pi-chat-sidebar`
 - Expected dirty files: `docs/changes/2026-07-07-resizable-collapsible-sidebars/`, `docs/epics/DASH-E001-core-markdown-editing-experience/epic.md`, `packages/vault-core/src/index.ts`, `packages/vault-core/src/index.test.ts`, `apps/server/src/http.ts`, `apps/server/src/http.test.ts`, `apps/web/src/App.tsx`, `apps/web/src/styles.css`, `tests/e2e/dashboard-fixture.spec.ts`, `README.md`, `CHANGELOG.md`
 - Known blockers: none; Taylor manual UI confirmation remains pending for interaction feel
@@ -93,7 +93,7 @@ Record meaningful Requirement, Scenario, enabling, or delegated slices as they h
 | 2026-07-07 | `DASH-E001/DASH-012` R1, R2, R4 | main; `sdd-apply` | `apps/web/src/App.tsx`, `apps/web/src/styles.css`, `tests/e2e/dashboard-fixture.spec.ts` | Added CSS-grid sidebar layout variables, resize separator controls, collapsed rails, Settings access while left sidebar is collapsed, reload persistence, pointer-capture hardening, and E2E coverage. | `4d1950a` |
 | 2026-07-07 | Epic/docs reconciliation | main; `sdd-apply` | `docs/epics/DASH-E001-core-markdown-editing-experience/epic.md`, `README.md`, `CHANGELOG.md` | Added `DASH-012`, reconciled older sidebar-adjacent Stories, documented the new user-visible layout behavior, and resolved the collapsed-rail planning question. | `4d1950a` |
 | 2026-07-07 | Implementation self-check remediation | main; delegated `test_engineer` self-check | `tasks.md`, `proposal.md`, `tests/e2e/dashboard-fixture.spec.ts`, `apps/web/src/App.tsx`, Epic evidence | Remediated stale ledger/open-question findings, added deterministic pointer-drag evidence, and kept manual UI confirmation pending Taylor. | `4d1950a`; ledger follow-up committed separately |
-| 2026-07-08 | Manual UI/UX feedback for `DASH-E001/DASH-012` R4 | main; `sdd-apply`; `ui-ux-pro-max` findings applied locally | `apps/web/src/App.tsx`, `apps/web/src/styles.css`, `tests/e2e/dashboard-fixture.spec.ts`, Epic/design/tasks/changelog | Moved the expanded left-collapse control to the far-left edge, replaced glyph controls with vector icons, reduced selected-title scale, strengthened dividers, increased mobile touch targets, reduced mobile file-browser dominance, added reduced-motion handling, and added focused E2E coverage. | commit pending |
+| 2026-07-08 | Manual UI/UX feedback for `DASH-E001/DASH-012` R4 | main; `sdd-apply`; `ui-ux-pro-max` findings applied locally | `apps/web/src/App.tsx`, `apps/web/src/styles.css`, `tests/e2e/dashboard-fixture.spec.ts`, Epic/design/tasks/changelog | Moved the expanded left-collapse control to the far-left edge, replaced glyph controls with vector icons, reduced selected-title scale, strengthened dividers, increased mobile touch targets, reduced mobile file-browser dominance, added reduced-motion handling, and added focused E2E coverage. | `5473e33` |
 
 ## Specialist Checkpoint
 
@@ -174,6 +174,6 @@ Record `/sdd-propose --replan` updates when implementation or feedback discovers
 - `review.md` findings resolved: not applicable
 - Planning updates resolved: yes
 - Manual UI confirmation status: pending Taylor
-- PR / merge state: not started; implementation committed as `4d1950a`; manual UI/UX feedback slice verified but uncommitted; branch is stacked on `change/pi-chat-sidebar`
+- PR / merge state: not started; implementation committed as `4d1950a`; manual UI/UX feedback committed as `5473e33`; branch is stacked on `change/pi-chat-sidebar`
 - Deferred scope accepted: mobile drawers, layout presets, dockable panels, split editors, plugin pane APIs, and workspace tabs deferred
 - Change moved to `docs/changes/closed/`: no
