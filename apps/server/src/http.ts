@@ -357,15 +357,19 @@ async function routeRequest(
     let summary;
     try {
       const nextVaultRoot = await validateVaultRoot(payload.path);
-      await ensureDashboardAppState(nextVaultRoot);
-      await index.reconcile(nextVaultRoot);
+      if (!state.readonly) {
+        await ensureDashboardAppState(nextVaultRoot);
+        await index.reconcile(nextVaultRoot);
+      }
       summary = {
         ...(await getVaultSummary(nextVaultRoot, state.readonly)),
-        index: { needsReconciliation: false },
+        index: { needsReconciliation: state.readonly },
       };
       state.vaultRoot = nextVaultRoot;
-      state.indexNeedsReconciliation = false;
-      indexWatcher?.rebind(nextVaultRoot);
+      state.indexNeedsReconciliation = state.readonly;
+      if (!state.readonly) {
+        indexWatcher?.rebind(nextVaultRoot);
+      }
     } catch (error) {
       const message = error instanceof Error ? error.message : "Invalid vault path";
       sendJson(response, { status: 400, body: { error: message } });
@@ -590,7 +594,7 @@ export function createDashboardServer(config: ServerConfig, options: DashboardSe
       : createUnavailablePiChatAgentService()
   );
   const index = options.index ?? defaultIndexController;
-  const indexWatcher = options.watchFiles
+  const indexWatcher = options.watchFiles && !state.readonly
     ? new DashboardIndexWatcher(state.vaultRoot, index, () => {
         state.indexNeedsReconciliation = true;
       })

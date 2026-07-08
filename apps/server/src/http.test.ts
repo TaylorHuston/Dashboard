@@ -600,7 +600,7 @@ describe("Dashboard API", () => {
     );
   });
 
-  it("DASH-011 R5-S3 uses the switched active root for later agent context", async () => {
+  it("DASH-011 R5-S3 uses the switched active root for later agent context in read-only mode", async () => {
     const seenVaultRoots: string[] = [];
     const rootAwareAgent: PiChatAgentService = {
       status() {
@@ -984,33 +984,52 @@ describe("Dashboard API", () => {
   });
 
   it("switches the active vault root after validating the path", async () => {
-    await withServer(true, async (baseUrl) => {
-      const response = await fetch(`${baseUrl}/api/vault/root`, {
-        method: "PUT",
-        body: JSON.stringify({ path: otherVaultRoot }),
-      });
+    let reconcileCalls = 0;
 
-      expect(response.status).toBe(200);
-      await expect(response.json()).resolves.toMatchObject({
-        vaultRoot: path.resolve(otherVaultRoot),
-        appState: {
-          directoryPath: path.join(otherVaultRoot, ".dashboard"),
-          configPath: path.join(otherVaultRoot, ".dashboard", "config.json"),
-          indexDatabasePath: path.join(otherVaultRoot, ".dashboard", "index.sqlite"),
+    await withServer(
+      true,
+      async (baseUrl) => {
+        const response = await fetch(`${baseUrl}/api/vault/root`, {
+          method: "PUT",
+          body: JSON.stringify({ path: otherVaultRoot }),
+        });
+
+        expect(response.status).toBe(200);
+        await expect(response.json()).resolves.toMatchObject({
+          vaultRoot: path.resolve(otherVaultRoot),
+          appState: {
+            directoryPath: path.join(otherVaultRoot, ".dashboard"),
+            configPath: path.join(otherVaultRoot, ".dashboard", "config.json"),
+            indexDatabasePath: path.join(otherVaultRoot, ".dashboard", "index.sqlite"),
+          },
+          notes: 1,
+          readonly: true,
+          index: { needsReconciliation: true },
+        });
+        expect(reconcileCalls).toBe(0);
+        await expect(stat(path.join(otherVaultRoot, ".dashboard"))).rejects.toThrow();
+
+        const notesResponse = await fetch(`${baseUrl}/api/notes`);
+        await expect(notesResponse.json()).resolves.toMatchObject([
+          { path: "Project.md", title: "Project" },
+        ]);
+      },
+      {
+        index: {
+          async reconcile(): Promise<void> {
+            reconcileCalls += 1;
+          },
+          async refreshEntry(): Promise<void> {},
+          async search(): Promise<[]> {
+            return [];
+          },
         },
-        notes: 1,
-        readonly: true,
-      });
-
-      const notesResponse = await fetch(`${baseUrl}/api/notes`);
-      await expect(notesResponse.json()).resolves.toMatchObject([
-        { path: "Project.md", title: "Project" },
-      ]);
-    });
+      },
+    );
   });
 
-  it("DASH-008 R4-S2 reconciles the index when switching vault roots", async () => {
-    await withServer(true, async (baseUrl) => {
+  it("DASH-008 R4-S2 reconciles the index when switching vault roots in write mode", async () => {
+    await withServer(false, async (baseUrl) => {
       const response = await fetch(`${baseUrl}/api/vault/root`, {
         method: "PUT",
         body: JSON.stringify({ path: otherVaultRoot }),
@@ -1023,9 +1042,9 @@ describe("Dashboard API", () => {
     });
   });
 
-  it("DASH-008 R3-S3 treats watcher events as debounced reconciliation hints", async () => {
+  it("DASH-008 R3-S3 treats watcher events as debounced reconciliation hints in write mode", async () => {
     await withServer(
-      true,
+      false,
       async () => {
         await writeFile(path.join(vaultRoot, "External.md"), "# External\n", "utf8");
 
@@ -1041,12 +1060,12 @@ describe("Dashboard API", () => {
     );
   });
 
-  it("DASH-009 ignores Dashboard app-state watcher events", async () => {
+  it("DASH-009 ignores Dashboard app-state watcher events in write mode", async () => {
     let reconcileCalls = 0;
     let refreshCalls = 0;
 
     await withServer(
-      true,
+      false,
       async () => {
         await writeFile(path.join(vaultRoot, "External.md"), "# External\n", "utf8");
         await waitFor(async () => {
@@ -1078,7 +1097,7 @@ describe("Dashboard API", () => {
     );
   });
 
-  it("DASH-009 keeps queued watcher refreshes targeted", async () => {
+  it("DASH-009 keeps queued watcher refreshes targeted in write mode", async () => {
     let reconcileCalls = 0;
     const refreshedPaths: string[] = [];
     let releaseFirstRefresh: (() => void) | null = null;
@@ -1087,7 +1106,7 @@ describe("Dashboard API", () => {
     });
 
     await withServer(
-      true,
+      false,
       async () => {
         await writeFile(path.join(vaultRoot, "First.md"), "# First\n", "utf8");
         await waitFor(async () => {
@@ -1138,11 +1157,11 @@ describe("Dashboard API", () => {
     });
   });
 
-  it("preserves the active vault when app-state initialization fails during root switch", async () => {
+  it("preserves the active vault when app-state initialization fails during root switch in write mode", async () => {
     await mkdir(path.join(otherVaultRoot, ".dashboard"));
     await writeFile(path.join(otherVaultRoot, ".dashboard", "config.json"), "[]\n", "utf8");
 
-    await withServer(true, async (baseUrl) => {
+    await withServer(false, async (baseUrl) => {
       const response = await fetch(`${baseUrl}/api/vault/root`, {
         method: "PUT",
         body: JSON.stringify({ path: otherVaultRoot }),
@@ -1162,10 +1181,12 @@ describe("Dashboard API", () => {
 
   it("keeps read-only mode unchanged when switching vaults", async () => {
     await withServer(true, async (baseUrl) => {
-      await fetch(`${baseUrl}/api/vault/root`, {
+      const switchResponse = await fetch(`${baseUrl}/api/vault/root`, {
         method: "PUT",
         body: JSON.stringify({ path: otherVaultRoot }),
       });
+      expect(switchResponse.status).toBe(200);
+      await expect(stat(path.join(otherVaultRoot, ".dashboard"))).rejects.toThrow();
 
       const response = await fetch(`${baseUrl}/api/notes/write`, {
         method: "PUT",
