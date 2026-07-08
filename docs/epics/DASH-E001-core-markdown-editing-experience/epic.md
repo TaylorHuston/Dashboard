@@ -1532,8 +1532,8 @@ The system SHALL preserve Dashboard's local-first safety model while the chat fe
 
 Status: implemented
 Created: 2026-07-07
-Modified: 2026-07-07
-Last verified: 2026-07-07
+Modified: 2026-07-08
+Last verified: 2026-07-08
 
 As a Markdown knowledge-base maintainer, I want to resize and collapse the navigation and context sidebars, so that I can balance browsing, editing, and note context space for the task I am doing.
 
@@ -1659,6 +1659,7 @@ The system SHALL keep sidebar layout controls accessible, visually consistent, m
 | R3-S1 | `apps/server/src/http.test.ts` - `DASH-012 R3-S1 saves and reloads sidebar layout config for the active root when writable` | The local API writes layout config in write mode and later reads the same active-root layout values. | Passing |
 | R3-S1 | `apps/server/src/http.test.ts` - `DASH-012 R3-S1 rejects sidebar layout updates in read-only mode`; `DASH-012 R3-S1 reads sidebar layout defaults without creating config in read-only mode` | Read-only mode rejects layout config writes with 403, while read-only layout reads return defaults without creating `.dashboard/config.json`. | Passing |
 | R3-S2 | `apps/server/src/http.test.ts` - `DASH-012 R3-S2 keeps sidebar layout config scoped to the active root` | Switching roots loads the new root's layout defaults instead of leaking the prior root's saved layout. | Passing |
+| R3-S2 | `apps/server/src/http.test.ts` - `switches the active vault root after validating the path` | Read-only root switching validates and reads the new root without creating `.dashboard`, reconciling the SQLite index, or starting watcher writes. | Passing |
 | R3-S3 | `apps/server/src/http.test.ts` - `DASH-012 R3-S3 returns sanitized sidebar layout values for invalid config` | The API returns safe values from invalid config while the app state remains loadable. | Passing |
 | R1, R2, R4 | `tests/e2e/dashboard-fixture.spec.ts` - `resizes, collapses, expands, and reloads both workbench sidebars` | Pointer-drag resizing changes both sidebars, keyboard resizing reaches safe bounds, both sidebars collapse and expand independently, the Settings gear stays reachable while the left sidebar is collapsed, saved collapsed states reload, expanded sidebars restore saved widths, and the page has no horizontal overflow while collapsed. | Passing |
 | R4-S3, R4-S4 | `tests/e2e/dashboard-fixture.spec.ts` - `keeps sidebar controls and note title usable on narrow viewports` | Narrow viewports keep the file browser compact, preserve 44px sidebar/tree touch targets, keep the selected-note title at workbench scale, and avoid horizontal overflow. | Passing |

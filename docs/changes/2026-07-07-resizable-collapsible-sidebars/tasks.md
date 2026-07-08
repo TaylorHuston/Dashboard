@@ -2,11 +2,11 @@
 
 ## Resume Here
 
-- Current state: `/sdd-review` passed after safe read-only app-config remediation; ready for merge-and-close when authorized
-- Last completed action: created `review.md`, fixed the review finding, and reran focused/broad verification
+- Current state: `/sdd-review` passed after safe read-only app-config and root-switch remediation; ready for merge-and-close when authorized
+- Last completed action: refreshed `review.md`, fixed the second read-only finding, and reran focused/broad verification
 - Next action: merge `change/resizable-collapsible-sidebars` into `develop` and close the change when authorized
 - Active branch/ref: `change/resizable-collapsible-sidebars` stacked on `change/pi-chat-sidebar`
-- Expected dirty files: none after review remediation commit
+- Expected dirty files: none after artifact refresh commit
 - Known blockers: none; Taylor manual UI confirmation remains pending for interaction feel
 
 ## Task Checklist
@@ -94,7 +94,8 @@ Record meaningful Requirement, Scenario, enabling, or delegated slices as they h
 | 2026-07-07 | Epic/docs reconciliation | main; `sdd-apply` | `docs/epics/DASH-E001-core-markdown-editing-experience/epic.md`, `README.md`, `CHANGELOG.md` | Added `DASH-012`, reconciled older sidebar-adjacent Stories, documented the new user-visible layout behavior, and resolved the collapsed-rail planning question. | `4d1950a` |
 | 2026-07-07 | Implementation self-check remediation | main; delegated `test_engineer` self-check | `tasks.md`, `proposal.md`, `tests/e2e/dashboard-fixture.spec.ts`, `apps/web/src/App.tsx`, Epic evidence | Remediated stale ledger/open-question findings, added deterministic pointer-drag evidence, and kept manual UI confirmation pending Taylor. | `4d1950a`; ledger follow-up committed separately |
 | 2026-07-08 | Manual UI/UX feedback for `DASH-E001/DASH-012` R4 | main; `sdd-apply`; `ui-ux-pro-max` findings applied locally | `apps/web/src/App.tsx`, `apps/web/src/styles.css`, `tests/e2e/dashboard-fixture.spec.ts`, Epic/design/tasks/changelog | Moved the expanded left-collapse control to the far-left edge, replaced glyph controls with vector icons, reduced selected-title scale, strengthened dividers, increased mobile touch targets, reduced mobile file-browser dominance, added reduced-motion handling, and added focused E2E coverage. | `5473e33` |
-| 2026-07-08 | `/sdd-review` remediation for read-only app-config safety | main; delegated security and verification review passes | `packages/vault-core/src/index.ts`, `apps/server/src/http.ts`, `apps/server/src/http.test.ts`, `tests/e2e/dashboard-fixture.spec.ts`, Epic/tasks/review/changelog | Fixed read-only plugin/layout app-config writes, made read-only plugin/layout GETs non-creating, split write-mode sidebar E2E setup from read-only default setup, and recorded the review verdict. | review remediation commit |
+| 2026-07-08 | `/sdd-review` remediation for read-only app-config safety | main; delegated security and verification review passes | `packages/vault-core/src/index.ts`, `apps/server/src/http.ts`, `apps/server/src/http.test.ts`, `tests/e2e/dashboard-fixture.spec.ts`, Epic/tasks/review/changelog | Fixed read-only plugin/layout app-config writes, made read-only plugin/layout GETs non-creating, split write-mode sidebar E2E setup from read-only default setup, and recorded the review verdict. | `3446090` |
+| 2026-07-08 | `/sdd-review` remediation for read-only root-switch safety | main; delegated security and verification review passes | `apps/server/src/http.ts`, `apps/server/src/http.test.ts`, Epic/tasks/review | Kept read-only root switching non-creating, skipped index reconciliation and watcher writes in read-only mode, preserved note reads after root switch, and refreshed stale review bundle metadata. | `532cd58` plus artifact refresh |
 
 ## Specialist Checkpoint
 
@@ -133,6 +134,12 @@ Record proof as it happens. Keep chronological command output here; summarize on
 | 2026-07-08 | `pnpm test:e2e:write` | deterministic E2E | Write-mode browser suite passes, including sidebar layout persistence and existing note save/rename flows. | pass, 7 tests |
 | 2026-07-08 | `pnpm audit --prod` | security dependency check | No known production dependency vulnerabilities reported after stacked Pi SDK dependency changes. | pass |
 | 2026-07-08 | `git diff --check develop...HEAD`; `git diff --check` | repo hygiene | Source-vs-target diff and working tree have no whitespace errors. | pass |
+| 2026-07-08 | `pnpm --filter @dashboard/server test -- --runInBand` | focused automated test | Read-only root switching does not create `.dashboard`, does not reconcile the index, and keeps note reads working; watcher-driven index writes are write-mode only. | pass, 44 tests |
+| 2026-07-08 | `pnpm test` | broad supporting gate | Vault-core and server tests pass after read-only root-switch remediation. | pass, 99 tests |
+| 2026-07-08 | `pnpm typecheck` | broad supporting gate | TypeScript compiles after read-only root-switch changes. | pass |
+| 2026-07-08 | `pnpm build` | broad supporting gate | Production build still completes after read-only root-switch changes; Vite reports the existing large chunk warning. | pass with non-blocking warning |
+| 2026-07-08 | `env -u DASHBOARD_READONLY pnpm test:e2e` | deterministic E2E | Default read-only fixture suite, including Settings directory change, passes after read-only root switching became non-creating. | pass, 30 tests |
+| 2026-07-08 | `pnpm test:e2e:write` | deterministic E2E | Write-mode browser suite still passes after write-mode root/index behavior was preserved. | pass, 7 tests |
 
 ## Manual Feedback
 
@@ -182,9 +189,9 @@ Record `/sdd-propose --replan` updates when implementation or feedback discovers
 - Changelog current: yes
 - `sdd-review` verdict: ready after review remediation
 - Review record: `docs/changes/2026-07-07-resizable-collapsible-sidebars/review.md`
-- `review.md` findings resolved: yes, read-only app-config writes now fail closed and read-only plugin/layout GETs avoid creating config
+- `review.md` findings resolved: yes, read-only app-config writes now fail closed, read-only plugin/layout GETs avoid creating config, and read-only root switching avoids `.dashboard`/index writes
 - Planning updates resolved: yes
 - Manual UI confirmation status: pending Taylor
-- PR / merge state: not started; implementation committed as `4d1950a`; manual UI/UX feedback committed as `5473e33`; review remediation committed locally; branch is stacked on `change/pi-chat-sidebar`
+- PR / merge state: not started; implementation committed as `4d1950a`; manual UI/UX feedback committed as `5473e33`; review remediations committed as `3446090` and `532cd58`; branch is stacked on `change/pi-chat-sidebar`
 - Deferred scope accepted: mobile drawers, layout presets, dockable panels, split editors, plugin pane APIs, and workspace tabs deferred
 - Change moved to `docs/changes/closed/`: no
