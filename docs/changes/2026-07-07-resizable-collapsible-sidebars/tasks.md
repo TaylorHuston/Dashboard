@@ -3,7 +3,7 @@
 ## Resume Here
 
 - Current state: implementation complete; ready for `/sdd-review`
-- Last completed action: implemented and verified `DASH-E001/DASH-012`
+- Last completed action: committed implementation as `4d1950a`
 - Next action: run `/sdd-review`
 - Active branch/ref: `change/resizable-collapsible-sidebars` stacked on `change/pi-chat-sidebar`
 - Expected dirty files: `docs/changes/2026-07-07-resizable-collapsible-sidebars/`, `docs/epics/DASH-E001-core-markdown-editing-experience/epic.md`, `packages/vault-core/src/index.ts`, `packages/vault-core/src/index.test.ts`, `apps/server/src/http.ts`, `apps/server/src/http.test.ts`, `apps/web/src/App.tsx`, `apps/web/src/styles.css`, `tests/e2e/dashboard-fixture.spec.ts`, `README.md`, `CHANGELOG.md`
@@ -86,11 +86,12 @@ Record meaningful Requirement, Scenario, enabling, or delegated slices as they h
 
 | Date | Slice | Agent / Guidance | Files / Areas | Result | Commit / Ref |
 |---|---|---|---|---|---|
-| 2026-07-07 | Proposal | main; `sdd-propose` | `docs/changes/2026-07-07-resizable-collapsible-sidebars/` | Proposed adjustable left/right workbench sidebars with resize, collapse/expand, config persistence, accessibility, and responsive safety requirements. | pending |
-| 2026-07-07 | Discovery | main; `sdd-apply` | change artifacts, branch policy, app guidance, shell/config/server/test surfaces | Selected active change, confirmed no artifact blockers, created `change/resizable-collapsible-sidebars` stacked on the Pi chat branch because `DASH-012` reconciles `DASH-011` right-sidebar behavior not yet on `develop`. | uncommitted |
-| 2026-07-07 | `DASH-E001/DASH-012` R3 | main; `sdd-apply` | `packages/vault-core/src/index.ts`, `packages/vault-core/src/index.test.ts`, `apps/server/src/http.ts`, `apps/server/src/http.test.ts` | Added sanitized sidebar layout config defaults, root-scoped layout read/write helpers, and local API routes for `.dashboard/config.json` persistence and recovery. | uncommitted |
-| 2026-07-07 | `DASH-E001/DASH-012` R1, R2, R4 | main; `sdd-apply` | `apps/web/src/App.tsx`, `apps/web/src/styles.css`, `tests/e2e/dashboard-fixture.spec.ts` | Added CSS-grid sidebar layout variables, resize separator controls, collapsed rails, Settings access while left sidebar is collapsed, reload persistence, and E2E coverage. | uncommitted |
-| 2026-07-07 | Epic/docs reconciliation | main; `sdd-apply` | `docs/epics/DASH-E001-core-markdown-editing-experience/epic.md`, `README.md`, `CHANGELOG.md` | Added `DASH-012`, reconciled older sidebar-adjacent Stories, and documented the new user-visible layout behavior. | uncommitted |
+| 2026-07-07 | Proposal | main; `sdd-propose` | `docs/changes/2026-07-07-resizable-collapsible-sidebars/` | Proposed adjustable left/right workbench sidebars with resize, collapse/expand, config persistence, accessibility, and responsive safety requirements. | `4d1950a` |
+| 2026-07-07 | Discovery | main; `sdd-apply` | change artifacts, branch policy, app guidance, shell/config/server/test surfaces | Selected active change, confirmed no artifact blockers, created `change/resizable-collapsible-sidebars` stacked on the Pi chat branch because `DASH-012` reconciles `DASH-011` right-sidebar behavior not yet on `develop`. | `4d1950a` |
+| 2026-07-07 | `DASH-E001/DASH-012` R3 | main; `sdd-apply` | `packages/vault-core/src/index.ts`, `packages/vault-core/src/index.test.ts`, `apps/server/src/http.ts`, `apps/server/src/http.test.ts` | Added sanitized sidebar layout config defaults, root-scoped layout read/write helpers, and local API routes for `.dashboard/config.json` persistence and recovery. | `4d1950a` |
+| 2026-07-07 | `DASH-E001/DASH-012` R1, R2, R4 | main; `sdd-apply` | `apps/web/src/App.tsx`, `apps/web/src/styles.css`, `tests/e2e/dashboard-fixture.spec.ts` | Added CSS-grid sidebar layout variables, resize separator controls, collapsed rails, Settings access while left sidebar is collapsed, reload persistence, pointer-capture hardening, and E2E coverage. | `4d1950a` |
+| 2026-07-07 | Epic/docs reconciliation | main; `sdd-apply` | `docs/epics/DASH-E001-core-markdown-editing-experience/epic.md`, `README.md`, `CHANGELOG.md` | Added `DASH-012`, reconciled older sidebar-adjacent Stories, documented the new user-visible layout behavior, and resolved the collapsed-rail planning question. | `4d1950a` |
+| 2026-07-07 | Implementation self-check remediation | main; delegated `test_engineer` self-check | `tasks.md`, `proposal.md`, `tests/e2e/dashboard-fixture.spec.ts`, `apps/web/src/App.tsx`, Epic evidence | Remediated stale ledger/open-question findings, added deterministic pointer-drag evidence, and kept manual UI confirmation pending Taylor. | `4d1950a` plus ledger follow-up pending |
 
 ## Specialist Checkpoint
 
@@ -161,6 +162,6 @@ Record `/sdd-propose --replan` updates when implementation or feedback discovers
 - `review.md` findings resolved: not applicable
 - Planning updates resolved: yes
 - Manual UI confirmation status: pending Taylor
-- PR / merge state: not started; branch is stacked on `change/pi-chat-sidebar`
+- PR / merge state: not started; implementation committed as `4d1950a`; branch is stacked on `change/pi-chat-sidebar`
 - Deferred scope accepted: mobile drawers, layout presets, dockable panels, split editors, plugin pane APIs, and workspace tabs deferred
 - Change moved to `docs/changes/closed/`: no
