@@ -1607,7 +1607,7 @@ The system SHALL persist valid sidebar layout preferences as Dashboard-owned app
 
 ##### Requirement R4: Accessibility And Responsive Safety
 
-The system SHALL keep sidebar layout controls accessible and preserve existing responsive behavior.
+The system SHALL keep sidebar layout controls accessible, visually consistent, motion-respectful, and safe on responsive viewports.
 
 ###### Scenario R4-S1: Controls Are Keyboard Accessible
 
@@ -1625,7 +1625,15 @@ The system SHALL keep sidebar layout controls accessible and preserve existing r
 
 - WHEN the viewport is narrow enough for existing responsive shell rules to hide or stack sidebars
 - THEN saved desktop sidebar widths do not create horizontal overflow
-- AND the editor remains reachable.
+- AND the editor remains reachable without the file browser consuming the whole initial mobile viewport.
+
+###### Scenario R4-S4: Compact Workbench Controls
+
+- WHEN Dashboard renders sidebar controls, tree affordances, and the selected-note title
+- THEN common actions use vector icons rather than text glyph symbols
+- AND the selected-note title uses workbench-scale typography instead of hero-scale typography
+- AND touch targets remain large enough for mobile use
+- AND reduced-motion preferences are respected.
 
 #### Implemented By
 
@@ -1633,11 +1641,11 @@ The system SHALL keep sidebar layout controls accessible and preserve existing r
 |---|---|---|
 | `packages/vault-core/src/index.ts` | Primary | Defines default sidebar layout, width limits, layout normalization, and root-scoped `.dashboard/config.json` read/write helpers. |
 | `apps/server/src/http.ts` | Primary | Exposes `GET /api/layout/sidebars` and `PUT /api/layout/sidebars` so the browser persists layout through the local API instead of direct filesystem access. |
-| `apps/web/src/App.tsx` | Primary | Owns sidebar layout state, config loading after root changes, pointer and keyboard resize handlers, collapse/expand controls, and hidden-content rendering. |
-| `apps/web/src/styles.css` | Primary | Applies CSS grid variables, collapsed rails, resize handles, focus affordances, and responsive overflow safety. |
+| `apps/web/src/App.tsx` | Primary | Owns sidebar layout state, config loading after root changes, pointer and keyboard resize handlers, collapse/expand controls, vector icons, and hidden-content rendering. |
+| `apps/web/src/styles.css` | Primary | Applies CSS grid variables, collapsed rails, resize handles, focus affordances, compact title scale, stronger separators, mobile touch targets, reduced-motion handling, and responsive overflow safety. |
 | `packages/vault-core/src/index.test.ts` | Verification support | Covers layout normalization and `.dashboard/config.json` persistence. |
 | `apps/server/src/http.test.ts` | Verification support | Covers local API persistence, root scoping, and invalid config recovery. |
-| `tests/e2e/dashboard-fixture.spec.ts` | Verification support | Covers visible resize, collapse/expand, reload persistence, Settings access while collapsed, and no horizontal overflow. |
+| `tests/e2e/dashboard-fixture.spec.ts` | Verification support | Covers visible resize, collapse/expand, reload persistence, Settings access while collapsed, compact mobile controls, selected-note title scale, and no horizontal overflow. |
 | `README.md` | Supporting | Documents root-scoped sidebar layout state under `.dashboard/config.json`. |
 | `CHANGELOG.md` | Supporting | Records the user-visible workbench layout behavior under `Unreleased` / `Added`. |
 
@@ -1651,6 +1659,7 @@ The system SHALL keep sidebar layout controls accessible and preserve existing r
 | R3-S2 | `apps/server/src/http.test.ts` - `DASH-012 R3-S2 keeps sidebar layout config scoped to the active root` | Switching roots loads the new root's layout defaults instead of leaking the prior root's saved layout. | Passing |
 | R3-S3 | `apps/server/src/http.test.ts` - `DASH-012 R3-S3 returns sanitized sidebar layout values for invalid config` | The API returns safe values from invalid config while the app state remains loadable. | Passing |
 | R1, R2, R4 | `tests/e2e/dashboard-fixture.spec.ts` - `resizes, collapses, expands, and reloads both workbench sidebars` | Pointer-drag resizing changes both sidebars, keyboard resizing reaches safe bounds, both sidebars collapse and expand independently, the Settings gear stays reachable while the left sidebar is collapsed, saved collapsed states reload, expanded sidebars restore saved widths, and the page has no horizontal overflow while collapsed. | Passing |
+| R4-S3, R4-S4 | `tests/e2e/dashboard-fixture.spec.ts` - `keeps sidebar controls and note title usable on narrow viewports` | Narrow viewports keep the file browser compact, preserve 44px sidebar/tree touch targets, keep the selected-note title at workbench scale, and avoid horizontal overflow. | Passing |
 | R1-R4 | `pnpm --filter @dashboard/vault-core test -- --runInBand`; `pnpm --filter @dashboard/server test -- --runInBand`; `pnpm typecheck` | Focused unit/API tests and all package TypeScript checks pass for the config, route, and UI contracts. | Passing |
 
 #### Verification Gaps

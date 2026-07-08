@@ -220,6 +220,42 @@ function treeGroupId(directoryPath: string): string {
   )}`;
 }
 
+function SettingsIcon() {
+  return (
+    <svg className="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <path d="M4 7h4" />
+      <path d="M14 7h6" />
+      <circle cx="11" cy="7" r="3" />
+      <path d="M4 17h10" />
+      <path d="M20 17h0" />
+      <circle cx="17" cy="17" r="3" />
+    </svg>
+  );
+}
+
+function ChevronIcon({ direction }: { direction: "left" | "right" | "down" }) {
+  const points =
+    direction === "left"
+      ? "15 6 9 12 15 18"
+      : direction === "right"
+        ? "9 6 15 12 9 18"
+        : "6 9 12 15 18 9";
+
+  return (
+    <svg className="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <polyline points={points} />
+    </svg>
+  );
+}
+
+function FileMarkerIcon() {
+  return (
+    <svg className="ui-icon ui-icon-filled" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <circle cx="12" cy="12" r="3.5" />
+    </svg>
+  );
+}
+
 function formatYamlPropertyValue(value: MarkdownNoteYamlValue): string {
   if (value === null) {
     return "null";
@@ -1331,7 +1367,7 @@ export function App() {
               aria-label={`${isExpanded ? "Collapse" : "Expand"} ${node.name}`}
             >
               <span className="tree-disclosure" aria-hidden="true">
-                {isExpanded ? "▾" : "▸"}
+                <ChevronIcon direction={isExpanded ? "down" : "right"} />
               </span>
               <span className="tree-label" title={node.name}>
                 <strong>{node.name}</strong>
@@ -1358,7 +1394,7 @@ export function App() {
             aria-current={isSelected ? "true" : undefined}
           >
             <span className="tree-file-marker" aria-hidden="true">
-              ·
+              <FileMarkerIcon />
             </span>
             <span className="tree-label" title={node.name}>
               <strong>{node.name}</strong>
@@ -1443,7 +1479,7 @@ export function App() {
               aria-expanded={isSettingsOpen}
               aria-controls="settings-dialog"
             >
-              <span aria-hidden="true">⚙</span>
+              <SettingsIcon />
             </button>
             <button
               type="button"
@@ -1452,36 +1488,34 @@ export function App() {
               aria-label="Expand file browser"
               aria-expanded="false"
             >
-              <span aria-hidden="true">›</span>
+              <ChevronIcon direction="right" />
             </button>
           </div>
         ) : (
           <div className="sidebar-content">
             <div className="brand">
+              <button
+                type="button"
+                className="sidebar-toggle"
+                onClick={() => toggleSidebar("left")}
+                aria-label="Collapse file browser"
+                aria-expanded="true"
+              >
+                <ChevronIcon direction="left" />
+              </button>
               <strong>Dashboard</strong>
-              <div className="sidebar-actions">
-                <button
-                  type="button"
-                  className="sidebar-toggle"
-                  onClick={() => toggleSidebar("left")}
-                  aria-label="Collapse file browser"
-                  aria-expanded="true"
-                >
-                  <span aria-hidden="true">‹</span>
-                </button>
-                <button
-                  ref={settingsButtonRef}
-                  type="button"
-                  className="settings-trigger"
-                  onClick={openSettings}
-                  aria-label="Open settings"
-                  aria-haspopup="dialog"
-                  aria-expanded={isSettingsOpen}
-                  aria-controls="settings-dialog"
-                >
-                  <span aria-hidden="true">⚙</span>
-                </button>
-              </div>
+              <button
+                ref={settingsButtonRef}
+                type="button"
+                className="settings-trigger"
+                onClick={openSettings}
+                aria-label="Open settings"
+                aria-haspopup="dialog"
+                aria-expanded={isSettingsOpen}
+                aria-controls="settings-dialog"
+              >
+                <SettingsIcon />
+              </button>
             </div>
 
             <label htmlFor="file-search">Search Files</label>
@@ -1673,7 +1707,7 @@ export function App() {
               aria-label="Expand note properties"
               aria-expanded="false"
             >
-              <span aria-hidden="true">‹</span>
+              <ChevronIcon direction="left" />
             </button>
           </div>
         ) : (
@@ -1687,7 +1721,7 @@ export function App() {
                 aria-label="Collapse note properties"
                 aria-expanded="true"
               >
-                <span aria-hidden="true">›</span>
+                <ChevronIcon direction="right" />
               </button>
             </div>
 

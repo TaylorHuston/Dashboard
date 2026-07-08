@@ -18,6 +18,7 @@ The format is based on Keep a Changelog 1.1.0.
 ### Changed
 
 - Move active-directory controls into a Settings modal and expose the local Dashboard index database path.
+- Refine Dashboard workbench density, sidebar icons, mobile touch targets, and selected-note title scale.
 
 ### Deprecated
 

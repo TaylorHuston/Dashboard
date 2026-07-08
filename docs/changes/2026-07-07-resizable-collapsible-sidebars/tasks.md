@@ -2,9 +2,9 @@
 
 ## Resume Here
 
-- Current state: implementation complete; ready for `/sdd-review`
-- Last completed action: committed implementation as `4d1950a`
-- Next action: run `/sdd-review`
+- Current state: manual UI/UX feedback implemented and verified; commit pending
+- Last completed action: passed focused E2E, full non-write E2E, package tests, typecheck, and build for the feedback slice
+- Next action: commit the verified feedback slice, then update this ledger with the commit hash and run `/sdd-review`
 - Active branch/ref: `change/resizable-collapsible-sidebars` stacked on `change/pi-chat-sidebar`
 - Expected dirty files: `docs/changes/2026-07-07-resizable-collapsible-sidebars/`, `docs/epics/DASH-E001-core-markdown-editing-experience/epic.md`, `packages/vault-core/src/index.ts`, `packages/vault-core/src/index.test.ts`, `apps/server/src/http.ts`, `apps/server/src/http.test.ts`, `apps/web/src/App.tsx`, `apps/web/src/styles.css`, `tests/e2e/dashboard-fixture.spec.ts`, `README.md`, `CHANGELOG.md`
 - Known blockers: none; Taylor manual UI confirmation remains pending for interaction feel
@@ -52,6 +52,7 @@
       - [x] Scenario R4-S1: Controls Are Keyboard Accessible
       - [x] Scenario R4-S2: Sidebar State Is Discernible
       - [x] Scenario R4-S3: Narrow Viewports Do Not Overflow
+      - [x] Scenario R4-S4: Compact Workbench Controls
 - [x] 4.2 Add or extend config helpers for optional sidebar layout state in `.dashboard/config.json`.
 - [x] 4.3 Add web shell state, resize handles, collapse/expand controls, and safe width clamping.
 - [x] 4.4 Keep Settings reachable while the left sidebar is collapsed.
@@ -92,12 +93,14 @@ Record meaningful Requirement, Scenario, enabling, or delegated slices as they h
 | 2026-07-07 | `DASH-E001/DASH-012` R1, R2, R4 | main; `sdd-apply` | `apps/web/src/App.tsx`, `apps/web/src/styles.css`, `tests/e2e/dashboard-fixture.spec.ts` | Added CSS-grid sidebar layout variables, resize separator controls, collapsed rails, Settings access while left sidebar is collapsed, reload persistence, pointer-capture hardening, and E2E coverage. | `4d1950a` |
 | 2026-07-07 | Epic/docs reconciliation | main; `sdd-apply` | `docs/epics/DASH-E001-core-markdown-editing-experience/epic.md`, `README.md`, `CHANGELOG.md` | Added `DASH-012`, reconciled older sidebar-adjacent Stories, documented the new user-visible layout behavior, and resolved the collapsed-rail planning question. | `4d1950a` |
 | 2026-07-07 | Implementation self-check remediation | main; delegated `test_engineer` self-check | `tasks.md`, `proposal.md`, `tests/e2e/dashboard-fixture.spec.ts`, `apps/web/src/App.tsx`, Epic evidence | Remediated stale ledger/open-question findings, added deterministic pointer-drag evidence, and kept manual UI confirmation pending Taylor. | `4d1950a`; ledger follow-up committed separately |
+| 2026-07-08 | Manual UI/UX feedback for `DASH-E001/DASH-012` R4 | main; `sdd-apply`; `ui-ux-pro-max` findings applied locally | `apps/web/src/App.tsx`, `apps/web/src/styles.css`, `tests/e2e/dashboard-fixture.spec.ts`, Epic/design/tasks/changelog | Moved the expanded left-collapse control to the far-left edge, replaced glyph controls with vector icons, reduced selected-title scale, strengthened dividers, increased mobile touch targets, reduced mobile file-browser dominance, added reduced-motion handling, and added focused E2E coverage. | commit pending |
 
 ## Specialist Checkpoint
 
 | Date | Slice | Touched Surface / Risk | Specialist Guidance Selected | Loaded / Delegated? | Consequence |
 |---|---|---|---|---|---|
 | 2026-07-07 | `DASH-E001/DASH-012` R1-R4 | React workbench UI, keyboard accessibility, responsive layout, local `.dashboard/config.json` persistence, local API route, Playwright coverage | `references/specialist-routing.md`; UI/accessibility and browser verification considered; no Next.js guidance because Dashboard is Vite React plus local Node API | loaded / delegation skipped for first implementation pass because the files are tightly coupled and edits are small enough to keep coherent locally | Implement config validation in `vault-core`, expose a narrow local API, keep pointer drag state in React, prove behavior with unit/server/E2E tests, and leave manual UI feel pending Taylor. |
+| 2026-07-08 | `DASH-E001/DASH-012` R4 feedback refinement | Browser-visible UI, responsive density, icon consistency, touch targets, reduced-motion behavior, Playwright coverage | `references/specialist-routing.md`; `ui-ux-pro-max` findings from the prior review; project shared visual style guide | loaded / delegation skipped because this was a focused polish slice in already-open React/CSS/E2E files | Treat the findings as in-scope requirement refinements, add `R4-S4`, update Epic/design/tasks before verification, and prove the narrow viewport behavior with focused E2E. |
 
 ## Verification Ledger
 
@@ -113,6 +116,12 @@ Record proof as it happens. Keep chronological command output here; summarize on
 | 2026-07-07 | `pnpm typecheck` | broad supporting gate | TypeScript compiles across vault-core, server, and web contracts. | pass |
 | 2026-07-07 | `pnpm build` | broad supporting gate | Production build completes; Vite reports the existing large chunk warning. | pass with non-blocking warning |
 | 2026-07-07 | `pnpm test:e2e` | deterministic E2E | 30 fixture-backed non-write E2E tests pass, including sidebar resize/collapse plus existing Settings, Pi chat, tree, search, edit, rename, and draft-guard regressions. | pass |
+| 2026-07-08 | `pnpm exec playwright test tests/e2e/dashboard-fixture.spec.ts --grep "keeps sidebar controls and note title usable"` | deterministic E2E | `DASH-012/R4-S3` and `R4-S4`: narrow viewport file-browser dominance is bounded, selected-note title scale is compact, sidebar/tree touch targets are at least 44px, and the page has no horizontal overflow. | pass |
+| 2026-07-08 | `pnpm exec playwright test tests/e2e/dashboard-fixture.spec.ts --grep "resizes, collapses, expands"` | deterministic E2E | Regression proof that the new icons/left-toggle placement did not break existing resize, collapse/expand, Settings access, or reload persistence behavior. | pass |
+| 2026-07-08 | `pnpm test` | broad supporting gate | All package unit/API tests pass after UI artifact reconciliation and test updates. | pass |
+| 2026-07-08 | `pnpm typecheck` | broad supporting gate | TypeScript compiles after adding local SVG icon components and E2E assertions. | pass |
+| 2026-07-08 | `pnpm build` | broad supporting gate | Production build still completes after UI/CSS refinements; Vite reports the existing large chunk warning. | pass with non-blocking warning |
+| 2026-07-08 | `pnpm test:e2e` | deterministic E2E | 31 fixture-backed non-write E2E tests pass, including the new narrow viewport usability check and existing Settings, Pi chat, tree, search, edit, rename, draft-guard, and sidebar regressions. | pass |
 
 ## Manual Feedback
 
@@ -120,7 +129,8 @@ Record the user's manual testing feedback after implementation starts.
 
 | Date | Feedback | Classification | Action / Artifact Updates | Status |
 |---|---|---|---|---|
-| YYYY-MM-DD | TBD | defect / verification gap / artifact drift / requirement refinement / scope expansion / product drift | TBD | open |
+| 2026-07-08 | Move the expanded left-sidebar toggle to the far-left side like the right sidebar toggle is on the far-right side. | requirement refinement | Updated `apps/web/src/App.tsx`; included in the 2026-07-08 R4 refinement slice. | implemented and verified |
+| 2026-07-08 | `ui-ux-pro-max` reported that selected-note title sizing was hero-like, mobile began too navigation-heavy, glyph icons were inconsistent, some hit targets were small, divider contrast was low, and reduced-motion support was missing. | requirement refinement | Added `DASH-012/R4-S4`, updated Epic/design/tasks, refined React/CSS, and added focused narrow-viewport E2E coverage. | implemented and verified |
 
 ## Planning Updates
 
@@ -141,8 +151,10 @@ Record `/sdd-propose --replan` updates when implementation or feedback discovers
   - Collapse and expand each sidebar independently.
   - Reload Dashboard and confirm useful widths/collapsed states return.
   - Try a narrow browser width and confirm the editor remains reachable without horizontal overflow.
+  - On mobile-width or a narrow browser, confirm the file browser does not consume the entire first viewport and the sidebar/tree controls feel tappable.
+  - Confirm note titles feel like part of the workbench rather than a hero header.
 - Expected result: the shell feels like a compact workbench where navigation/context can get out of the way without losing the path back.
-- Feedback that would change artifacts: collapsed sidebars should use rails instead of edge controls, layout should be browser-local instead of root-scoped `.dashboard` config, or mobile drawer behavior should enter this change.
+- Feedback that would change artifacts: collapsed sidebars should use a different rail/control pattern, layout should be browser-local instead of root-scoped `.dashboard` config, mobile drawer behavior should enter this change, or the compact title/touch-target choices still feel off.
 
 ## Blockers / Open Questions
 
@@ -162,6 +174,6 @@ Record `/sdd-propose --replan` updates when implementation or feedback discovers
 - `review.md` findings resolved: not applicable
 - Planning updates resolved: yes
 - Manual UI confirmation status: pending Taylor
-- PR / merge state: not started; implementation committed as `4d1950a`; branch is stacked on `change/pi-chat-sidebar`
+- PR / merge state: not started; implementation committed as `4d1950a`; manual UI/UX feedback slice verified but uncommitted; branch is stacked on `change/pi-chat-sidebar`
 - Deferred scope accepted: mobile drawers, layout presets, dockable panels, split editors, plugin pane APIs, and workspace tabs deferred
 - Change moved to `docs/changes/closed/`: no

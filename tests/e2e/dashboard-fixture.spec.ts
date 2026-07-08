@@ -312,6 +312,35 @@ test.describe("Dashboard fixture vault", () => {
     await expect(rightbar.getByRole("heading", { name: "Properties" })).toBeVisible();
   });
 
+  test("keeps sidebar controls and note title usable on narrow viewports", async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 720 });
+    await page.goto("/");
+
+    const notesTree = page.getByRole("navigation", { name: "Markdown notes" });
+    await notesTree.getByRole("button", { name: /Dashboard\.md/ }).click();
+
+    const titleFontSize = await page.locator(".title-input").evaluate((element) =>
+      Number.parseFloat(window.getComputedStyle(element).fontSize),
+    );
+    expect(titleFontSize).toBeLessThanOrEqual(28);
+
+    const fileBrowserBox = await page.getByRole("complementary", { name: "File browser" }).boundingBox();
+    expect(fileBrowserBox).not.toBeNull();
+    expect(fileBrowserBox!.height).toBeLessThanOrEqual(260);
+
+    const collapseBox = await page.getByRole("button", { name: "Collapse file browser" }).boundingBox();
+    expect(collapseBox).not.toBeNull();
+    expect(collapseBox!.width).toBeGreaterThanOrEqual(44);
+    expect(collapseBox!.height).toBeGreaterThanOrEqual(44);
+
+    const firstTreeRowBox = await notesTree.getByRole("button", { name: /Dashboard\.md/ }).boundingBox();
+    expect(firstTreeRowBox).not.toBeNull();
+    expect(firstTreeRowBox!.height).toBeGreaterThanOrEqual(44);
+
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
+    expect(overflow).toBe(false);
+  });
+
   test("browses nested Markdown files from the directory tree", async ({ page }) => {
     await page.goto("/");
 

@@ -4,8 +4,8 @@
   --sidebar: #15171a;
   --surface: #191b1f;
   --editor: #1d1f23;
-  --line: #30333a;
-  --line-soft: #272a30;
+  --line: #454a54;
+  --line-soft: #343941;
   --text: #eee9df;
   --muted: #9d9a93;
   --dim: #72706b;
@@ -36,6 +36,11 @@ input,
 textarea {
   font: inherit;
   touch-action: manipulation;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease,
+    opacity 150ms ease;
 }
 
 button {
@@ -144,8 +149,8 @@ code {
   display: inline-grid;
   flex-shrink: 0;
   place-items: center;
-  width: 30px;
-  height: 30px;
+  width: 34px;
+  height: 34px;
   border: 1px solid var(--line);
   border-radius: 3px;
   background: var(--surface);
@@ -153,6 +158,21 @@ code {
   padding: 0;
   font-size: 1rem;
   line-height: 1;
+}
+
+.ui-icon {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
+}
+
+.ui-icon-filled {
+  fill: currentColor;
+  stroke: none;
 }
 
 .sidebar-toggle:hover,
@@ -203,7 +223,7 @@ code {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  height: 34px;
+  min-height: 36px;
   margin-bottom: 10px;
   padding: 0 6px;
 }
@@ -322,8 +342,8 @@ label {
   display: inline-grid;
   flex-shrink: 0;
   place-items: center;
-  width: 32px;
-  height: 30px;
+  width: 34px;
+  height: 34px;
   padding: 0;
   font-size: 1rem;
   line-height: 1;
@@ -331,9 +351,10 @@ label {
 
 .sidebar-toggle {
   display: inline-grid;
+  flex-shrink: 0;
   place-items: center;
-  width: 30px;
-  height: 30px;
+  width: 34px;
+  height: 34px;
   padding: 0;
   font-size: 1rem;
   line-height: 1;
@@ -428,11 +449,9 @@ h2 {
 
 .tree-disclosure,
 .tree-file-marker {
+  display: inline-grid;
+  place-items: center;
   color: var(--dim);
-  font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
-  font-size: 0.72rem;
-  line-height: 1;
-  text-align: center;
 }
 
 .tree-label {
@@ -493,9 +512,9 @@ h2 {
 .title-input {
   margin: 0 0 11px;
   color: var(--text);
-  font-size: 42px;
+  font-size: 32px;
   font-weight: 760;
-  line-height: 1.08;
+  line-height: 1.14;
 }
 
 .page-title {
@@ -512,7 +531,7 @@ h2 {
 .title-input {
   field-sizing: content;
   width: 100%;
-  min-height: 48px;
+  min-height: 40px;
   overflow: hidden;
   border: 1px solid transparent;
   border-radius: 3px;
@@ -1309,7 +1328,7 @@ h2 {
   }
 
   .file-browser {
-    max-height: 44vh;
+    max-height: 34vh;
     overflow: auto;
     border-right: 0;
     border-bottom: 1px solid var(--line);
@@ -1328,11 +1347,22 @@ h2 {
   }
 
   .page-title {
-    font-size: 34px;
+    font-size: 28px;
   }
 
   .title-input {
-    font-size: 34px;
+    min-height: 36px;
+    font-size: 28px;
+  }
+
+  .settings-trigger,
+  .sidebar-toggle {
+    width: 44px;
+    height: 44px;
+  }
+
+  .tree-row {
+    min-height: 44px;
   }
 
   .status-row {
@@ -1365,5 +1395,16 @@ h2 {
   .settings-row {
     grid-template-columns: 1fr;
     gap: 6px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
   }
 }

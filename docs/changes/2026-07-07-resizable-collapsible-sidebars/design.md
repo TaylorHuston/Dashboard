@@ -39,7 +39,7 @@ The left sidebar owns file browsing, search, refresh, and Settings access. The r
   - Responsive breakpoints may still hide the right sidebar on narrow viewports.
   - Collapse does not disable feature state; it only hides the pane until expanded.
 - Deferred scope:
-  - Icon rails, layout presets, command-palette layout actions, multi-editor splits, dockable panels, plugin pane APIs, and mobile drawers.
+  - Layout presets, command-palette layout actions, multi-editor splits, dockable panels, plugin pane APIs, and mobile drawers.
 - Story boundaries challenged:
   - A Story that only says "resize handles" would be too UI-task-specific. The accepted Story is "Adjustable Workbench Sidebars" because the user value is controlling the editing workspace.
   - This belongs in `DASH-E001` because it changes the core note browsing/editor/properties shell that enables the basic Markdown editing loop.
@@ -168,25 +168,24 @@ The system SHALL keep sidebar layout controls accessible and preserve existing r
 
 ##### Implemented By
 
-Not implemented yet.
+- `packages/vault-core/src/index.ts`: default layout, width limits, config normalization, and root-scoped `.dashboard/config.json` persistence helpers.
+- `apps/server/src/http.ts`: local layout read/write API.
+- `apps/web/src/App.tsx`: sidebar layout state, resize handlers, collapse/expand controls, Settings access from the collapsed rail, vector sidebar/tree icons, and responsive state handling.
+- `apps/web/src/styles.css`: grid variables, collapsed rails, resize handles, compact title scale, stronger separators, mobile touch targets, reduced-motion handling, and narrow viewport overflow safety.
+- `tests/e2e/dashboard-fixture.spec.ts`: deterministic browser coverage for resize, collapse/expand, reload persistence, and narrow viewport usability.
 
 ##### Verified By
-
-Not verified yet.
-
-When implemented, replace this with scenario-mapped evidence such as:
 
 - `packages/vault-core/src/index.test.ts`
   - Covers `DASH-E001/DASH-012/R3-S3`: invalid persisted layout config falls back to safe defaults.
 - `apps/server/src/http.test.ts`
   - Covers `DASH-E001/DASH-012/R3-S1` and `R3-S2`: layout config persists per active root and reloads after root switch.
 - `tests/e2e/dashboard-fixture.spec.ts`
-  - Covers `DASH-E001/DASH-012/R1`, `R2`, and `R4`: desktop resize, collapse/expand, editor non-overlap, keyboard controls, and narrow viewport safety.
+  - Covers `DASH-E001/DASH-012/R1`, `R2`, and `R4`: desktop resize, collapse/expand, editor non-overlap, keyboard controls, mobile touch targets, compact note-title scale, and narrow viewport safety.
 - Supporting gates: `pnpm test`, `pnpm typecheck`, `pnpm build`, and relevant Playwright checks pass for the implementing change.
 
 ##### Verification Gaps
 
-- Implementation and verification are pending.
 - Taylor manual UI confirmation is expected because the feel of resize handles, collapse controls, and restored widths is browser-visible interaction design.
 
 #### Supersedes / Reconciles
