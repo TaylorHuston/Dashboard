@@ -5,14 +5,14 @@ status: ready_to_close
 
 ## Resume Here
 
-Independent review is clean for source `4e7f843bc63a33bb9a4605b159558198b6d3e5a7` against `develop` at `f8b48df9700a1cb5b660e934bdd08263b6865f9a`. Merge and folder closure are authorized and pending.
+Independent review was clean for source `4e7f843bc63a33bb9a4605b159558198b6d3e5a7` against `develop` at `f8b48df9700a1cb5b660e934bdd08263b6865f9a`. The reviewed branch fast-forwarded into `develop` at `47b64d9dfa7735f6c142cad5e9e7dde9d0a41dcc`, and this Change is closed.
 
 ## Interactive Log
 
 | Time | Request / Feedback | Classification | Files / Artifacts | Verification |
 |---|---|---|---|---|
 | 2026-07-14 | Add Storybook to Dashboard. | Accepted tooling change | Change artifacts and `apps/web` | Pending |
-| 2026-07-14 | Close and merge the completed Storybook Change. | User confirmation and integration authorization | Manual acceptance and closeout state | Review remediation verified; merge pending |
+| 2026-07-14 | Close and merge the completed Storybook Change. | User confirmation and integration authorization | Manual acceptance and closeout state | Review remediation verified; merged into `develop` and closed |
 | 2026-07-14 | Independent local PR-style review. | Clean review | Source `4e7f843`; target `develop` at `f8b48df` | All required gates pass; conflict check clean |
 
 ## Checklist
@@ -75,6 +75,6 @@ None.
 - Review record: Clean independent review of `4e7f843bc63a33bb9a4605b159558198b6d3e5a7` against `develop` at `f8b48df9700a1cb5b660e934bdd08263b6865f9a`; no `review.md` required.
 - Manual UI confirmation status: user confirmed
 - Release communication status: Not required; development tooling only.
-- PR / merge state: Local merge from `misc/add-storybook` to `develop` explicitly authorized; pending.
+- PR / merge state: `misc/add-storybook` fast-forwarded into local `develop` at `47b64d9dfa7735f6c142cad5e9e7dde9d0a41dcc`; no PR or push was required.
 - Deferred gaps accepted: Existing non-blocking Vite/Storybook large-chunk warnings and two low-severity transitive development-tool audit findings.
-- Folder state: Active under `docs/changes/`.
+- Folder state: Closed under `docs/changes/closed/2026-07-14-add-storybook/`.
