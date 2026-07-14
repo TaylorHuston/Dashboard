@@ -5,10 +5,10 @@ status: review
 
 ## Resume Here
 
-- Last completed action: completed and remediated the apply-side self-check; all Story preservation, uniqueness, SDD health, public-safety, and diff-scope checks pass
+- Last completed action: committed the verified reconciliation on `develop` as `2237ab2`
 - Next action: run independent `/sdd-review`; review and closeout remain pending
-- Active branch/ref: `develop`
-- Expected dirty files: active Change artifacts plus `docs/epics/DASH-E001-core-markdown-editing-experience/epic.md` and new `DASH-E002` through `DASH-E004` Epic files; concurrent `AGENTS.md`, `README.md`, and all root-vault changes remain unrelated and must be excluded from this Change's staging
+- Active branch/ref: `develop`; reconciliation commit `2237ab2`, with the ledger-only follow-up at current HEAD
+- Expected dirty files: only concurrent `AGENTS.md` and `README.md` after this ledger update is committed; all root-vault changes remain unrelated
 - Known blockers: none; the private folder note's planned Storybook correction is already present in unrelated root-vault worktree changes and needs no additional edit
 
 ## Task Checklist
@@ -82,9 +82,9 @@ Record meaningful documentation slices as they happen.
 
 | Date | Slice | Agent / Guidance | Files / Areas | Result | Commit / Ref |
 |---|---|---|---|---|---|
-| 2026-07-14 | Proposal artifacts | main agent using `sdd-propose` | active Change folder | Scope confirmed and artifacts drafted | working tree |
-| 2026-07-14 | Apply Discovery | main orchestrator plus read-only SDD/supporting-doc discovery | Change artifacts, current Epic, PRD, supporting docs, repository and root-vault status | Scope is coherent; `develop` is policy-compliant for docs-only work; Storybook correction already exists; no additional supporting docs need edits | uncommitted |
-| 2026-07-14 | Epic ownership reconciliation | delegated block-preserving Epic edit, validated by main orchestrator | `DASH-E001` through `DASH-E004` | Moved `DASH-003`, `DASH-009`, and `DASH-011` intact; narrowed E001; added current/historical reference bridges and public-safe product context | uncommitted |
+| 2026-07-14 | Proposal artifacts | main agent using `sdd-propose` | active Change folder | Scope confirmed and artifacts drafted | `2237ab2` |
+| 2026-07-14 | Apply Discovery | main orchestrator plus read-only SDD/supporting-doc discovery | Change artifacts, current Epic, PRD, supporting docs, repository and root-vault status | Scope is coherent; `develop` is policy-compliant for docs-only work; Storybook correction already exists; no additional supporting docs need edits | `2237ab2` |
+| 2026-07-14 | Epic ownership reconciliation | delegated block-preserving Epic edit, validated by main orchestrator | `DASH-E001` through `DASH-E004` | Moved `DASH-003`, `DASH-009`, and `DASH-011` intact; narrowed E001; added current/historical reference bridges and public-safe product context | `2237ab2` |
 
 ## Verification Ledger
 
@@ -138,6 +138,6 @@ Record proof as it happens. No runtime test evidence is expected for this docume
 - `review.md` findings resolved: pending
 - Planning updates resolved: yes for proposal scope; apply discoveries may reopen
 - Manual UI confirmation status: not applicable
-- PR / merge state: scoped local commit pending on `develop`; independent review and closeout still required
+- PR / merge state: reconciliation committed locally on `develop` as `2237ab2`; independent review and closeout still required
 - Deferred scope accepted: yes for this proposal
 - Change moved to `docs/changes/closed/`: no
