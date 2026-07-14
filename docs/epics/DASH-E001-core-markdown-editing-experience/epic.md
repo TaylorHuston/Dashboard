@@ -22,9 +22,11 @@ stories:
 # DASH-E001 Core Markdown Editing Experience
 
 ## Product Context
-- PRD: [[03-spaces/spaces-docs/dashboard/prd|Dashboard Product Brief / PRD]]
+- PRD: [[spaces/ideas/dashboard/prd|Dashboard Product Brief / PRD]]
 
 The PRD frames Dashboard as a filesystem-first editor for structured Markdown knowledge bases. This Epic covers the core editing foundation for that direction: choosing a Markdown directory, browsing notes, opening a file, understanding its metadata, editing source-preserving Markdown, and saving changes explicitly.
+
+Naming note: historical Story IDs, test names, implementation identifiers, environment variables, and the `.dashboard/` runtime namespace remain unchanged for compatibility and traceability.
 
 Description:
 

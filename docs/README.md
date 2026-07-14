@@ -16,6 +16,6 @@ Canonical product behavior lives in `docs/epics/**/epic.md`. Active or proposed 
 
 ## Maintenance
 
-- Keep private product direction in `../../../spaces-docs/dashboard/prd.md`.
+- Keep private product direction in `../../../ideas/dashboard/prd.md`.
 - Do not copy private vault notes, raw note bodies, local indexes, or `.dashboard/` state into tracked docs unless explicitly approved.
 - Update these docs when commands, local state, path-safety rules, or UI conventions change.

@@ -1,6 +1,6 @@
 # CI/CD
 
-Dashboard is currently a local-first app without production deployment wiring. The repo should still keep a cheap required verification posture for integration work.
+Dashboard is a local-first app without production deployment wiring. The repo should still keep a cheap required verification posture for integration work.
 
 ## Required Local Gate
 

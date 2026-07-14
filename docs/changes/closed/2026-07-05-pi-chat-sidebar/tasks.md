@@ -1,3 +1,6 @@
+---
+status: ready_to_close
+---
 # Tasks: Pi Chat Sidebar
 
 ## Resume Here

@@ -1,3 +1,6 @@
+---
+status: ready_to_close
+---
 # Tasks: Resizable Collapsible Sidebars
 
 ## Resume Here

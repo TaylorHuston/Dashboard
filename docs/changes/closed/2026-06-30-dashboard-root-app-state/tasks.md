@@ -1,3 +1,6 @@
+---
+status: ready_to_close
+---
 # Tasks: Dashboard Root App State
 
 ## Resume Here

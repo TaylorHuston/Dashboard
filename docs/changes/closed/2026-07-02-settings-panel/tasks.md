@@ -1,3 +1,6 @@
+---
+status: ready_to_close
+---
 # Tasks: Settings Panel
 
 ## Resume Here

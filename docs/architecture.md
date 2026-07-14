@@ -7,7 +7,7 @@ Dashboard is a local-first web workbench for Markdown directories, including Obs
 - `apps/web`: Vite React UI with CodeMirror, file tree, editor, preview, properties, and local API client calls.
 - `apps/server`: local Node HTTP API for directory browsing, Markdown note reads/writes, root switching, indexed search, summary data, and Dashboard app state.
 - `packages/vault-core`: path safety, Markdown note access, YAML parsing, file tree helpers, local index/search logic, and shared vault/domain logic.
-- `.dashboard/`: Dashboard-owned app configuration and local SQLite index under the active Markdown root.
+- `.dashboard/`: Dashboard-owned legacy app configuration and local SQLite index under the active Markdown root.
 - `test/fixtures/`: safe fixture roots for automated tests.
 
 ## Source Of Truth

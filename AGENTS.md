@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Dashboard is a local-first vault workbench for Markdown directories, including Obsidian vaults. It is not a hosted SaaS app.
+Dashboard is a local-first vault workbench for Markdown directories, including Obsidian vaults. It is a separate product from Coordinator-Local and is not a hosted SaaS app.
 
 Treat the user's vault as private and write-sensitive. This repo intentionally defaults to Taylor's real vault for local development, so be explicit when a task should stay read-only or fixture-scoped.
 
@@ -18,9 +18,9 @@ Treat the user's vault as private and write-sensitive. This repo intentionally d
 ## Repo Boundaries
 
 - Treat this directory as an independent implementation repository with its own Git history.
-- Keep private product direction in `../../spaces-docs/dashboard/prd.md`. App-repo planning docs should stay public-safe and summarize only what belongs in the implementation repo.
+- Keep private product direction in `../../ideas/dashboard/prd.md`. App-repo planning docs should stay public-safe and summarize only what belongs in the implementation repo.
 - The web app lives in `apps/web`; the local API lives in `apps/server`; shared vault logic lives in `packages/vault-core`.
-- Dashboard-owned local state lives in `.dashboard/` under the active Markdown directory root. It is app state, not note content, and it is not compatible with `.obsidian/`.
+- Dashboard owns `.dashboard/` as its app-state namespace under the active Markdown directory root. It is app state, not note content, and it is not compatible with `.obsidian/`.
 - Do not copy private vault notes, raw user content, local indexes, `.dashboard/` state, env files, or generated caches into tracked repo docs unless Taylor explicitly approves the exact content.
 
 ## Branch Policy
@@ -73,7 +73,7 @@ Automated Playwright runs provide their own fixture vault configuration unless a
 - Durable Epic truth lives in `docs/epics/<epic-id>-<epic-name>/epic.md`, with Stories embedded inside the Epic file.
 - Proposed or active changes live in `docs/changes/yyyy-mm-dd-change-name/` with `proposal.md`, `design.md`, and `tasks.md`; completed changes move to `docs/changes/closed/` when the repo's current workflow calls for archival.
 - Do not create standalone `docs/stories/` files or generated Story indexes unless this repo adds a current embedded-Epic generator.
-- Keep private product direction in `../../spaces-docs/dashboard/prd.md`; do not move private PRD context into public-safe app docs without explicit approval.
+- Keep private product direction in `../../ideas/dashboard/prd.md`; do not move private PRD context into public-safe app docs without explicit approval.
 
 ## Verification
 
