@@ -5,10 +5,10 @@ status: ready_to_close
 
 ## Resume Here
 
-- Last completed action: independent `sdd-review` of source commit `195917de7664aec93b8fd37b25ed2ef777e04854` passed after one safe wording remediation
-- Next action: obtain explicit user authorization, then close the Change; no PR or merge is required because the docs-only reconciliation is already integrated on `develop`
-- Active branch/ref: `develop`; reviewed reconciliation source `195917de7664aec93b8fd37b25ed2ef777e04854`, with this review record at current HEAD
-- Expected dirty files: none for this Change; the separate `misc/dashboard-dev-ports` worktree and its changes are excluded from the immutable review
+- Last completed action: user-authorized closeout moved the reviewed Change into closed history on `develop`
+- Next action: none for this Change; future Dashboard capability work should begin in a new Change
+- Active branch/ref: `develop`; reviewed reconciliation source `195917de7664aec93b8fd37b25ed2ef777e04854`, review record `3b0a54c`, and closeout at current HEAD
+- Expected dirty files: none after the closeout commit; the separate `misc/dashboard-dev-ports` worktree and its changes remain excluded
 - Known blockers: none; the private folder note's concurrent root-vault correction is not durable evidence for this closeout until committed by its owning work
 
 ## Task Checklist
@@ -74,7 +74,7 @@ status: ready_to_close
 - [x] 6.7 Confirm machine-readable Change status agrees with Resume Here, checklist, review, release communication, ADR, PR/merge, and folder-location claims.
 - [x] 6.8 Set `status: ready_to_close` only after every required closeout gate passes.
 - [x] 6.9 Use the `develop` planning/docs-only path unless later work expands into runtime changes.
-- [ ] 6.10 After review and acceptance, move this Change to `docs/changes/closed/2026-07-14-dashboard-revival-reconciliation/` without writing a `closed` status.
+- [x] 6.10 After review and acceptance, move this Change to `docs/changes/closed/2026-07-14-dashboard-revival-reconciliation/` without writing a `closed` status.
 
 ## Implementation Ledger
 
@@ -86,6 +86,7 @@ Record meaningful documentation slices as they happen.
 | 2026-07-14 | Apply Discovery | main orchestrator plus read-only SDD/supporting-doc discovery | Change artifacts, current Epic, PRD, supporting docs, repository and root-vault status | Scope is coherent; `develop` is policy-compliant for docs-only work; Storybook correction already exists; no additional supporting docs need edits | `2237ab2` |
 | 2026-07-14 | Epic ownership reconciliation | delegated block-preserving Epic edit, validated by main orchestrator | `DASH-E001` through `DASH-E004` | Moved `DASH-003`, `DASH-009`, and `DASH-011` intact; narrowed E001; added current/historical reference bridges and public-safe product context | `2237ab2` |
 | 2026-07-14 | Independent review and safe remediation | `sdd-review` fresh-context artifact, scope, and integration passes | immutable range `0857029` through `195917d`; proposal wording; review ledger | Review passed after narrowing one inaccurate public-path assertion; no implementation, traceability, security, or integration defect remains | this review-record commit |
+| 2026-07-14 | User-authorized closeout | user authorization plus repository branch policy | reviewed Change folder on `develop` | No merge was required because the docs-only implementation was already integrated; Change moved to closed history | this closeout commit |
 
 ## Verification Ledger
 
@@ -142,4 +143,4 @@ Record proof as it happens. No runtime test evidence is expected for this docume
 - Manual UI confirmation status: not applicable
 - PR / merge state: documentation-only reconciliation integrated directly on `develop` in `2237ab2` with handoff ledger commit `195917d`; no separate PR or merge is required
 - Deferred scope accepted: yes for this proposal
-- Change moved to `docs/changes/closed/`: no
+- Change moved to `docs/changes/closed/`: yes
