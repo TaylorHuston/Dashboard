@@ -1,15 +1,15 @@
 ---
-status: review
+status: ready_to_close
 ---
 # Tasks: Dashboard Revival Reconciliation
 
 ## Resume Here
 
-- Last completed action: committed the verified reconciliation on `develop` as `2237ab2`
-- Next action: run independent `/sdd-review`; review and closeout remain pending
-- Active branch/ref: `develop`; reconciliation commit `2237ab2`, with the ledger-only follow-up at current HEAD
-- Expected dirty files: only concurrent `AGENTS.md` and `README.md` after this ledger update is committed; all root-vault changes remain unrelated
-- Known blockers: none; the private folder note's planned Storybook correction is already present in unrelated root-vault worktree changes and needs no additional edit
+- Last completed action: independent `sdd-review` of source commit `195917de7664aec93b8fd37b25ed2ef777e04854` passed after one safe wording remediation
+- Next action: obtain explicit user authorization, then close the Change; no PR or merge is required because the docs-only reconciliation is already integrated on `develop`
+- Active branch/ref: `develop`; reviewed reconciliation source `195917de7664aec93b8fd37b25ed2ef777e04854`, with this review record at current HEAD
+- Expected dirty files: none for this Change; the separate `misc/dashboard-dev-ports` worktree and its changes are excluded from the immutable review
+- Known blockers: none; the private folder note's concurrent root-vault correction is not durable evidence for this closeout until committed by its owning work
 
 ## Task Checklist
 
@@ -66,13 +66,13 @@ status: review
 ### 6. Review And Closeout
 
 - [x] 6.1 Leave `CHANGELOG.md` unchanged because release communication is not required.
-- [ ] 6.2 Run `sdd-review` as the local gate for Epic truth, traceability, documentation scope, and branch readiness.
-- [ ] 6.3 Record the review outcome in `review.md`, this ledger, or an explicit user-approved review waiver.
-- [ ] 6.4 Address findings or explicitly defer accepted non-blocking risks.
+- [x] 6.2 Run `sdd-review` as the local gate for Epic truth, traceability, documentation scope, and branch readiness.
+- [x] 6.3 Record the review outcome in `review.md`, this ledger, or an explicit user-approved review waiver.
+- [x] 6.4 Address findings or explicitly defer accepted non-blocking risks.
 - [x] 6.5 Record manual UI confirmation as `not applicable`.
 - [x] 6.6 Confirm proposal, design, tasks, and Epic files agree about completed moves and remaining candidate scope.
 - [x] 6.7 Confirm machine-readable Change status agrees with Resume Here, checklist, review, release communication, ADR, PR/merge, and folder-location claims.
-- [ ] 6.8 Set `status: ready_to_close` only after every required closeout gate passes.
+- [x] 6.8 Set `status: ready_to_close` only after every required closeout gate passes.
 - [x] 6.9 Use the `develop` planning/docs-only path unless later work expands into runtime changes.
 - [ ] 6.10 After review and acceptance, move this Change to `docs/changes/closed/2026-07-14-dashboard-revival-reconciliation/` without writing a `closed` status.
 
@@ -85,6 +85,7 @@ Record meaningful documentation slices as they happen.
 | 2026-07-14 | Proposal artifacts | main agent using `sdd-propose` | active Change folder | Scope confirmed and artifacts drafted | `2237ab2` |
 | 2026-07-14 | Apply Discovery | main orchestrator plus read-only SDD/supporting-doc discovery | Change artifacts, current Epic, PRD, supporting docs, repository and root-vault status | Scope is coherent; `develop` is policy-compliant for docs-only work; Storybook correction already exists; no additional supporting docs need edits | `2237ab2` |
 | 2026-07-14 | Epic ownership reconciliation | delegated block-preserving Epic edit, validated by main orchestrator | `DASH-E001` through `DASH-E004` | Moved `DASH-003`, `DASH-009`, and `DASH-011` intact; narrowed E001; added current/historical reference bridges and public-safe product context | `2237ab2` |
+| 2026-07-14 | Independent review and safe remediation | `sdd-review` fresh-context artifact, scope, and integration passes | immutable range `0857029` through `195917d`; proposal wording; review ledger | Review passed after narrowing one inaccurate public-path assertion; no implementation, traceability, security, or integration defect remains | this review-record commit |
 
 ## Verification Ledger
 
@@ -95,7 +96,8 @@ Record proof as it happens. No runtime test evidence is expected for this docume
 | 2026-07-14 | Proposal artifact inspection, `sdd status dashboard --json`, `sdd doctor --json`, reference search, and `git diff --check` | artifact check / broad supporting gate | Active Change is valid and discoverable, SDD health is clean, migration references are explicit, and proposal diffs have no whitespace errors | passing |
 | 2026-07-14 | SHA-256 comparison of `DASH-003`, `DASH-009`, and `DASH-011` against `HEAD`; active Story/frontmatter uniqueness; section/date checks | focused artifact verification | All three Story blocks are byte-identical, every legacy ID has one active owner, required evidence sections remain complete, and dates agree | passing |
 | 2026-07-14 | `sdd status dashboard --json`, `sdd doctor --json`, public-path/template-residue search, scoped app/root diff inspection, and `git diff --check` | broad supporting gate / artifact check | Four active Epics and the review-state Change are discoverable; SDD is healthy; no new private path/template residue, runtime diff, or whitespace error exists | passing |
-| 2026-07-14 | Fresh-context traceability, artifact, and scope/security self-check wave plus regression-focused remediation inspection | implementation self-check | No Story-move, evidence, scope, security, data, or public-safety defect remains; unrelated README/AGENTS/root changes are classified and excluded | passing |
+| 2026-07-14 | Fresh-context traceability, artifact, and scope/security self-check wave plus regression-focused remediation inspection | implementation self-check | No Story-move, evidence, scope, security, or data defect was found; unrelated README/AGENTS/root changes were classified and excluded | passing |
+| 2026-07-14 | Independent review bundle for `0857029...195917d`, SHA-256 Story-block comparisons, active-heading uniqueness, `git merge-tree --write-tree 0857029 195917d`, `git diff --check`, `sdd status dashboard --json`, and `sdd doctor --json` | independent review / artifact check / broad supporting gate | The three moved Stories are byte-identical, all twelve Story headings have one owner, the seven-file docs-only range is conflict-free and policy-compliant, and SDD health is clean | passing after one safe wording remediation |
 
 ## Manual Feedback
 
@@ -125,7 +127,7 @@ Record proof as it happens. No runtime test evidence is expected for this docume
 
 ## Closeout
 
-- Change status: review
+- Change status: ready_to_close
 - Epic files updated: yes; `DASH-E001` reconciled and `DASH-E002` through `DASH-E004` created
 - Story labels/references and Requirement/Scenario IDs current: yes; moved Story bodies are byte-identical and full-reference migrations are explicit
 - Implemented By maps current: yes; preserved byte-for-byte for all moved Stories
@@ -133,11 +135,11 @@ Record proof as it happens. No runtime test evidence is expected for this docume
 - Superseded earlier Epic truth reconciled: yes
 - ADR status: not applicable
 - Release communication current: not required; changelog must remain unchanged
-- `sdd-review` verdict: pending
-- Review record: pending
-- `review.md` findings resolved: pending
+- `sdd-review` verdict: ready
+- Review record: clean review recorded in this ledger against source commit `195917de7664aec93b8fd37b25ed2ef777e04854`, pre-change target snapshot and merge base `08570295375bbb7fd238f7ea89fe9ff53d19d33a`
+- `review.md` findings resolved: not applicable; the one safe wording finding was remediated during review, so no unresolved deficiencies require `review.md`
 - Planning updates resolved: yes for proposal scope; apply discoveries may reopen
 - Manual UI confirmation status: not applicable
-- PR / merge state: reconciliation committed locally on `develop` as `2237ab2`; independent review and closeout still required
+- PR / merge state: documentation-only reconciliation integrated directly on `develop` in `2237ab2` with handoff ledger commit `195917d`; no separate PR or merge is required
 - Deferred scope accepted: yes for this proposal
 - Change moved to `docs/changes/closed/`: no

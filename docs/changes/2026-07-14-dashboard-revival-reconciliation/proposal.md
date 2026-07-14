@@ -22,7 +22,7 @@ This change reconciles the durable SDD record with the revived product boundary.
 
 - `.` - canonical Epic and active Change artifacts in the Dashboard application repository.
 
-The private Dashboard planning surface is resolved through workspace topology and is inspected read-only for consistency; this public repository does not retain a reverse private-workspace path.
+The private Dashboard planning surface is resolved through workspace topology and is inspected read-only for consistency; these Change artifacts do not link back to that private planning surface. Pre-existing machine-local paths elsewhere in the repository are outside this reconciliation.
 
 ## Epic Actions
 
