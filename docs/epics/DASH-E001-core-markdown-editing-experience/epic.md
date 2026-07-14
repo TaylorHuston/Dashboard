@@ -2,55 +2,57 @@
 id: DASH-E001
 status: active
 created: 2026-06-12
-modified: 2026-07-07
+modified: 2026-07-14
 last_verified:
 stories:
   - DASH-001
   - DASH-002
-  - DASH-003
   - DASH-004
   - DASH-005
   - DASH-006
   - DASH-007
   - DASH-008
-  - DASH-009
   - DASH-010
-  - DASH-011
   - DASH-012
 ---
 
 # DASH-E001 Core Markdown Editing Experience
 
 ## Product Context
-- PRD: [[spaces/ideas/dashboard/prd|Dashboard Product Brief / PRD]]
 
-The PRD frames Dashboard as a filesystem-first editor for structured Markdown knowledge bases. This Epic covers the core editing foundation for that direction: choosing a Markdown directory, browsing notes, opening a file, understanding its metadata, editing source-preserving Markdown, and saving changes explicitly.
+- PRD: Private Dashboard Product Brief / PRD (resolved through workspace topology)
+- Related Epics: `DASH-E002` Typed Metadata; `DASH-E003` Relations And Discovery; `DASH-E004` LLM-Assisted Knowledge Work
+
+The product direction frames Dashboard as a filesystem-first editor for structured Markdown knowledge bases. This Epic owns the source-preserving editing foundation shared by the peer metadata, discovery, and LLM-assisted capabilities.
 
 Naming note: historical Story IDs, test names, implementation identifiers, environment variables, and the `.dashboard/` runtime namespace remain unchanged for compatibility and traceability.
 
 Description:
 
-A user starts by choosing a local Markdown directory, browses its Markdown files, opens a note, understands its frontmatter metadata, switches between readable live-preview and raw Markdown source, edits the note safely, and explicitly saves local changes without losing Markdown source fidelity.
+A user chooses a local Markdown directory, browses its Markdown files, opens a note, switches between readable live-preview and raw Markdown source, edits and renames notes safely, explicitly saves local changes, and adjusts the workbench without losing Markdown source fidelity.
 
 ## Outcome
-Users can complete the basic Markdown editing loop in Dashboard while preserving the local directory as the source of truth and keeping writes explicit, scoped, and safe.
+
+Users can complete the foundational Markdown editing loop in Dashboard while preserving the local directory as the source of truth and keeping writes explicit, scoped, and safe.
 
 ## Current Scope
-This Epic covers the core local Markdown editing journey: selecting an active directory from Settings, navigating Markdown files as a tree, inspecting YAML properties, adjusting the left navigation and right context sidebars, switching between rendered and raw Markdown views, editing note content, protecting unsaved drafts, and saving through the local API when write mode is explicitly enabled.
 
-It intentionally focuses on the editor foundation before broader structured-knowledge features such as note types, relations, backlinks, dashboards, task workflows, or broad plugin ecosystems. A narrow optional Core Plugin surface is accepted only where it directly supports the note-adjacent editing workbench.
+This Epic covers selecting an active directory from Settings, navigating Markdown files as a tree, adjusting the left navigation and right context sidebars, switching between rendered and raw Markdown views, editing note content, protecting unsaved drafts, renaming the selected note, saving through the local API when write mode is explicitly enabled, storing Dashboard state under the active root, and maintaining the disposable local index that supports current note state.
+
+Typed metadata display and editing belong to `DASH-E002`. Search, relations, and discovery belong to `DASH-E003`. Core Plugin and LLM-assisted workflows belong to `DASH-E004`.
 
 ## Deferred Scope
+
 - File creation, move, delete, folder rename, bulk rename, and broader file-management workflows beyond selected-note filename rename.
-- Filtering, saved queries, backlinks, outgoing links, unresolved links, and relation-aware discovery beyond basic indexed title/path/body search.
-- First-class note types, typed metadata editing, and relation editing beyond YAML property display.
-- Backlink graphs, chunking, embeddings, and relation-aware indexes beyond local indexed title/path/body search.
+- Typed metadata display and editing, note-type definitions, schema validation, and other structured metadata behavior belong to `DASH-E002`.
+- Indexed search, links, backlinks, typed relations, filters, facets, semantic retrieval, and other discovery behavior belong to `DASH-E003`.
+- Core Plugins, provider onboarding, LLM assistance, agent context, and AI write authority belong to `DASH-E004`.
 - Task-specific workflows such as task parsing, completion toggles, boards, or calendars.
-- Dynamic plugin runtime, Community Plugins, public plugin SDK, third-party plugin installation, and plugin permission management beyond statically shipped Core Plugins.
-- Richer relation visualizations, dashboards, timelines, and workflow-specific views.
-- Hosted sync, team collaboration, mobile-first UX, AI-assisted note editing, autonomous writes, shell access, raw filesystem access, and full coding-agent mode.
+- Richer dashboards, timelines, and workflow-specific views.
+- Hosted sync, team collaboration, and mobile-first UX.
 
 ## Candidate Stories
+
 Candidate Stories are planning signals only. They are not accepted Epic/Story truth until promoted into `## Stories`, and they do not receive `S#` labels until promotion.
 
 | Candidate | Status | Story Shape | Acceptance Signals |
@@ -58,22 +60,21 @@ Candidate Stories are planning signals only. They are not accepted Epic/Story tr
 |  |  |  |  |
 
 ## Story Index
+
 | Story | Status | Capability | Last Verified | Notes |
 |---|---|---|---|---|
 | DASH-001 | implemented | Choose Markdown Directory in UI | 2026-07-02 | Revised so active-directory visibility and directory changing live in Settings. |
 | DASH-002 | verified | Browse Markdown Files as Directory Tree | 2026-06-12 |  |
-| DASH-003 | verified | Show Note YAML Properties | 2026-06-12 |  |
 | DASH-004 | implemented | Toggle Rendered and Raw Markdown |  |  |
 | DASH-005 | implemented | Edit and Save Markdown Notes |  |  |
 | DASH-006 | implemented | Rename Note From Title |  |  |
 | DASH-007 | implemented | Store Dashboard App State Under Root |  |  |
 | DASH-008 | implemented | Keep Dashboard Index Current | 2026-06-30 |  |
-| DASH-009 | implemented | Search Indexed Markdown Files | 2026-07-01 |  |
 | DASH-010 | implemented | Open Settings Panel | 2026-07-02 |  |
-| DASH-011 | implemented | Core Plugin Pi Chat Agent | 2026-07-05 | Read-only optional agent chat; write-capable AI editing remains deferred. |
 | DASH-012 | implemented | Adjustable Workbench Sidebars | 2026-07-07 | Left/right sidebar resize, collapse/expand, and root-scoped layout persistence. |
 
 ## Stories
+
 ### Story DASH-001: Choose Markdown Directory in UI
 
 Status: implemented
@@ -325,106 +326,6 @@ The system SHALL expose directory expansion, file selection, focus, and selected
 - The web app imports `@dashboard/vault-core/markdown-note-tree` instead of the package root so browser builds do not pull Node filesystem modules into the client bundle.
 - No in-repo web component test harness exists yet; browser-level Playwright smoke checks covered the required UI interaction behavior for this Story.
 - `verified` status and `last_verified: 2026-06-12` record Taylor acceptance of the current directory tree file browser behavior. A separate acceptance walkthrough report was not found during the 2026-06-17 Story verification fix pass.
-
-### Story DASH-003: Show Note YAML Properties
-
-Status: verified
-Created: 2026-06-12
-Modified:
-Last verified: 2026-06-12
-
-As a user, when I navigate to a note, I want to see all of its YAML properties in the Dashboard editor properties section, so that I can understand the note's Obsidian metadata without reading the raw frontmatter block first.
-
-#### Requirements And Scenarios
-
-##### Requirement R1: Ordered YAML Property Display
-
-The system SHALL list every top-level YAML property from the selected note's leading frontmatter block in source order.
-
-###### Scenario R1-S1: Frontmatter Note Shows Properties
-
-- WHEN the selected Markdown note has YAML frontmatter
-- THEN the Properties section lists every top-level YAML property from the block
-- AND property names appear exactly as they appear in source.
-
-###### Scenario R1-S2: Common YAML Values Are Readable
-
-- WHEN YAML properties include strings, numbers, booleans, dates, nulls, arrays, or nested objects
-- THEN Dashboard renders those values in a readable form
-- AND keeps the property order aligned with the source frontmatter.
-
-##### Requirement R2: Empty And Invalid Frontmatter States
-
-The system SHALL show a clear empty state for notes without frontmatter and a clear parsing error for invalid frontmatter without blocking note opening.
-
-###### Scenario R2-S1: No Frontmatter Shows Empty State
-
-- WHEN the selected note has no YAML frontmatter
-- THEN the Properties section shows a clear empty state
-- AND no stale properties from the previous note remain visible.
-
-###### Scenario R2-S2: Invalid Frontmatter Keeps Note Open
-
-- WHEN the selected note has invalid or unsupported YAML frontmatter
-- THEN the editor still shows the raw Markdown
-- AND the Properties section shows a visible parsing error.
-
-###### Scenario R2-S3: Missing Closing Delimiter Does Not Parse Body Delimiters
-
-- WHEN leading frontmatter starts but has no closing delimiter
-- THEN Dashboard reports a parse error
-- AND it does not treat later Markdown body delimiters as frontmatter.
-
-##### Requirement R3: Note Metadata Only
-
-The system SHALL keep the Properties section focused on note YAML properties, not Dashboard application state.
-
-###### Scenario R3-S1: App Metadata Is Omitted
-
-- WHEN a note is selected
-- THEN save status, read/write mode, relative path, and filesystem updated time are not shown as note YAML properties.
-
-###### Scenario R3-S2: YAML Display Is Local-Only
-
-- WHEN Dashboard reads and displays note metadata
-- THEN the metadata remains local
-- AND is not sent to an external service.
-
-#### Implemented By
-
-| Path | Role | Recheck Trigger |
-|---|---|---|
-| `packages/vault-core/src/index.ts` | Primary | Parses leading Markdown YAML frontmatter into ordered property entries and returns non-blocking parse errors from `readMarkdownNote`. Recheck when note reading, frontmatter parsing, YAML value normalization, or parse-error behavior changes. |
-| `packages/vault-core/package.json` | Supporting | Declares the `yaml` parser dependency used by frontmatter parsing. Recheck when parser dependency choices or package boundaries change. |
-| `apps/server/src/http.ts` | Supporting | `GET /api/notes/read` returns the extended `MarkdownNote` response from vault-core. Recheck when the note-read API response shape changes. |
-| `apps/web/src/App.tsx` | Primary | Renders selected note YAML properties, empty state, parse-error state, and value formatting in the Properties panel. Recheck when selected note state or the Properties panel changes. |
-| `apps/web/src/styles.css` | Supporting | Styles note YAML properties, wrapped values, empty states, and parse-error states. Recheck when the right sidebar or Properties panel layout changes. |
-| `test/fixtures/vault/Broken-YAML.md` | Fixture support | Provides invalid frontmatter for local browser/manual verification. Recheck when fixture-backed Properties panel scenarios change. |
-
-#### Verified By
-
-| Requirement / Scenario | Evidence | Proves | Status |
-|---|---|---|---|
-| R1 | `packages/vault-core/src/index.test.ts` - `returns ordered YAML properties when reading a Markdown note` | Note reads return raw content plus ordered YAML properties with exact key spelling and common value types including string, quoted string, boolean, number, null, arrays, nested objects, and inline objects. | Passing |
-| R2-S1 | `packages/vault-core/src/index.test.ts` - `returns an empty YAML property list for notes without frontmatter or with empty frontmatter` | Notes without frontmatter and notes with empty frontmatter return explicit empty YAML property state without parse errors. | Passing |
-| R2-S2 | `packages/vault-core/src/index.test.ts` - `reports invalid YAML frontmatter without throwing` | Invalid YAML frontmatter returns a parse error and does not block Markdown content reads. | Passing |
-| R2-S3 | `packages/vault-core/src/index.test.ts` - `reports missing frontmatter closing delimiters without parsing body delimiters` | Missing closing delimiters produce a parse error, and later Markdown body `---` blocks are not treated as frontmatter. | Passing |
-| R1, R2 | `apps/server/src/http.test.ts` - `returns YAML properties and parse errors when reading notes` | `GET /api/notes/read` returns parsed YAML property data and parse-error metadata in the note response. | Passing |
-| R1-S1 | `tests/e2e/dashboard-fixture.spec.ts` - `loads the fixture vault without touching the real vault` | Selecting `Dashboard.md` from the safe fixture vault shows `Note YAML` rows including `created` and `dashboard`, without using the real vault. | Passing |
-| R1, R3 | `tests/e2e/dashboard-fixture.spec.ts` - `keeps mode switching keyboard accessible and selected note stable` | Switching editor modes keeps the selected note stable and keeps the `Note YAML` property panel visible for the selected note. | Passing |
-| R1, R2 | Manual API smoke `GET /api/notes/read?path=Dashboard.md`, `Today.md`, and `Broken-YAML.md` against fixture dev server | Fixture-backed local API returns YAML rows, explicit empty properties, and parse-error metadata for the three UI states without touching the real vault. | Passing |
-| R1, R2, R3 | Browser smoke `/` with `test/fixtures/vault` notes `Dashboard.md`, `Today.md`, and `Broken-YAML.md` | The Properties panel shows ordered YAML rows for a frontmatter note, replaces them with the empty state for a no-frontmatter note, shows a parse error for invalid YAML, keeps raw Markdown visible, and omits Dashboard app metadata from the panel. | Passing |
-
-#### Verification Gaps
-
-- No known verification gaps for accepted DASH-003 behavior. Current automated unit/API/E2E evidence covers parsing, API transport, fixture-backed visible YAML rows, and selected-note stability; recorded manual API/browser smoke covers no-frontmatter and invalid-frontmatter UI states.
-
-#### Story Notes
-
-- This Story should preserve raw Markdown content exactly; displaying YAML properties must not rewrite frontmatter.
-- Implementation note: selected note YAML properties are returned by the local note-read API and rendered in the right sidebar without the previous App Metadata group.
-- User-driven right-sidebar collapse from `DASH-012` is an intentional workbench state. This Story requires Properties to remain the right-sidebar content when expanded, while responsive or user-driven collapse may temporarily hide the panel.
-- `verified` status and `last_verified: 2026-06-12` record Taylor acceptance of the current YAML properties behavior. A separate acceptance walkthrough report was not found during the 2026-06-18 Story verification fix pass.
 
 ### Story DASH-004: Toggle Rendered and Raw Markdown
 
@@ -1085,143 +986,6 @@ The system SHALL make index freshness failures recoverable without treating SQLi
 - The index includes a file-level catalog plus derived local title/path/body full-text search rows. Backlinks, chunking, embeddings, and relation-aware discovery remain deferred.
 - Watcher events are optimization hints and should refresh affected Markdown paths when the OS supplies a filename. Root-switch, explicit API hooks, periodic/source reconciliation, and explicit rebuilds remain the correctness path; startup must not block local API responsiveness on a full-vault reconciliation when an existing disposable index is available.
 
-### Story DASH-009: Search Indexed Markdown Files
-
-Status: implemented
-Created: 2026-07-01
-Modified: 2026-07-01
-Last verified: 2026-07-01
-
-As a local Dashboard user, I want to search my indexed Markdown notes from the UI, so that I can quickly open the note I need without manually navigating the directory tree.
-
-#### Requirements And Scenarios
-
-##### Requirement R1: Search Input And Results
-
-The system SHALL provide a local search UI for the active Markdown root.
-
-###### Scenario R1-S1: Query Returns Matching Notes
-
-- WHEN the user enters a non-empty search query
-- THEN Dashboard shows matching Markdown notes from the active root
-- AND each result identifies the note by title and relative path
-- AND matching body content includes a short local snippet when available.
-
-###### Scenario R1-S2: Empty Query Clears Search Results
-
-- WHEN the search query is empty
-- THEN Dashboard shows the normal browse tree without stale search results
-- AND the selected note remains unchanged.
-
-###### Scenario R1-S3: No Results State Is Recoverable
-
-- WHEN a non-empty search query has no matches
-- THEN Dashboard shows a no-results state
-- AND the user can clear or change the query without changing the selected note.
-
-##### Requirement R2: Local Indexed Search Source
-
-The system SHALL answer search queries from the disposable local index for the active root.
-
-###### Scenario R2-S1: Search Covers Title, Path, And Body Text
-
-- WHEN an indexed Markdown note contains the query in its title, relative path, or Markdown body
-- THEN the search API can return that note as a result
-- AND the result preserves the note's relative path for the existing read API.
-
-###### Scenario R2-S2: Rebuilt Database Restores Search
-
-- WHEN `.dashboard/index.sqlite` is deleted and Dashboard rebuilds the index from source files
-- THEN the same Markdown notes become searchable again
-- AND no Markdown content is lost because the index is derived state.
-
-###### Scenario R2-S3: Stale Paths Are Not Returned After Reconciliation
-
-- WHEN a Markdown file is deleted, moved, or renamed outside Dashboard
-- THEN a later reconciliation removes the old path from search results
-- AND adds the new path when the file still exists under the active root.
-
-##### Requirement R3: Search Result Selection
-
-The system SHALL open search results through the existing note loading and draft-safety flow.
-
-###### Scenario R3-S1: Selecting A Result Opens The Note
-
-- WHEN the user selects a search result
-- THEN Dashboard reads that note through the existing local note API
-- AND the editor, title, selected path, and properties panel update to the selected note.
-
-###### Scenario R3-S2: Unsaved Draft Guard Applies To Search Result Selection
-
-- WHEN the user has unsaved edits in the current note
-- AND the user selects a different search result
-- THEN Dashboard asks for the same discard confirmation used by tree selection
-- AND does not discard the draft unless the user confirms.
-
-##### Requirement R4: Local Safety And Failure Recovery
-
-The system SHALL keep search local, read-safe, and recoverable when the derived index is unavailable.
-
-###### Scenario R4-S1: Search Does Not Mutate Markdown
-
-- WHEN the user searches in read-write or read-only mode
-- THEN Dashboard does not write Markdown files
-- AND read-only mode does not block searching.
-
-###### Scenario R4-S2: Search Remains Local
-
-- WHEN the user searches
-- THEN the query is handled by the local Dashboard API and local SQLite index
-- AND Dashboard does not send note content or search queries to an external service.
-
-###### Scenario R4-S3: Index Error Shows Recoverable UI State
-
-- WHEN the search index is unavailable, stale, or fails to answer a query
-- THEN Dashboard shows a recoverable search error or stale-index state
-- AND the selected note and Markdown files remain unchanged.
-
-#### Implemented By
-
-| Path | Role | Recheck Trigger |
-|---|---|---|
-| `packages/vault-core/src/index.ts` | Primary | Owns the derived FTS schema, title/path/body indexing, query normalization, snippets, rebuild behavior, stale-row deletion, targeted refresh, and `.dashboard/` exclusion through existing Markdown scan/path-safety rules. |
-| `apps/server/src/http.ts` | Primary | Exposes the local `GET /api/search` endpoint against the active root and reports recoverable search/index failures without mutating Markdown files. |
-| `apps/web/src/App.tsx` | Primary | Owns the sidebar search input, debounced local query flow, result rendering, loading/empty/error states, and search-result selection through the existing draft-discard guard. |
-| `apps/web/src/styles.css` | Supporting | Keeps result titles, paths, and snippets legible in the sidebar without horizontal overflow. |
-| `packages/vault-core/src/index.test.ts` | Verification support | Covers indexed title/path/body search, deleted database rebuild, stale path repair, write/rename refreshes, and empty/punctuation-only query safety. |
-| `apps/server/src/http.test.ts` | Verification support | Covers the search endpoint contract, active-root scoping, read-only compatibility, empty query behavior, and index failure recovery. |
-| `tests/e2e/dashboard-fixture.spec.ts` | Verification support | Covers visible search results, result selection, no-results recovery, clearing search back to the tree, and unsaved-draft protection on result selection. |
-| `README.md` | Supporting | Documents local indexed search and preserves the disposable-index/source-of-truth model. |
-| `CHANGELOG.md` | Supporting | Records indexed Markdown search under `Unreleased` / `Added`. |
-
-#### Verified By
-
-| Requirement / Scenario | Evidence | Proves | Status |
-|---|---|---|---|
-| R2-S1 | `packages/vault-core/src/index.test.ts` - `DASH-009 R2-S1 searches indexed title, path, and Markdown body text` | Search returns indexed notes by title, relative path, and Markdown body content with snippets and stable paths. | Passing via `pnpm --filter @dashboard/vault-core test -- --runInBand` |
-| R2-S2 | `packages/vault-core/src/index.test.ts` - `DASH-009 R2-S2 restores search after deleting the disposable database` | Deleting `.dashboard/index.sqlite` only requires rebuilding derived rows from Markdown source files. | Passing via `pnpm --filter @dashboard/vault-core test -- --runInBand` |
-| R2-S3 | `packages/vault-core/src/index.test.ts` - `DASH-009 R2-S3 reconciles stale search paths after external delete, move, and rename` | Source reconciliation removes old/deleted search paths and indexes new paths for moved or renamed Markdown files. | Passing via `pnpm --filter @dashboard/vault-core test -- --runInBand` |
-| R2, R4-S1 | `packages/vault-core/src/index.test.ts` - `DASH-009 R2 keeps search rows current after targeted write and rename refreshes` | API-style targeted refreshes update search rows after content writes and title/path renames without making SQLite canonical. | Passing via `pnpm --filter @dashboard/vault-core test -- --runInBand` |
-| R4-S1, R4-S3 | `packages/vault-core/src/index.test.ts` - `DASH-009 R4 handles empty and punctuation-only search queries without mutation` | Empty and unsupported search queries return no results without changing Markdown or index content. | Passing via `pnpm --filter @dashboard/vault-core test -- --runInBand` |
-| R2-S1, R4-S1, R4-S2 | `apps/server/src/http.test.ts` - `DASH-009 R2-S1 returns indexed search results from the active root in read-only mode` | The local API searches the active root from the index in read-only mode and leaves Markdown content unchanged. | Passing via `pnpm --filter @dashboard/server test -- --runInBand` |
-| R1-S2 | `apps/server/src/http.test.ts` - `DASH-009 R1-S2 returns an empty result list for missing or empty search queries` | Missing or empty query parameters clear search state at the API boundary. | Passing via `pnpm --filter @dashboard/server test -- --runInBand` |
-| R4-S3 | `apps/server/src/http.test.ts` - `DASH-009 R4-S3 reports search index errors without changing selected content` | Search failures return a recoverable error and mark the derived index stale while preserving selected Markdown content. | Passing via `pnpm --filter @dashboard/server test -- --runInBand` |
-| R1-S1, R2-S1, R3-S1 | `tests/e2e/dashboard-fixture.spec.ts` - `searches indexed note title, path, and body text then opens a result` | The UI finds fixture notes by title, relative path, and body text, shows title/path/snippet result data, and opens a selected result. | Passing via `pnpm exec playwright test --grep "search"` |
-| R1-S2, R1-S3 | `tests/e2e/dashboard-fixture.spec.ts` - `recovers from no search results and restores the file tree when cleared` | No-results state is visible and clearing the query restores the normal Markdown tree. | Passing via `pnpm exec playwright test --grep "search"` |
-| R3-S2 | `tests/e2e/dashboard-fixture.spec.ts` - `protects unsaved edits when selecting a search result` | Search result selection uses the same unsaved-change confirmation as tree selection. | Passing via `pnpm exec playwright test --grep "search"` |
-| R1-R4 | `pnpm typecheck` | TypeScript remains valid across vault-core, server, and web packages after adding the search contract and UI. | Passing |
-
-#### Verification Gaps
-
-- Taylor manual UI acceptance is still pending before promotion from `implemented` to `verified`.
-- Current search is basic local title/path/body full-text search only; command palette search, saved queries, filters/facets, backlinks, semantic search, embeddings, and relation-aware discovery remain deferred.
-
-#### Story Notes
-
-- SQLite search rows are disposable derived state. Markdown files remain the source of truth for note content, and `.dashboard/config.json` remains the source of truth for Dashboard app configuration.
-- Snippets are local UI display only. Avoid printing real-vault snippets in diagnostics or logs.
-- Search result selection intentionally reuses `selectedPath` and the existing note-read workflow instead of introducing a parallel editor loading path.
-
 ### Story DASH-010: Open Settings Panel
 
 Status: implemented
@@ -1337,205 +1101,6 @@ The system SHALL keep Settings local and preserve existing unsaved-draft protect
 - The directory browser is still the authoritative filesystem chooser and validation path; Settings is the entry point, not a new filesystem API.
 - Settings intentionally shows local paths and summary metadata only. It does not show note bodies, search snippets, or raw `.dashboard/config.json` contents.
 - `DASH-012` keeps the Settings gear available in the collapsed left-sidebar rail so app settings remain reachable when navigation is hidden.
-
-### Story DASH-011: Core Plugin Pi Chat Agent
-
-Status: implemented
-Created: 2026-07-05
-Modified: 2026-07-06
-Last verified: 2026-07-06
-
-As a Dashboard user, I want an optional built-in Pi chat plugin beside my note, so that I can ask a local agent about my Markdown workspace without leaving the editor or bypassing Dashboard's safety boundaries.
-
-#### Requirements And Scenarios
-
-##### Requirement R1: Core Plugin Registration And Enablement
-
-The system SHALL register Pi chat as a statically shipped Core Plugin with explicit metadata, contribution points, and persisted enable/disable state.
-
-###### Scenario R1-S1: Pi Chat Registers As Core Plugin
-
-- WHEN Dashboard initializes its plugin registry
-- THEN `core.pi-chat` is registered as a Core Plugin
-- AND its manifest declares its name, version, default enablement, contribution points, and capabilities.
-
-###### Scenario R1-S2: Plugin Enablement Comes From Dashboard Config
-
-- WHEN Dashboard loads `.dashboard/config.json`
-- THEN the Pi chat plugin enablement is resolved from plaintext Dashboard app config
-- AND missing plugin config falls back to the manifest default.
-
-###### Scenario R1-S3: Disabled Plugin Does Not Contribute UI Or Server Agent Routes
-
-- WHEN `core.pi-chat` is disabled
-- THEN the right sidebar does not show the Pi chat panel
-- AND Pi-specific prompt, abort, streaming, and tool routes are unavailable or return a clear disabled response.
-
-##### Requirement R2: Right Sidebar Chat Surface
-
-The system SHALL provide a chat section under the selected note's Properties panel when the right sidebar is expanded.
-
-###### Scenario R2-S1: Chat Appears Below Properties
-
-- WHEN Dashboard is wide enough to show the right sidebar
-- THEN the sidebar shows note Properties first
-- AND shows a Pi chat section below Properties without replacing the editor.
-
-###### Scenario R2-S2: No Selected Note Still Allows General Chat State
-
-- WHEN no note is selected
-- THEN the chat section remains visible as a local agent surface
-- AND it clearly indicates that selected-note context is unavailable.
-
-###### Scenario R2-S3: Narrow Layout Does Not Break Editing
-
-- WHEN the viewport hides or collapses the right sidebar under existing responsive rules
-- THEN the editor remains usable
-- AND the chat surface does not cause horizontal page overflow.
-
-##### Requirement R3: Prompt And Streaming Lifecycle
-
-The system SHALL let the user submit prompts to a server-owned Pi agent session and see response progress.
-
-###### Scenario R3-S1: Submit Prompt Streams Response
-
-- WHEN the user enters a prompt and submits it
-- THEN Dashboard sends the prompt to the local API
-- AND appends streamed assistant response text to the chat transcript.
-
-###### Scenario R3-S2: Abort Running Response
-
-- WHEN an agent response is running
-- AND the user activates Abort
-- THEN Dashboard asks the local API to stop the current agent run
-- AND the UI returns to a state that accepts a later prompt.
-
-###### Scenario R3-S3: Prompt Queueing Is Explicit
-
-- WHEN the user submits a prompt while a response is already running
-- THEN Dashboard either blocks the second prompt with visible state or explicitly queues it through a defined server contract
-- AND the UI does not silently drop the prompt.
-
-###### Scenario R3-S4: Latest Message Stays Visible
-
-- WHEN new user or assistant messages are appended to the chat transcript
-- THEN the transcript scrolls to the latest message
-- AND streamed response text remains visible as it arrives.
-
-###### Scenario R3-S5: Enter Sends Prompt
-
-- WHEN focus is in the Pi chat prompt box
-- AND the user presses Enter without a modifier
-- THEN Dashboard submits the prompt
-- AND Shift+Enter still inserts a newline for multi-line prompts.
-
-##### Requirement R4: Dashboard-Mediated Vault Context
-
-The system SHALL provide Pi with read-only context through Dashboard-owned tools instead of raw vault filesystem tools by default.
-
-###### Scenario R4-S1: Agent Can Read Selected Note Through Dashboard
-
-- WHEN the user asks about the selected note
-- THEN the agent can access selected-note path, title, and Markdown content through a Dashboard server tool
-- AND the note read follows the existing active-root path confinement and `.dashboard/` exclusion rules.
-
-###### Scenario R4-S2: Agent Can Search Through Dashboard Index
-
-- WHEN the user asks a question that requires finding related notes
-- THEN the agent can search title, path, and body text through Dashboard's local index-backed search tool
-- AND results identify notes by relative path without granting raw filesystem traversal.
-
-###### Scenario R4-S3: Agent Cannot Use Raw Vault Tools By Default
-
-- WHEN the Pi session is created for Dashboard chat
-- THEN Pi built-in shell, write, edit, and raw vault read tools are disabled by default
-- AND enabled tools are limited to Dashboard-owned read-only context tools.
-
-##### Requirement R5: Safety, Locality, And Failure Recovery
-
-The system SHALL preserve Dashboard's local-first safety model while the chat feature is enabled.
-
-###### Scenario R5-S1: Read-Only Mode Still Allows Read-Only Chat
-
-- WHEN Dashboard is running in read-only mode
-- THEN the chat can still answer using permitted read-only context
-- AND it cannot perform Markdown writes.
-
-###### Scenario R5-S2: Agent Unavailable Is Recoverable
-
-- WHEN Pi is not installed, no provider credentials are available, or the agent session fails to initialize
-- THEN the chat section shows a concise unavailable state
-- AND note browsing, reading, editing, search, and saving continue to work.
-
-###### Scenario R5-S3: Root Switch Rebinds Agent Context
-
-- WHEN the active Markdown root changes
-- THEN later agent context tools use the new active root
-- AND stale selected-note context from the previous root is not sent as current context.
-
-###### Scenario R5-S4: Chat Does Not Mutate Unsaved Drafts
-
-- WHEN a selected note has unsaved edits
-- AND the user chats with the agent
-- THEN Dashboard does not save, discard, or overwrite the draft
-- AND any selected-note context behavior is explicit about whether it uses saved file content or current draft content.
-
-###### Scenario R5-S5: External Calls Are Agent-Only
-
-- WHEN the user sends a chat prompt
-- THEN external model calls, if configured, are limited to the Pi agent provider path
-- AND Dashboard does not send note content to any other external service.
-
-#### Implemented By
-
-| Path | Role | Recheck Trigger |
-|---|---|---|
-| `plugins/core/pi-chat/manifest.ts` | Primary | Recheck when `core.pi-chat` metadata, capabilities, contribution points, or default enablement changes. |
-| `plugins/core/pi-chat/server/agent.ts` | Primary | Recheck when the agent adapter, fake-agent behavior, Dashboard-mediated tools, tool policy, or unavailable state changes. |
-| `package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml` | Supporting | Recheck when Pi SDK dependency ownership or dependency build-script policy changes. |
-| `packages/vault-core/src/index.ts` | Primary | Recheck when `.dashboard/config.json` loading, plugin enablement resolution, or config persistence changes. |
-| `apps/server/src/http.ts` | Primary | Recheck when plugin status routes, enablement routes, agent status/prompt/abort routes, route disabled behavior, or agent tool wiring changes. |
-| `apps/web/src/App.tsx` | Primary | Recheck when Settings plugin enablement, right-sidebar Pi chat UI, prompt streaming, abort behavior, selected-note context display, or unavailable state changes. |
-| `apps/web/src/styles.css` | Supporting | Recheck when right-sidebar chat layout, settings plugin controls, transcript sizing, or responsive sidebar behavior changes. |
-| `tests/e2e/dashboard-fixture.spec.ts` | Verification support | Covers enabling Pi chat from Settings, fake-agent prompt/response, transcript auto-scroll, no-selected-note state, saved-file context disclosure for unsaved drafts, and narrow viewport layout. |
-| `apps/server/src/http.test.ts` | Verification support | Covers plugin registry, config-backed enablement, disabled routes, unavailable state, live SDK status selection, fake-agent streaming, abort, queue blocking, root rebinding, and Dashboard-mediated tools. |
-| `packages/vault-core/src/index.test.ts` | Verification support | Covers plugin enablement defaults and `.dashboard/config.json` persistence. |
-| `playwright.config.ts` | Supporting | Enables deterministic fake-agent mode for fixture-backed browser checks. |
-
-#### Verified By
-
-| Requirement / Scenario | Evidence | Proves | Status |
-|---|---|---|---|
-| R1-S1 | `apps/server/src/http.test.ts` - `DASH-011 R1-S1 returns the statically registered Pi chat Core Plugin` | `core.pi-chat` is registered with Core Plugin metadata, default enablement, capabilities, and declared contribution points. | Passing |
-| R1-S2 | `packages/vault-core/src/index.test.ts` - `DASH-011 R1-S2 resolves missing plugin config from manifest defaults` | Missing plugin config falls back to manifest defaults. | Passing |
-| R1-S2 | `packages/vault-core/src/index.test.ts` - `DASH-011 R1-S2 persists plugin enablement in Dashboard config` | Plugin enablement is persisted under `.dashboard/config.json`. | Passing |
-| R1-S2 | `apps/server/src/http.test.ts` - `DASH-011 R1-S2 updates Pi chat enablement in Dashboard config when writable` | The local API toggles `core.pi-chat` in write mode and later plugin reads reflect persisted config. | Passing |
-| R1-S2 | `apps/server/src/http.test.ts` - `DASH-011 R1-S2 rejects Pi chat enablement updates in read-only mode`; `DASH-011 R1-S2 reads plugin defaults without creating config in read-only mode` | Read-only mode rejects plugin config writes with 403, while read-only plugin reads return manifest defaults without creating `.dashboard/config.json`. | Passing |
-| R1-S3 | `apps/server/src/http.test.ts` - `DASH-011 R1-S3 returns a clear disabled response for Pi agent routes` | Disabled Pi chat returns a clear disabled response for agent routes. | Passing |
-| R1-S3 | `apps/server/src/http.test.ts` - `DASH-011 R1-S3 does not expose an undeclared agent events route` | The manifest and API contract do not expose a stale `/api/agent/events` route. | Passing |
-| R2-S1, R3-S1 | `tests/e2e/dashboard-fixture.spec.ts` - `enables Pi chat and streams a fake response below properties` | Settings can enable Pi chat, Properties remains first, Pi Chat appears below it, and fake-agent response text streams into the transcript. | Passing |
-| R2-S2 | `tests/e2e/dashboard-fixture.spec.ts` - `shows Pi chat no-selected state when there is no selected note` | Pi chat remains visible and clearly indicates when selected-note context is unavailable. | Passing |
-| R2-S3 | `tests/e2e/dashboard-fixture.spec.ts` - `does not overflow the editor when Pi chat is enabled on narrow viewports` | The responsive layout hides the right sidebar without horizontal overflow. | Passing |
-| R3-S1 | `apps/server/src/http.test.ts` - `DASH-011 R3-S1 streams a fake Pi response with selected-note context` | The prompt route streams a fake agent response with selected-note context through the server-owned agent seam. | Passing |
-| R3-S2 | `apps/server/src/http.test.ts` - `DASH-011 R3-S2 abort route stops the active agent run` | The abort route calls the active agent service and returns a recoverable aborted response. | Passing |
-| R3-S3 | `apps/server/src/http.test.ts` - `DASH-011 R3-S3 rejects a prompt while the agent is already running` | Concurrent prompt submission is rejected explicitly instead of silently dropped. | Passing |
-| R3-S4 | `tests/e2e/dashboard-fixture.spec.ts` - `keeps Pi chat scrolled to the latest message` | A long fake-agent chat transcript overflows its scroll container and remains pinned to the newest message after repeated prompts. | Passing |
-| R3-S5 | `tests/e2e/dashboard-fixture.spec.ts` - `sends Pi chat prompts with Enter and keeps Shift Enter for new lines` | Enter submits the prompt from the chat box, while Shift+Enter keeps a newline in the prompt before submission. | Passing |
-| R4-S1, R4-S2, R4-S3 | `apps/server/src/http.test.ts` - `DASH-011 R4 uses Dashboard-mediated read and search tools` | Agent tools read selected notes through Dashboard note logic, use the injected Dashboard index search boundary, and reject `.dashboard/` as note content. | Passing |
-| R5-S1, R5-S2, R5-S5 | `apps/server/src/http.test.ts` - `DASH-011 R5-S2 returns recoverable unavailable state when Pi is not configured` | Read-only mode still returns read-only tool policy, raw filesystem/shell/write tools remain disabled, and missing Pi/provider setup returns recoverable unavailable state. | Passing |
-| R5-S3 | `apps/server/src/http.test.ts` - `DASH-011 R5-S3 uses the switched active root for later agent context` | Later agent prompts use the active root after a root switch and do not use stale selected-note context from the previous root. | Passing |
-| R5-S4 | `tests/e2e/dashboard-fixture.spec.ts` - `shows saved-file context for unsaved drafts in Pi chat` | Pi chat discloses that saved file context is used and unsaved draft edits are not sent. | Passing |
-| R5-S5 | `apps/server/src/http.test.ts` - `DASH-011 R5-S5 exposes an opt-in Pi SDK agent status without prompting a provider` | Live Pi SDK mode is opt-in and reports the no-raw-tool policy without making a model call. | Passing |
-| R1-R5 | `pnpm --filter @dashboard/server typecheck`; `pnpm --filter @dashboard/web typecheck` | Server and web implementation types compile across plugin imports, route contracts, and UI state. | Passing |
-
-#### Verification Gaps
-
-- Taylor manual UI acceptance is pending for placement, transcript readability, prompt ergonomics, and failure-state clarity.
-- Live-provider testing depends on an intentionally configured Pi provider/model and is not required for deterministic CI-style coverage.
-
-#### Story Notes
-
-- `DASH-012` covers user-driven right-sidebar collapse and expansion. Pi chat remains enabled while collapsed, but its panel is intentionally hidden until the right sidebar is expanded.
 
 ### Story DASH-012: Adjustable Workbench Sidebars
 
@@ -1685,30 +1250,45 @@ The system SHALL keep sidebar layout controls accessible, visually consistent, m
 - Collapsing a sidebar hides content without disabling the underlying feature state. File browsing, Properties, Settings, and Pi chat remain available again when the relevant sidebar is expanded.
 
 ## Cross-Story Concerns
+
 - **Source fidelity:** raw Markdown, YAML frontmatter, wiki links, embeds, Dataview/query blocks, and task syntax must remain inspectable and preserved when editing or saving.
 - **Vault safety:** reads and writes must stay scoped to the active local directory; real-vault writes remain opt-in.
 - **Write clarity:** read-only/read-write mode must remain discoverable in Settings, and saving must be a visible user action rather than an implicit side effect.
 - **Draft safety:** file selection, refresh, directory changes, mode switches, and save failures must not silently discard unsaved edits.
+- **Shared foundation:** metadata, discovery, and LLM-assisted capabilities may reuse the editor, local API, root configuration, and disposable index, but their user-path truth belongs to `DASH-E002`, `DASH-E003`, and `DASH-E004`.
 - **Accessibility:** directory navigation, mode switching, editing, save actions, status messages, and recovery paths should remain keyboard-accessible and screen-reader understandable.
-- **Public-safe docs:** this Epic may reference the private PRD path, but should only summarize product direction that is safe to keep in the app repository.
+- **Public-safe docs:** product context remains generic in this public repository; private planning paths and content are resolved through workspace topology.
 
 ## Open Decisions
-- None recorded.
+
+- None recorded for the accepted editing foundation. Capability-specific decisions remain with `DASH-E002`, `DASH-E003`, and `DASH-E004`.
 
 ## Completion Criteria
-- Stories in this Epic are verified through user acceptance.
-- Deferred Scope is explicitly accepted as outside this Epic outcome.
+
+This Epic is healthy when:
+
+- Its embedded Stories accurately cover the source-preserving editing foundation.
+- Deferred Scope and peer-Epic ownership remain explicit.
 - Cross-story concerns have no unresolved blockers.
-- The Epic Description and Outcome accurately reflect the verified Stories.
+- The Epic Description and Outcome accurately reflect the accepted editing Stories.
 - The core editing loop remains local-first, source-preserving, and explicit about write behavior.
+- Current Story references and historical migration notes do not imply that metadata, discovery, or LLM-assisted behavior remains owned here.
 
 ## Notes
+
 ### Migration Notes
 
 - This file replaces the migration-era flat Epic file at `docs/epics/DASH-E001-basic-markdown-file-editing.md`.
 - The embedded Stories replace legacy standalone Story files under `docs/stories/`.
-- `DASH-002` and `DASH-003` remain `verified` because their prior acceptance evidence is preserved.
 - `DASH-001` is revised back to `implemented` because its visible entry path moved from the persistent sidebar Active Directory panel into Settings.
 - `DASH-004` and `DASH-005` remain `implemented` because automated verification evidence is preserved but Taylor acceptance is still pending.
 - `DASH-006` and `DASH-007` remain `implemented` until Taylor acceptance and normal SDD review/closeout decide whether to mark them verified.
-- Search/filtering and plugin architecture are important Dashboard directions, but they should be separate Stories or Epics rather than completion blockers for the core Markdown editing journey.
+- On 2026-07-14, capability ownership moved without changing runtime behavior, Story text, status, Requirements, Scenarios, or evidence:
+
+| Historical Full Reference | Current Full Reference | Legacy Story ID |
+|---|---|---|
+| `DASH-E001/DASH-003` | `DASH-E002/DASH-003` | `DASH-003` |
+| `DASH-E001/DASH-009` | `DASH-E003/DASH-009` | `DASH-009` |
+| `DASH-E001/DASH-011` | `DASH-E004/DASH-011` | `DASH-011` |
+
+- Closed Change records, ADRs, test names, and commit history may retain the historical full references; this table is the current ownership bridge.
