@@ -18,6 +18,7 @@ node_modules/
 
 # app outputs
 apps/*/dist
+apps/*/storybook-static
 packages/*/dist
 
 # production

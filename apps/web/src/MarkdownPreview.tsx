@@ -45,7 +45,19 @@ export function MarkdownPreview({ content, hasNote }: MarkdownPreviewProps) {
 
   return (
     <div className="markdown-preview" aria-label="Rendered Markdown">
-      <ReactMarkdown remarkPlugins={[remarkGfm]}>{renderedContent}</ReactMarkdown>
+      <ReactMarkdown
+        remarkPlugins={[remarkGfm]}
+        components={{
+          input: ({ node: _node, ...props }) => (
+            <input
+              {...props}
+              aria-label={props.checked ? "Completed task" : "Incomplete task"}
+            />
+          ),
+        }}
+      >
+        {renderedContent}
+      </ReactMarkdown>
     </div>
   );
 }

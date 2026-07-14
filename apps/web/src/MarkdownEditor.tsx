@@ -168,6 +168,9 @@ export function MarkdownEditor({ value, onChange, presentationMode = "raw" }: Ma
         basicSetup,
         markdown(),
         EditorView.lineWrapping,
+        EditorView.contentAttributes.of({
+          "aria-label": presentationMode === "rendered" ? "Rendered Markdown source" : "Raw Markdown source",
+        }),
         ...(presentationMode === "rendered" ? [renderedMarkdownPreview] : []),
         EditorView.updateListener.of((update) => {
           if (update.docChanged) {

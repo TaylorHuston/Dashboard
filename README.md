@@ -90,9 +90,21 @@ Live Pi chat still receives Markdown context only through Dashboard-mediated sav
 pnpm test
 pnpm typecheck
 pnpm build
+pnpm test:storybook
+pnpm build-storybook
 pnpm test:e2e
 pnpm test:e2e:write
 ```
+
+## Storybook
+
+Storybook catalogs production Dashboard components and representative workbench states without starting the local API or reading from a real Markdown directory. All API-backed stories use deterministic MSW fixtures.
+
+```bash
+pnpm storybook
+```
+
+Open `http://127.0.0.1:6006`. Use `pnpm test:storybook` for Chromium interaction and accessibility checks, and `pnpm build-storybook` to verify the static workshop build.
 
 ## Workspace Shape
 

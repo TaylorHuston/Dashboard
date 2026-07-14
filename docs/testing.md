@@ -10,6 +10,8 @@ Dashboard should prove filesystem safety and Markdown behavior below the UI when
 pnpm test
 pnpm typecheck
 pnpm build
+pnpm test:storybook
+pnpm build-storybook
 pnpm test:e2e
 pnpm test:e2e:write
 ```
@@ -21,12 +23,15 @@ pnpm test:e2e:write
 | `pnpm test` | Shared vault logic or server behavior changes. |
 | `pnpm typecheck` | TypeScript shape changes anywhere in the workspace. |
 | `pnpm build` | Release readiness or changes to app/package build behavior. |
+| `pnpm test:storybook` | Production-component stories, fixture-backed interactions, and automated accessibility checks. |
+| `pnpm build-storybook` | Static Storybook configuration and bundle integrity. |
 | `pnpm test:e2e` | Fixture-backed browser behavior that should avoid writes. |
 | `pnpm test:e2e:write` | Intentional write-path coverage for save, rename, and app-state behavior. |
 
 ## Fixtures And Write Safety
 
 - Automated Playwright tests provide their own fixture vault configuration.
+- Storybook uses MSW fixtures and does not connect to the local Dashboard API or a real Markdown directory.
 - Use `DASHBOARD_READONLY=true` when a task should stay read-only.
 - Use `DASHBOARD_VAULT_PATH=/path/to/vault` to target a specific local Markdown root.
 - Do not run broad write tests against a real vault unless Taylor explicitly asks.

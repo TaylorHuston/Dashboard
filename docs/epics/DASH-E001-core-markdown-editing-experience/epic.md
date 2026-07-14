@@ -516,6 +516,9 @@ The system SHALL preserve selected file, draft content, focus predictability, an
 | `apps/web/src/MarkdownEditor.tsx` | Primary | Provides the CodeMirror-backed raw editor and rendered presentation mode decorations for headings, strong text, inline code, task checkboxes, frontmatter styling, and draft-preserving edits. Recheck when raw/rendered editor behavior changes. |
 | `apps/web/src/MarkdownPreview.tsx` | Supporting | Provides the rendered-mode empty state when no note is selected. Recheck when empty-state rendering or preview fallback behavior changes. |
 | `apps/web/src/styles.css` | Supporting | Styles the mode toggle, rendered Markdown typography, code blocks, task checkboxes, and empty states. Recheck when editor or preview layout changes. |
+| `apps/web/src/MarkdownEditor.stories.tsx` | Verification support | Exercises raw and rendered production editor states with browser accessibility checks. |
+| `apps/web/src/MarkdownPreview.stories.tsx` | Verification support | Exercises rendered note, empty-note, and no-selection production preview states. |
+| `apps/web/src/App.stories.tsx` | Verification support | Exercises the production workbench against deterministic ready, read-only, and unavailable API fixtures. |
 | `apps/web/package.json` | Supporting | Declares the local editor/rendering dependencies used by the web app. Recheck when editor or renderer package choices change. |
 | `test/fixtures/vault/Dashboard.md` | Fixture support | Provides headings, YAML frontmatter, task syntax, wiki-link syntax, and embed syntax for rendered/raw browser verification. Recheck when fixture-backed rendered/raw scenarios change. |
 | `test/fixtures/vault/Today.md` | Fixture support | Provides Dataview fenced-code syntax for unsupported Obsidian syntax verification. Recheck when fixture-backed unsupported-syntax scenarios change. |
@@ -531,6 +534,7 @@ The system SHALL preserve selected file, draft content, focus predictability, an
 | R4-S1 | `tests/e2e/dashboard-fixture.spec.ts` - `keeps mode switching keyboard accessible and selected note stable` | The Rendered control can be focused and activated from the keyboard, exposes active state, keeps the selected file stable, and leaves YAML properties visible. | Passing |
 | R4-S2 | `tests/e2e/dashboard-fixture.spec.ts` - `keeps unsupported Obsidian syntax readable and raw mode available` | Dataview fenced-code syntax stays readable in rendered mode and remains available as exact source in raw mode. | Passing |
 | R1-S2 | `tests/e2e/dashboard-fixture.spec.ts` - `shows empty states in both editor modes when no note is selected` | Raw and rendered modes both show a clear no-note-selected empty state when the Markdown list is empty. | Passing |
+| R1, R3, R4 | `pnpm test:storybook` - `Application/Workbench`, `Markdown/Editor`, and `Markdown/Preview` stories | Production raw/rendered surfaces and fixture-backed workbench states render in Chromium, expose named editing controls and task states, pass interaction assertions, and pass automated accessibility checks. | Passing |
 
 #### Verification Gaps
 
@@ -652,6 +656,8 @@ The system SHALL keep editing and saving local to the selected Markdown director
 | `package.json` | Current supporting | Provides `test:e2e:write` for isolated write-mode browser tests. |
 | `playwright.config.ts` | Current supporting | Copies the fixture vault to an ignored temporary write-mode root when `DASHBOARD_READONLY=false`. |
 | `apps/web/src/MarkdownPreview.tsx` | Current supporting | Provides rendered empty states when no note is selected. |
+| `apps/web/src/MarkdownEditor.stories.tsx` | Current verification support | Exercises accessible raw and rendered production editor states in Chromium. |
+| `apps/web/src/App.stories.tsx` | Current verification support | Exercises ready and read-only editing surfaces without a live API or real vault. |
 | `apps/server/src/http.ts` | Current partial support | Existing `PUT /api/notes/write` endpoint can save Markdown when the server is not read-only. |
 | `packages/vault-core/src/index.ts` | Current partial support | Existing `writeMarkdownNote` preserves raw content writes under the active directory root. |
 | `tests/e2e/dashboard-fixture.spec.ts` | Current verification support | Covers raw edit dirty-state save, explicit local API write, post-save baseline reset, and persistence after reload in write mode. |
@@ -671,6 +677,7 @@ The system SHALL keep editing and saving local to the selected Markdown director
 | R1-S1, R4-S1 | `packages/vault-core/src/index.test.ts` - `preserves frontmatter when writing raw content` | Vault-core writes exact raw Markdown content under the active root. | Passing via `pnpm test` |
 | R1-R4 | Full read-only browser suite | Existing directory selection, tree browsing, properties, rendered/raw behavior, read-only blocking, draft protection, and empty states still pass. | Passing via `pnpm test:e2e` |
 | R2, R3 | Full write-mode browser suite | Write-mode save success and save failure recovery pass against an isolated fixture copy. | Passing via `pnpm test:e2e:write` |
+| R1, R3, R4 | `pnpm test:storybook` - raw/rendered editor and workbench stories | Production editors expose accessible names, rendered task controls expose readable state labels, low-contrast editor metadata is rejected by the automated gate, and ready/read-only fixtures pass in Chromium. | Passing |
 
 #### Verification Gaps
 
