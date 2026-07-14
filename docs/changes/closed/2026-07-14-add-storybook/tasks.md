@@ -11,7 +11,7 @@ Independent review was clean for source `4e7f843bc63a33bb9a4605b159558198b6d3e5a
 
 | Time | Request / Feedback | Classification | Files / Artifacts | Verification |
 |---|---|---|---|---|
-| 2026-07-14 | Add Storybook to Dashboard. | Accepted tooling change | Change artifacts and `apps/web` | Pending |
+| 2026-07-14 | Add Storybook to Dashboard. | Accepted tooling change | Change artifacts and `apps/web` | Completed; see verification ledger |
 | 2026-07-14 | Close and merge the completed Storybook Change. | User confirmation and integration authorization | Manual acceptance and closeout state | Review remediation verified; merged into `develop` and closed |
 | 2026-07-14 | Independent local PR-style review. | Clean review | Source `4e7f843`; target `develop` at `f8b48df` | All required gates pass; conflict check clean |
 
