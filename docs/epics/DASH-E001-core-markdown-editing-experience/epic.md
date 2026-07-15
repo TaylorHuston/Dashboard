@@ -1128,7 +1128,7 @@ As a Markdown knowledge-base maintainer, I want to resize and collapse the navig
 
 ##### Requirement R1: Sidebar Resize
 
-The system SHALL let the user resize both desktop sidebars within safe width limits while preserving a usable editor area.
+The system SHALL default both desktop sidebars to 320px and let the user resize either sidebar from 260px through 480px while preserving a usable editor area.
 
 ###### Scenario R1-S1: Resize Left Sidebar
 
@@ -1157,20 +1157,22 @@ The system SHALL let the user collapse and expand the left and right sidebars in
 - WHEN the user collapses the left sidebar
 - THEN the file browser/search content is hidden
 - AND the editor expands into the freed space
-- AND accessible controls remain available to expand the sidebar and open Settings.
+- AND accessible controls remain available to expand the sidebar and open Settings
+- AND the panel-specific toggle remains anchored rather than jumping between header and rail positions.
 
 ###### Scenario R2-S2: Collapse Right Sidebar
 
 - WHEN the user collapses the right sidebar
 - THEN Properties and enabled plugin panels are hidden
 - AND the editor expands into the freed space
-- AND an accessible control remains available to expand the sidebar again.
+- AND an accessible control remains available to expand the sidebar again
+- AND the panel-specific toggle remains anchored rather than jumping between header and rail positions.
 
 ###### Scenario R2-S3: Expand Restores Useful Width
 
 - WHEN the user expands a collapsed sidebar
 - THEN Dashboard restores that sidebar to its last saved width when available
-- AND falls back to the default sidebar width when no valid saved width exists.
+- AND falls back to 320px when no valid saved width exists.
 
 ##### Requirement R3: Layout Persistence And Recovery
 
@@ -1234,9 +1236,9 @@ The system SHALL keep the workbench and sidebar layout controls accessible, visu
 |---|---|---|
 | `packages/vault-core/src/index.ts` | Primary | Defines default sidebar layout, width limits, layout normalization, and root-scoped `.dashboard/config.json` read/write helpers. |
 | `apps/server/src/http.ts` | Primary | Exposes `GET /api/layout/sidebars` and `PUT /api/layout/sidebars` so the browser persists layout through the local API instead of direct filesystem access. |
-| `apps/web/src/App.tsx` | Primary | Owns sidebar layout state, config loading after root changes, pointer and keyboard resize handlers, collapse/expand controls, vector icons, and hidden-content rendering. |
+| `apps/web/src/App.tsx` | Primary | Owns sidebar layout state, config loading after root changes, pointer and keyboard resize handlers, persistent collapse/expand controls, panel-specific Lucide icon states, and hidden-content rendering. |
 | `apps/web/src/main.tsx` | Supporting | Loads bundled Geist Sans and Geist Mono assets before the app-owned visual system. |
-| `apps/web/src/styles.css` | Primary | Applies CSS grid variables, collapsed rails, resize handles, focus affordances, compact title scale, stronger separators, mobile touch targets, reduced-motion handling, and responsive overflow safety. |
+| `apps/web/src/styles.css` | Primary | Applies CSS grid variables, collapsed rails, resize handles, focus affordances, compact title scale, minimal semantic boundaries, mobile touch targets, reduced-motion handling, and responsive overflow safety. |
 | `apps/web/package.json` and `pnpm-lock.yaml` | Supporting | Pin the browser-only Fontsource variable-font and Lucide React dependencies used by the visual foundation. |
 | `packages/vault-core/src/index.test.ts` | Verification support | Covers layout normalization and `.dashboard/config.json` persistence. |
 | `apps/server/src/http.test.ts` | Verification support | Covers local API persistence, root scoping, and invalid config recovery. |
@@ -1255,7 +1257,7 @@ The system SHALL keep the workbench and sidebar layout controls accessible, visu
 | R3-S2 | `apps/server/src/http.test.ts` - `DASH-012 R3-S2 keeps sidebar layout config scoped to the active root` | Switching roots loads the new root's layout defaults instead of leaking the prior root's saved layout. | Passing |
 | R3-S2 | `apps/server/src/http.test.ts` - `switches the active vault root after validating the path` | Read-only root switching validates and reads the new root without creating `.dashboard`, reconciling the SQLite index, or starting watcher writes. | Passing |
 | R3-S3 | `apps/server/src/http.test.ts` - `DASH-012 R3-S3 returns sanitized sidebar layout values for invalid config` | The API returns safe values from invalid config while the app state remains loadable. | Passing |
-| R1, R2, R4 | `tests/e2e/dashboard-fixture.spec.ts` - `resizes, collapses, expands, and reloads both workbench sidebars` | Pointer-drag resizing changes both sidebars, keyboard resizing reaches safe bounds, both sidebars collapse and expand independently, the Settings gear stays reachable while the left sidebar is collapsed, saved collapsed states reload, expanded sidebars restore saved widths, and the page has no horizontal overflow while collapsed. | Passing |
+| R1, R2, R4 | `tests/e2e/dashboard-fixture.spec.ts` - `resizes, collapses, expands, and reloads both workbench sidebars` | Pointer-drag resizing changes both sidebars without transition lag, keyboard resizing reaches safe bounds, both sidebars collapse and expand independently, persistent panel-specific toggles retain their viewport coordinates and icon state, the Settings gear stays reachable while the left sidebar is collapsed, saved collapsed states reload, expanded sidebars restore saved widths, and the page has no horizontal overflow while collapsed. | Passing |
 | R4-S1, R4-S2 | `apps/web/src/App.stories.tsx` - `Ready`; Storybook accessibility checks | Named sidebar controls retain accessible purpose and expanded-state semantics in the production workbench. | Passing via `pnpm test:storybook` |
 | R4-S3 | `tests/e2e/dashboard-fixture.spec.ts` - `preserves the three-pane, intermediate, and stacked responsive workbench` | Desktop renders all three panes, intermediate width hides only the right pane, 390px stacks the file browser above the editor, narrow icon controls remain at least 44px high, and the document does not horizontally overflow. | Passing via `pnpm test:e2e` |
 | R4-S3, R4-S4 | `tests/e2e/dashboard-fixture.spec.ts` - `keeps sidebar controls and note title usable on narrow viewports` | Narrow viewports keep the file browser compact, preserve 44px sidebar/tree touch targets, keep the selected-note title at workbench scale, and avoid horizontal overflow. | Passing |

@@ -117,8 +117,8 @@ export function dashboardHandlers(options: DashboardStoryOptions = {}) {
     http.get("/api/plugins", () => HttpResponse.json(fixturePlugins)),
     http.get("/api/layout/sidebars", () =>
       HttpResponse.json({
-        leftWidth: 270,
-        rightWidth: 300,
+        leftWidth: 320,
+        rightWidth: 320,
         leftCollapsed: false,
         rightCollapsed: false,
       }),

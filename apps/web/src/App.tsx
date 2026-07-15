@@ -16,11 +16,17 @@ import {
 } from "@dashboard/vault-core/markdown-note-tree";
 import {
   CircleStop,
-  ChevronDown,
-  ChevronLeft,
-  ChevronRight,
+  File,
+  FileText,
+  Folder,
+  FolderOpen,
+  PanelLeftClose,
+  PanelLeftOpen,
+  PanelRightClose,
+  PanelRightOpen,
   RefreshCw,
   Save,
+  SendHorizontal,
   Settings2,
   X,
 } from "lucide-react";
@@ -137,14 +143,14 @@ const focusableSelector = [
 ].join(",");
 
 const defaultSidebarLayout: SidebarLayout = {
-  leftWidth: 270,
-  rightWidth: 300,
+  leftWidth: 320,
+  rightWidth: 320,
   leftCollapsed: false,
   rightCollapsed: false,
 };
 
 const sidebarWidthLimits = {
-  left: { min: 220, max: 420 },
+  left: { min: 260, max: 480 },
   right: { min: 260, max: 480 },
 } as const;
 
@@ -230,19 +236,34 @@ function treeGroupId(directoryPath: string): string {
   )}`;
 }
 
-function ChevronIcon({ direction }: { direction: "left" | "right" | "down" }) {
-  const Icon =
-    direction === "left" ? ChevronLeft : direction === "right" ? ChevronRight : ChevronDown;
+function SidebarToggleIcon({
+  side,
+  collapsed,
+}: {
+  side: SidebarSide;
+  collapsed: boolean;
+}) {
+  const CloseIcon = side === "left" ? PanelLeftClose : PanelRightClose;
+  const OpenIcon = side === "left" ? PanelLeftOpen : PanelRightOpen;
 
-  return <Icon className="ui-icon" aria-hidden="true" focusable="false" />;
+  return (
+    <span className="sidebar-toggle-icon-stack" aria-hidden="true">
+      <CloseIcon
+        className="ui-icon sidebar-toggle-icon"
+        data-active={!collapsed}
+        focusable="false"
+      />
+      <OpenIcon
+        className="ui-icon sidebar-toggle-icon"
+        data-active={collapsed}
+        focusable="false"
+      />
+    </span>
+  );
 }
 
 function FileMarkerIcon() {
-  return (
-    <svg className="ui-icon ui-icon-filled" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-      <circle cx="12" cy="12" r="3.5" />
-    </svg>
-  );
+  return <FileText className="ui-icon" aria-hidden="true" focusable="false" />;
 }
 
 function formatYamlPropertyValue(value: MarkdownNoteYamlValue): string {
@@ -291,6 +312,7 @@ export function App() {
   const [searchRevision, setSearchRevision] = useState(0);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isDirectoryBrowserOpen, setIsDirectoryBrowserOpen] = useState(false);
+  const [isSidebarResizing, setIsSidebarResizing] = useState(false);
   const [directoryBrowser, setDirectoryBrowser] = useState<DirectoryBrowseResult | null>(null);
   const [directoryBrowserError, setDirectoryBrowserError] = useState<string | null>(null);
   const [isDirectoryBrowserLoading, setIsDirectoryBrowserLoading] = useState(false);
@@ -1276,6 +1298,7 @@ export function App() {
       startX: event.clientX,
       startWidth: side === "left" ? sidebarLayoutRef.current.leftWidth : sidebarLayoutRef.current.rightWidth,
     };
+    setIsSidebarResizing(true);
   }
 
   function handleResizePointerMove(event: PointerEvent<HTMLButtonElement>) {
@@ -1299,6 +1322,7 @@ export function App() {
     }
 
     resizePointerRef.current = null;
+    setIsSidebarResizing(false);
     try {
       event.currentTarget.releasePointerCapture(event.pointerId);
     } catch {
@@ -1343,6 +1367,7 @@ export function App() {
       if (node.kind === "directory") {
         const isExpanded = expandedDirectories.has(node.path);
         const groupId = treeGroupId(node.path);
+        const DirectoryIcon = isExpanded ? FolderOpen : Folder;
 
         return (
           <li key={node.path} className="tree-item">
@@ -1355,8 +1380,8 @@ export function App() {
               aria-controls={groupId}
               aria-label={`${isExpanded ? "Collapse" : "Expand"} ${node.name}`}
             >
-              <span className="tree-disclosure" aria-hidden="true">
-                <ChevronIcon direction={isExpanded ? "down" : "right"} />
+              <span className="tree-folder-marker" aria-hidden="true">
+                <DirectoryIcon className="ui-icon" focusable="false" />
               </span>
               <span className="tree-label" title={node.name}>
                 <strong>{node.name}</strong>
@@ -1450,6 +1475,7 @@ export function App() {
       style={appShellStyle}
       data-left-collapsed={sidebarLayout.leftCollapsed}
       data-right-collapsed={sidebarLayout.rightCollapsed}
+      data-resizing={isSidebarResizing}
       data-readonly={summary?.readonly ?? false}
     >
       <aside
@@ -1457,8 +1483,19 @@ export function App() {
         className={sidebarLayout.leftCollapsed ? "file-browser sidebar-collapsed" : "file-browser"}
         aria-label="File browser"
       >
+        <button
+          type="button"
+          className="sidebar-toggle sidebar-toggle-persistent sidebar-toggle-left"
+          onClick={() => toggleSidebar("left")}
+          aria-label={
+            sidebarLayout.leftCollapsed ? "Expand file browser" : "Collapse file browser"
+          }
+          aria-expanded={!sidebarLayout.leftCollapsed}
+        >
+          <SidebarToggleIcon side="left" collapsed={sidebarLayout.leftCollapsed} />
+        </button>
         {sidebarLayout.leftCollapsed ? (
-          <div className="sidebar-rail" aria-label="Collapsed file browser controls">
+          <div className="sidebar-rail sidebar-rail-left" aria-label="Collapsed file browser controls">
             <button
               ref={settingsButtonRef}
               type="button"
@@ -1471,28 +1508,10 @@ export function App() {
             >
               <Settings2 className="ui-icon" aria-hidden="true" focusable="false" />
             </button>
-            <button
-              type="button"
-              className="sidebar-toggle"
-              onClick={() => toggleSidebar("left")}
-              aria-label="Expand file browser"
-              aria-expanded="false"
-            >
-              <ChevronIcon direction="right" />
-            </button>
           </div>
         ) : (
           <div className="sidebar-content">
             <div className="brand">
-              <button
-                type="button"
-                className="sidebar-toggle"
-                onClick={() => toggleSidebar("left")}
-                aria-label="Collapse file browser"
-                aria-expanded="true"
-              >
-                <ChevronIcon direction="left" />
-              </button>
               <strong>Dashboard</strong>
               <button
                 ref={settingsButtonRef}
@@ -1704,31 +1723,21 @@ export function App() {
         className={sidebarLayout.rightCollapsed ? "rightbar sidebar-collapsed" : "rightbar"}
         aria-label="Note properties"
       >
-        {sidebarLayout.rightCollapsed ? (
-          <div className="sidebar-rail" aria-label="Collapsed note properties controls">
-            <button
-              type="button"
-              className="sidebar-toggle"
-              onClick={() => toggleSidebar("right")}
-              aria-label="Expand note properties"
-              aria-expanded="false"
-            >
-              <ChevronIcon direction="left" />
-            </button>
-          </div>
-        ) : (
+        <button
+          type="button"
+          className="sidebar-toggle sidebar-toggle-persistent sidebar-toggle-right"
+          onClick={() => toggleSidebar("right")}
+          aria-label={
+            sidebarLayout.rightCollapsed ? "Expand note properties" : "Collapse note properties"
+          }
+          aria-expanded={!sidebarLayout.rightCollapsed}
+        >
+          <SidebarToggleIcon side="right" collapsed={sidebarLayout.rightCollapsed} />
+        </button>
+        {!sidebarLayout.rightCollapsed ? (
           <div className="sidebar-content">
             <div className="rightbar-header">
               <h2>Context</h2>
-              <button
-                type="button"
-                className="sidebar-toggle"
-                onClick={() => toggleSidebar("right")}
-                aria-label="Collapse note properties"
-                aria-expanded="true"
-              >
-                <ChevronIcon direction="right" />
-              </button>
             </div>
 
             <section className="panel">
@@ -1822,9 +1831,12 @@ export function App() {
                   />
                   <button
                     type="submit"
+                    className="pi-chat-send"
+                    aria-label="Send"
+                    title="Send"
                     disabled={!chatPrompt.trim() || chatState === "streaming" || piAgentStatus?.available === false}
                   >
-                    Send
+                    <SendHorizontal className="ui-icon" aria-hidden="true" focusable="false" />
                   </button>
                 </form>
                 {chatMessage ? (
@@ -1835,7 +1847,7 @@ export function App() {
               </section>
             ) : null}
           </div>
-        )}
+        ) : null}
         {!sidebarLayout.rightCollapsed ? (
           <button
             type="button"
@@ -1882,7 +1894,6 @@ export function App() {
                 aria-label="Close settings"
               >
                 <X className="ui-icon" aria-hidden="true" focusable="false" />
-                Close
               </button>
             </div>
 
@@ -1955,7 +1966,6 @@ export function App() {
                 aria-label="Close directory browser"
               >
                 <X className="ui-icon" aria-hidden="true" focusable="false" />
-                Close
               </button>
             </div>
 
@@ -2008,7 +2018,7 @@ export function App() {
                           disabled={isDirectoryBrowserLoading || isConfirmingDirectory}
                         >
                           <span className="entry-kind" aria-hidden="true">
-                            DIR
+                            <Folder className="ui-icon" focusable="false" />
                           </span>
                           <span>
                             <strong>{entry.name}</strong>
@@ -2018,7 +2028,11 @@ export function App() {
                       ) : (
                         <div className="directory-entry directory-entry-file">
                           <span className="entry-kind" aria-hidden="true">
-                            {entry.isMarkdown ? "MD" : "FILE"}
+                            {entry.isMarkdown ? (
+                              <FileText className="ui-icon" focusable="false" />
+                            ) : (
+                              <File className="ui-icon" focusable="false" />
+                            )}
                           </span>
                           <span>
                             <strong>{entry.name}</strong>

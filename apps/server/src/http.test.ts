@@ -293,8 +293,8 @@ describe("Dashboard API", () => {
 
         expect(response.status).toBe(200);
         await expect(response.json()).resolves.toEqual({
-          leftWidth: 270,
-          rightWidth: 300,
+          leftWidth: 320,
+          rightWidth: 320,
           leftCollapsed: false,
           rightCollapsed: false,
         });
@@ -323,8 +323,8 @@ describe("Dashboard API", () => {
 
       const switchedRootResponse = await fetch(`${baseUrl}/api/layout/sidebars`);
       await expect(switchedRootResponse.json()).resolves.toEqual({
-        leftWidth: 270,
-        rightWidth: 300,
+        leftWidth: 320,
+        rightWidth: 320,
         leftCollapsed: false,
         rightCollapsed: false,
       });
@@ -356,8 +356,8 @@ describe("Dashboard API", () => {
 
         expect(response.status).toBe(200);
         await expect(response.json()).resolves.toEqual({
-          leftWidth: 220,
-          rightWidth: 300,
+          leftWidth: 260,
+          rightWidth: 320,
           leftCollapsed: false,
           rightCollapsed: true,
         });

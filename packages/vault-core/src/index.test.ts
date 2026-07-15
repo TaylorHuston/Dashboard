@@ -139,15 +139,15 @@ describe("dashboard app state", () => {
         rightCollapsed: true,
       }),
     ).toEqual({
-      leftWidth: 220,
+      leftWidth: 260,
       rightWidth: 480,
       leftCollapsed: false,
       rightCollapsed: true,
     });
 
     expect(normalizeDashboardSidebarLayout(null)).toEqual({
-      leftWidth: 270,
-      rightWidth: 300,
+      leftWidth: 320,
+      rightWidth: 320,
       leftCollapsed: false,
       rightCollapsed: false,
     });

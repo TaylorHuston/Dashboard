@@ -4,8 +4,8 @@ import { expect, test, type Page } from "@playwright/test";
 import { fixtureVaultPath } from "../../playwright.paths.js";
 
 const defaultSidebarLayout = {
-  leftWidth: 270,
-  rightWidth: 300,
+  leftWidth: 320,
+  rightWidth: 320,
   leftCollapsed: false,
   rightCollapsed: false,
 };
@@ -102,7 +102,10 @@ test.describe("Dashboard fixture vault", () => {
     await expect(dialog.locator(".settings-value").filter({ hasText: ".dashboard/index.sqlite" })).toHaveCount(1);
     await expect(dialog.getByRole("button", { name: "Disabled" })).toBeVisible();
 
-    await dialog.getByRole("button", { name: "Close settings" }).click();
+    const closeButton = dialog.getByRole("button", { name: "Close settings" });
+    await expect(closeButton.locator(".lucide-x")).toBeVisible();
+    await expect(closeButton).toHaveText("");
+    await closeButton.click();
     await expect(dialog).toBeHidden();
     await expect(settingsButton).toBeFocused();
   });
@@ -121,7 +124,10 @@ test.describe("Dashboard fixture vault", () => {
     await expect(rightbar.getByLabel("Pi chat prompt")).toHaveCSS("resize", "none");
 
     await rightbar.getByLabel("Pi chat prompt").fill("Summarize this note");
-    await rightbar.getByRole("button", { name: "Send" }).click();
+    const sendButton = rightbar.getByRole("button", { name: "Send" });
+    await expect(sendButton.locator(".lucide-send-horizontal")).toBeVisible();
+    await expect(sendButton).toHaveText("");
+    await sendButton.click();
 
     await expect(rightbar.getByText("Pi test response about Dashboard: Summarize this note")).toBeVisible();
     await expect(rightbar.getByText("Response complete.")).toBeVisible();
@@ -267,6 +273,7 @@ test.describe("Dashboard fixture vault", () => {
   });
 
   test("applies the bundled visual foundation, keyboard focus, and reduced motion", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
     const externalFontRequests: string[] = [];
     page.on("request", (request) => {
       const hostname = new URL(request.url()).hostname;
@@ -296,6 +303,77 @@ test.describe("Dashboard fixture vault", () => {
     expect(foundation.technicalFont).toContain("Geist Mono Variable");
     expect(externalFontRequests).toEqual([]);
 
+    const boundaries = await page.evaluate(() => {
+      const borderWidth = (selector: string, side: "left" | "right" | "bottom") => {
+        const element = document.querySelector(selector);
+        if (!element) return "missing";
+        const style = getComputedStyle(element);
+        return side === "left"
+          ? style.borderLeftWidth
+          : side === "right"
+            ? style.borderRightWidth
+            : style.borderBottomWidth;
+      };
+
+      return {
+        fileBrowser: borderWidth(".file-browser", "right"),
+        rightbar: borderWidth(".rightbar", "left"),
+        metadata: borderWidth(".metadata-line", "bottom"),
+        propertyPanel: borderWidth(".panel", "bottom"),
+        searchControl: borderWidth(".search", "bottom"),
+      };
+    });
+    expect(boundaries).toEqual({
+      fileBrowser: "0px",
+      rightbar: "0px",
+      metadata: "0px",
+      propertyPanel: "0px",
+      searchControl: "1px",
+    });
+
+    const editorGeometry = await page.evaluate(() => {
+      const editor = document.querySelector(".markdown-editor")?.getBoundingClientRect();
+      const codeMirror = document.querySelector(".cm-editor")?.getBoundingClientRect();
+      const gutter = document.querySelector(".cm-gutters")?.getBoundingClientRect();
+      return {
+        editor: editor?.width ?? 0,
+        codeMirror: codeMirror?.width ?? 0,
+        gutter: gutter?.width ?? 0,
+      };
+    });
+    expect(editorGeometry.editor).toBe(800);
+    expect(editorGeometry.codeMirror).toBe(800);
+    expect(editorGeometry.gutter).toBeGreaterThan(0);
+
+    const shellMotion = await page.locator(".app-shell").evaluate((element) => {
+      const style = getComputedStyle(element);
+      return {
+        duration: Number.parseFloat(style.transitionDuration),
+        property: style.transitionProperty,
+      };
+    });
+    expect(shellMotion.property).toContain("grid-template-columns");
+    expect(shellMotion.duration).toBeGreaterThan(0);
+
+    const sidebarToggleAppearance = await page
+      .getByRole("button", { name: "Collapse file browser" })
+      .evaluate((element) => {
+        const style = getComputedStyle(element);
+        const icon = element.querySelector<SVGElement>(".sidebar-toggle-icon[data-active='true']");
+        return {
+          background: style.backgroundColor,
+          border: style.borderTopWidth,
+          iconWidth: icon?.getBoundingClientRect().width ?? 0,
+        };
+      });
+    expect(sidebarToggleAppearance).toEqual({
+      background: "rgba(0, 0, 0, 0)",
+      border: "0px",
+      iconWidth: 20,
+    });
+
+    await expect(page.locator(".file-row").first().locator(".lucide-file-text")).toBeVisible();
+
     const settings = page.getByRole("button", { name: "Open settings" });
     await settings.focus();
     const focus = await settings.evaluate((element) => {
@@ -313,6 +391,10 @@ test.describe("Dashboard fixture vault", () => {
       Number.parseFloat(getComputedStyle(element).transitionDuration),
     );
     expect(reducedTransition).toBeLessThanOrEqual(0.00001);
+    const reducedShellTransition = await page.locator(".app-shell").evaluate((element) =>
+      Number.parseFloat(getComputedStyle(element).transitionDuration),
+    );
+    expect(reducedShellTransition).toBeLessThanOrEqual(0.00001);
   });
 
   test("resizes, collapses, expands, and reloads both workbench sidebars @write", async ({ page }) => {
@@ -324,7 +406,7 @@ test.describe("Dashboard fixture vault", () => {
     const leftResize = page.getByRole("separator", { name: "Resize file browser" });
     const rightResize = page.getByRole("separator", { name: "Resize note properties" });
 
-    await expect(leftResize).toHaveAttribute("aria-valuenow", "270");
+    await expect(leftResize).toHaveAttribute("aria-valuenow", "320");
     const leftBox = await leftResize.boundingBox();
     expect(leftBox).not.toBeNull();
     const leftStartX = leftBox!.x + leftBox!.width / 2;
@@ -356,12 +438,12 @@ test.describe("Dashboard fixture vault", () => {
       pointerId: 1,
       pointerType: "mouse",
     });
-    await expect(leftResize).toHaveAttribute("aria-valuenow", "318");
-    await expect(fileBrowser).toHaveCSS("width", "318px");
+    await expect(leftResize).toHaveAttribute("aria-valuenow", "368");
+    await expect(fileBrowser).toHaveCSS("width", "368px");
 
     await leftResize.press("End");
-    await expect(leftResize).toHaveAttribute("aria-valuenow", "420");
-    await expect(fileBrowser).toHaveCSS("width", "420px");
+    await expect(leftResize).toHaveAttribute("aria-valuenow", "480");
+    await expect(fileBrowser).toHaveCSS("width", "480px");
 
     const rightBox = await rightResize.boundingBox();
     expect(rightBox).not.toBeNull();
@@ -394,21 +476,67 @@ test.describe("Dashboard fixture vault", () => {
       pointerId: 2,
       pointerType: "mouse",
     });
-    await expect(rightResize).toHaveAttribute("aria-valuenow", "352");
-    await expect(rightbar).toHaveCSS("width", "352px");
+    await expect(rightResize).toHaveAttribute("aria-valuenow", "372");
+    await expect(rightbar).toHaveCSS("width", "372px");
 
     await rightResize.press("End");
     await expect(rightResize).toHaveAttribute("aria-valuenow", "480");
     await expect(rightbar).toHaveCSS("width", "480px");
 
-    await page.getByRole("button", { name: "Collapse file browser" }).click();
+    const leftToggleBeforeCollapse = await page
+      .getByRole("button", { name: "Collapse file browser" })
+      .boundingBox();
+    expect(leftToggleBeforeCollapse).not.toBeNull();
+    await expect(
+      page
+        .getByRole("button", { name: "Collapse file browser" })
+        .locator(".lucide-panel-left-close"),
+    ).toHaveCSS("opacity", "1");
+    await Promise.all([
+      page.waitForResponse(
+        (response) =>
+          response.url().includes("/api/layout/sidebars") &&
+          response.request().method() === "PUT" &&
+          response.request().postData()?.includes('"leftCollapsed":true') === true,
+      ),
+      page.getByRole("button", { name: "Collapse file browser" }).click(),
+    ]);
     await expect(page.getByLabel("Search Files")).toBeHidden();
     await expect(page.getByRole("button", { name: "Open settings" })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Expand file browser" })).toBeVisible();
+    const leftExpand = page.getByRole("button", { name: "Expand file browser" });
+    await expect(leftExpand).toBeVisible();
+    const leftToggleAfterCollapse = await leftExpand.boundingBox();
+    expect(leftToggleAfterCollapse).not.toBeNull();
+    expect(leftToggleAfterCollapse!.x).toBeCloseTo(leftToggleBeforeCollapse!.x, 0);
+    expect(leftToggleAfterCollapse!.y).toBeCloseTo(leftToggleBeforeCollapse!.y, 0);
+    await expect(leftExpand.locator(".lucide-panel-left-open")).toHaveCSS("opacity", "1");
 
-    await page.getByRole("button", { name: "Collapse note properties" }).click();
+    const rightToggleBeforeCollapse = await page
+      .getByRole("button", { name: "Collapse note properties" })
+      .boundingBox();
+    expect(rightToggleBeforeCollapse).not.toBeNull();
+    await expect(
+      page
+        .getByRole("button", { name: "Collapse note properties" })
+        .locator(".lucide-panel-right-close"),
+    ).toHaveCSS("opacity", "1");
+    await Promise.all([
+      page.waitForResponse(
+        (response) =>
+          response.url().includes("/api/layout/sidebars") &&
+          response.request().method() === "PUT" &&
+          response.request().postData()?.includes('"rightCollapsed":true') === true,
+      ),
+      page.getByRole("button", { name: "Collapse note properties" }).click(),
+    ]);
     await expect(rightbar.getByRole("heading", { name: "Properties" })).toBeHidden();
-    await expect(page.getByRole("button", { name: "Expand note properties" })).toBeVisible();
+    const rightExpand = page.getByRole("button", { name: "Expand note properties" });
+    await expect(rightExpand).toBeVisible();
+    const rightToggleAfterCollapse = await rightExpand.boundingBox();
+    expect(rightToggleAfterCollapse).not.toBeNull();
+    expect(rightToggleAfterCollapse!.x).toBeCloseTo(rightToggleBeforeCollapse!.x, 0);
+    expect(rightToggleAfterCollapse!.y).toBeCloseTo(rightToggleBeforeCollapse!.y, 0);
+    await expect(rightExpand.locator(".lucide-panel-right-open")).toHaveCSS("opacity", "1");
 
     const overflowWhileCollapsed = await page.evaluate(
       () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
@@ -420,7 +548,7 @@ test.describe("Dashboard fixture vault", () => {
     await expect(page.getByRole("button", { name: "Expand note properties" })).toBeVisible();
 
     await page.getByRole("button", { name: "Expand file browser" }).click();
-    await expect(fileBrowser).toHaveCSS("width", "420px");
+    await expect(fileBrowser).toHaveCSS("width", "480px");
     await expect(page.getByLabel("Search Files")).toBeVisible();
 
     await page.getByRole("button", { name: "Expand note properties" }).click();
@@ -465,9 +593,12 @@ test.describe("Dashboard fixture vault", () => {
     await expect(page.getByText("Dashboard Fixture")).toBeVisible();
 
     const areasToggle = notesTree.getByRole("button", { name: /Areas/ });
-    if ((await areasToggle.getAttribute("aria-expanded")) !== "true") {
+    if ((await areasToggle.getAttribute("aria-expanded")) === "true") {
       await areasToggle.click();
     }
+    await expect(areasToggle.locator(".lucide-folder")).toBeVisible();
+    await areasToggle.click();
+    await expect(areasToggle.locator(".lucide-folder-open")).toBeVisible();
     await expect(notesTree.getByRole("button", { name: /Alpha\.md/ })).toBeVisible();
     await expect(notesTree.getByRole("button", { name: /beta\.md/ })).toBeVisible();
 
@@ -533,6 +664,11 @@ test.describe("Dashboard fixture vault", () => {
     await expect(dialog.locator(".directory-current code")).toContainText("test/fixtures/vault");
     await expect(dialog.getByText(/directories, .*Markdown files/)).toBeVisible();
     await expect(dialog.getByRole("button", { name: "Use Directory" })).toBeEnabled();
+    await expect(dialog.locator(".directory-entry .lucide-folder").first()).toBeVisible();
+    await expect(dialog.locator(".directory-entry-file .lucide-file-text").first()).toBeVisible();
+    const closeButton = dialog.getByRole("button", { name: "Close directory browser" });
+    await expect(closeButton.locator(".lucide-x")).toBeVisible();
+    await expect(closeButton).toHaveText("");
 
     await dialog.getByRole("button", { name: "Cancel" }).click();
     await expect(dialog).toBeHidden();

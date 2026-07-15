@@ -7,7 +7,7 @@ The Dashboard Stitch workbench is a visual reference for palette, typography, sp
 ## Design Principles
 
 - Put the editor first. Navigation, properties, backlinks, and commands support the note.
-- Keep persistent surfaces flat. Use borders, spacing, and restrained tone shifts instead of cards, gradients, glass, or heavy shadows.
+- Keep persistent surfaces flat. Use spacing and restrained tone shifts instead of cards, gradients, glass, routine borders, or heavy shadows.
 - Preserve the sense of working with files. The left pane remains a file browser rather than product navigation.
 - Make privileged and lifecycle state legible. Read-only, read-write, save, vault, service, validation, and selection states should be visible without becoming loud.
 - Design for repeated use. Favor compact controls, stable placement, and predictable pane dimensions.
@@ -18,12 +18,13 @@ The Dashboard Stitch workbench is a visual reference for palette, typography, sp
 The primary note editing layout retains three panes:
 
 ```text
-270px file browser | flexible centered editor | 300px properties sidebar
+320px file browser | flexible centered editor | 320px properties sidebar
 ```
 
 - Left pane: file search and folder tree.
 - Center pane: note title, metadata, mode controls, Markdown editor or preview, and save lifecycle.
 - Right pane: properties, note-scoped context, and Pi chat.
+- Both desktop sidebars default to `320px` and resize within a shared `260px` to `480px` range.
 - Existing pane resizing, collapse controls, navigation, state persistence, and interaction placement remain stable.
 
 Responsive behavior is part of the product contract:
@@ -61,7 +62,7 @@ Usage:
 - `--canvas`: app background and deepest editor frame.
 - `--surface`: persistent panes, dialogs, menus, and primary work surfaces.
 - `--surface-raised`: selected rows, active controls, hover treatments, and raised interactive regions.
-- `--border-strong`: pane boundaries and durable separators.
+- `--border-strong`: control boundaries, state indicators, and exceptional same-tone separators.
 - `--control-boundary`: input and control edges that need stronger affordance.
 - `--text-primary`: primary content and active labels.
 - `--text-secondary`: supporting labels and metadata.
@@ -91,9 +92,9 @@ Recommended scale:
 - Use `2px` radii for compact rows, `4px` for controls, and `6px` for dialogs or grouped floating surfaces.
 - Use compact `28px`, standard `32px`, and prominent `36px` control heights.
 - Preserve a minimum `44px` touch target at narrow widths without visually inflating every control.
-- Use 1px borders for pane boundaries and separators.
+- Do not use borders as routine pane or section scaffolding. Reserve restrained 1px boundaries for controls, state indicators, or adjacent same-tone regions that genuinely need separation.
 - Avoid shadows throughout the workbench, including dialogs and popovers; use boundary contrast and surface hierarchy instead.
-- Communicate hover, selected, active, and pressed states with controlled surface and border changes.
+- Communicate hover, selected, active, and pressed states with controlled surface changes and sparse state indicators.
 
 ## File Browser And Search
 
@@ -106,7 +107,7 @@ Recommended scale:
 
 ## Editor Surface
 
-- Keep content centered within the existing flexible editor region, with a readable maximum width near `780px`.
+- Keep the CodeMirror editing surface centered within the existing flexible editor region at a readable maximum width of `800px`, including its line-number gutter.
 - Use padding and surface hierarchy rather than a decorative bordered page card.
 - Keep the title directly editable and preserve title validation and long-name behavior.
 - Keep the established raw/rendered mode controls and their selection semantics.
@@ -118,7 +119,7 @@ Recommended scale:
 
 The right pane retains its existing note-scoped content, including properties and Pi chat. Do not turn the visual reference into a new inspector structure.
 
-- Separate sections with borders and spacing rather than nested cards.
+- Separate sections with spacing, alignment, and surface contrast rather than nested cards or routine dividers.
 - Preserve current collapse, resize, read-only property inspection, and chat interactions.
 - Reconcile empty, loading, streaming, complete, disabled, invalid, and unavailable states with the same token and control system.
 
@@ -127,7 +128,8 @@ The right pane retains its existing note-scoped content, including properties an
 - Use real `button`, link, label, input, and dialog semantics.
 - Inputs must have a visible label or an accessible name.
 - Use named Lucide React imports for general interface actions. The parent control owns the accessible label for icon-only actions.
-- Preserve bespoke file markers or domain-specific symbols when a generic icon would lose meaning.
+- Use 20px `PanelLeftClose` / `PanelLeftOpen` and `PanelRightClose` / `PanelRightOpen` icons for sidebar controls. Present them as ghost icon buttons without persistent border or fill, retain hover/focus feedback and the full hit target, and keep each toggle anchored to one viewport position across states rather than remounting it inside different layouts.
+- Use `Folder` / `FolderOpen` for collapsed and expanded file-tree directories, `FileText` for Markdown-note markers, `Folder` / `FileText` / `File` for directory-browser entry types, `SendHorizontal` for the compact Pi submit action, and `X` for compact dialog dismissal. Preserve bespoke domain symbols only when a generic icon would lose meaning.
 - Do not use emoji or mismatched text glyphs as interface icons.
 - Provide a clearly visible `:focus-visible` treatment on every interactive element.
 - Keep state, validation, and save meaning available through text or iconography as well as color.
@@ -146,6 +148,7 @@ Focus treatment:
 
 - Use approximately `150ms` for hover, press, focus, and compact control transitions.
 - Use up to `200ms` for existing pane, dialog, disclosure, and state transitions.
+- Animate sidebar grid tracks with the shared panel duration and a restrained ease-out; crossfade panel open/close icons with the control duration, keep pointer resizing immediate, and avoid moving the toggle itself.
 - Animate opacity, color, border, and small transforms only when motion clarifies causality.
 - Do not add ambient animation or restructure interactions to showcase motion.
 - Under `prefers-reduced-motion: reduce`, remove non-essential transitions and preserve immediate, understandable state changes.

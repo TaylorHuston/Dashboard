@@ -17,7 +17,13 @@ The format is based on Keep a Changelog 1.1.0.
 
 ### Changed
 
-- Reconcile Dashboard's dark workbench palette, typography, controls, icons, focus, motion, and component states while preserving existing workflows and responsive composition.
+- Reconcile Dashboard's dark workbench palette, typography, controls, icons, focus, motion, component states, and 320px default sidebars while preserving existing workflows and responsive composition.
+- Remove routine pane, section, property-row, transcript, and dialog borders in favor of spacing and surface contrast while retaining semantic control and state boundaries.
+- Expand the centered Markdown editing surface to 800px including its line-number gutter on sufficiently wide desktop layouts.
+- Keep sidebar toggles anchored during collapse and expansion, use panel-specific open/close icons, and add reduced-motion-safe pane transitions without slowing pointer resizing.
+- Present sidebar toggles as larger 20px ghost icons without persistent borders or filled button chrome.
+- Replace custom note markers, directory type abbreviations, Pi send text, and redundant dialog-close text with accessible Lucide icons.
+- Replace file-tree disclosure chevrons with closed and open folder icons while preserving the existing expand/collapse behavior.
 - Move active-directory controls into a Settings modal and expose the local Dashboard index database path.
 - Refine Dashboard workbench density, sidebar icons, mobile touch targets, and selected-note title scale.
 

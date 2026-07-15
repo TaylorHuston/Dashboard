@@ -198,14 +198,14 @@ export const DASHBOARD_CONFIG_FILE_NAME = "config.json";
 export const DASHBOARD_INDEX_DATABASE_FILE_NAME = "index.sqlite";
 
 export const DASHBOARD_DEFAULT_SIDEBAR_LAYOUT: DashboardSidebarLayoutConfig = {
-  leftWidth: 270,
-  rightWidth: 300,
+  leftWidth: 320,
+  rightWidth: 320,
   leftCollapsed: false,
   rightCollapsed: false,
 };
 
 export const DASHBOARD_SIDEBAR_WIDTH_LIMITS = {
-  left: { min: 220, max: 420 },
+  left: { min: 260, max: 480 },
   right: { min: 260, max: 480 },
 } as const;
 
