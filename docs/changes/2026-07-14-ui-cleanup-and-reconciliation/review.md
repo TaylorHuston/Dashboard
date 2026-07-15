@@ -123,3 +123,4 @@ The committed visual implementation is directionally sound and its unit, type, b
 ## Review Log
 
 - 2026-07-15: Independent review created against immutable source `f30e285`; verdict `changes-requested`.
+- 2026-07-15: `/sdd-apply` remediated the recorded implementation, fixture-harness, and artifact findings in `af37b0d`. A clean detached worktree passed 101 unit/API tests, 16 committed Storybook tests, 34 read-only E2E tests, 7 write E2E tests, typecheck, production and static Storybook builds, diff hygiene, and scoped validation with all four affected Epics. Verdict remains `changes-requested` until independent rereview; Taylor's desktop and 390px confirmation also remains pending.

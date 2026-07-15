@@ -1,15 +1,15 @@
 ---
-status: in_progress
+status: in_review
 ---
 # Tasks: UI Cleanup and Reconciliation
 
 ## Resume Here
 
-- Last completed action: completed all recorded implementation, harness, and artifact remediation and passed the combined worktree verification gates on 2026-07-15
-- Next action: commit the bounded remediation without absorbing retained comparison work, verify the exact commit from a clean worktree, then return the Change to `in_review`
-- Active branch/ref: `change/ui-cleanup-and-reconciliation` at reviewed base `f30e285`, plus uncommitted retained comparison work and review remediation
-- Expected dirty files: retained cross-app Storybook comparison work in `README.md`, `apps/web/package.json`, and `apps/web/src/comparison/`; retained `review.md`; and bounded review-remediation changes
-- Known blockers: exact-commit clean-worktree verification, independent rereview, and Taylor's manual desktop and 390px confirmation; a new route, payload shape, pane, breakpoint, navigation, control-placement, workflow, or authority change still requires replan
+- Last completed action: committed review remediation as `af37b0d` and passed the full verification matrix from a clean detached worktree on 2026-07-15
+- Next action: rerun `/sdd-review` against the remediation commit and collect Taylor's desktop and 390px manual confirmation before closeout
+- Active branch/ref: `change/ui-cleanup-and-reconciliation` at implementation ref `af37b0d`, plus pending evidence/status docs and retained uncommitted comparison work
+- Expected dirty files: retained cross-app Storybook comparison work in `README.md`, `apps/web/package.json`, `apps/web/src/comparison/`, and its two `tasks.md` ledger rows; final remediation evidence/status docs pending commit
+- Known blockers: independent rereview and Taylor's manual desktop and 390px confirmation; a new route, payload shape, pane, breakpoint, navigation, control-placement, workflow, or authority change still requires replan
 
 ## Task Checklist
 
@@ -58,8 +58,8 @@ status: in_progress
 - [ ] 5.1 Walk the user through manual desktop and narrow-screen confirmation and record `pending user`, `user confirmed`, or `accepted gap` consistently.
 - [x] 5.2 Run `sdd-review` as the independent gate for visual direction, behavior preservation, Epic truth, tests, accessibility, docs, changelog, and branch readiness.
 - [x] 5.3 Record a clean review in this ledger or create `review.md` for unresolved deficiencies.
-- [ ] 5.4 Address review findings or explicitly defer accepted non-blocking risks.
-- [ ] 5.5 Confirm proposal, design, tasks, style guide, affected Epics, changelog, and review state agree.
+- [x] 5.4 Address review findings or explicitly defer accepted non-blocking risks.
+- [x] 5.5 Confirm proposal, design, tasks, style guide, affected Epics, changelog, and review state agree.
 - [ ] 5.6 Return to `status: in_review` only after remediation and verification pass; record closeout readiness in this ledger/review, and represent closure only by the authorized folder move.
 - [ ] 5.7 Merge and close only after explicit user authorization and the repository branch policy permit it.
 
@@ -69,7 +69,7 @@ status: in_progress
 - [x] 6.2 Add explicit legacy sidebar-width normalization coverage and reconcile the Change's API/config compatibility scope.
 - [x] 6.3 Reconcile narrow touch targets, read-only Save availability, save-failure boundary treatment, Storybook font loading, and Pi action interaction states with observable tests.
 - [x] 6.4 Reconcile proposal, design, task lifecycle, style-guide tokens/icon language, affected Epic notes, and validator-visible affected-Epic references.
-- [ ] 6.5 Rerun focused and broad verification from a clean checkout, correct the evidence ledger, and request Taylor's manual desktop and 390px confirmation.
+- [x] 6.5 Rerun focused and broad verification from a clean checkout, correct the evidence ledger, and request Taylor's manual desktop and 390px confirmation.
 
 ## Implementation Ledger
 
@@ -89,9 +89,9 @@ status: in_progress
 | 2026-07-15 | Sidebar toggle visual refinement | main agent using TDD | ghost-button styling, 20px panel icons, computed-style E2E, style guide and changelog | Removed persistent toggle border/fill and enlarged icons while retaining hover, focus, hit targets, anchoring, motion, and accessibility | `f30e285` |
 | 2026-07-15 | Lucide affordance refinement | main agent using TDD and current Lucide guidance | note tree, directory browser, Pi chat submit, dialog close controls, responsive CSS, E2E, style guide and changelog | Replaced a custom note dot, directory type abbreviations, send text, and redundant close text with named icons while preserving accessible names and desktop/narrow hit targets | `f30e285` |
 | 2026-07-15 | File-tree folder-state refinement | main agent using TDD and current Lucide guidance | directory-row icon states, semantic CSS naming, nested-tree E2E, style guide and changelog | Replaced disclosure chevrons with `Folder` / `FolderOpen` while retaining whole-row toggling, hierarchy, `aria-expanded`, accessible names, and ancestor auto-expansion | `f30e285` |
-| 2026-07-15 | Artifact-truth review remediation | delegated bounded `/sdd-apply` remediation | proposal, design, tasks, style guide, `DASH-E001` notes, affected-Epic proposal references | Recorded the intentional vault-core/API layout normalization and legacy clamp behavior, current lifecycle/review truth, accepted Lucide markers and production semantic tokens, current Storybook/Pi notes, and validator-visible affected Epics | reviewed base `f30e285`; uncommitted remediation |
-| 2026-07-15 | Clean-checkout E2E and legacy-layout remediation | delegated TDD slice; orchestrator-inspected diff | Playwright fixture paths/preflight/server wrapper, read/write E2E paths, vault-core and API tests, testing docs | Both suites now copy disposable vault/alternate-vault workspaces and build indexes before server startup; legacy 220-259px widths explicitly normalize to 260px through core and API evidence | uncommitted remediation |
-| 2026-07-15 | Observable UI-state remediation | delegated TDD and current Web Interface Guidelines; orchestrator-inspected diff | production app/CSS, Storybook preview and stories, responsive E2E | Disabled read-only Save with persistent warning, semantic save-failure alert surface, Storybook Geist parity, 44px narrow targets, and Pi hover/pressed states now match accepted Scenarios | uncommitted remediation |
+| 2026-07-15 | Artifact-truth review remediation | delegated bounded `/sdd-apply` remediation | proposal, design, tasks, style guide, `DASH-E001` notes, affected-Epic proposal references | Recorded the intentional vault-core/API layout normalization and legacy clamp behavior, current lifecycle/review truth, accepted Lucide markers and production semantic tokens, current Storybook/Pi notes, and validator-visible affected Epics | `af37b0d` |
+| 2026-07-15 | Clean-checkout E2E and legacy-layout remediation | delegated TDD slice; orchestrator-inspected diff | Playwright fixture paths/preflight/server wrapper, read/write E2E paths, vault-core and API tests, testing docs | Both suites now copy disposable vault/alternate-vault workspaces and build indexes before server startup; legacy 220-259px widths explicitly normalize to 260px through core and API evidence | `af37b0d` |
+| 2026-07-15 | Observable UI-state remediation | delegated TDD and current Web Interface Guidelines; orchestrator-inspected diff | production app/CSS, Storybook preview and stories, responsive E2E | Disabled read-only Save with persistent warning, semantic save-failure alert surface, Storybook Geist parity, 44px narrow targets, and Pi hover/pressed states now match accepted Scenarios | `af37b0d` |
 
 ## Verification Ledger
 
@@ -120,6 +120,7 @@ status: in_progress
 | 2026-07-15 | file-tree closed/open folder-state tracer and broad regression | nested-tree E2E, Storybook, type, write-path E2E, build, and SDD gates | A directory presents `Folder` when collapsed and `FolderOpen` when expanded without changing navigation or selected-note behavior | passed; Storybook 16, read-only E2E 32, write E2E 7, typecheck, build, scoped validation 0/0 |
 | 2026-07-15 | scoped `sdd validate` after artifact-truth remediation | deterministic structural gate | The active Change and each affected Epic path declared under `Epic Actions` are in validation scope | passed; `epics: 4`, 0 errors, 12 expected `LEGACY_STORY_ID` warnings retained for referenced DASH Story IDs |
 | 2026-07-15 | combined remediation worktree gates: `pnpm test`, `pnpm typecheck`, `pnpm test:storybook`, `pnpm test:e2e`, `pnpm test:e2e:write`, `pnpm build`, `pnpm build-storybook`, scoped `sdd validate`, and `git diff --check` | unit/API, type, component/a11y, browser, build, structural, and hygiene evidence | The remediated implementation and disposable fixture startup pass together; bundled Geist assets are emitted and all four affected Epics remain in validation scope | passed; unit/API 101, Storybook 21 including retained comparison work, read-only E2E 34, write E2E 7, builds/typecheck clean, `epics: 4`, 0 errors, 12 expected legacy-ID warnings; only existing chunk-size advisory |
+| 2026-07-15 | exact-commit clean-worktree verification at `af37b0d` | offline install, unit/API, type, committed component/a11y, read/write browser, production/static builds, SDD validation, and diff hygiene | The committed remediation is reproducible without ignored warm state or the retained comparison catalog | passed; offline frozen install, unit/API 101, Storybook 16, read-only E2E 34, write E2E 7, typecheck and both builds clean, `epics: 4`, 0 errors, 12 expected legacy-ID warnings; only existing chunk-size advisory |
 
 ## Manual Feedback
 
@@ -151,13 +152,12 @@ status: in_progress
 
 ## Blockers / Open Questions
 
-- Open before return to `in_review`: remaining `changes-requested` findings in `review.md` and clean-checkout verification after all remediation slices.
-- Open before closeout: Taylor's manual desktop and 390px confirmation.
+- Open before closeout: independent rereview and Taylor's manual desktop and 390px confirmation.
 - Stop and route to `/sdd-change --replan` if remediation requires changing workflows, information architecture, responsive breakpoints, route or payload shapes, the layout persistence mechanism or root scoping, or safety semantics beyond the already accepted sidebar default/bounds normalization.
 
 ## Closeout
 
-- Change status: in_progress during changes-requested remediation
+- Change status: in_review after `af37b0d` remediation and exact-commit verification
 - Epic files updated: all affected existing Stories across `DASH-E001` through `DASH-E004` reconciled
 - Story labels/references and Requirement/Scenario IDs current: yes; all existing IDs preserved
 - Implemented By maps current: yes
@@ -167,9 +167,9 @@ status: in_progress
 - Release communication current: yes; `CHANGELOG.md` updated under `Unreleased / Changed`
 - `sdd-review` verdict: changes-requested against `f30e285`
 - Review record: `docs/changes/2026-07-14-ui-cleanup-and-reconciliation/review.md`
-- `review.md` findings resolved: artifact-truth subset reconciled; implementation, clean-checkout verification, rereview, and manual findings remain open
+- `review.md` findings resolved: implementation, artifact-truth, and clean-checkout verification remediation completed at `af37b0d`; independent rereview and manual confirmation remain open
 - Planning updates resolved: yes
 - Manual UI confirmation status: pending user
-- PR / merge state: local implementation branch `change/ui-cleanup-and-reconciliation`; reviewed with changes requested, not ready to merge
+- PR / merge state: local implementation branch `change/ui-cleanup-and-reconciliation`; remediation complete, rereview and manual confirmation pending, not ready to merge
 - Deferred scope accepted: yes
 - Change moved to `docs/changes/closed/`: no
