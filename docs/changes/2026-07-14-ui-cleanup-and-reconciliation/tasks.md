@@ -5,11 +5,11 @@ status: in_review
 
 ## Resume Here
 
-- Last completed action: committed review remediation as `af37b0d` and passed the full verification matrix from a clean detached worktree on 2026-07-15
-- Next action: rerun `/sdd-review` against the remediation commit and collect Taylor's desktop and 390px manual confirmation before closeout
-- Active branch/ref: `change/ui-cleanup-and-reconciliation`; implementation ref `af37b0d`, evidence handoff ref `211194f`
+- Last completed action: `/sdd-review` remediated and independently rereviewed fixture safety plus bounded UI/artifact truth at `4832e7e`; the exact commit passed the full clean-worktree matrix on 2026-07-15
+- Next action: collect Taylor's desktop and 390px manual confirmation before closeout
+- Active branch/ref: `change/ui-cleanup-and-reconciliation`; reviewed implementation ref `4832e7e`
 - Expected dirty files: retained cross-app Storybook comparison work in `README.md`, `apps/web/package.json`, `apps/web/src/comparison/`, and its two `tasks.md` ledger rows
-- Known blockers: independent rereview and Taylor's manual desktop and 390px confirmation; a new route, payload shape, pane, breakpoint, navigation, control-placement, workflow, or authority change still requires replan
+- Known blocker: Taylor's manual desktop and 390px confirmation; a new route, payload shape, pane, breakpoint, navigation, control-placement, workflow, or authority change still requires replan
 
 ## Task Checklist
 
@@ -92,6 +92,7 @@ status: in_review
 | 2026-07-15 | Artifact-truth review remediation | delegated bounded `/sdd-apply` remediation | proposal, design, tasks, style guide, `DASH-E001` notes, affected-Epic proposal references | Recorded the intentional vault-core/API layout normalization and legacy clamp behavior, current lifecycle/review truth, accepted Lucide markers and production semantic tokens, current Storybook/Pi notes, and validator-visible affected Epics | `af37b0d` |
 | 2026-07-15 | Clean-checkout E2E and legacy-layout remediation | delegated TDD slice; orchestrator-inspected diff | Playwright fixture paths/preflight/server wrapper, read/write E2E paths, vault-core and API tests, testing docs | Both suites now copy disposable vault/alternate-vault workspaces and build indexes before server startup; legacy 220-259px widths explicitly normalize to 260px through core and API evidence | `af37b0d` |
 | 2026-07-15 | Observable UI-state remediation | delegated TDD and current Web Interface Guidelines; orchestrator-inspected diff | production app/CSS, Storybook preview and stories, responsive E2E | Disabled read-only Save with persistent warning, semantic save-failure alert surface, Storybook Geist parity, 44px narrow targets, and Pi hover/pressed states now match accepted Scenarios | `af37b0d` |
+| 2026-07-15 | Independent rereview safe-fix batch | main agent using `/sdd-review` and TDD; delegated code/security, UI/evidence, and artifact regression passes | Playwright fixture preflight/tests, responsive Pi evidence, affected Epic indexes/metadata, historical rename design, testing guidance | Prevented disposable cleanup and indexing from deleting or mutating source fixtures through overlap/symlink pathologies; reconciled desktop-versus-390px and canonical artifact truth | `4832e7e` |
 
 ## Verification Ledger
 
@@ -121,6 +122,7 @@ status: in_review
 | 2026-07-15 | scoped `sdd validate` after artifact-truth remediation | deterministic structural gate | The active Change and each affected Epic path declared under `Epic Actions` are in validation scope | passed; `epics: 4`, 0 errors, 12 expected `LEGACY_STORY_ID` warnings retained for referenced DASH Story IDs |
 | 2026-07-15 | combined remediation worktree gates: `pnpm test`, `pnpm typecheck`, `pnpm test:storybook`, `pnpm test:e2e`, `pnpm test:e2e:write`, `pnpm build`, `pnpm build-storybook`, scoped `sdd validate`, and `git diff --check` | unit/API, type, component/a11y, browser, build, structural, and hygiene evidence | The remediated implementation and disposable fixture startup pass together; bundled Geist assets are emitted and all four affected Epics remain in validation scope | passed; unit/API 101, Storybook 21 including retained comparison work, read-only E2E 34, write E2E 7, builds/typecheck clean, `epics: 4`, 0 errors, 12 expected legacy-ID warnings; only existing chunk-size advisory |
 | 2026-07-15 | exact-commit clean-worktree verification at `af37b0d` | offline install, unit/API, type, committed component/a11y, read/write browser, production/static builds, SDD validation, and diff hygiene | The committed remediation is reproducible without ignored warm state or the retained comparison catalog | passed; offline frozen install, unit/API 101, Storybook 16, read-only E2E 34, write E2E 7, typecheck and both builds clean, `epics: 4`, 0 errors, 12 expected legacy-ID warnings; only existing chunk-size advisory |
+| 2026-07-15 | exact-commit clean-worktree verification and regression rereview at `4832e7e` | offline install, unit/API, type, committed component/a11y, read/write browser, production/static builds, dependency audit, SDD validation, diff/merge hygiene, and three fresh-context rereview passes | The safe fixture remediation and evidence corrections are reproducible without retained comparison work and introduce no blocking or required regression | passed; unit/API 105, Storybook 16, read-only E2E 34, write E2E 7, typecheck and both builds clean, production audit clean, `epics: 4`, 0 errors, 12 expected legacy-ID warnings, merge-tree clean; only existing chunk-size advisory |
 
 ## Manual Feedback
 
@@ -146,18 +148,18 @@ status: in_review
 - Status: pending user
 - App URL / route: `http://127.0.0.1:5175/`
 - Required setup or test data: fixture-scoped read-only server with deterministic Pi state; write fixture only when confirming existing save/rename states
-- Steps for the user: inspect ready, read-only, no-selection, search, Settings, directory dialog, property, save lifecycle, title validation, sidebar, and Pi states at desktop and 390px width
+- Steps for the user: inspect ready, read-only, no-selection, search, Settings, directory dialog, property, save lifecycle, title validation, sidebar, and Pi states at desktop; at 390px inspect the visible file-browser/editor states, dialogs, touch targets, and overflow behavior while confirming the property/Pi sidebar remains hidden
 - Expected result: shared Zinc/Geist/Lucide visual system is coherent; focus and state distinctions remain clear; existing flow and responsive composition are unchanged; no horizontal overflow appears
 - Feedback that would change artifacts: any desired route, pane, breakpoint, control-placement, navigation, workflow, or prototype-structure change requires replan
 
 ## Blockers / Open Questions
 
-- Open before closeout: independent rereview and Taylor's manual desktop and 390px confirmation.
+- Open before closeout: Taylor's manual desktop and 390px confirmation.
 - Stop and route to `/sdd-change --replan` if remediation requires changing workflows, information architecture, responsive breakpoints, route or payload shapes, the layout persistence mechanism or root scoping, or safety semantics beyond the already accepted sidebar default/bounds normalization.
 
 ## Closeout
 
-- Change status: in_review after `af37b0d` remediation and exact-commit verification
+- Change status: in_review after `4832e7e` safe remediation, exact-commit verification, and regression rereview
 - Epic files updated: all affected existing Stories across `DASH-E001` through `DASH-E004` reconciled
 - Story labels/references and Requirement/Scenario IDs current: yes; all existing IDs preserved
 - Implemented By maps current: yes

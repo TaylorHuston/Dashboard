@@ -151,7 +151,7 @@ The system SHALL keep the Properties section focused on note YAML properties, no
 - This Story should preserve raw Markdown content exactly; displaying YAML properties must not rewrite frontmatter.
 - Implementation note: selected note YAML properties are returned by the local note-read API and rendered in the right sidebar without the previous App Metadata group.
 - User-driven right-sidebar collapse from `DASH-012` is an intentional workbench state. This Story requires Properties to remain the right-sidebar content when expanded, while responsive or user-driven collapse may temporarily hide the panel.
-- `verified` status and `last_verified: 2026-06-12` record Taylor acceptance of the current YAML properties behavior. A separate acceptance walkthrough report was not found during the 2026-06-18 Story verification fix pass.
+- `verified` status records Taylor's 2026-06-12 acceptance of the current YAML properties behavior. `last_verified: 2026-07-15` records the automated presentation refresh; Taylor's reconciled visual confirmation remains pending. A separate historical acceptance walkthrough report was not found during the 2026-06-18 Story verification fix pass.
 
 ## Cross-Story Concerns
 
