@@ -143,7 +143,7 @@ Focus treatment:
 
 ```css
 :where(button, a, input, textarea, select, [tabindex]):focus-visible {
-  outline: 2px solid var(--action);
+  outline: 2px solid var(--color-action);
   outline-offset: 2px;
 }
 ```

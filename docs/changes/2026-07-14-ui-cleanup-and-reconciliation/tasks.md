@@ -7,8 +7,8 @@ status: in_review
 
 - Last completed action: committed review remediation as `af37b0d` and passed the full verification matrix from a clean detached worktree on 2026-07-15
 - Next action: rerun `/sdd-review` against the remediation commit and collect Taylor's desktop and 390px manual confirmation before closeout
-- Active branch/ref: `change/ui-cleanup-and-reconciliation` at implementation ref `af37b0d`, plus pending evidence/status docs and retained uncommitted comparison work
-- Expected dirty files: retained cross-app Storybook comparison work in `README.md`, `apps/web/package.json`, `apps/web/src/comparison/`, and its two `tasks.md` ledger rows; final remediation evidence/status docs pending commit
+- Active branch/ref: `change/ui-cleanup-and-reconciliation`; implementation ref `af37b0d`, evidence handoff ref `211194f`
+- Expected dirty files: retained cross-app Storybook comparison work in `README.md`, `apps/web/package.json`, `apps/web/src/comparison/`, and its two `tasks.md` ledger rows
 - Known blockers: independent rereview and Taylor's manual desktop and 390px confirmation; a new route, payload shape, pane, breakpoint, navigation, control-placement, workflow, or authority change still requires replan
 
 ## Task Checklist
@@ -60,7 +60,7 @@ status: in_review
 - [x] 5.3 Record a clean review in this ledger or create `review.md` for unresolved deficiencies.
 - [x] 5.4 Address review findings or explicitly defer accepted non-blocking risks.
 - [x] 5.5 Confirm proposal, design, tasks, style guide, affected Epics, changelog, and review state agree.
-- [ ] 5.6 Return to `status: in_review` only after remediation and verification pass; record closeout readiness in this ledger/review, and represent closure only by the authorized folder move.
+- [x] 5.6 Return to `status: in_review` only after remediation and verification pass; record closeout readiness in this ledger/review, and represent closure only by the authorized folder move.
 - [ ] 5.7 Merge and close only after explicit user authorization and the repository branch policy permit it.
 
 ### 6. Review Remediation
