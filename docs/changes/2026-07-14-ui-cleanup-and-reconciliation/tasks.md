@@ -1,16 +1,16 @@
 ---
-status: in_review
+status: in_progress
 ---
 # Tasks: UI Cleanup and Reconciliation
 
 ## Resume Here
 
-- Last completed action: `/sdd-apply` implemented the <=760px editor-first `Files` / `Context` drawer, remediated accessibility regressions, and reconciled affected Epic evidence
-- Next action: collect manual confirmation and request a fresh `/sdd-review`
+- Last completed action: `DASH-E001/DASH-005 R2-S2/R3-S5` backend tracer landed at `ff009b7`: exact-content versions, required expected-version saves, typed 409 conflicts, serialized atomic replacement, and no index refresh on conflict
+- Next action: complete the `DASH-004` parser-backed persistent editor foundation, then integrate `DASH-005 R2-S4/R3-S5-R3-S7` parent draft/conflict/reload state and deterministic browser proof
 - Active branch/ref: `change/ui-cleanup-and-reconciliation`; mobile drawer implementation `cd82497`; prior review of `4832e7e` is historical
-- Expected dirty files: retained cross-app Storybook comparison work in `README.md`, `apps/web/package.json`, `apps/web/src/comparison/`, and its two `tasks.md` ledger rows
-- Last passing checks: unit/API 105, typecheck, Storybook 28, read-only E2E 37, write E2E 7, production/static builds, production audit, scoped validation, and diff hygiene all pass
-- Known blockers: fresh manual confirmation and fresh `/sdd-review` remain; no implementation or planning decision is open
+- Expected dirty files: prior responsive implementation in `App.tsx`, `styles.css`, E2E and active Change/Epic/style/changelog docs; retained cross-app Storybook comparison work in `README.md`, `apps/web/package.json`, `apps/web/src/comparison/`, and its two `tasks.md` ledger rows
+- Last passing checks: unit/API 105, Storybook 28, read-only E2E 38, write E2E 7, typecheck, production and static Storybook builds, scoped SDD validation (`epics: 4`, 0 errors, 12 expected legacy-ID warnings), and diff hygiene
+- Known blockers: expanded editor/concurrency implementation, fresh representative-Markdown manual comparison, and fresh `/sdd-review` remain; Discovery found no material planning decision or unsafe dirty-file overlap
 
 ## Task Checklist
 
@@ -19,7 +19,7 @@ status: in_review
 - [x] 1.1 Confirm the original visual-only scope, then replan the user-confirmed <=760px drawer as a bounded scope expansion while preserving desktop/intermediate behavior, routes, data, and authority.
 - [x] 1.2 Identify affected existing Stories across `DASH-E001` through `DASH-E004`; create no styling Epic or Story.
 - [x] 1.3 Map observable presentation expectations to existing Requirement and Scenario IDs.
-- [x] 1.4 Record light mode, broader shell redesign, tablet drawer behavior, mobile routes/bottom navigation, swipe-only gestures, auth UI, and new knowledge/LLM capabilities as deferred.
+- [x] 1.4 Record light mode, broader shell redesign, alternate intermediate navigation, mobile routes/bottom navigation, swipe-only gestures, auth UI, and new knowledge/LLM capabilities as deferred.
 - [x] 1.5 Confirm scenario-mapped Storybook, deterministic E2E, accessibility, manual UI, and broad-gate evidence obligations.
 
 ### 2. Experience Design
@@ -39,7 +39,7 @@ status: in_review
 - [x] 3.4 Reconcile `DASH-E001/DASH-001`, `DASH-002`, and `DASH-010`: directory dialog, file tree, search entry, Settings hierarchy, and their focus/selected/disabled/error states.
 - [x] 3.5 Reconcile `DASH-E001/DASH-004`, `DASH-005`, and `DASH-006`: mode controls, editor/empty states, save lifecycle, title editing, validation, read-only, and long-name presentation.
 - [x] 3.6 Reconcile `DASH-E002/DASH-003`, `DASH-E003/DASH-009`, and `DASH-E004/DASH-011`: property, search-result, and Pi chat state presentation.
-- [x] 3.7 Preserve existing feature workflows, route/payload shapes, state transitions, desktop/intermediate pane order, breakpoints, the resize/collapse persistence mechanism and root scoping, and filesystem safety; the accepted 320px defaults and 260-480px normalization bounds are intentional.
+- [x] 3.7 Preserve existing feature workflows, route/payload shapes, state transitions, desktop/intermediate pane order, breakpoints, the resize/collapse persistence mechanism and root scoping, and filesystem safety; the accepted 320px defaults and 260-480px normalization bounds are intentional. This completed visual-slice constraint is superseded only for the note read/write version contract by section 10.
 - [x] 3.8 Update affected Epic Scenario clauses, `Implemented By`, scenario-mapped `Verified By`, and real `Verification Gaps` after the production UI is reconciled.
 - [x] 3.9 Update `CHANGELOG.md` under `Unreleased / Changed` with a concise user-facing summary.
 
@@ -57,11 +57,11 @@ status: in_review
 ### 5. Review And Closeout
 
 - [ ] 5.1 Walk the user through manual desktop and narrow-screen confirmation and record `pending user`, `user confirmed`, or `accepted gap` consistently.
-- [ ] 5.2 Run a fresh `sdd-review` against the mobile-drawer implementation; the prior review remains historical evidence only.
+- [ ] 5.2 Run a fresh `sdd-review` against the complete responsive and editor-convergence implementation; every prior review remains historical evidence only.
 - [ ] 5.3 Update `review.md` with the new immutable reviewed commit and current verdict.
 - [ ] 5.4 Address new review findings or explicitly defer accepted non-blocking risks.
 - [ ] 5.5 Confirm proposal, design, tasks, style guide, affected Epics, changelog, and current review state agree.
-- [x] 5.6 Return to `status: in_review` only after the revised implementation and verification pass; record closeout readiness in the ledger/review and represent closure only by the authorized folder move.
+- [ ] 5.6 Return to `status: in_review` only after the expanded implementation and verification pass; record closeout readiness in the ledger/review and represent closure only by the authorized folder move.
 - [ ] 5.7 Merge and close only after explicit user authorization and the repository branch policy permit it.
 
 ### 6. Review Remediation
@@ -87,6 +87,29 @@ status: in_review
 - [x] 8.2 Add semantic white action foreground usage for filled blue controls and update focused Storybook/E2E assertions.
 - [x] 8.3 Run focused Storybook/E2E verification plus type/build and scoped SDD validation; record results without changing the Change lifecycle.
 
+### 9. Replanned Intermediate Supporting Overlays
+
+- [x] 9.1 Classify the inaccessible 761-1120px Context state as scope expansion and preserve existing Epic/Story ownership.
+- [x] 9.2 Update `DASH-E001/DASH-012 R4-S3` and add `R4-S6` for collapsed-by-default, mutually exclusive intermediate Files and Context overlays.
+- [x] 9.3 Implement explicit `desktop` / `intermediate` / `mobile` viewport presentation state without persisting responsive overlay state or overwriting desktop layout preferences.
+- [x] 9.4 Add compact left Files and right Context edge triggers; slide each overlay from its owning edge, trap/return focus, support Escape/scrim dismissal, and keep only one open.
+- [x] 9.5 Preserve the full-width combined mobile Files/Context drawer, desktop docked panes, selection/Settings behavior, Pi stream continuity, and single-mounted feature surfaces.
+- [x] 9.6 Add deterministic E2E for intermediate access, opposite-edge geometry, mutual exclusion, focus, dismissal, breakpoint reset, no layout PUT, and unchanged desktop/mobile behavior.
+- [x] 9.7 Reconcile style guide, Epic evidence, changelog, manual walkthrough, broad gates, and review readiness.
+
+### 10. Replanned Raw/Readable Editor And Conflict-Safe Saves
+
+- [x] 10.1 Classify the explicitly approved Dashboard/Coordinator editor convergence as scope expansion; inspect both current implementations without modifying Coordinator or creating a cross-repository package.
+- [x] 10.2 Reconcile `DASH-E001/DASH-004` and `DASH-005` Story truth for Readable-default mode parity, exact source, active-line reveal, persistent view state, keyboard save, optimistic concurrency, reload recovery, unsupported syntax, long documents, read-only, and responsive/accessibility behavior.
+- [ ] 10.3 Add focused RED helper tests comparing parser-backed ranges with the current regex behavior, including nested/escaped standard Markdown, ordered/unordered/task markers, fenced code, active selections, and literal wiki/embed/callout/Dataview/plugin syntax.
+- [ ] 10.4 Implement one CodeMirror instance per selected note identity with mode/editability compartments, Readable-default/Raw controls, visible-range parser-backed decorations, exact active-line/selection reveal, and preserved undo/selection/caret/focus/scroll/draft/status state across mode changes.
+- [ ] 10.5 Consolidate mode, Save, dirty/saving/saved/read-only/conflict/error status, and confirmed Reload into one toolbar with parent-injected commands; route `Cmd+S` / `Ctrl+S` through the same explicit save guard and add no autosave.
+- [ ] 10.6 Add exact-content note versions and same-path compare-and-save behavior in vault-core; require `expectedVersion` at the local HTTP write boundary, return stable 409 conflict details, preserve read-only/root/symlink authority, and avoid index-success handling on conflict.
+- [ ] 10.7 Integrate version/draft/reload state in the Dashboard parent while preserving title rename, dirty navigation guards, YAML/frontmatter context, directory switching, search, Pi context, responsive sidebars, and the approximately 800px document column.
+- [ ] 10.8 Remove `MarkdownPreview`, `react-markdown`, `remark-gfm`, associated stories/styles/tests, and duplicate empty-state paths if production-reference inspection confirms the single CodeMirror surface fully replaces them.
+- [ ] 10.9 Add production-component Storybook interaction/accessibility coverage and deterministic E2E for Readable default, mode/view-state preservation, supported and unsupported syntax, button/keyboard save parity, external-edit conflict, retained draft, canceled/accepted reload, read-only, long documents, title-version safety, and responsive layouts.
+- [ ] 10.10 Run broad gates, manually compare representative Markdown against Coordinator on desktop/900px/390px, reconcile architecture/testing/style/changelog/Epic evidence, complete apply self-check, and return to `in_review` for fresh independent review.
+
 ## Implementation Ledger
 
 | Date | Slice | Agent / Guidance | Files / Areas | Result | Commit / Ref |
@@ -105,6 +128,7 @@ status: in_review
 | 2026-07-15 | Sidebar toggle visual refinement | main agent using TDD | ghost-button styling, 20px panel icons, computed-style E2E, style guide and changelog | Removed persistent toggle border/fill and enlarged icons while retaining hover, focus, hit targets, anchoring, motion, and accessibility | `f30e285` |
 | 2026-07-15 | Lucide affordance refinement | main agent using TDD and current Lucide guidance | note tree, directory browser, Pi chat submit, dialog close controls, responsive CSS, E2E, style guide and changelog | Replaced a custom note dot, directory type abbreviations, send text, and redundant close text with named icons while preserving accessible names and desktop/narrow hit targets | `f30e285` |
 | 2026-07-15 | File-tree folder-state refinement | main agent using TDD and current Lucide guidance | directory-row icon states, semantic CSS naming, nested-tree E2E, style guide and changelog | Replaced disclosure chevrons with `Folder` / `FolderOpen` while retaining whole-row toggling, hierarchy, `aria-expanded`, accessible names, and ancestor auto-expansion | `f30e285` |
+| 2026-07-15 | Cross-app comparison catalog | main agent using current Storybook composition guidance | stable `Comparison/Workbench` stories, fixture states, package script, README | Exposed production Dashboard desktop, mobile, file-browser, empty, and error states for app-owned testing and UI Foundations comparison without adding a shared runtime dependency | uncommitted review tooling |
 | 2026-07-15 | Artifact-truth review remediation | delegated bounded `/sdd-apply` remediation | proposal, design, tasks, style guide, `DASH-E001` notes, affected-Epic proposal references | Recorded the intentional vault-core/API layout normalization and legacy clamp behavior, current lifecycle/review truth, accepted Lucide markers and production semantic tokens, current Storybook/Pi notes, and validator-visible affected Epics | `af37b0d` |
 | 2026-07-15 | Clean-checkout E2E and legacy-layout remediation | delegated TDD slice; orchestrator-inspected diff | Playwright fixture paths/preflight/server wrapper, read/write E2E paths, vault-core and API tests, testing docs | Both suites now copy disposable vault/alternate-vault workspaces and build indexes before server startup; legacy 220-259px widths explicitly normalize to 260px through core and API evidence | `af37b0d` |
 | 2026-07-15 | Observable UI-state remediation | delegated TDD and current Web Interface Guidelines; orchestrator-inspected diff | production app/CSS, Storybook preview and stories, responsive E2E | Disabled read-only Save with persistent warning, semantic save-failure alert surface, Storybook Geist parity, 44px narrow targets, and Pi hover/pressed states now match accepted Scenarios | `af37b0d` |
@@ -113,6 +137,10 @@ status: in_review
 | 2026-07-15 | Mobile drawer apply Discovery and Epic-first reconciliation | main agent using `/sdd-apply`, TDD, and accessible-component guidance; delegated read-only component/state mapping | branch/status, Change artifacts, PRD, all active Epics, production app/CSS/stories/E2E | Scoped validation passed 4 Epics with 0 errors and 12 intentional legacy-ID warnings; selected single-mount conditional composition and reconciled `DASH-012 R4-S3/R4-S5`, Files/Settings, Properties, and Pi mobile truth before runtime edits | working tree; implementation in progress |
 | 2026-07-15 | Mobile editor-first drawer implementation and remediation | delegated TDD implementation; main-agent accessibility and artifact remediation | `App.tsx`, `styles.css`, production-component stories, responsive E2E, affected Epics, changelog, Change artifacts | Added the ephemeral `Files` / `Context` modal drawer with single authoritative feature state; protected drafts, Settings layering, focus/inert semantics, breakpoint reset, reduced motion, and Pi stream continuity; independent review defects were remediated | `cd82497` |
 | 2026-07-15 | Shared Deep Steel Blue role reconciliation | main agent using shared visual foundation and bounded token adoption | action/focus tokens, filled-control foregrounds, production Storybook/E2E assertions, style guide, active Change, `DASH-E001/DASH-012` | Replaced the prior action blue with canonical `#3F6F99`, used semantic white foregrounds on filled blue controls, preserved app identity plus semantic status colors, and retained secondary text for small technical values after Storybook measured only 3.73:1 for blue text on canvas | included in final apply gate wave |
+| 2026-07-15 | Intermediate overlay replan | main agent using `/sdd-change --replan` and TDD | proposal, design, tasks, `DASH-E001/DASH-012 R4-S3/R4-S6`, app style guide, 900px browser tracer | Classified the inaccessible 761-1120px Context state as scope expansion, retained existing Story ownership, and recorded mutually exclusive opposite-edge overlays with ephemeral state | working tree on `change/ui-cleanup-and-reconciliation` |
+| 2026-07-15 | `DASH-E001/DASH-012 R4-S3/R4-S6` intermediate overlay implementation | main agent using TDD | `App.tsx`, `styles.css`, responsive E2E, Epic and Change evidence | Added compact owning-edge triggers and modal Files/Context slideouts with focus/inertness, explicit/Escape/scrim dismissal, breakpoint reset, preserved desktop/mobile behavior, and no persisted-layout mutation | working tree on `change/ui-cleanup-and-reconciliation` |
+| 2026-07-15 | Raw/Readable editor and conflict-safe save replan | main agent using `/sdd-change --replan`; Dashboard and Coordinator live-source comparison | proposal, design, tasks, `DASH-E001/DASH-004`, `DASH-005` | Selected an app-local persistent CodeMirror editor with parser-backed readable presentation, integrated parent-command toolbar, Readable default, explicit keyboard save, and versioned 409/reload recovery while preserving Dashboard product behavior | planning only on `change/ui-cleanup-and-reconciliation`; Coordinator untouched |
+| 2026-07-15 | `DASH-E001/DASH-005 R2-S2/R3-S5` conflict-safe write boundary | delegated public-interface TDD; orchestrator-inspected diff and reran focused gates | vault-core note DTO/write serialization and server note-write API/tests | Added exact-content SHA-256 versions, mandatory expected-version writes, typed content-free 409 conflicts, one-success/one-conflict same-path serialization, mode-preserving atomic replacement, temp cleanup, and conflict-safe index behavior | `ff009b7` |
 
 ## Verification Ledger
 
@@ -139,6 +167,7 @@ status: in_review
 | 2026-07-15 | ghost sidebar-toggle appearance tracer and broad regression | computed-style E2E, Storybook, write-path E2E, build, and SDD gates | The persistent sidebar toggle has no default border or fill and its active panel icon measures 20px without reducing the control hit area | passed; Storybook 16, read-only E2E 32, write E2E 7, build, scoped validation 0/0 |
 | 2026-07-15 | Lucide affordance tracers and broad regression | rendered-control E2E, Storybook, type, write-path E2E, build, and SDD gates | Markdown notes and directory entries expose the intended icons; icon-only Send and dialog Close controls retain accessible names; narrow close targets remain compact and touch-safe | passed; Storybook 16, read-only E2E 32, write E2E 7, typecheck, build, scoped validation 0/0 |
 | 2026-07-15 | file-tree closed/open folder-state tracer and broad regression | nested-tree E2E, Storybook, type, write-path E2E, build, and SDD gates | A directory presents `Folder` when collapsed and `FolderOpen` when expanded without changing navigation or selected-note behavior | passed; Storybook 16, read-only E2E 32, write E2E 7, typecheck, build, scoped validation 0/0 |
+| 2026-07-15 | `pnpm --filter @dashboard/web typecheck`; `test:storybook`; `build-storybook` after matched comparison stories | production-component interaction, accessibility, type, and static catalog gates | The five comparison states use the real app with deterministic fixtures and remain independently buildable for composition and screenshots | passed; 21 Storybook tests across 4 files; static catalog built and was consumed by the live UI Foundations hub and ten-image cross-app report |
 | 2026-07-15 | scoped `sdd validate` after artifact-truth remediation | deterministic structural gate | The active Change and each affected Epic path declared under `Epic Actions` are in validation scope | passed; `epics: 4`, 0 errors, 12 expected `LEGACY_STORY_ID` warnings retained for referenced DASH Story IDs |
 | 2026-07-15 | combined remediation worktree gates: `pnpm test`, `pnpm typecheck`, `pnpm test:storybook`, `pnpm test:e2e`, `pnpm test:e2e:write`, `pnpm build`, `pnpm build-storybook`, scoped `sdd validate`, and `git diff --check` | unit/API, type, component/a11y, browser, build, structural, and hygiene evidence | The remediated implementation and disposable fixture startup pass together; bundled Geist assets are emitted and all four affected Epics remain in validation scope | passed; unit/API 101, Storybook 21 including retained comparison work, read-only E2E 34, write E2E 7, builds/typecheck clean, `epics: 4`, 0 errors, 12 expected legacy-ID warnings; only existing chunk-size advisory |
 | 2026-07-15 | exact-commit clean-worktree verification at `af37b0d` | offline install, unit/API, type, committed component/a11y, read/write browser, production/static builds, SDD validation, and diff hygiene | The committed remediation is reproducible without ignored warm state or the retained comparison catalog | passed; offline frozen install, unit/API 101, Storybook 16, read-only E2E 34, write E2E 7, typecheck and both builds clean, `epics: 4`, 0 errors, 12 expected legacy-ID warnings; only existing chunk-size advisory |
@@ -146,6 +175,9 @@ status: in_review
 | 2026-07-15 | scoped `sdd validate` after mobile drawer replan/design revision | deterministic structural gate | The active planned Change retains all four affected Epics and coherent lifecycle/artifact structure before implementation resumes | passed; `epics: 4`, 0 errors, 12 expected `LEGACY_STORY_ID` warnings |
 | 2026-07-15 | focused mobile drawer RED/GREEN and post-remediation reruns | deterministic 390px browser and component/a11y evidence | The old stacked mobile behavior failed first; the current editor-first drawer, focus/tab behavior, accepted selection, Settings layering, Pi continuity, reduced motion, and production states pass after remediation | passed; focused E2E, web typecheck, and 28 Storybook tests |
 | 2026-07-15 | final mobile-drawer apply gate wave | unit/API, type, component/a11y, read/write browser, build, dependency, structural, and hygiene evidence | The reconciled implementation and affected artifact truth pass together without backend, config, auth, or filesystem-authority changes | passed; unit/API 105, Storybook 28, read-only E2E 37, write E2E 7, typecheck and both builds clean, production audit clean, `epics: 4`, 0 errors, 12 expected legacy-ID warnings; only the existing chunk advisory |
+| 2026-07-15 | intermediate overlay RED/GREEN and broad regression wave | deterministic 900px browser, unit/API, type, component/a11y, read/write browser, production/static builds, structural validation, and hygiene evidence | The old intermediate shell failed the missing-trigger tracer; the implemented left Files/right Context overlays are reachable, modal, dismissed safely, reset at breakpoints, preserve desktop/mobile behavior, and do not persist responsive state | passed; unit/API 105, Storybook 28, read-only E2E 38, write E2E 7, typecheck and both builds clean; only the existing chunk-size advisory |
+| 2026-07-15 | scoped `sdd validate` after editor/concurrency replan | deterministic structural gate | The planned scope expansion, all four affected Epics, revised `DASH-004/DASH-005` truth, and apply handoff are structurally coherent before application code changes resume | passed; `epics: 4`, 0 errors, 12 expected `LEGACY_STORY_ID` warnings |
+| 2026-07-15 | focused conflict-safe write RED/GREEN and orchestrator rerun | public HTTP integration, vault-core concurrency/safety tests, focused typechecks, and diff hygiene | A stale opened version cannot overwrite external content or refresh the index; successful writes return a new version; concurrent same-version writes produce one success and one conflict; atomic replacement preserves mode and cleans temporary files | passed; vault-core 58, server 51, both focused typechecks and `git diff --check` clean |
 
 ## Manual Feedback
 
@@ -160,6 +192,7 @@ status: in_review
 | 2026-07-15 | Replace file-tree toggle chevrons with closed/open folder icons | in-scope iconography refinement | tasks.md, `docs/style-guide.md`, implementation, E2E and changelog | incorporated; row interaction and accessibility semantics unchanged |
 | 2026-07-15 | Remove the sidebar icon's visible button chrome and enlarge the icon | in-scope control-presentation refinement | tasks.md, `docs/style-guide.md`, CSS, deterministic E2E, changelog | incorporated; hover/focus and accessible hit target retained |
 | 2026-07-15 | On mobile, replace the left sidebar with a surface that slides in from the left and add tabs for the current left- and right-sidebar content | scope expansion / responsive interaction revision | `/sdd-change --replan`; proposal.md, design.md, tasks.md, `docs/style-guide.md`; existing-Epic reconciliation and implementation | implemented as an editor-first `Files` / `Context` modal drawer at <=760px; manual confirmation pending |
+| 2026-07-15 | From 761px through 1120px, keep both sidebars active but collapsed by default and expose them as slideout overlays | scope expansion / responsive access revision | `/sdd-change --replan`; proposal.md, design.md, tasks.md, `DASH-012 R4-S3/R4-S6`, implementation and deterministic E2E | implemented as independent left Files and right Context overlays with compact edge triggers, mutually exclusive ephemeral state, modal focus/dismissal, and no persisted-layout mutation; manual confirmation pending |
 
 ## Planning Updates
 
@@ -167,35 +200,37 @@ status: in_review
 |---|---|---|---|---|
 | 2026-07-15 | Promoted draft contained visual tokens but no accepted outcome, Story ownership, Requirements, Scenarios, or structural boundary | in-scope refinement | Rewrote proposal/design/tasks around existing Story owners and the visual-only contract; created no new Epic or Story | `/sdd-apply` enabling dependencies, then `DASH-E001/DASH-012` R4/R4-S1-R4-S4 |
 | 2026-07-15 | Post-review mobile feedback invalidated the accepted stacked narrow layout and right-sidebar hiding at <=760px | scope expansion | Returned `in_review -> proposed`; revised proposal/design/tasks and app style guide; planned `DASH-012 R4-S3` replacement plus new `R4-S5`; retained existing Epic/Story ownership and all backend/data/safety boundaries | `/sdd-apply` start with mobile drawer behavior and focused 390px TDD, then reconcile `DASH-002`, `DASH-003`, and `DASH-011` evidence |
+| 2026-07-15 | Manual feedback exposed that Context remained completely inaccessible from 761px through 1120px | scope expansion | Returned `in_review -> proposed`; revised proposal/design/tasks; retained `DASH-E001/DASH-012` ownership, desktop persistence/API shape, mobile drawer, and all feature/data/safety boundaries | implemented and verified through `DASH-012 R4-S3/R4-S6` plus a deterministic 900px RED/GREEN tracer |
+| 2026-07-15 | User approved convergence on the best Dashboard and Coordinator editor patterns, strongly biased toward Coordinator's architecture and interaction model | scope expansion | Returned `in_review -> proposed`; inspected both live implementations; revised proposal/design/tasks and `DASH-E001/DASH-004/DASH-005`; selected a parser-backed persistent editor plus optimistic note-write concurrency without changing Coordinator or creating a shared package | `/sdd-apply` start with `DASH-005 R3-S5/R3-S6` vault-core/API stale-version RED, then `DASH-004` parser-helper and persistent-editor RED/GREEN |
 
 ## Manual UI Confirmation
 
 - Status: pending user
 - App URL / route: `http://127.0.0.1:5175/`
-- Required setup or test data: fixture-scoped read-only server with deterministic Pi state; write fixture only when confirming existing save/rename states
-- Steps for the user: inspect the existing desktop workbench states; at 390px confirm the editor remains primary, the trigger opens a left-sliding drawer, `Files` exposes current navigation/Settings, `Context` exposes Properties/Pi, file selection closes to the editor, Settings layers correctly, Escape/scrim/close restore focus, streaming survives close/reopen, and no horizontal overflow appears
-- Expected result: the accepted Zinc/Geist/Lucide workbench remains coherent; desktop/intermediate behavior is unchanged; the mobile drawer feels direct, accessible, and subordinate to editing; focus and state distinctions remain clear
+- Required setup or test data: the same representative Markdown opened in Dashboard and Coordinator, covering headings, nested emphasis, code, links, quotes, rules, ordered/unordered/task lists, frontmatter, wiki links, embeds, callouts, and Dataview/plugin syntax; use a disposable write fixture for conflict/reload
+- Steps for the user: compare Raw/Readable switching, active-line syntax reveal, list/task readability, toolbar/status hierarchy, keyboard save, conflict/reload recovery, long-document scrolling, and desktop/900px/390px layout; also confirm Dashboard title/YAML/Pi/sidebar context remains product-specific
+- Expected result: Dashboard adopts Coordinator's strongest editor interaction model without its developer-workbench chrome or domain; exact source and view state remain stable, external edits cannot be overwritten silently, and the accepted responsive workbench remains coherent
 - Feedback that would change artifacts: any desired route, pane, breakpoint, control-placement, navigation, workflow, or prototype-structure change requires replan
 
 ## Blockers / Open Questions
 
-- Open before closeout: collect Taylor's fresh desktop/390px confirmation and run a fresh `/sdd-review`.
-- No planning question remains open. Stop and route to `/sdd-change --replan` if implementation would change routes, the 760/1120 breakpoints, tablet/desktop pane behavior, persisted layout/API shape, feature workflows, root scoping, or safety semantics beyond this accepted drawer.
+- Open before closeout: implement and verify section 10, collect Taylor's representative Markdown desktop/900px/390px comparison, and run a fresh `/sdd-review`.
+- No planning question remains open. Stop and route to `/sdd-change --replan` if implementation would add autosave, a third mode, cross-repository packaging, automatic conflict merge/overwrite, persisted mode preference, new routes beyond the versioned note write contract, changed breakpoints/pane behavior, or broader product workflows.
 
 ## Closeout
 
-- Change status: `in_review`; implementation, artifact reconciliation, self-check, and automated gates complete
-- Epic files updated: mobile `DASH-012 R4-S3/R4-S5`, `DASH-002`, `DASH-003`, and `DASH-011` truth and evidence are current
-- Story labels/references and Requirement/Scenario IDs current: yes; every existing ID preserved and only `DASH-012 R4-S5` added
-- Implemented By maps current: yes
-- Scenario-mapped Verified By maps current: yes; superseded stacked/hide-only evidence is explicitly historical
+- Change status: `planned`; editor/concurrency Story truth is coherent and scoped validation passes
+- Epic files updated: responsive truth remains current; `DASH-004` and `DASH-005` now carry the expanded Raw/Readable and conflict-safe-save contract with explicit implementation/evidence gaps
+- Story labels/references and Requirement/Scenario IDs current: yes; no component-shaped Story added
+- Implemented By maps current: current implementation maps remain honest; planned paths and responsibilities are recorded in design/tasks until apply
+- Scenario-mapped Verified By maps current: existing evidence remains current-baseline evidence; new editor/concurrency Scenarios are explicitly unverified pending apply
 - Superseded earlier Epic truth reconciled: yes
-- ADR status: not applicable
-- Release communication current: yes; mobile drawer is included under `Unreleased / Changed`
+- ADR status: not required; reconsider if source versions become a public multi-client contract or cross-process write coordination is introduced
+- Release communication current: existing responsive entry remains; apply must extend it with Raw/Readable and conflict recovery after implementation
 - `sdd-review` verdict: prior changes-requested review is historical and superseded for integration readiness by this replan; fresh review required
-- Review record: `docs/changes/2026-07-14-ui-cleanup-and-reconciliation/review.md`
+- Review record: `docs/changes/2026-07-14-ui-cleanup-and-reconciliation/review.md`; it is historical and does not cover the editor/concurrency expansion
 - `review.md` findings resolved: prior findings were resolved through `4832e7e`; the record is explicitly historical and does not cover the implemented mobile drawer
-- Planning updates resolved: yes
+- Planning updates resolved: yes; replan validated and transitioned to `planned`
 - Manual UI confirmation status: pending user
 - PR / merge state: local implementation branch `change/ui-cleanup-and-reconciliation`; apply handoff is not ready to merge until manual confirmation and fresh review
 - Deferred scope accepted: yes

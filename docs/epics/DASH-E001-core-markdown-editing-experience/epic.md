@@ -65,8 +65,8 @@ Candidate Stories are planning signals only. They are not accepted Epic/Story tr
 |---|---|---|---|---|
 | DASH-001 | implemented | Choose Markdown Directory in UI | 2026-07-15 | Revised so active-directory visibility and directory changing live in Settings. |
 | DASH-002 | verified | Browse Markdown Files as Directory Tree | 2026-07-15 |  |
-| DASH-004 | implemented | Toggle Rendered and Raw Markdown | 2026-07-15 |  |
-| DASH-005 | implemented | Edit and Save Markdown Notes | 2026-07-15 |  |
+| DASH-004 | in progress | Edit In Readable And Raw Markdown | 2026-07-15 | Expanded by the active UI reconciliation Change; current rendered-mode evidence is baseline only. |
+| DASH-005 | in progress | Edit And Conflict-Safely Save Markdown Notes | 2026-07-15 | Expanded by the active UI reconciliation Change; optimistic concurrency is not implemented yet. |
 | DASH-006 | implemented | Rename Note From Title | 2026-07-15 |  |
 | DASH-007 | implemented | Store Dashboard App State Under Root |  |  |
 | DASH-008 | implemented | Keep Dashboard Index Current | 2026-06-30 |  |
@@ -334,84 +334,102 @@ The system SHALL expose directory expansion, file selection, focus, and selected
 - Storybook now provides in-repo production-component coverage for representative file-browser states, while fixture-scoped Playwright remains the browser-workflow evidence for tree navigation, selection, draft safety, and responsive behavior.
 - Historical `verified` status from 2026-06-12 records Taylor acceptance of the directory tree behavior. Automated presentation evidence was refreshed on 2026-07-15; manual acceptance of the reconciled visuals remains the gap above.
 
-### Story DASH-004: Toggle Rendered and Raw Markdown
+### Story DASH-004: Edit In Readable And Raw Markdown
 
-Status: implemented
+Status: in progress
 Created: 2026-06-12
 Modified: 2026-07-15
 Last verified: 2026-07-15
 
-As a user, when I view a note, I want to toggle between a rendered view and a raw Markdown view, so that I can either read the note comfortably or inspect and edit the exact Markdown source.
+As a user, I want one source-preserving Markdown editor with Readable and Raw modes, so that I can write comfortably without losing access to or fidelity of the exact Markdown document.
 
 #### Requirements And Scenarios
 
-##### Requirement R1: Mode Toggle Availability
+##### Requirement R1: One Editor With Two Presentation Modes
 
-The system SHALL provide clear raw Markdown and rendered Markdown mode controls with shared compact geometry and independently visible pressed, hover, focus, and disabled states when a Markdown note is selected.
+The system SHALL provide one persistent CodeMirror editor over one exact Markdown draft with named `Readable` and `Raw` controls and no third preview mode.
 
-###### Scenario R1-S1: Raw Mode Is Available By Default
+###### Scenario R1-S1: Readable Is The Default Writing Surface
 
-- WHEN a Markdown note is selected
-- THEN the editor area shows Raw and Rendered mode controls
-- AND Raw mode is active by default.
+- WHEN an eligible Markdown note is opened
+- THEN one editor exposes Readable and Raw controls
+- AND Readable is active by default
+- AND Raw remains immediately available as a first-class source mode.
 
-###### Scenario R1-S2: Empty State Exists In Both Modes
+###### Scenario R1-S2: No Selection Uses One Honest Empty State
 
 - WHEN no Markdown note is selected
-- THEN Raw mode shows a clear no-note-selected state
-- AND Rendered mode shows a clear no-note-selected state.
+- THEN Dashboard shows one clear no-note-selected editor state
+- AND does not mount or retain a second Markdown renderer solely for that state.
 
 ##### Requirement R2: Source-Preserving Raw Mode
 
-The system SHALL show exact loaded Markdown source in raw mode, including YAML frontmatter, wiki links, embeds, Dataview blocks, and task syntax.
+The system SHALL keep the exact loaded and edited Markdown document canonical in both modes, including YAML frontmatter, wiki links, embeds, Dataview blocks, task syntax, line endings, and unsupported extension syntax.
 
 ###### Scenario R2-S1: Obsidian Syntax Remains Inspectable
 
 - WHEN a selected note contains YAML frontmatter, wiki-link syntax, embed syntax, task syntax, or Dataview fenced code
 - THEN raw mode keeps that source text inspectable
-- AND rendered mode does not remove access to raw source.
+- AND Readable does not remove or normalize access to raw source.
 
-##### Requirement R3: Draft-Aware Rendered Mode
+###### Scenario R2-S2: Mode Round Trip Preserves Exact Source
 
-The system SHALL present a readable Markdown view that reflects the current draft content without writing to disk.
+- WHEN the user edits in either mode and switches Readable -> Raw -> Readable
+- THEN the underlying Markdown text remains byte-for-byte equivalent to the current draft
+- AND the mode switch does not invoke a document change, save, reload, or external service.
 
-###### Scenario R3-S1: Rendered Mode Shows Readable Markdown
+##### Requirement R3: Source-Preserving Readable Presentation
 
-- WHEN the user switches to rendered mode
-- THEN Markdown headings and task checkbox syntax are presented readably
-- AND source-like Obsidian syntax remains visible when semantic rendering is out of scope.
+The system SHALL visually interpret the supported Markdown syntax tree away from the caret while keeping the exact source directly editable.
 
-###### Scenario R3-S2: Unsaved Draft Renders Without Writing
+###### Scenario R3-S1: Supported Markdown Reads Naturally
 
-- WHEN the user changes the raw draft and switches to rendered mode
-- THEN rendered mode reflects the current draft
-- AND no note write API request is made by the mode switch.
+- WHEN Readable displays headings, emphasis, strong text, inline or fenced code, ordinary links, blockquotes, horizontal rules, ordered or unordered lists, or task lists
+- THEN those constructs receive readable typography, spacing, markers, or code treatment
+- AND their source remains in the same CodeMirror document.
 
-###### Scenario R3-S3: Plain Dash Lists Render As Bullets
+###### Scenario R3-S2: Active Lines Reveal Exact Syntax
 
-- WHEN the current Markdown draft contains plain dash list items
-- THEN rendered mode presents them as readable bullet items
-- AND Raw mode still preserves the exact dash list source.
+- WHEN the caret or any selection intersects a line in Readable
+- THEN every intersected line reveals its exact Markdown delimiters and markers
+- AND moving the caret or selection changes presentation only.
 
-##### Requirement R4: Mode Switching Safety And Accessibility
+###### Scenario R3-S3: List And Task Markers Restore Source
 
-The system SHALL preserve selected file, draft content, focus predictability, and assistive-technology state when switching modes.
+- WHEN an ordered, unordered, or task-list line is away from the caret
+- THEN Readable presents a readable bullet, number, or task marker
+- AND activating that line restores its exact source marker, including the original list delimiter and `[ ]` or `[x]` text.
 
-###### Scenario R4-S1: Keyboard Mode Switch Keeps Note Stable
+###### Scenario R3-S4: Unsupported Syntax Remains Literal
 
-- WHEN the Rendered control is focused and activated from the keyboard
-- THEN the selected file stays stable
-- AND the active mode is exposed
-- AND the active/pressed treatment remains distinct from keyboard focus
-- AND selected-note YAML properties remain visible.
+- WHEN a note contains wiki links, embeds, callouts, Dataview or plugin blocks, HTML, diagrams, or unknown syntax
+- THEN Readable leaves that unsupported syntax literal and editable
+- AND partial parser matches do not hide or reinterpret it as supported Markdown.
 
-###### Scenario R4-S2: Unsupported Markdown Does Not Crash
+##### Requirement R4: Mode Continuity, Performance, And Accessibility
 
-- WHEN a selected note contains unsupported or Obsidian-specific Markdown syntax
-- THEN rendered mode remains readable
-- AND raw mode remains available as exact source.
+The system SHALL reconfigure presentation without recreating the active editor and SHALL keep long-document editing responsive and keyboard/screen-reader understandable.
 
-###### Scenario R4-S3: Mode State Is Local Only
+###### Scenario R4-S1: Mode Switch Preserves Editor And Workbench State
+
+- WHEN the user switches between Readable and Raw
+- THEN the same CodeMirror instance preserves draft content, undo/redo history, selection, caret, focus, and scroll position
+- AND dirty, saving, conflict, error, selected-note, title, YAML, and Pi-context state remain unchanged.
+
+###### Scenario R4-S2: Long Documents Stay Responsive
+
+- WHEN a long Markdown document is edited or its caret moves in Readable
+- THEN Dashboard decorates visible ranges plus active selections without forcing horizontal page overflow
+- AND the approximately 800px document column and editor scrolling remain usable.
+
+###### Scenario R4-S3: Modes Are Keyboard And Assistive-Technology Accessible
+
+- WHEN a keyboard or assistive-technology user reaches the editor toolbar
+- THEN the named mode group exposes pressed state distinct from visible focus
+- AND the CodeMirror content has a mode-specific accessible name over the same source
+- AND desktop, intermediate, and mobile controls remain reachable and touch-safe.
+
+###### Scenario R4-S4: Mode State Is Local Only
 
 - WHEN the user switches editor modes
 - THEN mode state remains local UI state
@@ -421,12 +439,12 @@ The system SHALL preserve selected file, draft content, focus predictability, an
 
 | Path | Role | Recheck Trigger |
 |---|---|---|
-| `apps/web/src/App.tsx` | Primary | Owns rendered/raw mode state, accessible mode controls, raw editor display, rendered preview display, draft-aware switching, and selected-note empty states. Recheck when editor layout, selected-note state, or mode switching changes. |
-| `apps/web/src/MarkdownEditor.tsx` | Primary | Provides the CodeMirror-backed raw editor and rendered presentation mode decorations for headings, strong text, inline code, task checkboxes, frontmatter styling, and draft-preserving edits. Recheck when raw/rendered editor behavior changes. |
-| `apps/web/src/MarkdownPreview.tsx` | Supporting | Provides the rendered-mode empty state when no note is selected. Recheck when empty-state rendering or preview fallback behavior changes. |
-| `apps/web/src/styles.css` | Supporting | Styles the mode toggle, rendered Markdown typography, code blocks, task checkboxes, and empty states. Recheck when editor or preview layout changes. |
-| `apps/web/src/MarkdownEditor.stories.tsx` | Verification support | Exercises raw and rendered production editor states with browser accessibility checks. |
-| `apps/web/src/MarkdownPreview.stories.tsx` | Verification support | Exercises rendered note, empty-note, and no-selection production preview states. |
+| `apps/web/src/App.tsx` | Current primary / planned parent boundary | Currently owns raw/rendered mode and split save state; the active Change will retain selected-note/draft/status authority while injecting commands and moving presentation state into one editor surface. |
+| `apps/web/src/MarkdownEditor.tsx` | Current partial primary | Currently creates mode-specific CodeMirror views and regex-led decorations. Recheck for the planned persistent compartments, parser-backed helper, active-line reveal, integrated toolbar, and state continuity. |
+| `apps/web/src/MarkdownPreview.tsx` | Current legacy supporting | Currently supplies a second renderer/empty state. Remove during apply if production-reference inspection confirms it has no remaining responsibility. |
+| `apps/web/src/styles.css` | Current supporting | Currently styles raw/rendered presentation. Recheck for Raw/Readable typography, toolbar, active syntax reveal, long documents, and responsive controls. |
+| `apps/web/src/MarkdownEditor.stories.tsx` | Current verification support | Current raw/rendered stories are baseline evidence and must be replaced or reconciled with Raw/Readable interaction/accessibility states. |
+| `apps/web/src/MarkdownPreview.stories.tsx` | Current legacy verification support | Remove with the second renderer when it no longer represents production behavior. |
 | `apps/web/src/App.stories.tsx` | Verification support | Exercises the production workbench against deterministic ready, read-only, and unavailable API fixtures. |
 | `apps/web/package.json` | Supporting | Declares the local editor/rendering dependencies used by the web app. Recheck when editor or renderer package choices change. |
 | `test/fixtures/vault/Dashboard.md` | Fixture support | Provides headings, YAML frontmatter, task syntax, wiki-link syntax, and embed syntax for rendered/raw browser verification. Recheck when fixture-backed rendered/raw scenarios change. |
@@ -436,44 +454,42 @@ The system SHALL preserve selected file, draft content, focus predictability, an
 
 | Requirement / Scenario | Evidence | Proves | Status |
 |---|---|---|---|
-| R1-S1, R2-S1 | `tests/e2e/dashboard-fixture.spec.ts` - `shows a raw and rendered editor mode toggle with raw source active by default` | The selected note shows Raw and Rendered mode controls, Raw is active by default, and raw source includes YAML delimiters, wiki-link syntax, and embed syntax. | Passing |
-| R3-S1 | `tests/e2e/dashboard-fixture.spec.ts` - `renders the selected note as readable Markdown` | Rendered mode shows readable Markdown headings and GFM task checkboxes, keeps wiki-link and embed syntax visible, and presents frontmatter with rendered-mode styling rather than hiding source access. | Passing |
-| R3-S3 | `tests/e2e/dashboard-fixture.spec.ts` - `renders plain dash list items as bullets in rendered mode` | Rendered mode replaces plain dash list markers with bullet presentation while keeping list text readable and preserving source access through Raw mode. | Passing |
-| R3-S2 | `tests/e2e/dashboard-fixture.spec.ts` - `renders unsaved raw draft changes without writing to disk` | Rendered mode reflects current draft content, switching back to raw preserves the draft, and no note write API request is made during mode switches. | Passing |
-| R4-S1 | `tests/e2e/dashboard-fixture.spec.ts` - `keeps mode switching keyboard accessible and selected note stable` | The Rendered control can be focused and activated from the keyboard, exposes active state, keeps the selected file stable, and leaves YAML properties visible. | Passing |
-| R4-S2 | `tests/e2e/dashboard-fixture.spec.ts` - `keeps unsupported Obsidian syntax readable and raw mode available` | Dataview fenced-code syntax stays readable in rendered mode and remains available as exact source in raw mode. | Passing |
-| R1-S2 | `tests/e2e/dashboard-fixture.spec.ts` - `shows empty states in both editor modes when no note is selected` | Raw and rendered modes both show a clear no-note-selected empty state when the Markdown list is empty. | Passing |
-| R1, R3, R4 | `pnpm test:storybook` - `Application/Workbench`, `Markdown/Editor`, and `Markdown/Preview` stories | Production raw/rendered surfaces and fixture-backed workbench states render in Chromium, expose named editing controls and task states, pass interaction assertions, and pass automated accessibility checks. | Passing |
-| R1-S2 | `apps/web/src/App.stories.tsx` - `Ready` and `NoSelection`; `apps/web/src/MarkdownPreview.stories.tsx` - `NoSelection` | Production mode controls and empty states remain readable and accessible under the reconciled visual foundation. | Passing via `pnpm test:storybook` |
+| R2-S1 | `tests/e2e/dashboard-fixture.spec.ts` - `shows a raw and rendered editor mode toggle with raw source active by default` | Current baseline keeps YAML delimiters, wiki-link syntax, and embed syntax available in Raw. | Passing baseline; does not prove Raw/Readable parity |
+| R3-S1 | `tests/e2e/dashboard-fixture.spec.ts` - `renders the selected note as readable Markdown` | Current baseline provides partial heading/task/frontmatter presentation over the editable source. | Passing baseline; expanded supported syntax unverified |
+| R3-S3 | `tests/e2e/dashboard-fixture.spec.ts` - `renders plain dash list items as bullets in rendered mode` | Current baseline can replace one dash-list marker while preserving source access. | Passing baseline; ordered/task/source-restore behavior unverified |
+| R2-S2 | `tests/e2e/dashboard-fixture.spec.ts` - `renders unsaved raw draft changes without writing to disk` | Current baseline preserves draft text and avoids writes during a mode switch. | Passing baseline; exact persistent-view continuity unverified |
+| R4-S3 | `tests/e2e/dashboard-fixture.spec.ts` - `keeps mode switching keyboard accessible and selected note stable` | Current controls expose pressed state and keep selected-note/YAML context stable. | Passing baseline; new toolbar/accessibility contract unverified |
+| R3-S4 | `tests/e2e/dashboard-fixture.spec.ts` - `keeps unsupported Obsidian syntax readable and raw mode available` | Current Dataview source remains available across modes. | Passing baseline; parser partial-match guards unverified |
+| R1-S2 | `tests/e2e/dashboard-fixture.spec.ts` - `shows empty states in both editor modes when no note is selected` | Current no-selection copy is readable. | Passing baseline; single-renderer removal unverified |
+| R1-R4 | Existing `pnpm test:storybook` editor/preview/workbench stories | Current raw/rendered surfaces pass their existing interaction and accessibility assertions. | Passing baseline; replacement Raw/Readable stories required |
 
 #### Verification Gaps
 
-- No known implementation-readiness gaps for DASH-004 after the rendered bullet-list repair.
-- Taylor acceptance is still pending for reconciled mode-control and empty-state presentation before this Story can move from `implemented` to `verified`.
-- Wikilink linking/rendering remains intentionally out of scope for DASH-004 because current Story notes defer full Obsidian semantic rendering; create or revise a follow-up Story if wikilinks should become navigable/rendered links.
+- R1-S1 through R4-S4 expanded behavior is not implemented or verified yet. The current editor recreates CodeMirror across mode changes, defaults to Raw, and lacks complete active-line/selection reveal and parser-backed coverage.
+- Current passing raw/rendered E2E and Storybook rows above remain baseline evidence only; they do not prove persistent view identity, undo/selection/focus/scroll continuity, Readable-default behavior, long-document bounds, or the full supported/unsupported syntax contract.
+- Manual representative-Markdown comparison against Coordinator remains `pending user` after implementation.
 
 #### Story Notes
 
-- This Story should not add autosave or implicit writes; saving Markdown remains a separate editing/write-safety concern.
-- Implementation note: rendered mode uses the local CodeMirror editor with presentation decorations over the current draft instead of replacing the editor with a separate rendered document. This keeps editing and source fidelity available while improving readability.
-- Implementation note: `MarkdownPreview.tsx` remains as the rendered-mode empty-state fallback when no note is selected; selected-note rendered mode is owned by `MarkdownEditor.tsx`.
-- Implementation note: Obsidian-specific wiki links, embeds, Dataview blocks, and YAML frontmatter remain visible/readable as source-like content; full Obsidian semantic rendering, including navigable wikilinks, is intentionally deferred.
-- Implementation and automated verification evidence cover the current acceptance criteria; awaiting Taylor acceptance before promotion to `verified`.
+- This Story does not add autosave, a third preview, WYSIWYG conversion, click-to-toggle tasks, or full Obsidian semantic rendering.
+- Readable is Dashboard's default writing surface per the Product Brief; Raw remains polished and first-class.
+- The active Change selects CodeMirror's Markdown syntax tree for supported constructs plus bounded task/unsupported-syntax guards, not a growing general regex renderer.
+- `DASH-005` owns explicit save, keyboard save, conflict/reload recovery, and write authority; this Story owns presentation and editor-state continuity.
 
-### Story DASH-005: Edit and Save Markdown Notes
+### Story DASH-005: Edit And Conflict-Safely Save Markdown Notes
 
-Status: implemented
+Status: in progress
 Created: 2026-06-12
 Modified: 2026-07-15
 Last verified: 2026-07-15
 
-As a user, I want to open a note in edit mode, edit its Markdown content, and explicitly save my changes, so that I can update local Markdown notes from Dashboard without leaving the app.
+As a user, I want to edit one exact Markdown draft and save it explicitly with external-edit protection, so that I can update local notes without silently overwriting canonical changes.
 
 #### Requirements And Scenarios
 
 ##### Requirement R1: Source-Preserving Editing
 
-The system SHALL let the user edit the selected note's Markdown draft in raw and rendered modes while preserving the same draft content across mode switches.
+The system SHALL let the user edit the selected note's one exact Markdown draft in Raw and Readable while preserving content and editor state across presentation changes.
 
 ###### Scenario R1-S1: Raw Edit Preserves Markdown Source
 
@@ -481,40 +497,46 @@ The system SHALL let the user edit the selected note's Markdown draft in raw and
 - THEN the user can type and edit exact Markdown source
 - AND YAML frontmatter, wiki links, embeds, Dataview blocks, and task checkbox syntax remain editable as source.
 
-###### Scenario R1-S2: Rendered Edit Preserves Raw Source
+###### Scenario R1-S2: Readable Edit Preserves Raw Source
 
-- WHEN the user edits Markdown in rendered mode
-- THEN the editor presents live Markdown affordances while editing
-- AND switching back to raw mode preserves the exact underlying Markdown draft.
+- WHEN the user edits Markdown in Readable
+- THEN the editor presents source-preserving readable affordances while editing
+- AND switching to Raw preserves the exact underlying Markdown draft and undo history.
 
 ###### Scenario R1-S3: Mode Switch Does Not Save
 
-- WHEN the user switches between raw and rendered edit modes
+- WHEN the user switches between Raw and Readable
 - THEN Dashboard preserves the current draft
 - AND does not write to disk by itself.
 
-##### Requirement R2: Explicit Save Flow
+##### Requirement R2: Integrated Explicit Save Flow
 
-The system SHALL show a visible save action when the current draft differs from the saved baseline, distinguish dirty, saving, and saved lifecycle presentation through text and icon/state treatment, and update that baseline after a successful local API save.
+The system SHALL present mode controls, visible save action, dirty/saving/saved/read-only/conflict/error status, and recovery in one coherent editor toolbar, and SHALL update the saved baseline only after a successful versioned local API save.
 
 ###### Scenario R2-S1: Dirty Draft Shows Save Action
 
 - WHEN the user changes the selected note draft
-- THEN Dashboard shows a visible save action
+- THEN Dashboard's editor toolbar shows a visible enabled save action and non-color-only dirty state
 - AND the save action is associated with the selected Markdown file.
 
 ###### Scenario R2-S2: Successful Save Persists Draft
 
 - WHEN the server is in read-write mode and the user saves
-- THEN the current draft is written through the local API
-- AND the saved baseline updates
+- THEN the current draft and opened source version are submitted through the local API
+- AND the saved baseline and source version update from the successful response
 - AND the saved content remains visible after reload.
 
 ###### Scenario R2-S3: Post-Save State Stays Coherent
 
 - WHEN a save succeeds
 - THEN the selected file remains selected
-- AND the YAML properties panel and raw/rendered mode state remain coherent for the saved note.
+- AND the YAML properties panel and Raw/Readable mode state remain coherent for the saved note.
+
+###### Scenario R2-S4: Keyboard Save Uses The Same Explicit Command
+
+- WHEN a dirty, writable selected note has editor focus and the user presses `Cmd+S` or `Ctrl+S`
+- THEN Dashboard prevents the browser save dialog and invokes the same guarded save command as the toolbar button
+- AND clean, saving, read-only, or no-selection state does not issue a write.
 
 ##### Requirement R3: Write Safety And Recovery
 
@@ -546,6 +568,26 @@ The system SHALL block unsafe writes, preserve unsaved drafts on failures, and a
 - THEN Dashboard prompts before discarding the draft
 - AND preserves the draft when the user cancels.
 
+###### Scenario R3-S5: External Edit Produces A Recoverable Conflict
+
+- WHEN the canonical note changes after Dashboard opens its source version and the user attempts to save a local draft
+- THEN the local API rejects the stale write with a version conflict
+- AND Dashboard retains the exact local draft, editor mode, undo history, selection, caret, focus, scroll, dirty state, title, YAML, and Pi context
+- AND stale overwrite is unavailable.
+
+###### Scenario R3-S6: Reload Requires Explicit Draft Discard
+
+- WHEN a conflict or recoverable save error offers `Reload source` while the local draft is dirty
+- THEN Dashboard asks for explicit confirmation before discarding the draft
+- AND cancel leaves the draft and conflict/error state unchanged
+- AND confirmation reloads canonical content, baseline, and version together and clears the conflict/error state.
+
+###### Scenario R3-S7: Dirty Rename Retains Conflict Protection
+
+- WHEN the selected note is renamed while its local draft is dirty
+- THEN Dashboard preserves the draft's opened source version across the path change
+- AND a canonical external edit still causes the next save to conflict rather than becoming silently overwritable.
+
 ##### Requirement R4: Local-Only Editing
 
 The system SHALL keep editing and saving local to the selected Markdown directory and avoid sending note content to external services.
@@ -560,16 +602,16 @@ The system SHALL keep editing and saving local to the selected Markdown director
 
 | Path | Role | Recheck Trigger |
 |---|---|---|
-| `apps/web/src/App.tsx` | Current primary | Owns selected-note draft state, saved-content baseline, dirty-state derivation, save action wiring, API save success handling, and raw/rendered mode switching. |
-| `apps/web/src/MarkdownEditor.tsx` | Current primary | Allows controlled raw CodeMirror draft edits and rendered live-preview editing using source-preserving decorations. |
-| `apps/web/src/styles.css` | Current supporting | Styles the compact save action and save state messaging. |
+| `apps/web/src/App.tsx` | Current primary / planned parent boundary | Currently owns selected-note draft, baseline, dirty state, and split save wiring. Recheck for opened-version/conflict state and parent-injected save/reload commands while preserving title, YAML, Pi, navigation, and directory workflows. |
+| `apps/web/src/MarkdownEditor.tsx` | Current partial primary | Currently supports editable raw/rendered source. Recheck for the integrated Raw/Readable toolbar, shared guarded save command, keyboard save, conflict/reload status, and persistent editor continuity. |
+| `apps/web/src/styles.css` | Current supporting | Recheck for coherent toolbar status/action treatment across writable, dirty, saving, saved, read-only, conflict, and error states. |
 | `package.json` | Current supporting | Provides `test:e2e:write` for isolated write-mode browser tests. |
 | `playwright.config.ts`, `playwright.server.ts`, `playwright.global-setup.ts`, and `playwright.paths.ts` | Current supporting | Prepare ignored disposable read-only and write fixture workspaces, build their derived indexes before local-server startup, and keep source fixtures untouched. |
-| `apps/web/src/MarkdownPreview.tsx` | Current supporting | Provides rendered empty states when no note is selected. |
+| `apps/web/src/MarkdownPreview.tsx` | Current legacy supporting | Remove during apply if production-reference inspection confirms it has no responsibility beyond the second renderer or empty state. |
 | `apps/web/src/MarkdownEditor.stories.tsx` | Current verification support | Exercises accessible raw and rendered production editor states in Chromium. |
 | `apps/web/src/App.stories.tsx` and `apps/web/src/storyFixtures.ts` | Current verification support | Exercise ready, read-only, dirty draft, and save-failure production states without a live API or real vault. |
-| `apps/server/src/http.ts` | Current partial support | Existing `PUT /api/notes/write` endpoint can save Markdown when the server is not read-only. |
-| `packages/vault-core/src/index.ts` | Current partial support | Existing `writeMarkdownNote` preserves raw content writes under the active directory root. |
+| `apps/server/src/http.ts` | Current partial support | Existing `PUT /api/notes/write` can save Markdown but does not require an opened source version or return a deterministic conflict. Recheck for versioned request/response and `409 note_version_conflict`. |
+| `packages/vault-core/src/index.ts` | Current partial support | Existing `writeMarkdownNote` preserves raw content but writes directly without optimistic concurrency. Recheck for content versions, per-path serialization, compare-before-write, and atomic replacement. |
 | `tests/e2e/dashboard-fixture.spec.ts` | Current verification support | Covers raw edit dirty-state save, explicit local API write, post-save baseline reset, and persistence after reload in write mode. |
 | `README.md` | Current supporting | Documents the implemented edit, save, draft-protection, and write-mode test workflows. |
 
@@ -577,33 +619,34 @@ The system SHALL keep editing and saving local to the selected Markdown director
 
 | Requirement / Scenario | Evidence | Proves | Status |
 |---|---|---|---|
-| R1-S1, R2-S2 | `tests/e2e/dashboard-fixture.spec.ts` - `raw edit and explicit save persists through the local API @write` | Raw Markdown edits can be typed, saved explicitly through the local API, hidden again after the saved baseline updates, and remain visible after reload. | Passing via `pnpm test:e2e:write` |
+| R1-S1, R2-S2 | `tests/e2e/dashboard-fixture.spec.ts` - `raw edit and explicit save persists through the local API @write` | Current baseline proves explicit raw save and persistence. | Passing baseline; opened-version submission and response version unverified |
 | R3-S1 | `tests/e2e/dashboard-fixture.spec.ts` - `blocks save in read-only mode without writing`; `apps/web/src/App.stories.tsx` - `ReadOnly` | Read-only mode keeps the local draft visible, disables the Save action, shows a persistent non-color-only unavailable treatment, and makes no write request. | Passing via `pnpm test:e2e` and `pnpm test:storybook` |
 | R3-S2 | `tests/e2e/dashboard-fixture.spec.ts` - `keeps unsaved draft visible after save failure @write`; `apps/web/src/App.stories.tsx` - `DirtySaveFailure` | Failed local API saves keep the draft visible, leave the Save action available, and expose the server error through alert text plus a semantic danger boundary and surface. | Passing via `pnpm test:e2e:write` and `pnpm test:storybook` |
 | R3-S3 | `tests/e2e/dashboard-fixture.spec.ts` - `protects unsaved edits when selecting another file` | File selection prompts before discarding an unsaved draft, supports cancel, and proceeds only after explicit discard. | Passing via `pnpm exec playwright test --grep "protects unsaved"` |
 | R3-S4 | `tests/e2e/dashboard-fixture.spec.ts` - `protects unsaved edits when refreshing or changing directory` | Refresh and active-directory changes prompt before discarding an unsaved draft and preserve the draft when canceled. | Passing via `pnpm exec playwright test --grep "protects unsaved"` |
-| R1-S2, R1-S3 | `tests/e2e/dashboard-fixture.spec.ts` - `edits rendered Markdown presentation while preserving raw source` | Rendered mode remains editable, shows live Markdown presentation affordances, preserves exact raw source after switching back to raw, and does not write on mode switch. | Passing via `pnpm exec playwright test --grep "rendered|unsupported"` |
+| R1-S2, R1-S3 | `tests/e2e/dashboard-fixture.spec.ts` - `edits rendered Markdown presentation while preserving raw source` | Current baseline proves source-preserving editable presentation and no write on mode switch. | Passing baseline; Raw/Readable undo continuity unverified |
 | R3-S1, R2-S2 | `apps/server/src/http.test.ts` - `blocks writes in read-only mode`, `allows writes when read-write mode is explicit` | The local API enforces read-only mode and returns saved note content in write mode. | Passing via `pnpm test` |
 | R1-S1, R4-S1 | `packages/vault-core/src/index.test.ts` - `preserves frontmatter when writing raw content` | Vault-core writes exact raw Markdown content under the active root. | Passing via `pnpm test` |
 | R1-R4 | Full read-only browser suite | Existing directory selection, tree browsing, properties, rendered/raw behavior, read-only blocking, draft protection, and empty states still pass. | Passing via `pnpm test:e2e` |
 | R2, R3 | Full write-mode browser suite | Write-mode save success and save failure recovery pass against an isolated fixture copy. | Passing via `pnpm test:e2e:write` |
 | R1, R3, R4 | `pnpm test:storybook` - raw/rendered editor and workbench stories | Production editors expose accessible names, rendered task controls expose readable state labels, low-contrast editor metadata is rejected by the automated gate, and ready/read-only fixtures pass in Chromium. | Passing |
-| R2-S1, R3-S2 | `apps/web/src/App.stories.tsx` - `DirtySaveFailure` | A dirty draft exposes the named Save action, a failed save preserves both draft and action, and recoverable failure copy remains visible in the production component. | Passing via `pnpm test:storybook` |
+| R2-S1, R3-S2 | `apps/web/src/App.stories.tsx` - `DirtySaveFailure` | Current dirty and save-failure states preserve draft and explicit recovery affordances. | Passing baseline; integrated-toolbar treatment unverified |
 
 #### Verification Gaps
 
-- No known implementation-readiness gaps remain.
-- Taylor acceptance is still pending for dirty/saving/saved/read-only/failure presentation before this Story can move from `implemented` to `verified`.
+- R2-S2, R2-S4, and R3-S5 through R3-S7 are not implemented or verified. Current writes carry no opened source version, so an external edit can be silently overwritten.
+- Current passing save, failure, read-only, and draft-guard evidence remains baseline evidence only; it does not prove one shared toolbar/keyboard command, deterministic conflict retention, confirmed reload/discard, or dirty-rename version continuity.
+- Taylor acceptance and the representative-Markdown manual comparison against Coordinator remain `pending user` after implementation.
 
 #### Story Notes
 
-- This Story extends DASH-004. DASH-004 owns viewing and toggling between raw/rendered modes; DASH-005 owns edit mode, explicit save, rendered editing, and draft-loss protection.
+- This Story extends DASH-004. DASH-004 owns Raw/Readable presentation and editor continuity; DASH-005 owns explicit save, keyboard save, optimistic concurrency, recovery, and draft-loss protection.
 - Implementation started on `feature/dash-005-edit-and-save-markdown`.
 - Raw edit dirty-state and save success are implemented and covered by write-mode Playwright against an isolated fixture copy.
 - Read-only save blocking and failed-save recovery are implemented and covered by Playwright.
 - Unsaved-change protection is implemented for file selection, refresh, and active-directory changes and covered by Playwright.
-- Rendered edit mode uses CodeMirror live-preview decorations instead of a separate rich-text editor stack, preserving the raw Markdown source as the single draft.
-- Implementation and automated verification are complete; awaiting Taylor acceptance before promotion to `verified`.
+- Readable remains CodeMirror presentation over the exact canonical source rather than a second rich-text or rendered document.
+- Autosave, stale overwrite, automatic merge, and external note-content services remain out of scope.
 
 ### Story DASH-006: Rename Note From Title
 
@@ -1219,10 +1262,11 @@ The system SHALL keep the workbench and sidebar layout controls accessible, visu
 ###### Scenario R4-S3: Responsive Workbench Keeps Editing Primary
 
 - WHEN the viewport crosses the established responsive shell breakpoints
-- THEN viewports above 1120px retain three panes and viewports from 761px through 1120px retain the file browser and editor while hiding the right pane
+- THEN viewports above 1120px retain three docked panes
+- AND viewports from 761px through 1120px keep the editor primary while Files and Context remain reachable from compact opposite-edge triggers as collapsed-by-default overlays
 - AND viewports at or below 760px keep the editor as the persistent primary surface while supporting content is absent until its modal drawer is opened
 - AND saved desktop sidebar widths do not create horizontal overflow
-- AND crossing above 760px closes the mobile drawer without changing or persisting desktop sidebar layout.
+- AND crossing a responsive breakpoint closes any open overlay without changing or persisting desktop sidebar layout.
 
 ###### Scenario R4-S4: Compact Workbench Controls
 
@@ -1246,7 +1290,18 @@ The system SHALL keep the workbench and sidebar layout controls accessible, visu
 - AND explicit Close, Escape, or scrim activation dismisses the drawer, focus returns to its trigger, and the editor/background remain inert while it is open
 - AND selecting a file or search result closes the drawer while preserved search, tree, selected-note, property, and chat state remain available when reopened
 - AND closing the drawer does not abort an active Pi response
-- AND the drawer is no wider than `min(360px, calc(100vw - 48px))`, its controls meet 44px touch targets, its motion completes within 200ms, and reduced-motion preference makes dismissal and opening immediate.
+- AND the drawer spans the full mobile viewport width, its controls meet 44px touch targets, its motion completes within 200ms, and reduced-motion preference makes dismissal and opening immediate.
+
+###### Scenario R4-S6: Intermediate Overlays Keep Both Sidebars Reachable
+
+- WHEN the viewport is from 761px through 1120px
+- THEN compact left Files and right Context triggers remain visible while the editor occupies the persistent layout
+- AND Files slides from the left and Context slides from the right at their saved or default desktop widths bounded by the viewport
+- AND both overlays begin closed and only one can be open at a time
+- AND explicit Close, Escape, or scrim activation dismisses the overlay, focus returns to its owning trigger, and the editor/background remain inert while it is open
+- AND selecting a file/search result or opening Settings closes the Files overlay without clearing feature state
+- AND closing Context does not abort an active Pi response
+- AND reload or crossing either responsive breakpoint closes the overlay without issuing a layout persistence request or changing saved desktop collapsed/width preferences.
 
 #### Implemented By
 
@@ -1254,9 +1309,9 @@ The system SHALL keep the workbench and sidebar layout controls accessible, visu
 |---|---|---|
 | `packages/vault-core/src/index.ts` | Primary | Defines default sidebar layout, width limits, layout normalization, and root-scoped `.dashboard/config.json` read/write helpers. |
 | `apps/server/src/http.ts` | Primary | Exposes `GET /api/layout/sidebars` and `PUT /api/layout/sidebars` so the browser persists layout through the local API instead of direct filesystem access. |
-| `apps/web/src/App.tsx` | Primary | Owns sidebar layout state, config loading after root changes, pointer and keyboard resize handlers, persistent desktop collapse/expand controls, panel-specific Lucide icon states, and the ephemeral mobile drawer/tab/focus lifecycle. |
+| `apps/web/src/App.tsx` | Primary | Owns sidebar layout state, config loading after root changes, pointer and keyboard resize handlers, persistent desktop collapse/expand controls, panel-specific Lucide icon states, and the ephemeral intermediate overlay plus mobile drawer/tab/focus lifecycle. |
 | `apps/web/src/main.tsx` | Supporting | Loads bundled Geist Sans and Geist Mono assets before the app-owned visual system. |
-| `apps/web/src/styles.css` | Primary | Applies CSS grid variables, collapsed rails, resize handles, focus affordances, compact title scale, minimal semantic boundaries, mobile drawer/scrim/tabs, touch targets, reduced-motion handling, and responsive overflow safety. |
+| `apps/web/src/styles.css` | Primary | Applies CSS grid variables, collapsed rails, resize handles, focus affordances, compact title scale, minimal semantic boundaries, intermediate opposite-edge overlays, mobile drawer/scrim/tabs, touch targets, reduced-motion handling, and responsive overflow safety. |
 | `apps/web/package.json` and `pnpm-lock.yaml` | Supporting | Pin the browser-only Fontsource variable-font and Lucide React dependencies used by the visual foundation. |
 | `packages/vault-core/src/index.test.ts` | Verification support | Covers layout normalization and `.dashboard/config.json` persistence. |
 | `apps/server/src/http.test.ts` | Verification support | Covers local API persistence, root scoping, and invalid config recovery. |
@@ -1277,7 +1332,8 @@ The system SHALL keep the workbench and sidebar layout controls accessible, visu
 | R3-S3 | `apps/server/src/http.test.ts` - `DASH-012 R3-S3 returns sanitized sidebar layout values for invalid config` | The API returns safe values from invalid config while the app state remains loadable. | Passing |
 | R1, R2, R4 | `tests/e2e/dashboard-fixture.spec.ts` - `resizes, collapses, expands, and reloads both workbench sidebars` | Pointer-drag resizing changes both sidebars without transition lag, keyboard resizing reaches safe bounds, both sidebars collapse and expand independently, persistent panel-specific toggles retain their viewport coordinates and icon state, the Settings gear stays reachable while the left sidebar is collapsed, saved collapsed states reload, expanded sidebars restore saved widths, and the page has no horizontal overflow while collapsed. | Passing |
 | R4-S1, R4-S2 | `apps/web/src/App.stories.tsx` - `Ready`; Storybook accessibility checks | Named sidebar controls retain accessible purpose and expanded-state semantics in the production workbench. | Passing via `pnpm test:storybook` |
-| R4-S3 | `tests/e2e/dashboard-fixture.spec.ts` - `preserves desktop and intermediate panes while mobile uses an editor-first drawer` | Desktop renders all three panes, intermediate width hides only the right pane, and 390px keeps the editor primary while the modal drawer, scrim, dismissal controls, reduced-motion behavior, and overflow bounds remain coherent. | Passing via `pnpm test:e2e` |
+| R4-S3 | `tests/e2e/dashboard-fixture.spec.ts` - `preserves desktop panes while intermediate and mobile use responsive overlays` | Desktop renders all three docked panes, 900px keeps the editor primary with both supporting overlays initially closed and reachable, and 390px keeps the editor primary while the modal drawer, scrim, dismissal controls, reduced-motion behavior, and overflow bounds remain coherent. | Passing via `pnpm test:e2e` |
+| R4-S6 | `tests/e2e/dashboard-fixture.spec.ts` - `keeps intermediate Files and Context reachable as opposite-edge overlays` | At 900px, Files and Context open from their owning edges one at a time, trap focus while the editor is inert, close through explicit, Escape, and scrim dismissal with focus return, reset at the mobile breakpoint, and issue no sidebar-layout persistence request. | Passing via `pnpm test:e2e` |
 | R4-S3, R4-S4, R4-S5 | `tests/e2e/dashboard-fixture.spec.ts` - `traps focus in the mobile drawer, supports keyboard tabs, and restores its session tab`; `closes the mobile drawer only after accepted note selection and before Settings`; `keeps a Pi response running while the mobile drawer is closed`; `keeps sidebar controls and note title usable on narrow viewports` | The mobile drawer traps and restores focus, supports keyboard tab navigation, resets to Files after reload, closes at the wider breakpoint without persisting layout, protects dirty drafts, layers Settings correctly, closes accepted selection back to the note title, and preserves Pi streaming while hidden. Mobile geometry and controls remain touch-safe and overflow-free. | Passing via `pnpm test:e2e` |
 | R4-S5 | `apps/web/src/App.stories.tsx` - `MobileFilesDrawer`, `MobileContextDrawer`, `MobileDrawerClosed`, `MobileContextNoSelection`, `MobileContextInvalidYaml`, `MobilePiUnavailable`, and `MobilePiStreaming` | Production components expose the closed, Files, Context, metadata, invalid-YAML, unavailable, and streaming mobile states through deterministic fixtures. | Passing via `pnpm test:storybook` |
 | R4-S4 | Source and production-build inspection of `apps/web/src/main.tsx`, `apps/web/src/App.tsx`, and `apps/web/src/styles.css` | Fontsource assets are bundled locally, named Lucide imports replace familiar custom action SVGs, raw colors stay in the semantic token layer, compact control geometry is shared, and reduced-motion rules remove nonessential transitions. | Passing via focused source inspection and `pnpm build` |
@@ -1285,13 +1341,13 @@ The system SHALL keep the workbench and sidebar layout controls accessible, visu
 
 #### Verification Gaps
 
-- Taylor manual UI confirmation is pending for the reconciled desktop foundation and the mobile drawer's tabs, focus return, layering, motion, and practical feel at 390px.
+- Taylor manual UI confirmation is pending for the reconciled desktop foundation, the intermediate overlays' triggers, direction, width, focus, and practical feel at 900px, and the mobile drawer's tabs, layering, motion, and practical feel at 390px.
 
 #### Story Notes
 
 - Sidebar layout state is optional Dashboard app config. The SQLite index remains disposable and is not involved in this Story.
-- Responsive shell authority remains separate from persisted desktop layout: the right sidebar is hidden from 761px through 1120px, while at or below 760px both supporting surfaces are available only through the ephemeral drawer even when saved desktop layout says they are expanded.
-- Collapsing a desktop sidebar or closing the mobile drawer hides content without disabling underlying feature state. File browsing, Properties, Settings, and Pi chat remain available again when their desktop sidebar or mobile tab is opened.
+- Responsive shell authority remains separate from persisted desktop layout: from 761px through 1120px both supporting surfaces are collapsed-by-default ephemeral overlays, while at or below 760px both are available through the combined drawer even when saved desktop layout says they are expanded.
+- Collapsing a desktop sidebar or closing a responsive overlay hides content without disabling underlying feature state. File browsing, Properties, Settings, and Pi chat remain available again when their desktop sidebar, intermediate overlay, or mobile tab is opened.
 
 ## Cross-Story Concerns
 
@@ -1325,7 +1381,7 @@ This Epic is healthy when:
 - This file replaces the migration-era flat Epic file at `docs/epics/DASH-E001-basic-markdown-file-editing.md`.
 - The embedded Stories replace legacy standalone Story files under `docs/stories/`.
 - `DASH-001` is revised back to `implemented` because its visible entry path moved from the persistent sidebar Active Directory panel into Settings.
-- `DASH-004` and `DASH-005` remain `implemented` because automated verification evidence is preserved but Taylor acceptance is still pending.
+- `DASH-004` and `DASH-005` return to `in progress` under the active editor-convergence replan; their prior automated evidence remains baseline-only until the expanded contracts are implemented and verified.
 - `DASH-006` and `DASH-007` remain `implemented` until Taylor acceptance and normal SDD review/closeout decide whether to mark them verified.
 - On 2026-07-14, capability ownership moved without changing runtime behavior, Story text, status, Requirements, Scenarios, or evidence:
 
