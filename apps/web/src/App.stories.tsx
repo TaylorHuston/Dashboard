@@ -25,6 +25,12 @@ export const Ready: Story = {
     await expect(canvas.getByRole("navigation", { name: "Markdown notes" })).toBeVisible();
     await expect(canvas.getByText("Loaded 3 notes from local directory")).toBeVisible();
 
+    const storyDocument = canvasElement.ownerDocument;
+    await expect(window.getComputedStyle(storyDocument.body).fontFamily).toContain("Geist Variable");
+    const loadedFontFamilies = Array.from(storyDocument.fonts).map((font) => font.family);
+    await expect(loadedFontFamilies).toContain("Geist Variable");
+    await expect(loadedFontFamilies).toContain("Geist Mono Variable");
+
     await userEvent.click(canvas.getByRole("button", { name: "Open settings" }));
     await expect(await canvas.findByRole("dialog", { name: "Settings" })).toBeVisible();
     await expect(canvas.getAllByText("/fixtures/storybook-vault")[0]).toBeVisible();
@@ -39,6 +45,16 @@ export const ReadOnly: Story = {
     const canvas = within(canvasElement);
     await expect(await canvas.findByDisplayValue("Project Atlas")).toBeVisible();
     await expect(canvas.getByText("read-only")).toBeVisible();
+
+    const editor = await canvas.findByRole("textbox", { name: "Raw Markdown source" });
+    await userEvent.click(editor);
+    await userEvent.keyboard("{End}{Enter}Read-only fixture draft");
+
+    await expect(await canvas.findByRole("button", { name: "Save" })).toBeDisabled();
+    const unavailable = canvas.getByText("Read-only mode: saving is unavailable.");
+    await expect(unavailable).toBeVisible();
+    await expect(window.getComputedStyle(unavailable).borderLeftWidth).toBe("2px");
+    await expect(window.getComputedStyle(unavailable).backgroundColor).toBe("rgb(51, 37, 22)");
   },
 };
 
@@ -130,7 +146,11 @@ export const DirtySaveFailure: Story = {
     const save = await canvas.findByRole("button", { name: "Save" });
     await expect(save).toBeVisible();
     await userEvent.click(save);
-    await expect(await canvas.findByText("Fixture save failure")).toBeVisible();
+    const saveFailure = await canvas.findByRole("alert");
+    await expect(saveFailure).toHaveTextContent("Fixture save failure");
+    await expect(window.getComputedStyle(saveFailure).borderLeftWidth).toBe("2px");
+    await expect(window.getComputedStyle(saveFailure).borderLeftColor).toBe("rgb(143, 70, 82)");
+    await expect(window.getComputedStyle(saveFailure).backgroundColor).toBe("rgb(53, 27, 32)");
     await expect(canvas.getByRole("button", { name: "Save" })).toBeVisible();
   },
 };

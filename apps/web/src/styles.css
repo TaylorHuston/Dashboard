@@ -775,11 +775,21 @@ h2 {
 }
 
 .save-message-error {
+  border-left: 2px solid var(--color-danger-border);
+  background: var(--color-danger-surface);
   color: var(--danger);
+  padding: 6px 8px;
 }
 
 .save-message-saved {
   color: var(--color-success);
+}
+
+.save-message-readonly {
+  border-left: 2px solid var(--color-warning-border);
+  background: var(--color-warning-surface);
+  color: var(--color-warning-text);
+  padding: 6px 8px;
 }
 
 .app-shell[data-readonly="true"] .metadata-line span:first-child {
@@ -1107,6 +1117,16 @@ h2 {
   color: var(--text);
   padding: 5px 9px;
   font-size: 0.76rem;
+}
+
+.pi-chat-header button:hover:not(:disabled),
+.pi-chat-form button:hover:not(:disabled) {
+  background: var(--color-control-hover);
+}
+
+.pi-chat-header button:active:not(:disabled),
+.pi-chat-form button:active:not(:disabled) {
+  background: var(--color-selected-surface);
 }
 
 .pi-chat-status,
@@ -1521,6 +1541,23 @@ h2 {
   button,
   input {
     min-height: 44px;
+  }
+
+  .title-input,
+  .editor-mode-toggle button,
+  .save-button,
+  .pi-chat-header button,
+  .pi-chat-form .pi-chat-send,
+  .settings-actions button,
+  .directory-toolbar button,
+  .directory-entry,
+  .dialog-actions button {
+    min-height: 44px;
+  }
+
+  .pi-chat-form .pi-chat-send {
+    width: 44px;
+    min-width: 44px;
   }
 
   .tree-row {

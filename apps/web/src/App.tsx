@@ -340,6 +340,8 @@ export function App() {
   const selectedYamlProperties = selectedNote?.yamlProperties ?? [];
   const selectedYamlParseError = selectedNote?.yamlParseError ?? null;
   const hasUnsavedChanges = Boolean(selectedNote && draft !== savedContent);
+  const readonlySaveMessage =
+    summary?.readonly && hasUnsavedChanges ? "Read-only mode: saving is unavailable." : "";
   const normalizedTitleDraft = titleDraft.trim().replace(/\.md$/i, "");
   const hasTitleChanges = Boolean(selectedNote && normalizedTitleDraft !== selectedNote.title);
   const normalizedSearchQuery = searchQuery.trim();
@@ -1670,23 +1672,26 @@ export function App() {
                   type="button"
                   className="save-button button-with-icon"
                   onClick={() => void saveDraft()}
-                  disabled={saveState === "saving"}
+                  disabled={saveState === "saving" || Boolean(summary?.readonly)}
                 >
                   <Save className="ui-icon" aria-hidden="true" focusable="false" />
                   {saveState === "saving" ? "Saving" : "Save"}
                 </button>
               ) : null}
-              {saveMessage ? (
+              {saveMessage || readonlySaveMessage ? (
                 <span
                   className={
                     saveState === "error"
                       ? "save-message save-message-error"
                       : saveState === "saved"
                         ? "save-message save-message-saved"
-                        : "save-message"
+                        : readonlySaveMessage
+                          ? "save-message save-message-readonly"
+                          : "save-message"
                   }
+                  role={saveState === "error" ? "alert" : undefined}
                 >
-                  {saveMessage}
+                  {saveMessage || readonlySaveMessage}
                 </span>
               ) : null}
             </div>

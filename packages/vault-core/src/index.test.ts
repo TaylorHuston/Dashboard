@@ -153,6 +153,24 @@ describe("dashboard app state", () => {
     });
   });
 
+  it("DASH-012 R3-S3 normalizes legacy left sidebar widths to the current minimum", () => {
+    for (const leftWidth of [220, 259]) {
+      expect(
+        normalizeDashboardSidebarLayout({
+          leftWidth,
+          rightWidth: 300,
+          leftCollapsed: false,
+          rightCollapsed: false,
+        }),
+      ).toEqual({
+        leftWidth: 260,
+        rightWidth: 300,
+        leftCollapsed: false,
+        rightCollapsed: false,
+      });
+    }
+  });
+
   it("DASH-012 R3-S1 persists sanitized sidebar layout in Dashboard config", async () => {
     await setDashboardSidebarLayout(vaultRoot, {
       leftWidth: 318,

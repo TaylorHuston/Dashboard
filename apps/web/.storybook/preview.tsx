@@ -1,4 +1,6 @@
 import type { Preview } from "@storybook/react-vite";
+import "@fontsource-variable/geist";
+import "@fontsource-variable/geist-mono";
 import { initialize, mswLoader } from "msw-storybook-addon";
 import "../src/styles.css";
 

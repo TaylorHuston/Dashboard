@@ -125,7 +125,7 @@ pnpm dev:web
 | `pnpm test:e2e` | Playwright browser behavior excluding write-tagged tests; defaults to the read-only fixture. |
 | `pnpm test:e2e:write` | Intentional save, rename, and app-state write coverage. |
 
-Playwright supplies fixture configuration automatically. Without a `DASHBOARD_VAULT_PATH` override, write E2E runs copy `test/fixtures/vault` to the ignored `.playwright-vault/e2e-write-vault` directory before testing. If `DASHBOARD_VAULT_PATH` is set, Playwright targets that directory instead. Clear unintended environment overrides and never run write verification against a real Markdown directory unless that target is intentional.
+Playwright supplies fixture configuration automatically. Both read-only and write E2E copy their fixture source into ignored `.playwright-vault/` workspaces and build disposable indexes before the local server starts. If `DASHBOARD_VAULT_PATH` is set, Playwright treats that directory as the source to copy rather than testing it in place. Clear unintended environment overrides and never use a real Markdown directory as an automated-test fixture source.
 
 Manually smoke the local UI when a change affects browsing, editing, saving, directory switching, Markdown rendering, root-level app state, or read-only/read-write behavior. The [testing guide](docs/testing.md) describes the verification strategy in more detail.
 

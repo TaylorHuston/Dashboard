@@ -30,10 +30,10 @@ pnpm test:e2e:write
 
 ## Fixtures And Write Safety
 
-- Automated Playwright tests provide their own fixture vault configuration.
+- Automated Playwright tests copy fixture sources into ignored `.playwright-vault/` workspaces, build disposable indexes before server startup, and never run against the source directory in place.
 - Storybook uses MSW fixtures and does not connect to the local Dashboard API or a real Markdown directory.
 - Use `DASHBOARD_READONLY=true` when a task should stay read-only.
-- Use `DASHBOARD_VAULT_PATH=/path/to/vault` to target a specific local Markdown root.
+- Use `DASHBOARD_VAULT_PATH=/path/to/fixture-source` only when a Playwright run should copy a different fixture source into its disposable workspace.
 - Do not run broad write tests against a real vault unless Taylor explicitly asks.
 
 ## Manual Verification

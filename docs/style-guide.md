@@ -41,35 +41,39 @@ Use a neutral Zinc foundation with Steel Blue for action, information, and focus
 ```css
 :root {
   color-scheme: dark;
-  --canvas: #09090b;
-  --surface: #18181b;
-  --surface-raised: #27272a;
-  --border-strong: #3f3f46;
-  --control-boundary: #71717a;
-  --text-primary: #f4f4f5;
-  --text-secondary: #d4d4d8;
-  --text-muted: #a1a1aa;
-  --action: #5d8db8;
-  --accent: #e58a3a;
-  --success: #22c55e;
-  --warning: #f59e0b;
-  --danger: #ef4444;
+  --color-canvas: #09090b;
+  --color-surface: #18181b;
+  --color-raised: #27272a;
+  --color-border: #3f3f46;
+  --color-control-boundary: #71717a;
+  --color-text-primary: #f4f4f5;
+  --color-text-secondary: #d4d4d8;
+  --color-text-muted: #a1a1aa;
+  --color-action: #5d8db8;
+  --color-emphasis: #e58a3a;
+  --color-success: #72a98f;
+  --color-warning-surface: #332516;
+  --color-warning-border: #8a5a26;
+  --color-warning-text: #f2c68d;
+  --color-danger: #e18b98;
+  --color-danger-surface: #351b20;
+  --color-danger-border: #8f4652;
 }
 ```
 
 Usage:
 
-- `--canvas`: app background and deepest editor frame.
-- `--surface`: persistent panes, dialogs, menus, and primary work surfaces.
-- `--surface-raised`: selected rows, active controls, hover treatments, and raised interactive regions.
-- `--border-strong`: control boundaries, state indicators, and exceptional same-tone separators.
-- `--control-boundary`: input and control edges that need stronger affordance.
-- `--text-primary`: primary content and active labels.
-- `--text-secondary`: supporting labels and metadata.
-- `--text-muted`: placeholders and low-emphasis context; verify contrast before use on interactive text.
-- `--action`: links, primary actions, information, focus rings, and active interactive emphasis.
-- `--accent`: rare attention cues, not a competing primary-action color.
-- `--success`, `--warning`, and `--danger`: lifecycle and validation states paired with text or icon cues.
+- `--color-canvas`: app background and deepest editor frame.
+- `--color-surface`: persistent panes, dialogs, menus, and primary work surfaces.
+- `--color-raised`: selected rows, active controls, hover treatments, and raised interactive regions.
+- `--color-border`: control boundaries, state indicators, and exceptional same-tone separators.
+- `--color-control-boundary`: input and control edges that need stronger affordance.
+- `--color-text-primary`: primary content and active labels.
+- `--color-text-secondary`: supporting labels and metadata.
+- `--color-text-muted`: placeholders and low-emphasis context; verify contrast before use on interactive text.
+- `--color-action`: links, primary actions, information, focus rings, and active interactive emphasis.
+- `--color-emphasis`: rare attention cues, not a competing primary-action color.
+- `--color-success`, the warning surface/border/text trio, and the danger text/surface/border trio: lifecycle and validation states paired with text or icon cues.
 
 ## Typography
 
@@ -101,7 +105,7 @@ Recommended scale:
 - The left pane remains a file browser with search, folder disclosure, and file rows.
 - Keep rows compact, filenames legible, nesting clear, and disclosure icons visually quiet.
 - Distinguish hover, keyboard focus, selected file, expanded folder, disabled, loading, no-result, and error states.
-- Preserve custom file-type markers when they convey domain meaning. Use Lucide icons for general actions and affordances.
+- Preserve the marker column, hierarchy, wrapping, and whole-row interaction. Use Lucide `FileText` for Markdown notes and `Folder` / `FolderOpen` for directory state; reserve bespoke markers for future domain semantics that generic icons cannot express.
 - Wrap long filenames without hiding the selected state, path meaning, or disclosure hierarchy.
 - Search must retain visible query, clear, loading, result, no-result, and failure states without changing its workflow.
 

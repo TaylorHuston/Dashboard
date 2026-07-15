@@ -17,7 +17,7 @@ The result is visual drift rather than a product-flow defect. This Change reconc
 - Reconcile the file tree and flat search-result presentation while preserving their current density, wrapping, hierarchy, and behavior.
 - Update Dashboard's app-owned style guide, affected Epic Requirements/Scenarios and evidence maps, Storybook states, deterministic E2E coverage, and user-facing changelog entry during implementation.
 
-This is visual-only reconciliation. Dashboard's existing three-pane flow, responsive composition, navigation, content hierarchy, routes, APIs, filesystem behavior, and interactions remain unchanged. The Dashboard Stitch workbench remains a visual reference rather than a structural specification.
+The user-facing outcome remains visual-only reconciliation. Dashboard's existing three-pane flow, responsive composition, navigation, content hierarchy, route and payload shapes, filesystem behavior, and interaction model remain unchanged. The accepted sidebar geometry refinement does intentionally normalize shared layout config: both sidebars now default to 320px and clamp to 260-480px through the existing vault-core helper and existing layout API. Saved left widths from the former 220-259px range therefore reload at 260px; saved widths already within 260-480px remain authoritative. The Dashboard Stitch workbench remains a visual reference rather than a structural specification.
 
 ## Target Repositories
 
@@ -31,10 +31,10 @@ This is visual-only reconciliation. Dashboard's existing three-pane flow, respon
 
 ### Existing Epic Directory Updates
 
-- `docs/epics/DASH-E001-core-markdown-editing-experience/`
-- `docs/epics/DASH-E002-typed-metadata/`
-- `docs/epics/DASH-E003-relations-and-discovery/`
-- `docs/epics/DASH-E004-llm-assisted-knowledge-work/`
+- `docs/epics/DASH-E001-core-markdown-editing-experience/epic.md`
+- `docs/epics/DASH-E002-typed-metadata/epic.md`
+- `docs/epics/DASH-E003-relations-and-discovery/epic.md`
+- `docs/epics/DASH-E004-llm-assisted-knowledge-work/epic.md`
 
 ## Epic Story Changes
 
@@ -59,14 +59,15 @@ This is visual-only reconciliation. Dashboard's existing three-pane flow, respon
   - Use `#09090B` for the canvas, `#18181B` for primary work surfaces, and `#27272A` for raised, selected, interactive, or overlay surfaces.
   - Use Steel Blue (`#5D8DB8`) for actions, links, focus, and neutral information; use Burnished Orange (`#E58A3A`) sparingly for emphasis and identity detail; do not retain Verdigris as a product accent.
   - Use Geist Sans for controls and prose, Geist Mono for genuinely technical content, named Lucide icons for familiar actions, semantic radii, a 4px rhythm, and the shared control-height taxonomy.
-  - Preserve existing behavior and safety boundaries; no server, vault-core, API, data, auth, storage, or migration work is in scope.
+  - Preserve existing workflow, route, payload-shape, filesystem, note-data, auth, storage-schema, and safety boundaries.
+  - Normalize the existing sidebar layout defaults and width bounds in vault-core and through the existing layout API: both sides default to 320px and clamp to 260-480px; legacy saved left widths from 220-259px clamp to 260px on read.
 - Deferred:
   - Light-mode reconciliation.
   - Top navigation, bottom status-bar redesign, mobile drawers or tabs, new inspector sections, and any other structural ideas shown by prototypes.
   - Authentication and provider-onboarding UI.
   - New metadata, relation, backlink, or LLM workflows.
 - Assumptions:
-  - Existing application state and handlers are sufficient; implementation may adjust semantic markup only where required for icons, focus, or accessibility.
+  - Existing application state and handlers are sufficient apart from the accepted shared sidebar default/bounds normalization; implementation may adjust semantic markup only where required for icons, focus, or accessibility.
   - Font and icon packages remain browser-only dependencies and introduce no network calls at runtime.
   - Existing Storybook MSW fixtures and fixture-backed Playwright environment can represent the required visual states safely.
 - User decisions that shaped the Story/Requirement split:
@@ -80,9 +81,9 @@ This is visual-only reconciliation. Dashboard's existing three-pane flow, respon
 
 ## Impact
 
-- Product: a more coherent, readable, accessible, and durable Dashboard workbench with unchanged behavior.
-- Code: browser UI styling, semantic icon components, font/icon dependencies, and narrowly necessary presentation markup only.
-- Tests: Storybook state coverage, accessibility/contrast checks, fixture-backed responsive E2E, and existing behavioral regression suites.
+- Product: a more coherent, readable, accessible, and durable Dashboard workbench with unchanged workflows plus the accepted 320px defaults and 260-480px sidebar range.
+- Code: browser UI styling, semantic icon components, font/icon dependencies, narrowly necessary presentation markup, and shared vault-core layout normalization consumed by the existing layout API.
+- Tests: Storybook state coverage, accessibility/contrast checks, fixture-backed responsive E2E, existing behavioral regression suites, and focused vault-core/API layout-normalization coverage.
 - Docs: app style guide, affected Epic presentation truth and evidence maps, this Change ledger, and `CHANGELOG.md`.
 - ADRs: none; the decisions are app-level visual conventions and reversible implementation choices.
 

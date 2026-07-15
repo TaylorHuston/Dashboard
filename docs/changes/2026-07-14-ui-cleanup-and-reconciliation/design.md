@@ -22,13 +22,13 @@ Rendered inspection on 2026-07-15 confirmed that the existing desktop and narrow
 
 - Add, remove, reorder, or relocate panes, routes, navigation, controls, or workflows.
 - Adopt the Stitch top navigation, bottom status-bar anatomy, richer inspector, mobile drawer model, or unimplemented product capabilities.
-- Change filesystem behavior, API contracts, application state transitions, persistence, search semantics, editor behavior, or Pi agent authority.
+- Change filesystem behavior, route or payload shapes, application state transitions, the layout persistence mechanism or root scoping, search semantics, editor behavior, or Pi agent authority; the accepted sidebar default and clamp normalization is the only persistence-value compatibility change.
 - Add light mode, authentication UI, metadata editing, relations, backlinks, new plugins, or new LLM workflows.
 - Create a new Epic or Story solely for styling.
 
 ## Planning Interview / Story Refinement
 
-- Scope boundary reviewed: visual-only browser UI reconciliation; no behavior or structure change.
+- Scope boundary reviewed: visual-led UI reconciliation with no workflow or structure change, plus the accepted shared sidebar default/bounds normalization needed to implement the confirmed geometry.
 - User decisions: preserve the existing three-pane flow, responsive behavior, navigation, and interactions; use Stitch only as a visual reference; modify existing Stories rather than create a styling Epic.
 - Assumptions: current component state and MSW/Playwright fixtures can represent the required UI states; semantic markup may change only where accessibility or icon integration requires it.
 - Deferred scope: light mode, shell redesign, mobile drawers/tabs, new inspector content, auth/provider onboarding, and new knowledge or LLM capabilities.
@@ -78,7 +78,7 @@ Existing Requirement and Scenario IDs remain stable. Implementation updates thei
 | Story | Existing Requirement / Scenarios | Observable reconciliation |
 |---|---|---|
 | `DASH-E001/DASH-001` | R2 / R2-S1, R2-S2; R3 / R3-S1 | Directory dialog, navigation rows, confirm/cancel actions, validation, disabled controls, and recovery messages use the shared hierarchy and visible keyboard focus without changing activation behavior. |
-| `DASH-E001/DASH-002` | R1 / R1-S1; R2 / R2-S1; R4 / R4-S1, R4-S2 | Tree rows retain wrapped names, compact markers, disclosure state, and 12px depth indentation; selection is tonal, while keyboard focus remains independently visible. |
+| `DASH-E001/DASH-002` | R1 / R1-S1; R2 / R2-S1; R4 / R4-S1, R4-S2 | Tree rows retain wrapped names, the compact marker column, `Folder` / `FolderOpen` directory states, `FileText` note markers, and 12px depth indentation; selection is tonal, while keyboard focus remains independently visible. |
 | `DASH-E001/DASH-004` | R1 / R1-S1, R1-S2; R4 / R4-S1 | Raw/rendered controls expose pressed, hover, focus, and disabled states with shared control geometry; empty states remain quiet and readable in both modes. |
 | `DASH-E001/DASH-005` | R2 / R2-S1, R2-S2, R2-S3; R3 / R3-S1, R3-S2 | Dirty, saving, saved, read-only, and save-failed presentation is textually and visually distinct, preserves the draft, and never relies on color alone. |
 | `DASH-E001/DASH-006` | R1 / R1-S1, R1-S2; R2 / R2-S1, R2-S2, R2-S3; R4 / R4-S1, R4-S2 | Title editing, cancel, invalid, collision, and read-only states use consistent input/action/error treatment; long titles and tree names remain identifiable without horizontal overflow. |
@@ -109,12 +109,12 @@ Existing Requirement and Scenario IDs remain stable. Implementation updates thei
 
 - Summary: replace the global token layer, self-host Geist variable fonts, adopt named Lucide React icons, and reconcile existing component selectors/states without restructuring the app.
 - User impact: coherent visual system with no workflow change.
-- Implementation complexity: moderate, bounded to the browser package and supporting evidence/docs.
+- Implementation complexity: moderate, primarily browser presentation plus bounded shared vault-core layout normalization and supporting evidence/docs.
 - Reversibility: high; tokens and icon/font dependencies can be changed independently of product behavior.
-- Client surfaces: Dashboard web client only.
-- API / contract shape: unchanged.
+- Client surfaces: Dashboard web client plus the shared vault-core layout-config helper consumed by the existing local API.
+- API / contract shape: existing routes and payload shape unchanged; default and clamped width values intentionally change to the accepted 320px / 260-480px policy.
 - Frontend/backend boundary: unchanged.
-- Data / schema impact: none.
+- Data / schema impact: no schema change; existing `.dashboard/config.json` layout values are normalized under the new bounds, including legacy left widths from 220-259px clamping to 260px.
 - Auth / security impact: none; fonts are bundled and no external font request is introduced.
 - Testability: strong through Storybook, accessibility checks, deterministic Playwright, and manual screenshots.
 - Operational risk: low; main risk is visual regression or state contrast loss.
@@ -154,18 +154,18 @@ Existing Requirement and Scenario IDs remain stable. Implementation updates thei
 
 Use Option 1. Establish semantic CSS custom properties for the shared Zinc surfaces, text, action, accent, status, boundary, geometry, and motion roles. Add `@fontsource-variable/geist`, `@fontsource-variable/geist-mono`, and `lucide-react` to the web package; Fontsource imports keep both fonts bundled locally, and named Lucide imports keep unused icons tree-shakeable. Replace familiar action SVGs while preserving text or `aria-label` on the owning controls.
 
-Retain existing component hierarchy, state, event handlers, responsive breakpoints, pane persistence, and API calls. Markup may change only where needed for semantic grouping, icon replacement, expanded touch hit areas, or accessibility. Reconcile bounded surfaces in a Requirement/Scenario-driven sequence and update Storybook states before broad visual rollout claims.
+Retain existing component hierarchy, state, event handlers, responsive breakpoints, layout persistence mechanism and root scoping, and API calls. The existing layout route and payload remain stable while the shared defaults and clamp policy adopt 320px and 260-480px. Markup may change only where needed for semantic grouping, icon replacement, expanded touch hit areas, or accessibility. Reconcile bounded surfaces in a Requirement/Scenario-driven sequence and update Storybook states before broad visual rollout claims.
 
 ## Client And API Boundary
 
 - Current clients: Dashboard Vite React web client backed by the existing local Node API.
 - Plausible future clients: unchanged and out of scope.
-- Reusable product capabilities: existing directory browsing, editing, metadata, search, sidebars, Settings, and Pi chat behavior remain reusable and unchanged.
-- API or typed contract: no change.
-- OpenAPI plan, if HTTP-facing: not applicable; no endpoint or payload changes.
+- Reusable product capabilities: existing directory browsing, editing, metadata, search, sidebars, Settings, and Pi chat workflows remain reusable; sidebar geometry follows the accepted normalized default/bounds policy.
+- API or typed contract: route and payload shape unchanged; the layout response and persisted config normalize widths to the accepted bounds.
+- OpenAPI plan, if HTTP-facing: not applicable; no endpoint or payload-shape changes.
 - Backend platform exposed directly to clients?: unchanged; the browser continues through the local API.
-- Client-specific presentation or local state: CSS tokens, bundled fonts, icon components, and existing browser UI state only.
-- Rationale: visual reconciliation does not require backend, data, or contract work.
+- Client-specific presentation or local state: CSS tokens, bundled fonts, icon components, existing browser UI state, and existing root-scoped `.dashboard/config.json` layout values.
+- Rationale: the visual outcome does not require new backend authority, route, payload, or schema work; the accepted sidebar geometry does require the shared vault-core normalizer used by the existing layout API to agree with the browser.
 
 ## Alternatives Considered
 
@@ -204,10 +204,10 @@ The current app already has the correct product shape. A token-first in-place re
 - Surfaces: `#09090B` canvas; `#18181B` persistent primary work surfaces; `#27272A` raised, selected, interactive, and overlay surfaces. Use borders only for controls or same-tone boundaries that need separation; use no shadows.
 - Typography: Geist Sans for interface labels and prose; Geist Mono for paths, IDs, code, timestamps, structured values, debug output, and technical metadata.
 - Geometry: 4px rhythm; 2px rows, 4px controls/inputs, maximum 6px dialogs; 28px dense rows, 32px icon/toolbar controls, 36px standard inputs/buttons; preserve 44px touch hit areas.
-- File tree: preserve 28px desktop row minimum, `4px 6px` row padding, 18px marker column, 5px internal gap, 12px depth indentation, wrapped labels, quiet markers, and tonal selected state.
+- File tree: preserve 28px desktop row minimum, `4px 6px` row padding, 18px marker column, 5px internal gap, 12px depth indentation, wrapped labels, `Folder` / `FolderOpen` directory states, `FileText` note markers, and tonal selected state.
 - Search: preserve 36px input, 12px input-to-results spacing, flat result mode, and title/path/snippet anatomy.
 - State hierarchy: normal, hover, active/pressed, selected, keyboard focus, disabled/read-only, loading/saving/streaming, success/saved, warning/dirty, error/failure, empty/no-result, and unavailable states must remain distinguishable by text, icon/shape, or control semantics as well as color.
-- Icons: use named Lucide imports for familiar settings, refresh, collapse/expand, close, save, abort, and disclosure actions; retain custom Dashboard or file-tree markers only where they are intentional product patterns.
+- Icons: use named Lucide imports for familiar settings, refresh, collapse/expand, close, save, abort, and disclosure actions; use `Folder` / `FolderOpen` for directory state and `FileText` for Markdown-note markers. Preserve the marker column, hierarchy, wrapping, row interaction, and accessible labels; reserve bespoke markers for future domain semantics that generic icons cannot express.
 
 ### Accessibility And Interaction
 
@@ -238,14 +238,14 @@ The current app already has the correct product shape. A token-first in-place re
 
 ## Implementation Constraints
 
-- Do not change routes, API calls, state transitions, pane order, breakpoints, resize/collapse persistence, or mobile composition.
+- Do not change routes, payload shapes, API call sites, state transitions, pane order, breakpoints, the resize/collapse persistence mechanism or root scoping, or mobile composition; the accepted 320px defaults and 260-480px normalization bounds are intentional.
 - Keep all filesystem and write-safety behavior untouched.
 - Use semantic tokens in component CSS; raw colors belong only in the global token layer or documented exceptional state rules.
 - Bundle fonts locally through Fontsource; do not add runtime font-CDN requests.
 - Use named Lucide imports, not a dynamic icon loader or whole-library import.
 - Preserve text or `aria-label` on icon-only controls and hide decorative icons from assistive technology.
 - Do not rewrite the app into a new styling architecture as part of visual cleanup; reconcile the existing CSS in bounded slices.
-- Preserve existing custom file-tree markers and wrapped label behavior.
+- Preserve the file-tree marker column, hierarchy, wrapped labels, whole-row interaction, and accessible names while using accepted Lucide `FileText`, `Folder`, and `FolderOpen` states; reserve bespoke markers for future domain semantics.
 - Keep Storybook fixture-only and Playwright fixture-scoped; do not use the real vault for automated visual verification.
 
 ## Verification Strategy
@@ -269,7 +269,7 @@ The current app already has the correct product shape. A token-first in-place re
 ## Decisions
 
 - Modify existing UI-bearing Stories; create no styling Epic or Story.
-- Preserve current information architecture, responsive behavior, navigation, interactions, and APIs.
+- Preserve current information architecture, responsive behavior, navigation, interactions, route/payload shapes, and layout persistence mechanism while applying the accepted sidebar default/bounds normalization.
 - Use the shared Zinc/Geist/Lucide foundation with Steel Blue action/focus and sparse Burnished Orange emphasis.
 - Keep Dashboard-specific file-tree density, wrapping, markers, selected state, and flat search results.
 - Treat the Dashboard Stitch workbench as visual reference only.

@@ -1,5 +1,9 @@
 import { defineConfig, devices } from "@playwright/test";
-import { fixtureVaultPath, readonlyMode } from "./playwright.paths.js";
+import {
+  fixtureSourceVaultPath,
+  fixtureVaultPath,
+  readonlyMode,
+} from "./playwright.paths.js";
 
 const webPort = Number(process.env.DASHBOARD_WEB_PORT ?? "5176");
 const serverPort = Number(process.env.DASHBOARD_SERVER_PORT ?? "4319");
@@ -8,7 +12,6 @@ const apiURL = process.env.PLAYWRIGHT_API_URL ?? `http://127.0.0.1:${serverPort}
 
 export default defineConfig({
   testDir: "./tests/e2e",
-  globalSetup: "./playwright.global-setup.ts",
   timeout: 30_000,
   expect: {
     timeout: 10_000,
@@ -25,12 +28,13 @@ export default defineConfig({
   },
   webServer: [
     {
-      command: "pnpm dev:server",
+      command: "pnpm --filter @dashboard/server exec tsx ../../playwright.server.ts",
       env: {
         DASHBOARD_FAKE_PI_AGENT: "true",
         DASHBOARD_READONLY: readonlyMode,
         DASHBOARD_SERVER_PORT: String(serverPort),
         DASHBOARD_VAULT_PATH: fixtureVaultPath,
+        PLAYWRIGHT_FIXTURE_SOURCE_PATH: fixtureSourceVaultPath,
       },
       url: apiURL,
       reuseExistingServer: false,

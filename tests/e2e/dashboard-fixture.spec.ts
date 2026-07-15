@@ -1,7 +1,11 @@
 import fs from "node:fs";
 import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
-import { fixtureVaultPath } from "../../playwright.paths.js";
+import {
+  defaultFixtureVaultPath,
+  fixtureAlternateVaultPath,
+  fixtureVaultPath,
+} from "../../playwright.paths.js";
 
 const defaultSidebarLayout = {
   leftWidth: 320,
@@ -68,6 +72,10 @@ test.describe("Dashboard fixture vault", () => {
     await page.request.put("/api/vault/root", { data: { path: fixtureVaultPath } });
   });
 
+  test("uses a disposable vault instead of the source fixture", () => {
+    expect(path.resolve(fixtureVaultPath)).not.toBe(path.resolve(defaultFixtureVaultPath));
+  });
+
   test("loads the fixture vault without touching the real vault", async ({ page }) => {
     await page.goto("/");
 
@@ -92,7 +100,7 @@ test.describe("Dashboard fixture vault", () => {
     const dialog = page.getByRole("dialog", { name: "Settings" });
     await expect(dialog).toBeVisible();
     await expect(dialog).toContainText("Active directory");
-    await expect(dialog).toContainText("test/fixtures/vault");
+    await expect(dialog).toContainText(fixtureVaultPath);
     await expect(dialog).toContainText("Mode");
     await expect(dialog).toContainText("Read-only");
     await expect(dialog).toContainText("Notes");
@@ -131,6 +139,59 @@ test.describe("Dashboard fixture vault", () => {
 
     await expect(rightbar.getByText("Pi test response about Dashboard: Summarize this note")).toBeVisible();
     await expect(rightbar.getByText("Response complete.")).toBeVisible();
+  });
+
+  test("shows Pi send and abort interaction states with narrow touch targets", async ({ page }) => {
+    writeFixtureDashboardConfig({ piChatEnabled: true });
+    await page.route("**/api/agent/prompt", async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 2_000));
+      await route
+        .fulfill({ contentType: "text/plain", body: "Delayed fixture response" })
+        .catch(() => undefined);
+    });
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/");
+
+    const notesTree = page.getByRole("navigation", { name: "Markdown notes" });
+    await notesTree.getByRole("button", { name: /Dashboard\.md/ }).click();
+    const rightbar = page.getByLabel("Note properties");
+    await rightbar.getByLabel("Pi chat prompt").fill("Inspect control states");
+
+    const send = rightbar.getByRole("button", { name: "Send" });
+    await send.hover();
+    await expect
+      .poll(() => send.evaluate((element) => getComputedStyle(element).backgroundColor))
+      .toBe("rgb(63, 63, 70)");
+    const sendBox = await send.boundingBox();
+    expect(sendBox).not.toBeNull();
+    await page.mouse.move(sendBox!.x + sendBox!.width / 2, sendBox!.y + sendBox!.height / 2);
+    await page.mouse.down();
+    await expect
+      .poll(() => send.evaluate((element) => getComputedStyle(element).backgroundColor))
+      .toBe("rgb(35, 48, 61)");
+    await page.mouse.up();
+
+    const abort = rightbar.getByRole("button", { name: "Abort" });
+    await expect(abort).toBeVisible();
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(page.locator(".pi-chat-send")).toHaveCSS("min-height", "44px");
+    await expect(page.locator(".pi-chat-send")).toHaveCSS("min-width", "44px");
+    await expect(page.locator(".pi-chat-header button")).toHaveCSS("min-height", "44px");
+
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await abort.hover();
+    await expect
+      .poll(() => abort.evaluate((element) => getComputedStyle(element).backgroundColor))
+      .toBe("rgb(63, 63, 70)");
+    const abortBox = await abort.boundingBox();
+    expect(abortBox).not.toBeNull();
+    await page.mouse.move(abortBox!.x + abortBox!.width / 2, abortBox!.y + abortBox!.height / 2);
+    await page.mouse.down();
+    await expect
+      .poll(() => abort.evaluate((element) => getComputedStyle(element).backgroundColor))
+      .toBe("rgb(35, 48, 61)");
+    await page.mouse.up();
+    await expect(page.getByText("Response aborted.")).toBeVisible();
   });
 
   test("sends Pi chat prompts with Enter and keeps Shift Enter for new lines", async ({ page }) => {
@@ -557,7 +618,7 @@ test.describe("Dashboard fixture vault", () => {
   });
 
   test("keeps sidebar controls and note title usable on narrow viewports", async ({ page }) => {
-    await page.setViewportSize({ width: 375, height: 720 });
+    await page.setViewportSize({ width: 390, height: 720 });
     await page.goto("/");
 
     const notesTree = page.getByRole("navigation", { name: "Markdown notes" });
@@ -567,6 +628,21 @@ test.describe("Dashboard fixture vault", () => {
       Number.parseFloat(window.getComputedStyle(element).fontSize),
     );
     expect(titleFontSize).toBeLessThanOrEqual(28);
+
+    const titleBox = await page.getByLabel("Note title").boundingBox();
+    expect(titleBox).not.toBeNull();
+    expect(titleBox!.height).toBeGreaterThanOrEqual(44);
+
+    for (const mode of ["Raw", "Rendered"]) {
+      const modeBox = await page.getByRole("button", { name: mode, exact: true }).boundingBox();
+      expect(modeBox).not.toBeNull();
+      expect(modeBox!.height).toBeGreaterThanOrEqual(44);
+    }
+
+    await replaceEditorSource(page, "# Narrow viewport draft\n");
+    const saveBox = await page.getByRole("button", { name: "Save" }).boundingBox();
+    expect(saveBox).not.toBeNull();
+    expect(saveBox!.height).toBeGreaterThanOrEqual(44);
 
     const fileBrowserBox = await page.getByRole("complementary", { name: "File browser" }).boundingBox();
     expect(fileBrowserBox).not.toBeNull();
@@ -580,6 +656,25 @@ test.describe("Dashboard fixture vault", () => {
     const firstTreeRowBox = await notesTree.getByRole("button", { name: /Dashboard\.md/ }).boundingBox();
     expect(firstTreeRowBox).not.toBeNull();
     expect(firstTreeRowBox!.height).toBeGreaterThanOrEqual(44);
+
+    await page.getByRole("button", { name: "Open settings" }).click();
+    const settingsDialog = page.getByRole("dialog", { name: "Settings" });
+    await settingsDialog.getByRole("button", { name: "Choose Directory" }).click();
+    const directoryDialog = page.getByRole("dialog", { name: "Choose Directory" });
+    const directoryRowBox = await directoryDialog.locator(".directory-entry").first().boundingBox();
+    expect(directoryRowBox).not.toBeNull();
+    expect(directoryRowBox!.height).toBeGreaterThanOrEqual(44);
+
+    for (const actionName of [
+      "Close directory browser",
+      "Parent Directory",
+      "Cancel",
+      "Use Directory",
+    ]) {
+      const actionBox = await directoryDialog.getByRole("button", { name: actionName }).boundingBox();
+      expect(actionBox).not.toBeNull();
+      expect(actionBox!.height).toBeGreaterThanOrEqual(44);
+    }
 
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
     expect(overflow).toBe(false);
@@ -661,7 +756,7 @@ test.describe("Dashboard fixture vault", () => {
 
     const dialog = page.getByRole("dialog", { name: "Choose Directory" });
     await expect(dialog).toBeVisible();
-    await expect(dialog.locator(".directory-current code")).toContainText("test/fixtures/vault");
+    await expect(dialog.locator(".directory-current code")).toContainText(fixtureVaultPath);
     await expect(dialog.getByText(/directories, .*Markdown files/)).toBeVisible();
     await expect(dialog.getByRole("button", { name: "Use Directory" })).toBeEnabled();
     await expect(dialog.locator(".directory-entry .lucide-folder").first()).toBeVisible();
@@ -684,7 +779,7 @@ test.describe("Dashboard fixture vault", () => {
     const chooser = page.getByRole("dialog", { name: "Choose Directory" });
     await chooser.getByRole("button", { name: "Parent Directory" }).click();
     await chooser.getByRole("button", { name: /alternate-vault/ }).click();
-    await expect(chooser.locator(".directory-current code")).toContainText("test/fixtures/alternate-vault");
+    await expect(chooser.locator(".directory-current code")).toContainText(fixtureAlternateVaultPath);
     await chooser.getByRole("button", { name: "Use Directory" }).click();
 
     await expect(chooser).toBeHidden();
@@ -693,7 +788,7 @@ test.describe("Dashboard fixture vault", () => {
 
     await page.getByRole("button", { name: "Open settings" }).click();
     const settings = page.getByRole("dialog", { name: "Settings" });
-    await expect(settings).toContainText("test/fixtures/alternate-vault");
+    await expect(settings).toContainText(fixtureAlternateVaultPath);
     await expect(settings.locator(".settings-value").filter({ hasText: "alternate-vault/.dashboard/index.sqlite" })).toBeVisible();
   });
 
@@ -856,8 +951,8 @@ test.describe("Dashboard fixture vault", () => {
     await page.keyboard.press("Enter");
     await page.keyboard.type("Read-only draft");
 
-    await page.getByRole("button", { name: "Save" }).click();
-    await expect(page.getByText("Read-only mode blocks saving.")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Save" })).toBeDisabled();
+    await expect(page.getByText("Read-only mode: saving is unavailable.")).toBeVisible();
     await expect(page.getByLabel("Markdown editor")).toContainText("Read-only draft");
     expect(writeRequests).toBe(0);
   });

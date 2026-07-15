@@ -366,6 +366,43 @@ describe("Dashboard API", () => {
     );
   });
 
+  it("DASH-012 R3-S3 normalizes a legacy sidebar width without rewriting read-only config", async () => {
+    await ensureDashboardAppState(vaultRoot);
+    await writeFile(
+      path.join(vaultRoot, ".dashboard", "config.json"),
+      JSON.stringify({
+        version: 1,
+        layout: {
+          sidebars: {
+            leftWidth: 259,
+            rightWidth: 300,
+            leftCollapsed: false,
+            rightCollapsed: false,
+          },
+        },
+      }),
+      "utf8",
+    );
+
+    await withServer(
+      true,
+      async (baseUrl) => {
+        const response = await fetch(`${baseUrl}/api/layout/sidebars`);
+
+        expect(response.status).toBe(200);
+        await expect(response.json()).resolves.toEqual({
+          leftWidth: 260,
+          rightWidth: 300,
+          leftCollapsed: false,
+          rightCollapsed: false,
+        });
+        await expect(readFile(path.join(vaultRoot, ".dashboard", "config.json"), "utf8")).resolves
+          .toContain('"leftWidth":259');
+      },
+      { initializeAppState: false },
+    );
+  });
+
   it("DASH-011 R1-S3 returns a clear disabled response for Pi agent routes", async () => {
     await withServer(true, async (baseUrl) => {
       const response = await fetch(`${baseUrl}/api/agent/prompt`, {
