@@ -1,5 +1,9 @@
 # Review: UI Cleanup and Reconciliation
 
+## Supersession Notice
+
+This is a historical review of commit `4832e7e`. The accepted 2026-07-15 mobile-drawer replan and subsequent implementation are outside this review's scope, so its verdict is not current integration evidence. Run a fresh `/sdd-review` before merge or closeout.
+
 ## Verdict
 
 changes-requested

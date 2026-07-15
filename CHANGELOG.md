@@ -17,7 +17,8 @@ The format is based on Keep a Changelog 1.1.0.
 
 ### Changed
 
-- Reconcile Dashboard's dark workbench palette, typography, controls, icons, focus, motion, component states, and 320px default sidebars while preserving existing workflows and responsive composition.
+- Keep the editor primary on mobile and move file navigation, Settings, Properties, and Pi chat into an accessible left-sliding `Files` / `Context` drawer.
+- Reconcile Dashboard's dark workbench palette, typography, controls, icons, focus, motion, component states, and 320px default sidebars while preserving existing workflows and desktop/intermediate composition.
 - Remove routine pane, section, property-row, transcript, and dialog borders in favor of spacing and surface contrast while retaining semantic control and state boundaries.
 - Expand the centered Markdown editing surface to 800px including its line-number gutter on sufficiently wide desktop layouts.
 - Keep sidebar toggles anchored during collapse and expansion, use panel-specific open/close icons, and add reduced-motion-safe pane transitions without slowing pointer resizing.

@@ -53,6 +53,11 @@ async function replaceEditorSource(page: Page, content: string) {
 async function openAreasNote(page: Page, fileName: string) {
   await expect(page.getByText(/Loaded \d+ notes from local directory/)).toBeVisible();
 
+  const mobileDrawerTrigger = page.getByRole("button", { name: "Open supporting panels" });
+  if (await mobileDrawerTrigger.isVisible()) {
+    await mobileDrawerTrigger.click();
+  }
+
   const notesTree = page.getByRole("navigation", { name: "Markdown notes" });
   const areasToggle = notesTree.getByRole("button", { name: /Areas/ });
   const fileButton = notesTree.getByRole("button", { name: new RegExp(fileName) });
@@ -272,7 +277,7 @@ test.describe("Dashboard fixture vault", () => {
     expect(overflow).toBe(false);
   });
 
-  test("preserves the three-pane, intermediate, and stacked responsive workbench", async ({ page }) => {
+  test("preserves desktop and intermediate panes while mobile uses an editor-first drawer", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/");
 
@@ -298,33 +303,170 @@ test.describe("Dashboard fixture vault", () => {
     await page.getByRole("button", { name: "Expand file browser" }).click();
 
     await page.setViewportSize({ width: 390, height: 844 });
-    const fileBox = await fileBrowser.boundingBox();
-    const editorBox = await editor.boundingBox();
-    expect(fileBox).not.toBeNull();
-    expect(editorBox).not.toBeNull();
-    expect(editorBox!.y).toBeGreaterThanOrEqual(fileBox!.y + fileBox!.height - 1);
+    await expect(fileBrowser).toBeHidden();
+    await expect(properties).toBeHidden();
+    await expect(editor).toBeVisible();
 
-    const settingsBox = await page.getByRole("button", { name: "Open settings" }).boundingBox();
-    const collapseBox = await page
-      .getByRole("button", { name: "Collapse file browser" })
-      .boundingBox();
-    expect(settingsBox).not.toBeNull();
-    expect(collapseBox).not.toBeNull();
-    expect(settingsBox!.height).toBeGreaterThanOrEqual(44);
-    expect(collapseBox!.height).toBeGreaterThanOrEqual(44);
+    const drawerTrigger = page.getByRole("button", { name: "Open supporting panels" });
+    await expect(drawerTrigger).toBeVisible();
+    await drawerTrigger.click();
+    const drawer = page.getByRole("dialog", { name: "Supporting panels" });
+    await expect(drawer).toBeVisible();
+    await expect(drawer.getByRole("tab", { name: "Files" })).toHaveAttribute("aria-selected", "true");
+    await expect(drawer.getByRole("navigation", { name: "Markdown notes" })).toBeVisible();
 
-    await page.getByRole("button", { name: "Collapse file browser" }).click();
-    await expect
-      .poll(() =>
-        page.locator(".app-shell").evaluate((element) => getComputedStyle(element).gridTemplateColumns),
-      )
-      .toBe("390px");
-    await page.getByRole("button", { name: "Expand file browser" }).click();
+    await drawer.getByRole("button", { name: "Close supporting panels" }).click();
+    await expect(drawer).toBeHidden();
+    await drawerTrigger.click();
+    await page.locator(".mobile-drawer-scrim").click({ position: { x: 380, y: 400 } });
+    await expect(drawer).toBeHidden();
+    await expect(drawerTrigger).toBeFocused();
+
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await drawerTrigger.click();
+    await expect(drawer).toHaveCSS("transition-duration", "1e-05s");
+    await expect(page.locator(".mobile-drawer-scrim")).toHaveCSS("transition-duration", "1e-05s");
 
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
     );
     expect(overflow).toBe(false);
+  });
+
+  test("traps focus in the mobile drawer, supports keyboard tabs, and restores its session tab", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    writeFixtureDashboardConfig({ piChatEnabled: true });
+    const layoutWrites: string[] = [];
+    page.on("request", (request) => {
+      if (request.method() === "PUT" && request.url().includes("/api/layout/sidebars")) {
+        layoutWrites.push(request.url());
+      }
+    });
+    await page.goto("/");
+
+    const trigger = page.getByRole("button", { name: "Open supporting panels" });
+    await trigger.click();
+    const drawer = page.getByRole("dialog", { name: "Supporting panels" });
+    await expect(page.locator("main")).toHaveAttribute("inert", "");
+
+    const filesTab = drawer.getByRole("tab", { name: "Files" });
+    const lastFile = drawer
+      .getByRole("navigation", { name: "Markdown notes" })
+      .getByRole("button")
+      .last();
+    await lastFile.focus();
+    await lastFile.press("Tab");
+    await expect(filesTab).toBeFocused();
+    await filesTab.press("Shift+Tab");
+    await expect(lastFile).toBeFocused();
+
+    await filesTab.focus();
+    await filesTab.press("ArrowRight");
+    const contextTab = drawer.getByRole("tab", { name: "Context" });
+    await expect(contextTab).toBeFocused();
+    await expect(contextTab).toHaveAttribute("aria-selected", "true");
+    await expect(drawer.getByRole("heading", { name: "Properties" })).toBeVisible();
+
+    const prompt = drawer.getByLabel("Pi chat prompt");
+    await prompt.focus();
+    await prompt.press("Tab");
+    await expect(filesTab).toBeFocused();
+    await filesTab.press("Shift+Tab");
+    await expect(prompt).toBeFocused();
+
+    await contextTab.focus();
+    await contextTab.press("Home");
+    await expect(filesTab).toBeFocused();
+    await filesTab.press("End");
+    await expect(contextTab).toBeFocused();
+    await contextTab.press("Escape");
+    await expect(drawer).toBeHidden();
+    await expect(trigger).toBeFocused();
+    await expect(page.locator("main")).not.toHaveAttribute("inert", "");
+
+    await trigger.click();
+    await expect(contextTab).toHaveAttribute("aria-selected", "true");
+    await page.setViewportSize({ width: 900, height: 720 });
+    await expect(drawer).toBeHidden();
+    await expect(page.getByRole("complementary", { name: "File browser" })).toBeVisible();
+    expect(layoutWrites).toEqual([]);
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.reload();
+    await page.getByRole("button", { name: "Open supporting panels" }).click();
+    await expect(page.getByRole("tab", { name: "Files" })).toHaveAttribute("aria-selected", "true");
+  });
+
+  test("keeps a Pi response running while the mobile drawer is closed", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    writeFixtureDashboardConfig({ piChatEnabled: true });
+    await page.route("**/api/agent/prompt", async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 800));
+      await route.fulfill({ contentType: "text/plain", body: "Preserved mobile response" });
+    });
+    await page.goto("/");
+
+    const trigger = page.getByRole("button", { name: "Open supporting panels" });
+    await trigger.click();
+    const drawer = page.getByRole("dialog", { name: "Supporting panels" });
+    await drawer.getByRole("tab", { name: "Context" }).click();
+    await drawer.getByLabel("Pi chat prompt").fill("Keep working");
+    await drawer.getByRole("button", { name: "Send" }).click();
+    await expect(drawer.getByRole("button", { name: "Abort" })).toBeVisible();
+    await drawer.getByRole("button", { name: "Close supporting panels" }).click();
+    await expect(drawer).toBeHidden();
+
+    await trigger.click();
+    await expect(drawer.getByText("Preserved mobile response")).toBeVisible();
+    await expect(drawer.getByText("Response complete.")).toBeVisible();
+  });
+
+  test("closes the mobile drawer only after accepted note selection and before Settings", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/");
+
+    const trigger = page.getByRole("button", { name: "Open supporting panels" });
+    await trigger.click();
+    let drawer = page.getByRole("dialog", { name: "Supporting panels" });
+    const tree = drawer.getByRole("navigation", { name: "Markdown notes" });
+    await tree.getByRole("button", { name: /Dashboard\.md/ }).click();
+    await expect(drawer).toBeHidden();
+    await expect(page.getByLabel("Note title")).toBeFocused();
+
+    await replaceEditorSource(page, "# Mobile draft\n");
+    await trigger.click();
+    drawer = page.getByRole("dialog", { name: "Supporting panels" });
+    const areas = drawer.getByRole("button", { name: /Areas/ });
+    if ((await areas.getAttribute("aria-expanded")) !== "true") await areas.click();
+    await drawer.getByRole("button", { name: /Alpha\.md/ }).click();
+    const discardDialog = page.getByRole("dialog", { name: "Unsaved Changes" });
+    await expect(discardDialog).toBeVisible();
+    const keepEditing = discardDialog.getByRole("button", { name: "Keep Editing" });
+    const discardChanges = discardDialog.getByRole("button", { name: "Discard Changes" });
+    await expect(keepEditing).toBeFocused();
+    await discardChanges.focus();
+    await discardChanges.press("Tab");
+    await expect(keepEditing).toBeFocused();
+    await keepEditing.press("Shift+Tab");
+    await expect(discardChanges).toBeFocused();
+    await discardChanges.press("Escape");
+    await expect(discardDialog).toBeHidden();
+    await expect(drawer).toBeVisible();
+    await expect(drawer.getByRole("button", { name: /Alpha\.md/ })).toBeFocused();
+
+    await drawer.getByRole("button", { name: /Alpha\.md/ }).click();
+    await discardDialog.getByRole("button", { name: "Discard Changes" }).click();
+    await expect(drawer).toBeHidden();
+    await expect(page.getByLabel("Note title")).toBeFocused();
+
+    await trigger.click();
+    drawer = page.getByRole("dialog", { name: "Supporting panels" });
+    await drawer.getByRole("button", { name: "Open settings" }).click();
+    await expect(drawer).toBeHidden();
+    const settings = page.getByRole("dialog", { name: "Settings" });
+    await expect(settings).toBeVisible();
+    await settings.getByRole("button", { name: "Close settings" }).click();
+    await expect(trigger).toBeFocused();
   });
 
   test("applies the bundled visual foundation, keyboard focus, and reduced motion", async ({ page }) => {
@@ -439,7 +581,7 @@ test.describe("Dashboard fixture vault", () => {
         width: style.outlineWidth,
       };
     });
-    expect(focus).toEqual({ color: "rgb(93, 141, 184)", offset: "2px", width: "2px" });
+    expect(focus).toEqual({ color: "rgb(63, 111, 153)", offset: "2px", width: "2px" });
 
     await page.emulateMedia({ reducedMotion: "reduce" });
     const reducedTransition = await settings.evaluate((element) =>
@@ -615,7 +757,10 @@ test.describe("Dashboard fixture vault", () => {
     await page.setViewportSize({ width: 390, height: 720 });
     await page.goto("/");
 
-    const notesTree = page.getByRole("navigation", { name: "Markdown notes" });
+    const drawerTrigger = page.getByRole("button", { name: "Open supporting panels" });
+    await drawerTrigger.click();
+    let drawer = page.getByRole("dialog", { name: "Supporting panels" });
+    let notesTree = drawer.getByRole("navigation", { name: "Markdown notes" });
     await notesTree.getByRole("button", { name: /Dashboard\.md/ }).click();
 
     const titleFontSize = await page.locator(".title-input").evaluate((element) =>
@@ -638,20 +783,22 @@ test.describe("Dashboard fixture vault", () => {
     expect(saveBox).not.toBeNull();
     expect(saveBox!.height).toBeGreaterThanOrEqual(44);
 
-    const fileBrowserBox = await page.getByRole("complementary", { name: "File browser" }).boundingBox();
-    expect(fileBrowserBox).not.toBeNull();
-    expect(fileBrowserBox!.height).toBeLessThanOrEqual(260);
+    const triggerBox = await drawerTrigger.boundingBox();
+    expect(triggerBox).not.toBeNull();
+    expect(triggerBox!.width).toBeGreaterThanOrEqual(44);
+    expect(triggerBox!.height).toBeGreaterThanOrEqual(44);
 
-    const collapseBox = await page.getByRole("button", { name: "Collapse file browser" }).boundingBox();
-    expect(collapseBox).not.toBeNull();
-    expect(collapseBox!.width).toBeGreaterThanOrEqual(44);
-    expect(collapseBox!.height).toBeGreaterThanOrEqual(44);
-
+    await drawerTrigger.click();
+    drawer = page.getByRole("dialog", { name: "Supporting panels" });
+    notesTree = drawer.getByRole("navigation", { name: "Markdown notes" });
+    const drawerBox = await drawer.boundingBox();
+    expect(drawerBox).not.toBeNull();
+    expect(drawerBox!.width).toBeLessThanOrEqual(342);
     const firstTreeRowBox = await notesTree.getByRole("button", { name: /Dashboard\.md/ }).boundingBox();
     expect(firstTreeRowBox).not.toBeNull();
     expect(firstTreeRowBox!.height).toBeGreaterThanOrEqual(44);
 
-    await page.getByRole("button", { name: "Open settings" }).click();
+    await drawer.getByRole("button", { name: "Open settings" }).click();
     const settingsDialog = page.getByRole("dialog", { name: "Settings" });
     await settingsDialog.getByRole("button", { name: "Choose Directory" }).click();
     const directoryDialog = page.getByRole("dialog", { name: "Choose Directory" });
@@ -1130,6 +1277,8 @@ test.describe("Dashboard fixture vault", () => {
     const longTitleInput = page.getByLabel("Note title");
     await longTitleInput.fill(longTitle);
     await longTitleInput.press("Enter");
+
+    await page.getByRole("button", { name: "Open supporting panels" }).click();
 
     const titleInput = page.getByLabel("Note title");
     const treeButton = page

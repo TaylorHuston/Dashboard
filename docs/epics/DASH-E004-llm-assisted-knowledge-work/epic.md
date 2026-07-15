@@ -86,9 +86,9 @@ The system SHALL register Pi chat as a statically shipped Core Plugin with expli
 - AND Pi-specific prompt, abort, streaming, and tool routes are unavailable or return a clear disabled response
 - AND the disabled Settings control remains visibly unavailable without relying on color alone.
 
-##### Requirement R2: Right Sidebar Chat Surface
+##### Requirement R2: Context Chat Surface
 
-The system SHALL provide a chat section under the selected note's Properties panel when the right sidebar is expanded.
+The system SHALL provide a chat section under the selected note's Properties panel when the desktop right sidebar is expanded or the mobile `Context` drawer tab is active.
 
 ###### Scenario R2-S1: Chat Appears Below Properties
 
@@ -102,11 +102,11 @@ The system SHALL provide a chat section under the selected note's Properties pan
 - THEN the chat section remains visible as a local agent surface
 - AND it clearly indicates that selected-note context is unavailable.
 
-###### Scenario R2-S3: Narrow Layout Does Not Break Editing
+###### Scenario R2-S3: Mobile Context Does Not Break Editing
 
-- WHEN the viewport hides or collapses the right sidebar under existing responsive rules
-- THEN the editor remains usable
-- AND the chat surface does not cause horizontal page overflow.
+- WHEN the viewport is at or below 760px
+- THEN Pi chat is available in the modal drawer's `Context` tab while the editor remains the persistent primary surface
+- AND closing or switching the drawer does not abort streaming, clear transcript or prompt lifecycle state, or cause horizontal page overflow.
 
 ##### Requirement R3: Prompt And Streaming Lifecycle
 
@@ -212,8 +212,8 @@ The system SHALL preserve Dashboard's local-first safety model while the chat fe
 | `package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml` | Supporting | Recheck when Pi SDK dependency ownership or dependency build-script policy changes. |
 | `packages/vault-core/src/index.ts` | Primary | Recheck when `.dashboard/config.json` loading, plugin enablement resolution, or config persistence changes. |
 | `apps/server/src/http.ts` | Primary | Recheck when plugin status routes, enablement routes, agent status/prompt/abort routes, route disabled behavior, or agent tool wiring changes. |
-| `apps/web/src/App.tsx` | Primary | Recheck when Settings plugin enablement, right-sidebar Pi chat UI, prompt streaming, abort behavior, selected-note context display, or unavailable state changes. |
-| `apps/web/src/styles.css` | Supporting | Recheck when right-sidebar chat layout, settings plugin controls, transcript sizing, or responsive sidebar behavior changes. |
+| `apps/web/src/App.tsx` | Primary | Recheck when Settings plugin enablement, desktop/mobile Context Pi chat UI, prompt streaming, abort behavior, selected-note context display, drawer visibility independence, or unavailable state changes. |
+| `apps/web/src/styles.css` | Supporting | Recheck when desktop/mobile Context chat layout, settings plugin controls, transcript sizing, or responsive drawer behavior changes. |
 | `apps/web/src/App.stories.tsx` and `apps/web/src/storyFixtures.ts` | Verification support | Provide deterministic disabled, unavailable, streaming, Abort, and recovery presentation states through public API fixtures. |
 | `tests/e2e/dashboard-fixture.spec.ts` | Verification support | Covers enabling Pi chat from Settings, fake-agent prompt/response, transcript auto-scroll, no-selected-note state, saved-file context disclosure for unsaved drafts, and narrow viewport layout. |
 | `apps/server/src/http.test.ts` | Verification support | Covers plugin registry, config-backed enablement, disabled routes, unavailable state, live SDK status selection, fake-agent streaming, abort, queue blocking, root rebinding, and Dashboard-mediated tools. |
@@ -233,7 +233,7 @@ The system SHALL preserve Dashboard's local-first safety model while the chat fe
 | R1-S3 | `apps/server/src/http.test.ts` - `DASH-011 R1-S3 does not expose an undeclared agent events route` | The manifest and API contract do not expose a stale `/api/agent/events` route. | Passing |
 | R2-S1, R3-S1 | `tests/e2e/dashboard-fixture.spec.ts` - `enables Pi chat and streams a fake response below properties` | Settings can enable Pi chat, Properties remains first, Pi Chat appears below it, and fake-agent response text streams into the transcript. | Passing |
 | R2-S2 | `tests/e2e/dashboard-fixture.spec.ts` - `shows Pi chat no-selected state when there is no selected note` | Pi chat remains visible and clearly indicates when selected-note context is unavailable. | Passing |
-| R2-S3 | `tests/e2e/dashboard-fixture.spec.ts` - `does not overflow the editor when Pi chat is enabled on narrow viewports` | The responsive layout hides the right sidebar without horizontal overflow. | Passing |
+| R2-S3 | `tests/e2e/dashboard-fixture.spec.ts` - `does not overflow the editor when Pi chat is enabled on narrow viewports`; `keeps a Pi response running while the mobile drawer is closed` | The editor remains overflow-free while Pi is available from the mobile Context tab, and closing/reopening the drawer does not cancel or reset an active response. | Passing via `pnpm test:e2e` |
 | R3-S1 | `apps/server/src/http.test.ts` - `DASH-011 R3-S1 streams a fake Pi response with selected-note context` | The prompt route streams a fake agent response with selected-note context through the server-owned agent seam. | Passing |
 | R3-S2 | `apps/server/src/http.test.ts` - `DASH-011 R3-S2 abort route stops the active agent run` | The abort route calls the active agent service and returns a recoverable aborted response. | Passing |
 | R3-S3 | `apps/server/src/http.test.ts` - `DASH-011 R3-S3 rejects a prompt while the agent is already running` | Concurrent prompt submission is rejected explicitly instead of silently dropped. | Passing |
@@ -244,7 +244,7 @@ The system SHALL preserve Dashboard's local-first safety model while the chat fe
 | R5-S3 | `apps/server/src/http.test.ts` - `DASH-011 R5-S3 uses the switched active root for later agent context` | Later agent prompts use the active root after a root switch and do not use stale selected-note context from the previous root. | Passing |
 | R5-S4 | `tests/e2e/dashboard-fixture.spec.ts` - `shows saved-file context for unsaved drafts in Pi chat` | Pi chat discloses that saved file context is used and unsaved draft edits are not sent. | Passing |
 | R5-S5 | `apps/server/src/http.test.ts` - `DASH-011 R5-S5 exposes an opt-in Pi SDK agent status without prompting a provider` | Live Pi SDK mode is opt-in and reports the no-raw-tool policy without making a model call. | Passing |
-| R1-S3, R3-S2, R5-S2 | `apps/web/src/App.stories.tsx` - `NoSelection`, `PiUnavailable`, and `PiStreaming` | Production UI shows disabled plugin controls, concise provider unavailability with disabled prompt/send controls, and a visible streaming/Abort lifecycle with recoverable abort completion. | Passing via `pnpm test:storybook` |
+| R1-S3, R2-S2, R2-S3, R3-S2, R5-S2 | `apps/web/src/App.stories.tsx` - `NoSelection`, `PiUnavailable`, `PiStreaming`, `MobileContextDrawer`, `MobileContextNoSelection`, `MobilePiUnavailable`, and `MobilePiStreaming` | Production UI shows selected/no-selected context, concise provider unavailability, and a visible streaming/Abort lifecycle in both desktop and mobile Context presentation. | Passing via `pnpm test:storybook` |
 | R1-R5 | `pnpm --filter @dashboard/server typecheck`; `pnpm --filter @dashboard/web typecheck` | Server and web implementation types compile across plugin imports, route contracts, and UI state. | Passing |
 
 #### Verification Gaps
@@ -254,7 +254,7 @@ The system SHALL preserve Dashboard's local-first safety model while the chat fe
 
 #### Story Notes
 
-- `DASH-012` covers user-driven right-sidebar collapse and expansion. Pi chat remains enabled while collapsed, but its panel is intentionally hidden until the right sidebar is expanded.
+- `DASH-012` covers desktop right-sidebar collapse/expansion and the mobile drawer. Pi chat remains enabled and its active run continues while its desktop sidebar, mobile drawer, or `Context` tab is hidden.
 
 ## Cross-Story Concerns
 

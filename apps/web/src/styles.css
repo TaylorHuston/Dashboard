@@ -10,7 +10,8 @@
   --color-text-primary: #f4f4f5;
   --color-text-secondary: #d4d4d8;
   --color-text-muted: #a1a1aa;
-  --color-action: #5d8db8;
+  --color-action: #3f6f99;
+  --color-action-foreground: #ffffff;
   --color-emphasis: #e58a3a;
   --color-success: #72a98f;
   --color-warning-surface: #332516;
@@ -104,7 +105,7 @@ button:disabled {
 code {
   max-width: 100%;
   overflow: hidden;
-  color: var(--color-action);
+  color: var(--color-text-secondary);
   font-family: var(--font-mono);
   font-size: 0.75rem;
   text-overflow: ellipsis;
@@ -142,6 +143,12 @@ code {
 
 .app-shell[data-resizing="true"] {
   transition: none;
+}
+
+.mobile-drawer-trigger,
+.mobile-drawer-scrim,
+.mobile-drawer-header {
+  display: none;
 }
 
 .file-browser,
@@ -605,7 +612,7 @@ h2 {
 .dialog-actions .primary {
   background: var(--color-action);
   border-color: var(--color-action);
-  color: var(--color-canvas);
+  color: var(--color-action-foreground);
 }
 
 .error-banner {
@@ -760,13 +767,13 @@ h2 {
   border: 1px solid var(--color-action);
   border-radius: var(--radius-control);
   background: var(--color-action);
-  color: var(--color-canvas);
+  color: var(--color-action-foreground);
   padding: 6px 12px;
   font-size: 0.78rem;
 }
 
 .save-button:hover:not(:disabled) {
-  background: var(--color-text-secondary);
+  background: color-mix(in srgb, var(--color-action) 85%, black);
 }
 
 .save-message {
@@ -1224,7 +1231,7 @@ h2 {
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 20;
+  z-index: 50;
   display: grid;
   place-items: center;
   background: var(--color-overlay);
@@ -1505,10 +1512,123 @@ h2 {
     grid-template-columns: 1fr;
   }
 
+  .mobile-drawer-trigger {
+    position: fixed;
+    z-index: 31;
+    top: 8px;
+    left: 8px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border: 0;
+    background: var(--color-raised);
+  }
+
+  .mobile-drawer-scrim {
+    position: fixed;
+    z-index: 39;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    border: 0;
+    border-radius: 0;
+    background: rgb(9 9 11 / 72%);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--motion-panel) ease-out;
+  }
+
+  .mobile-drawer-scrim[data-state="open"] {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
   .file-browser {
-    max-height: 34vh;
-    overflow: auto;
+    position: fixed;
+    z-index: 40;
+    inset: 0 auto 0 0;
+    width: min(360px, calc(100vw - 48px));
+    max-height: none;
+    padding: 0;
+    overflow: hidden;
+    overscroll-behavior: contain;
     border-right: 0;
+    visibility: hidden;
+    transform: translateX(-100%);
+    transition:
+      transform var(--motion-panel) cubic-bezier(0.2, 0.8, 0.2, 1),
+      visibility 0s linear var(--motion-panel);
+  }
+
+  .file-browser[data-mobile-open="true"] {
+    visibility: visible;
+    transform: translateX(0);
+    transition-delay: 0s;
+  }
+
+  .mobile-drawer-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 56px;
+    padding: 6px 8px;
+    background: var(--color-surface);
+  }
+
+  .mobile-drawer-header [role="tablist"] {
+    display: flex;
+    gap: 4px;
+  }
+
+  .mobile-drawer-header button {
+    min-width: 44px;
+    min-height: 44px;
+    border: 0;
+  }
+
+  .mobile-drawer-header [role="tab"][data-state="active"] {
+    background: var(--color-raised);
+    color: var(--color-text-primary);
+  }
+
+  .mobile-files-panel {
+    height: calc(100% - 56px);
+    padding: 12px 10px;
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+
+  .file-browser > .sidebar-toggle,
+  .file-browser .sidebar-resize-handle {
+    display: none;
+  }
+
+  .rightbar {
+    position: fixed;
+    z-index: 41;
+    top: 56px;
+    bottom: 0;
+    left: 0;
+    display: block;
+    width: min(360px, calc(100vw - 48px));
+    padding: 14px;
+    overflow: auto;
+    overscroll-behavior: contain;
+    background: var(--color-surface);
+  }
+
+  .rightbar[hidden] {
+    display: none;
+  }
+
+  .rightbar > .sidebar-toggle,
+  .rightbar .sidebar-resize-handle,
+  .rightbar-header {
+    display: none;
   }
 
   .editor-shell {
@@ -1516,7 +1636,7 @@ h2 {
   }
 
   .editor-wrap {
-    padding: 28px 14px;
+    padding: 64px 14px 28px;
   }
 
   .document {

@@ -208,13 +208,13 @@ Created: 2026-06-11
 Modified: 2026-07-15
 Last verified: 2026-07-15
 
-As a user, I want the left sidebar file browser to show Markdown files in a directory tree, so that I can understand which directory each file belongs to and expand or collapse directories as I navigate.
+As a user, I want the file browser to show Markdown files in a directory tree, so that I can understand which directory each file belongs to and expand or collapse directories as I navigate.
 
 #### Requirements And Scenarios
 
 ##### Requirement R1: Directory-First Markdown Tree
 
-The system SHALL present Markdown notes as a compact directory tree rooted at the active local directory, with 28px desktop rows, quiet markers, wrapped labels, and 12px depth indentation.
+The system SHALL present Markdown notes as a compact directory tree rooted at the active local directory, with 28px desktop rows, touch-safe mobile rows, quiet markers, wrapped labels, and 12px depth indentation in the desktop left sidebar or mobile `Files` drawer tab.
 
 ###### Scenario R1-S1: Nested Markdown Files Render As A Tree
 
@@ -259,6 +259,7 @@ The system SHALL update selected-note state from tree file selection and clear s
 - WHEN the user expands nested directories and selects a Markdown file
 - THEN the editor loads that note's content
 - AND the selected file row is marked current.
+- AND on mobile the drawer closes so the editor becomes the active surface.
 
 ###### Scenario R3-S2: Unsaved Draft Guard Blocks Silent File Switches
 
@@ -293,8 +294,8 @@ The system SHALL expose directory expansion, file selection, focus, and selected
 
 | Path | Role | Recheck Trigger |
 |---|---|---|
-| `apps/web/src/App.tsx` | Primary | Renders the expandable/collapsible Markdown directory tree, selected-file visibility, selection-triggered ancestor expansion, manual collapse behavior, and active-directory reset behavior. |
-| `apps/web/src/styles.css` | Supporting | Styles tree indentation, selected/focused file rows, directory toggle states, and compact sidebar layout. |
+| `apps/web/src/App.tsx` | Primary | Renders the expandable/collapsible Markdown directory tree, desktop/sidebar and mobile `Files` placement, selected-file visibility, selection-triggered ancestor expansion, mobile selection close, manual collapse behavior, and active-directory reset behavior. |
+| `apps/web/src/styles.css` | Supporting | Styles tree indentation, selected/focused file rows, directory toggle states, compact sidebar layout, and touch-safe mobile drawer rows. |
 | `apps/web/src/App.stories.tsx` and `apps/web/src/storyFixtures.ts` | Verification support | Exercise ready, no-selection, and search-adjacent production tree states with accessibility checks. |
 | `apps/web/package.json` | Supporting | Declares the web app dependency on the browser-safe vault-core tree helper subpath. |
 | `packages/vault-core/src/markdown-note-tree.ts` | Supporting | `buildMarkdownNoteTree` converts flat Markdown note paths into sorted directory and file nodes; recheck when note path normalization or tree grouping changes. |
@@ -328,7 +329,7 @@ The system SHALL expose directory expansion, file selection, focus, and selected
 #### Story Notes
 
 - Keep the file browser scoped to Markdown notes for this Story. Browsing arbitrary local non-Markdown files remains owned by the directory chooser Story and future file-management Stories.
-- User-driven left-sidebar collapse from `DASH-012` is an intentional workbench state. This Story requires the tree to be available when the file browser is expanded, and collapse/expand must not reset tree selection or useful expansion state.
+- User-driven left-sidebar collapse from `DASH-012` is an intentional desktop/intermediate workbench state. At or below 760px the same Files content appears in the ephemeral mobile drawer; closing or switching its tab must not reset tree selection, search, or useful expansion state.
 - The web app imports `@dashboard/vault-core/markdown-note-tree` instead of the package root so browser builds do not pull Node filesystem modules into the client bundle.
 - Storybook now provides in-repo production-component coverage for representative file-browser states, while fixture-scoped Playwright remains the browser-workflow evidence for tree navigation, selection, draft safety, and responsive behavior.
 - Historical `verified` status from 2026-06-12 records Taylor acceptance of the directory tree behavior. Automated presentation evidence was refreshed on 2026-07-15; manual acceptance of the reconciled visuals remains the gap above.
@@ -1010,19 +1011,21 @@ As a local Dashboard user, I want a settings panel for app-level local state and
 
 ##### Requirement R1: Settings Entry Point
 
-The system SHALL expose Settings from a named vector gear icon with a visible keyboard focus state in the left sidebar, including when the file browser content is collapsed.
+The system SHALL expose Settings from a named vector gear icon with a visible keyboard focus state in the desktop/intermediate left sidebar and the mobile `Files` drawer tab, including when desktop file-browser content is collapsed.
 
 ###### Scenario R1-S1: Gear Opens Settings
 
 - WHEN Dashboard has loaded the left sidebar
 - THEN the sidebar brand area shows a gear icon button for Settings instead of a read-only/read-write text badge
+- AND the same entry point appears in the mobile `Files` drawer tab
 - AND activating the gear opens the Settings modal.
 
 ###### Scenario R1-S2: Settings Modal Closes Recoverably
 
 - WHEN the Settings modal is open
 - THEN the user can dismiss it without changing the selected note, active directory, or Markdown draft
-- AND focus returns to the Settings gear.
+- AND the mobile drawer closes before the modal opens
+- AND focus returns to the Settings gear or the mobile drawer trigger that launched the flow.
 
 ##### Requirement R2: Read-Only App State Visibility
 
@@ -1084,8 +1087,8 @@ The system SHALL keep Settings local and preserve existing unsaved-draft protect
 
 | Path | Role | Recheck Trigger |
 |---|---|---|
-| `apps/web/src/App.tsx` | Primary | Owns the Settings gear, modal state, focus handling, summary field display, and Settings-to-directory-browser launch path. |
-| `apps/web/src/styles.css` | Supporting | Styles the Settings icon button, modal, read-only path rows, responsive layout, and focus states. |
+| `apps/web/src/App.tsx` | Primary | Owns the desktop/sidebar and mobile `Files` Settings gear, modal and drawer coordination, focus handling, summary field display, and Settings-to-directory-browser launch path. |
+| `apps/web/src/styles.css` | Supporting | Styles the Settings icon button, modal, read-only path rows, responsive drawer placement, and focus states. |
 | `apps/web/src/App.stories.tsx` and `apps/web/src/storyFixtures.ts` | Verification support | Exercise ready, no-selection/plugin-disabled, read-only, and API-unavailable Settings states through deterministic public API fixtures. |
 | `tests/e2e/dashboard-fixture.spec.ts` | Verification support | Covers Settings open/close, local app-state display, root-switch path refresh, old sidebar control removal, and draft guard continuity. |
 | `apps/server/src/http.ts` | Supporting | Provides `GET /api/vault/summary` and `PUT /api/vault/root`, including app-state paths consumed by Settings. |
@@ -1197,7 +1200,7 @@ The system SHALL persist valid sidebar layout preferences as Dashboard-owned app
 
 ##### Requirement R4: Accessibility And Responsive Safety
 
-The system SHALL keep the workbench and sidebar layout controls accessible, visually consistent with the Zinc, Geist, Lucide, Steel Blue focus, 4px spacing, and compact-control foundation, motion-respectful, and safe on responsive viewports.
+The system SHALL keep the workbench and sidebar layout controls accessible, visually consistent with the Zinc, Geist, Lucide, shared Deep Steel Blue action/focus/information, 4px spacing, and compact-control foundation, motion-respectful, and safe on responsive viewports.
 
 ###### Scenario R4-S1: Controls Are Keyboard Accessible
 
@@ -1213,12 +1216,13 @@ The system SHALL keep the workbench and sidebar layout controls accessible, visu
 - AND familiar actions use named vector icons whose owning controls retain accessible names
 - AND focus is not trapped inside hidden sidebar content.
 
-###### Scenario R4-S3: Narrow Viewports Do Not Overflow
+###### Scenario R4-S3: Responsive Workbench Keeps Editing Primary
 
-- WHEN the viewport is narrow enough for existing responsive shell rules to hide or stack sidebars
-- THEN viewports above 1120px retain three panes, viewports at or below 1120px retain the file browser and editor while hiding the right pane, and viewports at or below 760px stack the file browser above the editor
+- WHEN the viewport crosses the established responsive shell breakpoints
+- THEN viewports above 1120px retain three panes and viewports from 761px through 1120px retain the file browser and editor while hiding the right pane
+- AND viewports at or below 760px keep the editor as the persistent primary surface while supporting content is absent until its modal drawer is opened
 - AND saved desktop sidebar widths do not create horizontal overflow
-- AND the editor remains reachable with the stacked file browser capped near 34vh.
+- AND crossing above 760px closes the mobile drawer without changing or persisting desktop sidebar layout.
 
 ###### Scenario R4-S4: Compact Workbench Controls
 
@@ -1226,9 +1230,23 @@ The system SHALL keep the workbench and sidebar layout controls accessible, visu
 - THEN common actions use vector icons rather than text glyph symbols
 - AND interface text uses bundled Geist Sans while paths, code, status values, and other technical metadata use bundled Geist Mono
 - AND persistent, raised, selected, focus, and status surfaces use the shared semantic token hierarchy and compact 28px, 32px, and 36px control geometry
+- AND action, neutral information, and focus use Deep Steel Blue `#3F6F99`, filled blue controls use semantic white text and icons, and semantic success, warning, and danger roles retain their distinct colors
 - AND the selected-note title uses workbench-scale typography instead of hero-scale typography
 - AND touch targets remain large enough for mobile use
 - AND direct-control motion remains near 150ms, panel motion remains at or below 200ms, and reduced-motion preferences remove nonessential motion.
+
+###### Scenario R4-S5: Mobile Drawer Exposes Files And Context
+
+- WHEN the viewport is at or below 760px and the user opens supporting content
+- THEN a named modal drawer slides from the left over a dismissible scrim without shifting or resizing the editor
+- AND the drawer defaults to `Files` on the first open of a page session and restores the last active `Files` or `Context` tab on later opens
+- AND `Files` contains Dashboard/Settings, search, refresh, and the current tree or search results while `Context` contains Properties and enabled Pi chat
+- AND only the active tab panel is mounted in the accessibility and focus trees
+- AND Left Arrow, Right Arrow, Home, and End move and activate tab focus
+- AND explicit Close, Escape, or scrim activation dismisses the drawer, focus returns to its trigger, and the editor/background remain inert while it is open
+- AND selecting a file or search result closes the drawer while preserved search, tree, selected-note, property, and chat state remain available when reopened
+- AND closing the drawer does not abort an active Pi response
+- AND the drawer is no wider than `min(360px, calc(100vw - 48px))`, its controls meet 44px touch targets, its motion completes within 200ms, and reduced-motion preference makes dismissal and opening immediate.
 
 #### Implemented By
 
@@ -1236,13 +1254,13 @@ The system SHALL keep the workbench and sidebar layout controls accessible, visu
 |---|---|---|
 | `packages/vault-core/src/index.ts` | Primary | Defines default sidebar layout, width limits, layout normalization, and root-scoped `.dashboard/config.json` read/write helpers. |
 | `apps/server/src/http.ts` | Primary | Exposes `GET /api/layout/sidebars` and `PUT /api/layout/sidebars` so the browser persists layout through the local API instead of direct filesystem access. |
-| `apps/web/src/App.tsx` | Primary | Owns sidebar layout state, config loading after root changes, pointer and keyboard resize handlers, persistent collapse/expand controls, panel-specific Lucide icon states, and hidden-content rendering. |
+| `apps/web/src/App.tsx` | Primary | Owns sidebar layout state, config loading after root changes, pointer and keyboard resize handlers, persistent desktop collapse/expand controls, panel-specific Lucide icon states, and the ephemeral mobile drawer/tab/focus lifecycle. |
 | `apps/web/src/main.tsx` | Supporting | Loads bundled Geist Sans and Geist Mono assets before the app-owned visual system. |
-| `apps/web/src/styles.css` | Primary | Applies CSS grid variables, collapsed rails, resize handles, focus affordances, compact title scale, minimal semantic boundaries, mobile touch targets, reduced-motion handling, and responsive overflow safety. |
+| `apps/web/src/styles.css` | Primary | Applies CSS grid variables, collapsed rails, resize handles, focus affordances, compact title scale, minimal semantic boundaries, mobile drawer/scrim/tabs, touch targets, reduced-motion handling, and responsive overflow safety. |
 | `apps/web/package.json` and `pnpm-lock.yaml` | Supporting | Pin the browser-only Fontsource variable-font and Lucide React dependencies used by the visual foundation. |
 | `packages/vault-core/src/index.test.ts` | Verification support | Covers layout normalization and `.dashboard/config.json` persistence. |
 | `apps/server/src/http.test.ts` | Verification support | Covers local API persistence, root scoping, and invalid config recovery. |
-| `tests/e2e/dashboard-fixture.spec.ts` | Verification support | Covers visible resize, collapse/expand, reload persistence, Settings access while collapsed, compact mobile controls, selected-note title scale, and no horizontal overflow. |
+| `tests/e2e/dashboard-fixture.spec.ts` | Verification support | Covers visible resize, collapse/expand, reload persistence, Settings access while collapsed, mobile drawer/tab/focus/selection/breakpoint behavior, compact mobile controls, selected-note title scale, and no horizontal overflow. |
 | `README.md` | Supporting | Documents root-scoped sidebar layout state under `.dashboard/config.json`. |
 | `CHANGELOG.md` | Supporting | Records the original workbench layout behavior under `Unreleased / Added` and this visual reconciliation under `Unreleased / Changed`. |
 
@@ -1259,20 +1277,21 @@ The system SHALL keep the workbench and sidebar layout controls accessible, visu
 | R3-S3 | `apps/server/src/http.test.ts` - `DASH-012 R3-S3 returns sanitized sidebar layout values for invalid config` | The API returns safe values from invalid config while the app state remains loadable. | Passing |
 | R1, R2, R4 | `tests/e2e/dashboard-fixture.spec.ts` - `resizes, collapses, expands, and reloads both workbench sidebars` | Pointer-drag resizing changes both sidebars without transition lag, keyboard resizing reaches safe bounds, both sidebars collapse and expand independently, persistent panel-specific toggles retain their viewport coordinates and icon state, the Settings gear stays reachable while the left sidebar is collapsed, saved collapsed states reload, expanded sidebars restore saved widths, and the page has no horizontal overflow while collapsed. | Passing |
 | R4-S1, R4-S2 | `apps/web/src/App.stories.tsx` - `Ready`; Storybook accessibility checks | Named sidebar controls retain accessible purpose and expanded-state semantics in the production workbench. | Passing via `pnpm test:storybook` |
-| R4-S3 | `tests/e2e/dashboard-fixture.spec.ts` - `preserves the three-pane, intermediate, and stacked responsive workbench` | Desktop renders all three panes, intermediate width hides only the right pane, 390px stacks the file browser above the editor, narrow icon controls remain at least 44px high, and the document does not horizontally overflow. | Passing via `pnpm test:e2e` |
-| R4-S3, R4-S4 | `tests/e2e/dashboard-fixture.spec.ts` - `keeps sidebar controls and note title usable on narrow viewports`; `shows Pi send and abort interaction states on desktop` | At 390px, title, mode, Save, sidebar/tree, and directory-dialog targets resolve to at least 44px; the selected-note title stays at workbench scale, the page avoids horizontal overflow, and the responsive contract hides the property/Pi sidebar. Pi Send and Abort expose distinct hover and pressed treatments at desktop width. | Passing via `pnpm test:e2e` |
+| R4-S3 | `tests/e2e/dashboard-fixture.spec.ts` - `preserves desktop and intermediate panes while mobile uses an editor-first drawer` | Desktop renders all three panes, intermediate width hides only the right pane, and 390px keeps the editor primary while the modal drawer, scrim, dismissal controls, reduced-motion behavior, and overflow bounds remain coherent. | Passing via `pnpm test:e2e` |
+| R4-S3, R4-S4, R4-S5 | `tests/e2e/dashboard-fixture.spec.ts` - `traps focus in the mobile drawer, supports keyboard tabs, and restores its session tab`; `closes the mobile drawer only after accepted note selection and before Settings`; `keeps a Pi response running while the mobile drawer is closed`; `keeps sidebar controls and note title usable on narrow viewports` | The mobile drawer traps and restores focus, supports keyboard tab navigation, resets to Files after reload, closes at the wider breakpoint without persisting layout, protects dirty drafts, layers Settings correctly, closes accepted selection back to the note title, and preserves Pi streaming while hidden. Mobile geometry and controls remain touch-safe and overflow-free. | Passing via `pnpm test:e2e` |
+| R4-S5 | `apps/web/src/App.stories.tsx` - `MobileFilesDrawer`, `MobileContextDrawer`, `MobileDrawerClosed`, `MobileContextNoSelection`, `MobileContextInvalidYaml`, `MobilePiUnavailable`, and `MobilePiStreaming` | Production components expose the closed, Files, Context, metadata, invalid-YAML, unavailable, and streaming mobile states through deterministic fixtures. | Passing via `pnpm test:storybook` |
 | R4-S4 | Source and production-build inspection of `apps/web/src/main.tsx`, `apps/web/src/App.tsx`, and `apps/web/src/styles.css` | Fontsource assets are bundled locally, named Lucide imports replace familiar custom action SVGs, raw colors stay in the semantic token layer, compact control geometry is shared, and reduced-motion rules remove nonessential transitions. | Passing via focused source inspection and `pnpm build` |
 | R1-R4 | `pnpm --filter @dashboard/vault-core test -- --runInBand`; `pnpm --filter @dashboard/server test -- --runInBand`; `pnpm typecheck` | Focused unit/API tests and all package TypeScript checks pass for the config, route, and UI contracts. | Passing |
 
 #### Verification Gaps
 
-- Taylor manual UI confirmation is pending for the reconciled Zinc/Geist/Lucide hierarchy, focus visibility, resize handle feel, collapsed rail orientation, state distinction, and practical default width bounds at desktop and 390px.
+- Taylor manual UI confirmation is pending for the reconciled desktop foundation and the mobile drawer's tabs, focus return, layering, motion, and practical feel at 390px.
 
 #### Story Notes
 
 - Sidebar layout state is optional Dashboard app config. The SQLite index remains disposable and is not involved in this Story.
-- Narrow viewport behavior keeps the existing responsive shell authority: the right sidebar can still be hidden by media queries even when saved layout says it is expanded.
-- Collapsing a sidebar hides content without disabling the underlying feature state. File browsing, Properties, Settings, and Pi chat remain available again when the relevant sidebar is expanded.
+- Responsive shell authority remains separate from persisted desktop layout: the right sidebar is hidden from 761px through 1120px, while at or below 760px both supporting surfaces are available only through the ephemeral drawer even when saved desktop layout says they are expanded.
+- Collapsing a desktop sidebar or closing the mobile drawer hides content without disabling underlying feature state. File browsing, Properties, Settings, and Pi chat remain available again when their desktop sidebar or mobile tab is opened.
 
 ## Cross-Story Concerns
 

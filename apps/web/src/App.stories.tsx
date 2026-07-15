@@ -145,6 +145,8 @@ export const DirtySaveFailure: Story = {
 
     const save = await canvas.findByRole("button", { name: "Save" });
     await expect(save).toBeVisible();
+    await expect(window.getComputedStyle(save).backgroundColor).toBe("rgb(63, 111, 153)");
+    await expect(window.getComputedStyle(save).color).toBe("rgb(255, 255, 255)");
     await userEvent.click(save);
     const saveFailure = await canvas.findByRole("alert");
     await expect(saveFailure).toHaveTextContent("Fixture save failure");
@@ -233,5 +235,168 @@ export const ServiceUnavailable: Story = {
     await userEvent.click(canvas.getByRole("button", { name: "Open settings" }));
     const settings = await canvas.findByRole("dialog", { name: "Settings" });
     await expect(within(settings).getByRole("button", { name: "Choose Directory" })).toBeDisabled();
+  },
+};
+
+export const MobileFilesDrawer: Story = {
+  parameters: {
+    viewport: { defaultViewport: "mobile1" },
+    msw: { handlers: dashboardHandlers() },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await canvas.findByDisplayValue("Project Atlas");
+    await userEvent.click(canvas.getByRole("button", { name: "Open supporting panels" }));
+    const drawer = await canvas.findByRole("dialog", { name: "Supporting panels" });
+    await expect(within(drawer).getByRole("tab", { name: "Files" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    await expect(within(drawer).getByRole("navigation", { name: "Markdown notes" })).toBeVisible();
+  },
+};
+
+export const MobileContextDrawer: Story = {
+  parameters: {
+    viewport: { defaultViewport: "mobile1" },
+    msw: {
+      handlers: dashboardHandlers({
+        plugins: [
+          {
+            id: "core.pi-chat",
+            name: "Pi Chat",
+            enabled: true,
+            capabilities: ["saved-note-read", "vault-search"],
+          },
+        ],
+      }),
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await canvas.findByDisplayValue("Project Atlas");
+    await userEvent.click(canvas.getByRole("button", { name: "Open supporting panels" }));
+    const drawer = await canvas.findByRole("dialog", { name: "Supporting panels" });
+    await userEvent.click(within(drawer).getByRole("tab", { name: "Context" }));
+    await expect(within(drawer).getByRole("heading", { name: "Properties" })).toBeVisible();
+    await expect(within(drawer).getByRole("heading", { name: "Pi Chat" })).toBeVisible();
+  },
+};
+
+export const MobileDrawerClosed: Story = {
+  parameters: {
+    viewport: { defaultViewport: "mobile1" },
+    msw: { handlers: dashboardHandlers() },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await canvas.findByDisplayValue("Project Atlas");
+    await expect(canvas.getByRole("button", { name: "Open supporting panels" })).toBeVisible();
+    await expect(canvas.queryByRole("dialog", { name: "Supporting panels" })).toBeNull();
+  },
+};
+
+export const MobileContextNoSelection: Story = {
+  parameters: {
+    viewport: { defaultViewport: "mobile1" },
+    msw: {
+      handlers: dashboardHandlers({
+        notes: [],
+        plugins: [
+          {
+            id: "core.pi-chat",
+            name: "Pi Chat",
+            enabled: true,
+            capabilities: ["saved-note-read", "vault-search"],
+          },
+        ],
+      }),
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await canvas.findByText("No note selected");
+    await userEvent.click(canvas.getByRole("button", { name: "Open supporting panels" }));
+    const drawer = await canvas.findByRole("dialog", { name: "Supporting panels" });
+    await userEvent.click(within(drawer).getByRole("tab", { name: "Context" }));
+    await expect(within(drawer).getAllByText("No note selected")).not.toHaveLength(0);
+  },
+};
+
+export const MobileContextInvalidYaml: Story = {
+  parameters: {
+    viewport: { defaultViewport: "mobile1" },
+    msw: { handlers: dashboardHandlers({ yamlParseError: "Unexpected sequence indentation" }) },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await canvas.findByDisplayValue("Project Atlas");
+    await userEvent.click(canvas.getByRole("button", { name: "Open supporting panels" }));
+    const drawer = await canvas.findByRole("dialog", { name: "Supporting panels" });
+    await userEvent.click(within(drawer).getByRole("tab", { name: "Context" }));
+    await expect(within(drawer).getByText("Unexpected sequence indentation")).toBeVisible();
+  },
+};
+
+export const MobilePiUnavailable: Story = {
+  parameters: {
+    viewport: { defaultViewport: "mobile1" },
+    msw: {
+      handlers: dashboardHandlers({
+        plugins: [
+          {
+            id: "core.pi-chat",
+            name: "Pi Chat",
+            enabled: true,
+            capabilities: ["saved-note-read", "vault-search"],
+          },
+        ],
+        piAgentStatus: {
+          pluginId: "core.pi-chat",
+          available: false,
+          running: false,
+          message: "Fixture Pi provider unavailable",
+        },
+      }),
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await canvas.findByDisplayValue("Project Atlas");
+    await userEvent.click(canvas.getByRole("button", { name: "Open supporting panels" }));
+    const drawer = await canvas.findByRole("dialog", { name: "Supporting panels" });
+    await userEvent.click(within(drawer).getByRole("tab", { name: "Context" }));
+    await expect(within(drawer).getByText("Fixture Pi provider unavailable")).toBeVisible();
+    await expect(within(drawer).getByLabelText("Pi chat prompt")).toBeDisabled();
+  },
+};
+
+export const MobilePiStreaming: Story = {
+  parameters: {
+    viewport: { defaultViewport: "mobile1" },
+    msw: {
+      handlers: dashboardHandlers({
+        plugins: [
+          {
+            id: "core.pi-chat",
+            name: "Pi Chat",
+            enabled: true,
+            capabilities: ["saved-note-read", "vault-search"],
+          },
+        ],
+        streamPiResponse: true,
+      }),
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await canvas.findByDisplayValue("Project Atlas");
+    await userEvent.click(canvas.getByRole("button", { name: "Open supporting panels" }));
+    const drawer = await canvas.findByRole("dialog", { name: "Supporting panels" });
+    await userEvent.click(within(drawer).getByRole("tab", { name: "Context" }));
+    const prompt = within(drawer).getByLabelText("Pi chat prompt");
+    await userEvent.type(prompt, "Summarize this fixture");
+    await userEvent.click(within(drawer).getByRole("button", { name: "Send" }));
+    await expect(await within(drawer).findByRole("button", { name: "Abort" })).toBeVisible();
   },
 };

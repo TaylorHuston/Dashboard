@@ -11,7 +11,7 @@ The Dashboard Stitch workbench is a visual reference for palette, typography, sp
 - Preserve the sense of working with files. The left pane remains a file browser rather than product navigation.
 - Make privileged and lifecycle state legible. Read-only, read-write, save, vault, service, validation, and selection states should be visible without becoming loud.
 - Design for repeated use. Favor compact controls, stable placement, and predictable pane dimensions.
-- Reconcile visual treatment in place. Do not derive routes, pane order, breakpoints, navigation, or interaction changes from a visual reference.
+- Reconcile visual treatment in place. Do not derive routes, pane order, breakpoints, navigation, or interaction changes from a visual reference. The accepted mobile drawer is a Dashboard-specific user decision, not a prototype import.
 
 ## Layout
 
@@ -31,8 +31,11 @@ Responsive behavior is part of the product contract:
 
 - Above `1120px`, render the established three-pane workbench.
 - At or below `1120px`, retain the file browser and editor while hiding the right pane.
-- At or below `760px`, retain the file browser as a bounded region stacked above the editor; do not replace it with a drawer, tabs, or a new navigation model.
-- Preserve current pane order and breakpoint behavior. Avoid horizontal overflow and truncate or wrap long paths, titles, and filenames within their existing regions.
+- At or below `760px`, keep the editor as the persistent primary surface and move supporting navigation/context into a modal drawer that slides from the left.
+- The mobile drawer uses two tabs: `Files` contains the current Dashboard/Settings, search, refresh, and tree/results content; `Context` contains the current Properties and enabled Pi chat content.
+- Size the drawer to `min(360px, calc(100vw - 48px))`, keep a dismissible scrim visible, and do not resize or shift the editor while it opens.
+- Preserve desktop/intermediate pane order and existing breakpoints. Avoid horizontal overflow and truncate or wrap long paths, titles, and filenames within their active region.
+- Mobile drawer state is ephemeral: first open defaults to `Files`, later opens restore the current-session tab, and reload resets to `Files`. It does not belong in `.dashboard/config.json`.
 
 ## Color Tokens
 
@@ -49,7 +52,8 @@ Use a neutral Zinc foundation with Steel Blue for action, information, and focus
   --color-text-primary: #f4f4f5;
   --color-text-secondary: #d4d4d8;
   --color-text-muted: #a1a1aa;
-  --color-action: #5d8db8;
+  --color-action: #3f6f99;
+  --color-action-foreground: #ffffff;
   --color-emphasis: #e58a3a;
   --color-success: #72a98f;
   --color-warning-surface: #332516;
@@ -72,8 +76,11 @@ Usage:
 - `--color-text-secondary`: supporting labels and metadata.
 - `--color-text-muted`: placeholders and low-emphasis context; verify contrast before use on interactive text.
 - `--color-action`: links, primary actions, information, focus rings, and active interactive emphasis.
+- `--color-action-foreground`: text and icons on filled action-blue controls.
 - `--color-emphasis`: rare attention cues, not a competing primary-action color.
 - `--color-success`, the warning surface/border/text trio, and the danger text/surface/border trio: lifecycle and validation states paired with text or icon cues.
+- Filled `--color-action` controls use `--color-action-foreground`; semantic success, warning, and danger colors do not inherit the action role.
+- Small technical values use `--color-text-secondary` rather than action blue so normal-text contrast remains at least 4.5:1 on the canvas.
 
 ## Typography
 
@@ -121,10 +128,11 @@ Recommended scale:
 
 ## Right Pane
 
-The right pane retains its existing note-scoped content, including properties and Pi chat. Do not turn the visual reference into a new inspector structure.
+The desktop right pane retains its existing note-scoped content, including properties and Pi chat. At or below 760px, the same content appears under the mobile drawer's `Context` tab. Do not turn either container into a new inspector structure.
 
 - Separate sections with spacing, alignment, and surface contrast rather than nested cards or routine dividers.
 - Preserve current collapse, resize, read-only property inspection, and chat interactions.
+- Closing the mobile drawer hides presentation only; it must not clear Properties, the chat transcript, or an active Pi run.
 - Reconcile empty, loading, streaming, complete, disabled, invalid, and unavailable states with the same token and control system.
 
 ## Controls, Icons, And Accessibility
@@ -136,6 +144,8 @@ The right pane retains its existing note-scoped content, including properties an
 - Use `Folder` / `FolderOpen` for collapsed and expanded file-tree directories, `FileText` for Markdown-note markers, `Folder` / `FileText` / `File` for directory-browser entry types, `SendHorizontal` for the compact Pi submit action, and `X` for compact dialog dismissal. Preserve bespoke domain symbols only when a generic icon would lose meaning.
 - Do not use emoji or mismatched text glyphs as interface icons.
 - Provide a clearly visible `:focus-visible` treatment on every interactive element.
+- Treat the mobile drawer as a named modal dialog with focus trap and focus return to its trigger. Use `tablist`, `tab`, and `tabpanel` semantics; support Left/Right and Home/End tab navigation; remove hidden tab panels from focus and the accessibility tree.
+- Provide an explicit close action and support `Escape` and scrim dismissal. File/search-result selection closes the drawer and returns the user to the editor; opening Settings closes the drawer before the dialog opens.
 - Keep state, validation, and save meaning available through text or iconography as well as color.
 - Maintain contrast across default, muted, disabled, hover, selected, focus, error, and read-only states.
 
@@ -153,6 +163,7 @@ Focus treatment:
 - Use approximately `150ms` for hover, press, focus, and compact control transitions.
 - Use up to `200ms` for existing pane, dialog, disclosure, and state transitions.
 - Animate sidebar grid tracks with the shared panel duration and a restrained ease-out; crossfade panel open/close icons with the control duration, keep pointer resizing immediate, and avoid moving the toggle itself.
+- Animate the mobile drawer transform and scrim opacity for up to `200ms` with a restrained ease-out. Do not require swipe gestures.
 - Animate opacity, color, border, and small transforms only when motion clarifies causality.
 - Do not add ambient animation or restructure interactions to showcase motion.
 - Under `prefers-reduced-motion: reduce`, remove non-essential transitions and preserve immediate, understandable state changes.
@@ -167,12 +178,13 @@ Every affected component should define and verify the states it can actually ent
 - Empty, populated, malformed, editing, and validation-failed property states.
 - Empty query, loading, results, no results, and failed search states.
 - Empty, ready, streaming, complete, cancelled, disabled, and unavailable Pi states.
+- Closed, opening, Files-active, Context-active, dismissing, breakpoint-closed, and reduced-motion-immediate mobile drawer states.
 
 State copy should be brief and direct, for example `Read-only fixture`, `Read-write`, `Saving...`, `Saved`, `Save failed`, and `API unavailable`.
 
 ## Avoid
 
-- Structural adoption of the Stitch workbench, including new pane roles, routes, tabs, drawers, or navigation.
+- Structural adoption of the Stitch workbench, including new pane roles, routes, bottom navigation, prototype-specific drawer anatomy, or unimplemented content. The accepted Dashboard-owned `Files` / `Context` mobile drawer is the sole exception.
 - Rounded card dashboards as the editor shell.
 - Decorative gradients, blobs, glass effects, or heavy persistent shadows.
 - A generic blue/purple AI-product palette.

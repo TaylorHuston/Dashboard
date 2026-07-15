@@ -10,6 +10,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { createPortal } from "react-dom";
 import {
   buildMarkdownNoteTree,
   type MarkdownNoteTreeNode,
@@ -20,6 +21,7 @@ import {
   FileText,
   Folder,
   FolderOpen,
+  Menu,
   PanelLeftClose,
   PanelLeftOpen,
   PanelRightClose,
@@ -119,6 +121,7 @@ type SidebarSide = "left" | "right";
 type EditorMode = "raw" | "rendered";
 type SaveState = "idle" | "saving" | "saved" | "error";
 type RenameState = "idle" | "renaming" | "renamed" | "error";
+type MobileDrawerTab = "files" | "context";
 
 interface PendingDiscardAction {
   actionLabel: string;
@@ -192,7 +195,10 @@ function errorMessage(error: unknown, fallback: string): string {
 
 function focusableElements(container: HTMLElement): HTMLElement[] {
   return Array.from(container.querySelectorAll<HTMLElement>(focusableSelector)).filter(
-    (element) => !element.hasAttribute("disabled") && element.getAttribute("aria-hidden") !== "true",
+    (element) =>
+      !element.hasAttribute("disabled") &&
+      element.getAttribute("aria-hidden") !== "true" &&
+      !element.closest("[hidden], [inert]"),
   );
 }
 
@@ -320,9 +326,18 @@ export function App() {
   const [sidebarLayout, setSidebarLayout] = useState<SidebarLayout>(defaultSidebarLayout);
   const [expandedDirectories, setExpandedDirectories] = useState<Set<string>>(() => new Set());
   const [pendingDiscardAction, setPendingDiscardAction] = useState<PendingDiscardAction | null>(null);
+  const [isMobileViewport, setIsMobileViewport] = useState(false);
+  const [isMobileDrawerOpen, setIsMobileDrawerOpen] = useState(false);
+  const [mobileDrawerTab, setMobileDrawerTab] = useState<MobileDrawerTab>("files");
   const fileBrowserRef = useRef<HTMLElement | null>(null);
+  const mobileDrawerTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const mobileFilesTabRef = useRef<HTMLButtonElement | null>(null);
+  const mobileContextTabRef = useRef<HTMLButtonElement | null>(null);
+  const focusEditorAfterMobileSelectionRef = useRef(false);
   const settingsButtonRef = useRef<HTMLButtonElement | null>(null);
   const settingsDialogRef = useRef<HTMLDivElement | null>(null);
+  const discardDialogRef = useRef<HTMLDivElement | null>(null);
+  const pendingDiscardReturnFocusRef = useRef<HTMLElement | null>(null);
   const directoryBrowserReturnFocusRef = useRef<HTMLElement | null>(null);
   const directoryDialogRef = useRef<HTMLDivElement | null>(null);
   const directoryBrowseRequestId = useRef(0);
@@ -541,6 +556,48 @@ export function App() {
   }, [sidebarLayout]);
 
   useEffect(() => {
+    const mobileQuery = window.matchMedia("(max-width: 760px)");
+    const syncMobileViewport = () => {
+      setIsMobileViewport(mobileQuery.matches);
+      if (!mobileQuery.matches) {
+        setIsMobileDrawerOpen(false);
+      }
+    };
+
+    syncMobileViewport();
+    mobileQuery.addEventListener("change", syncMobileViewport);
+    return () => mobileQuery.removeEventListener("change", syncMobileViewport);
+  }, []);
+
+  const closeMobileDrawer = useCallback((options: { restoreFocus?: boolean } = {}) => {
+    setIsMobileDrawerOpen(false);
+    if (options.restoreFocus !== false) {
+      window.setTimeout(() => mobileDrawerTriggerRef.current?.focus(), 0);
+    }
+  }, []);
+
+  const openMobileDrawer = useCallback(() => {
+    setIsMobileDrawerOpen(true);
+  }, []);
+
+  useEffect(() => {
+    if (!isMobileDrawerOpen) {
+      return;
+    }
+
+    const focusTimer = window.setTimeout(() => {
+      (mobileDrawerTab === "files" ? mobileFilesTabRef : mobileContextTabRef).current?.focus();
+    }, 0);
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    return () => {
+      window.clearTimeout(focusTimer);
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [isMobileDrawerOpen, mobileDrawerTab]);
+
+  useEffect(() => {
     if (!summary?.vaultRoot) {
       return;
     }
@@ -697,6 +754,7 @@ export function App() {
   const requestDraftDiscard = useCallback(
     (actionLabel: string, run: () => void | Promise<void>) => {
       if (hasUnsavedChanges) {
+        pendingDiscardReturnFocusRef.current = document.activeElement as HTMLElement | null;
         setPendingDiscardAction({ actionLabel, run });
         return;
       }
@@ -718,6 +776,44 @@ export function App() {
     setSaveMessage("");
     await pending.run();
   }
+
+  const cancelPendingDiscard = useCallback(() => {
+    setPendingDiscardAction(null);
+    window.setTimeout(() => {
+      const returnFocus = pendingDiscardReturnFocusRef.current;
+      if (returnFocus && document.contains(returnFocus)) {
+        returnFocus.focus();
+        return;
+      }
+
+      titleInputRef.current?.focus();
+    }, 0);
+  }, []);
+
+  useEffect(() => {
+    if (!pendingDiscardAction) {
+      return;
+    }
+
+    const focusTimer = window.setTimeout(() => {
+      focusableElements(discardDialogRef.current ?? document.body)[0]?.focus();
+    }, 0);
+    return () => window.clearTimeout(focusTimer);
+  }, [pendingDiscardAction]);
+
+  useEffect(() => {
+    if (
+      !focusEditorAfterMobileSelectionRef.current ||
+      !selectedNote ||
+      selectedNote.path !== selectedPath
+    ) {
+      return;
+    }
+
+    focusEditorAfterMobileSelectionRef.current = false;
+    const focusTimer = window.setTimeout(() => titleInputRef.current?.focus(), 0);
+    return () => window.clearTimeout(focusTimer);
+  }, [selectedNote, selectedPath]);
 
   useEffect(() => {
     void refresh();
@@ -802,10 +898,14 @@ export function App() {
 
   const closeSettings = useCallback(() => {
     setIsSettingsOpen(false);
-    window.setTimeout(() => settingsButtonRef.current?.focus(), 0);
-  }, []);
+    window.setTimeout(() => {
+      if (isMobileViewport) mobileDrawerTriggerRef.current?.focus();
+      else settingsButtonRef.current?.focus();
+    }, 0);
+  }, [isMobileViewport]);
 
   const openSettings = useCallback(() => {
+    setIsMobileDrawerOpen(false);
     setIsSettingsOpen(true);
   }, []);
 
@@ -978,6 +1078,104 @@ export function App() {
     if (!event.shiftKey && document.activeElement === last) {
       event.preventDefault();
       first.focus();
+    }
+  }
+
+  function handleDiscardDialogKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      cancelPendingDiscard();
+      return;
+    }
+
+    if (event.key !== "Tab" || !discardDialogRef.current) {
+      return;
+    }
+
+    const elements = focusableElements(discardDialogRef.current);
+    const first = elements[0];
+    const last = elements[elements.length - 1];
+    if (!first || !last) {
+      return;
+    }
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  }
+
+  function handleMobileDrawerKeyDown(event: KeyboardEvent<HTMLElement>) {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      closeMobileDrawer();
+      return;
+    }
+
+    if (event.key !== "Tab" || !fileBrowserRef.current) {
+      return;
+    }
+
+    const activePanel =
+      mobileDrawerTab === "files"
+        ? fileBrowserRef.current
+        : document.querySelector<HTMLElement>(".rightbar");
+    const elements = [
+      mobileFilesTabRef.current,
+      mobileContextTabRef.current,
+      ...focusableElements(activePanel ?? fileBrowserRef.current),
+    ].filter((element, index, values): element is HTMLElement =>
+      Boolean(element) && values.indexOf(element) === index,
+    );
+    const first = elements[0];
+    const last = elements[elements.length - 1];
+
+    if (!first || !last) {
+      return;
+    }
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  }
+
+  function selectMobileDrawerTab(tab: MobileDrawerTab) {
+    setMobileDrawerTab(tab);
+    window.setTimeout(() => {
+      (tab === "files" ? mobileFilesTabRef : mobileContextTabRef).current?.focus();
+    }, 0);
+  }
+
+  function closeMobileDrawerForNoteSelection() {
+    focusEditorAfterMobileSelectionRef.current = true;
+    closeMobileDrawer({ restoreFocus: false });
+    window.setTimeout(() => {
+      if (titleInputRef.current) {
+        focusEditorAfterMobileSelectionRef.current = false;
+        titleInputRef.current.focus();
+      }
+    }, 0);
+  }
+
+  function handleMobileTabKeyDown(event: KeyboardEvent<HTMLButtonElement>) {
+    const nextTab =
+      event.key === "Home"
+        ? "files"
+        : event.key === "End"
+          ? "context"
+          : event.key === "ArrowRight" || event.key === "ArrowLeft"
+            ? mobileDrawerTab === "files"
+              ? "context"
+              : "files"
+            : null;
+    if (nextTab) {
+      event.preventDefault();
+      selectMobileDrawerTab(nextTab);
     }
   }
 
@@ -1406,7 +1604,12 @@ export function App() {
             type="button"
             className={isSelected ? "tree-row file-row active" : "tree-row file-row"}
             style={depthStyle}
-            onClick={() => requestDraftDiscard(`open ${node.name}`, () => setSelectedPath(node.path))}
+            onClick={() =>
+              requestDraftDiscard(`open ${node.name}`, () => {
+                setSelectedPath(node.path);
+                if (isMobileViewport) closeMobileDrawerForNoteSelection();
+              })
+            }
             aria-current={isSelected ? "true" : undefined}
           >
             <span className="tree-file-marker" aria-hidden="true">
@@ -1423,7 +1626,10 @@ export function App() {
   }
 
   function selectSearchResult(result: DashboardSearchResult) {
-    requestDraftDiscard(`open ${result.title}`, () => setSelectedPath(result.path));
+    requestDraftDiscard(`open ${result.title}`, () => {
+      setSelectedPath(result.path);
+      if (isMobileViewport) closeMobileDrawerForNoteSelection();
+    });
   }
 
   function renderSearchResults() {
@@ -1471,6 +1677,9 @@ export function App() {
     );
   }
 
+  const FileBrowserElement = isMobileViewport ? "div" : "aside";
+  const ContextPanelElement = isMobileViewport ? "div" : "aside";
+
   return (
     <div
       className="app-shell"
@@ -1480,11 +1689,85 @@ export function App() {
       data-resizing={isSidebarResizing}
       data-readonly={summary?.readonly ?? false}
     >
-      <aside
-        ref={fileBrowserRef}
-        className={sidebarLayout.leftCollapsed ? "file-browser sidebar-collapsed" : "file-browser"}
-        aria-label="File browser"
+      <button
+        ref={mobileDrawerTriggerRef}
+        type="button"
+        className="mobile-drawer-trigger"
+        onClick={openMobileDrawer}
+        aria-label="Open supporting panels"
+        aria-haspopup="dialog"
+        aria-expanded={isMobileDrawerOpen}
+        aria-controls="mobile-supporting-panels"
+        aria-hidden={isMobileDrawerOpen ? true : undefined}
+        disabled={isMobileDrawerOpen}
+        inert={isMobileDrawerOpen ? true : undefined}
       >
+        <Menu className="ui-icon" aria-hidden="true" focusable="false" />
+      </button>
+      <button
+        type="button"
+        className="mobile-drawer-scrim"
+        data-state={isMobileDrawerOpen ? "open" : "closed"}
+        aria-label="Close supporting panels"
+        tabIndex={-1}
+        onClick={() => closeMobileDrawer()}
+      />
+      <FileBrowserElement
+        id={isMobileViewport ? "mobile-supporting-panels" : undefined}
+        ref={(element) => {
+          fileBrowserRef.current = element;
+        }}
+        className={sidebarLayout.leftCollapsed ? "file-browser sidebar-collapsed" : "file-browser"}
+        aria-label={isMobileViewport ? "Supporting panels" : "File browser"}
+        role={isMobileViewport ? "dialog" : "complementary"}
+        aria-modal={isMobileViewport && !pendingDiscardAction ? true : undefined}
+        data-mobile-open={isMobileDrawerOpen}
+        data-mobile-tab={mobileDrawerTab}
+        inert={pendingDiscardAction ? true : undefined}
+        onKeyDown={isMobileViewport ? handleMobileDrawerKeyDown : undefined}
+      >
+        <div className="mobile-drawer-header">
+          <div role="tablist" aria-label="Supporting panel sections">
+            <button
+              ref={mobileFilesTabRef}
+              type="button"
+              role="tab"
+              id="mobile-files-tab"
+              aria-selected={mobileDrawerTab === "files"}
+              aria-controls="mobile-files-panel"
+              tabIndex={mobileDrawerTab === "files" ? 0 : -1}
+              data-state={mobileDrawerTab === "files" ? "active" : "inactive"}
+              onClick={() => selectMobileDrawerTab("files")}
+              onKeyDown={handleMobileTabKeyDown}
+            >
+              Files
+            </button>
+            <button
+              ref={mobileContextTabRef}
+              type="button"
+              role="tab"
+              id="mobile-context-tab"
+              aria-selected={mobileDrawerTab === "context"}
+              aria-controls="mobile-context-panel"
+              tabIndex={mobileDrawerTab === "context" ? 0 : -1}
+              data-state={mobileDrawerTab === "context" ? "active" : "inactive"}
+              onClick={() => selectMobileDrawerTab("context")}
+              onKeyDown={handleMobileTabKeyDown}
+            >
+              Context
+            </button>
+          </div>
+          <button type="button" onClick={() => closeMobileDrawer()} aria-label="Close supporting panels">
+            <X className="ui-icon" aria-hidden="true" focusable="false" />
+          </button>
+        </div>
+        <div
+          id={isMobileViewport ? "mobile-files-panel" : undefined}
+          role={isMobileViewport ? "tabpanel" : undefined}
+          aria-labelledby={isMobileViewport ? "mobile-files-tab" : undefined}
+          hidden={isMobileViewport && mobileDrawerTab !== "files"}
+          className="mobile-files-panel"
+        >
         <button
           type="button"
           className="sidebar-toggle sidebar-toggle-persistent sidebar-toggle-left"
@@ -1496,7 +1779,7 @@ export function App() {
         >
           <SidebarToggleIcon side="left" collapsed={sidebarLayout.leftCollapsed} />
         </button>
-        {sidebarLayout.leftCollapsed ? (
+        {sidebarLayout.leftCollapsed && !isMobileViewport ? (
           <div className="sidebar-rail sidebar-rail-left" aria-label="Collapsed file browser controls">
             <button
               ref={settingsButtonRef}
@@ -1565,7 +1848,7 @@ export function App() {
             </section>
           </div>
         )}
-        {!sidebarLayout.leftCollapsed ? (
+        {!sidebarLayout.leftCollapsed && !isMobileViewport ? (
           <button
             type="button"
             className="sidebar-resize-handle sidebar-resize-handle-left"
@@ -1582,9 +1865,10 @@ export function App() {
             onKeyDown={(event) => handleResizeKeyDown("left", event)}
           />
         ) : null}
-      </aside>
+        </div>
+      </FileBrowserElement>
 
-      <main className="editor-shell">
+      <main className="editor-shell" inert={isMobileDrawerOpen ? true : undefined}>
         {error ? <div className="error-banner">{error}</div> : null}
 
         <section className="editor-wrap" aria-label="Markdown editor">
@@ -1724,9 +2008,17 @@ export function App() {
         </footer>
       </main>
 
-      <aside
+      {(() => {
+        const contextPanel = (
+      <ContextPanelElement
+        id={isMobileViewport ? "mobile-context-panel" : undefined}
         className={sidebarLayout.rightCollapsed ? "rightbar sidebar-collapsed" : "rightbar"}
         aria-label="Note properties"
+        role={isMobileViewport ? "tabpanel" : "complementary"}
+        aria-labelledby={isMobileViewport ? "mobile-context-tab" : undefined}
+        hidden={isMobileViewport && (!isMobileDrawerOpen || mobileDrawerTab !== "context")}
+        data-mobile-open={isMobileDrawerOpen}
+        onKeyDown={isMobileViewport ? handleMobileDrawerKeyDown : undefined}
       >
         <button
           type="button"
@@ -1739,7 +2031,7 @@ export function App() {
         >
           <SidebarToggleIcon side="right" collapsed={sidebarLayout.rightCollapsed} />
         </button>
-        {!sidebarLayout.rightCollapsed ? (
+        {!sidebarLayout.rightCollapsed || isMobileViewport ? (
           <div className="sidebar-content">
             <div className="rightbar-header">
               <h2>Context</h2>
@@ -1853,7 +2145,7 @@ export function App() {
             ) : null}
           </div>
         ) : null}
-        {!sidebarLayout.rightCollapsed ? (
+        {!sidebarLayout.rightCollapsed && !isMobileViewport ? (
           <button
             type="button"
             className="sidebar-resize-handle sidebar-resize-handle-right"
@@ -1870,7 +2162,15 @@ export function App() {
             onKeyDown={(event) => handleResizeKeyDown("right", event)}
           />
         ) : null}
-      </aside>
+      </ContextPanelElement>
+        );
+
+        if (isMobileViewport) {
+          return fileBrowserRef.current ? createPortal(contextPanel, fileBrowserRef.current) : null;
+        }
+
+        return contextPanel;
+      })()}
 
       {isSettingsOpen ? (
         <div className="modal-backdrop">
@@ -2081,18 +2381,21 @@ export function App() {
       {pendingDiscardAction ? (
         <div className="modal-backdrop">
           <div
+            ref={discardDialogRef}
             className="discard-dialog"
             role="dialog"
             aria-modal="true"
             aria-labelledby="discard-dialog-title"
             aria-describedby="discard-dialog-description"
+            tabIndex={-1}
+            onKeyDown={handleDiscardDialogKeyDown}
           >
             <h2 id="discard-dialog-title">Unsaved Changes</h2>
             <p id="discard-dialog-description">
               Discard your current draft to {pendingDiscardAction.actionLabel}?
             </p>
             <div className="dialog-actions">
-              <button type="button" onClick={() => setPendingDiscardAction(null)}>
+              <button type="button" onClick={cancelPendingDiscard}>
                 Keep Editing
               </button>
               <button
