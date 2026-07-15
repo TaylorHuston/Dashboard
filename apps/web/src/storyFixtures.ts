@@ -49,16 +49,50 @@ const selectedNote = {
 
 interface DashboardStoryOptions {
   readonly?: boolean;
+  notes?: typeof notes;
+  plugins?: Array<{
+    id: string;
+    name: string;
+    enabled: boolean;
+    capabilities: string[];
+  }>;
+  yamlParseError?: string | null;
+  searchResults?: Array<{
+    path: string;
+    title: string;
+    snippet: string | null;
+    mtimeIso: string;
+  }>;
+  searchError?: string;
+  saveError?: string;
+  piAgentStatus?: {
+    pluginId: string;
+    available: boolean;
+    running: boolean;
+    message: string;
+  };
+  streamPiResponse?: boolean;
 }
 
 export function dashboardHandlers(options: DashboardStoryOptions = {}) {
   const readonly = options.readonly ?? false;
+  const fixtureNotes = options.notes ?? notes;
+  const fixturePlugins =
+    options.plugins ??
+    [
+      {
+        id: "core.pi-chat",
+        name: "Pi Chat",
+        enabled: false,
+        capabilities: ["saved-note-read", "vault-search"],
+      },
+    ];
 
   return [
     http.get("/api/vault/summary", () =>
       HttpResponse.json({
         vaultRoot: "/fixtures/storybook-vault",
-        notes: notes.length,
+        notes: fixtureNotes.length,
         readonly,
         appState: {
           directoryPath: "/fixtures/storybook-vault/.dashboard",
@@ -67,28 +101,20 @@ export function dashboardHandlers(options: DashboardStoryOptions = {}) {
         },
       }),
     ),
-    http.get("/api/notes", () => HttpResponse.json(notes)),
+    http.get("/api/notes", () => HttpResponse.json(fixtureNotes)),
     http.get("/api/notes/read", ({ request }) => {
       const path = new URL(request.url).searchParams.get("path");
-      const note = notes.find((candidate) => candidate.path === path) ?? notes[0];
+      const note = fixtureNotes.find((candidate) => candidate.path === path) ?? fixtureNotes[0] ?? notes[0];
 
       return HttpResponse.json({
         ...selectedNote,
         ...note,
         content: note.path === notes[0].path ? sampleMarkdown : `# ${note.title}\n\nFixture content.`,
         yamlProperties: note.path === notes[0].path ? selectedNote.yamlProperties : [],
+        yamlParseError: options.yamlParseError ?? null,
       });
     }),
-    http.get("/api/plugins", () =>
-      HttpResponse.json([
-        {
-          id: "core.pi-chat",
-          name: "Pi Chat",
-          enabled: false,
-          capabilities: ["saved-note-read", "vault-search"],
-        },
-      ]),
-    ),
+    http.get("/api/plugins", () => HttpResponse.json(fixturePlugins)),
     http.get("/api/layout/sidebars", () =>
       HttpResponse.json({
         leftWidth: 270,
@@ -100,6 +126,48 @@ export function dashboardHandlers(options: DashboardStoryOptions = {}) {
     http.put("/api/layout/sidebars", async ({ request }) =>
       HttpResponse.json(await request.json()),
     ),
-    http.get("/api/search", () => HttpResponse.json([])),
+    http.get("/api/search", () =>
+      options.searchError
+        ? HttpResponse.json({ error: options.searchError }, { status: 503 })
+        : HttpResponse.json(options.searchResults ?? []),
+    ),
+    http.put("/api/notes/write", async ({ request }) => {
+      if (options.saveError) {
+        return HttpResponse.json({ error: options.saveError }, { status: 500 });
+      }
+
+      const body = (await request.json()) as { path: string; content: string };
+      const note = fixtureNotes.find((candidate) => candidate.path === body.path) ?? notes[0];
+      return HttpResponse.json({
+        ...selectedNote,
+        ...note,
+        content: body.content,
+        yamlParseError: null,
+      });
+    }),
+    http.get("/api/agent/status", () =>
+      HttpResponse.json(
+        options.piAgentStatus ?? {
+          pluginId: "core.pi-chat",
+          available: true,
+          running: false,
+          message: "Pi agent ready",
+        },
+      ),
+    ),
+    http.post("/api/agent/prompt", () => {
+      if (!options.streamPiResponse) {
+        return HttpResponse.text("Fixture Pi response");
+      }
+
+      return new HttpResponse(
+        new ReadableStream({
+          start(controller) {
+            controller.enqueue(new TextEncoder().encode("Working"));
+          },
+        }),
+      );
+    }),
+    http.post("/api/agent/abort", () => HttpResponse.json({ aborted: true })),
   ];
 }

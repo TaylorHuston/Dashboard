@@ -1,0 +1,140 @@
+---
+status: in_review
+---
+# Tasks: UI Cleanup and Reconciliation
+
+## Resume Here
+
+- Last completed action: `/sdd-apply` implemented and verified the visual-only reconciliation, representative state evidence, affected Epic truth, and broad regression gates on 2026-07-15
+- Next action: run `/sdd-review`, including Taylor's manual desktop and narrow-screen confirmation, before any closeout
+- Active branch/ref: `change/ui-cleanup-and-reconciliation`
+- Expected dirty files: none after the verified implementation and ledger commits
+- Known blockers: none; any proposed route, pane, breakpoint, navigation, control-placement, API, or workflow change is a stop condition requiring replan
+
+## Task Checklist
+
+### 1. Planning Quality
+
+- [x] 1.1 Confirm visual-only scope and preserve the existing three-pane flow, responsive behavior, navigation, and interactions.
+- [x] 1.2 Identify affected existing Stories across `DASH-E001` through `DASH-E004`; create no styling Epic or Story.
+- [x] 1.3 Map observable presentation expectations to existing Requirement and Scenario IDs.
+- [x] 1.4 Record light mode, shell redesign, mobile drawers/tabs, auth UI, and new knowledge/LLM capabilities as deferred.
+- [x] 1.5 Confirm scenario-mapped Storybook, deterministic E2E, accessibility, manual UI, and broad-gate evidence obligations.
+
+### 2. Experience Design
+
+- [x] 2.1 Audit the current rendered desktop and 390px layouts against the app style guide, shared foundation, and Dashboard Stitch reference.
+- [x] 2.2 Record **Preserve The Workbench** as the confirmed direction and retain stable reference IDs.
+- [x] 2.3 Resolve desktop, intermediate, and narrow responsive composition without changing current breakpoints or pane behavior.
+- [x] 2.4 Define the surface, typography, geometry, file-tree, search, icon, focus, motion, touch-target, and component-state contracts.
+- [x] 2.5 Record accessibility, contrast, reduced-motion, Storybook-state, and manual-confirmation obligations.
+- [x] 2.6 Reconcile the app-owned `docs/style-guide.md` with the confirmed direction.
+
+### 3. Implementation
+
+- [x] 3.1 Create `change/ui-cleanup-and-reconciliation` from `develop` before changing application code, dependencies, tests, or generated artifacts.
+- [x] 3.2 Add the browser-only Geist Sans, Geist Mono, and Lucide React dependencies using bundled font imports and named icon imports.
+- [x] 3.3 Implement `DASH-E001/DASH-012` R4/R4-S1 through R4-S4: shared tokens, typography, control geometry, icons, focus, motion, touch targets, and unchanged desktop/intermediate/narrow composition.
+- [x] 3.4 Reconcile `DASH-E001/DASH-001`, `DASH-002`, and `DASH-010`: directory dialog, file tree, search entry, Settings hierarchy, and their focus/selected/disabled/error states.
+- [x] 3.5 Reconcile `DASH-E001/DASH-004`, `DASH-005`, and `DASH-006`: mode controls, editor/empty states, save lifecycle, title editing, validation, read-only, and long-name presentation.
+- [x] 3.6 Reconcile `DASH-E002/DASH-003`, `DASH-E003/DASH-009`, and `DASH-E004/DASH-011`: property, search-result, and Pi chat state presentation.
+- [x] 3.7 Preserve all existing behavior, APIs, state transitions, pane order, breakpoints, resize/collapse persistence, and filesystem safety; stop and replan if implementation requires changing them.
+- [x] 3.8 Update affected Epic Scenario clauses, `Implemented By`, scenario-mapped `Verified By`, and real `Verification Gaps` after the production UI is reconciled.
+- [x] 3.9 Update `CHANGELOG.md` under `Unreleased / Changed` with a concise user-facing summary.
+
+### 4. Verification
+
+- [x] 4.1 Preserve and update Storybook Ready, ReadOnly, ServiceUnavailable, editor, and preview states.
+- [x] 4.2 Add or extend representative no-selection, dirty/save-failure, search/no-result/error, invalid-YAML, Pi-unavailable/streaming, and narrow-layout Storybook fixtures where needed for scenario evidence.
+- [x] 4.3 Run `pnpm test:storybook` and confirm interaction, accessibility, and contrast checks for the reconciled states.
+- [x] 4.4 Run fixture-scoped `pnpm test:e2e`; run `pnpm test:e2e:write` only for affected existing save, rename, or persisted-layout regressions.
+- [x] 4.5 Run `pnpm test`, `pnpm typecheck`, `pnpm build`, and `pnpm build-storybook` as broad supporting gates.
+- [x] 4.6 Confirm named Lucide imports are tree-shakeable, font assets are bundled locally, and the browser makes no external font request.
+- [x] 4.7 Capture fixture-backed desktop and 390px evidence for required component states; inspect focus, contrast, hierarchy, density, wrapping, overflow, and reduced motion.
+- [x] 4.8 Run scoped `sdd validate` and reconcile the active Change plus affected Epic truth.
+
+### 5. Review And Closeout
+
+- [ ] 5.1 Walk the user through manual desktop and narrow-screen confirmation and record `pending user`, `user confirmed`, or `accepted gap` consistently.
+- [ ] 5.2 Run `sdd-review` as the independent gate for visual direction, behavior preservation, Epic truth, tests, accessibility, docs, changelog, and branch readiness.
+- [ ] 5.3 Record a clean review in this ledger or create `review.md` for unresolved deficiencies.
+- [ ] 5.4 Address review findings or explicitly defer accepted non-blocking risks.
+- [ ] 5.5 Confirm proposal, design, tasks, style guide, affected Epics, changelog, and review state agree.
+- [ ] 5.6 Set `status: ready_to_close` only after implementation, evidence, manual confirmation, review, and integration gates pass.
+- [ ] 5.7 Merge and close only after explicit user authorization and the repository branch policy permit it.
+
+## Implementation Ledger
+
+| Date | Slice | Agent / Guidance | Files / Areas | Result | Commit / Ref |
+|---|---|---|---|---|---|
+| 2026-07-15 | Promoted Change planning reconciliation | main agent using `/sdd-change --plan` | proposal, design, tasks, current Epics, implementation, tests, PRD, supporting docs | Confirmed visual-only scope, affected existing Stories, observable Scenario mapping, technical approach, evidence plan, and release communication | working tree on `develop` |
+| 2026-07-15 | Experience convergence | main agent using `/sdd-design`, rendered fixture audit, app/shared visual guidance, and stable Stitch references | `design.md`, `tasks.md`, `docs/style-guide.md` | User-confirmed **Preserve The Workbench** direction recorded; structural prototype adoption explicitly excluded | working tree on `develop` |
+| 2026-07-15 | Apply Discovery and branch gate | main agent using `/sdd-apply`, project policy, Context7, component accessibility/token guidance, and TDD guidance | Change artifacts, repo guidance, dependencies, current dirty state | Scoped validation passed with no findings; expected planning dirt retained; implementation branch created before runtime edits | `change/ui-cleanup-and-reconciliation` |
+| 2026-07-15 | `DASH-E001/DASH-012` R4/R4-S1-R4-S4 foundation | delegated implementation using component accessibility/token guidance and TDD preservation checks; orchestrator-inspected diff | `apps/web/package.json`, `pnpm-lock.yaml`, `main.tsx`, `App.tsx`, `styles.css`, responsive E2E | Bundled Geist; named Lucide settings/disclosure icons; centralized Zinc/state tokens; shared geometry, focus, motion, and reduced-motion rules; exact pane order and 1120/760 composition preserved | uncommitted implementation candidate |
+| 2026-07-15 | Affected component-state reconciliation | delegated implementation using existing public fixtures and production components; orchestrator-inspected diff | `App.stories.tsx`, `storyFixtures.ts`, `App.tsx`, `styles.css` | Added deterministic representative state stories and reconciled directory, editor, metadata, search, save, and Pi presentation without changing production state machines or APIs | uncommitted implementation candidate |
+| 2026-07-15 | Epic and release reconciliation | main agent | affected Epic files, `CHANGELOG.md`, active Change ledger | Preserved existing Story and Scenario IDs; updated presentation clauses and evidence mappings; retained honest manual and live-provider gaps | uncommitted implementation candidate |
+| 2026-07-15 | Apply self-check remediation | delegated read-only UI, accessibility, security, dependency, and artifact reviews; main-agent remediation | visual state tokens, responsive selectors/E2E, style guide, Epic evidence prose, Change ledger | Separated hover and selected states, preserved collapsed responsive layouts, removed machine-local paths, narrowed overclaimed evidence, and reconciled style-guide contradictions | uncommitted implementation candidate |
+
+## Verification Ledger
+
+| Date | Check | Evidence Type | What It Proves | Result |
+|---|---|---|---|---|
+| 2026-07-15 | Fixture-scoped read-only desktop and 390px Playwright screenshots of the current app | rendered UI audit | Current desktop three-pane and narrow stacked composition are functional baseline behavior to preserve; Stitch differs structurally and remains visual reference only | passing design input |
+| 2026-07-15 | Current source, Storybook, E2E, style guide, shared foundation, PRD, Epic, and stable prototype-ID inspection | artifact and implementation audit | Planned presentation scope maps to existing UI-bearing Stories and current implementation surfaces without backend or data work | passing design input |
+| 2026-07-15 | Context7 official Lucide, Geist, and Fontsource guidance plus current package-registry checks | dependency design evidence | Named Lucide React imports are tree-shakeable; Fontsource variable packages support bundled Vite imports; current packages exist | passing design input |
+| 2026-07-15 | `sdd validate dashboard --repo spaces/code/dashboard-spike --change 2026-07-14-ui-cleanup-and-reconciliation --workspace "$WORKSPACE_ROOT" --json` | deterministic structural gate | Active Change shape and cross-artifact structural consistency before implementation | passed; 0 errors, 0 warnings |
+| 2026-07-15 | `pnpm --filter @dashboard/web typecheck` | broad supporting gate | Foundation imports, Lucide components, and production UI compile under the web TypeScript contract | passed |
+| 2026-07-15 | `pnpm --filter @dashboard/web test:storybook` | focused browser component gate | Existing Ready, ReadOnly, ServiceUnavailable, editor, and preview production-component stories remain accessible after the foundation change | passed; 8 tests in 3 files |
+| 2026-07-15 | `pnpm exec playwright test --grep "preserves the three-pane, intermediate, and stacked responsive workbench"` | deterministic E2E | Desktop three panes, intermediate right-pane hiding, 390px file-browser/editor stacking, 44px narrow controls, and no horizontal overflow remain intact | passed |
+| 2026-07-15 | raw-color scan plus `git diff --check` | source inspection / hygiene | Raw colors remain centralized in the global token layer and the implementation diff has no whitespace errors | passed |
+| 2026-07-15 | `pnpm --filter @dashboard/web test:storybook` | browser component gate | Ready, read-only, unavailable, editor/preview, no-selection, search, invalid-YAML, save-failure, and Pi state stories render through production components | passed; 16 tests in 3 files |
+| 2026-07-15 | `pnpm test:e2e` and `pnpm test:e2e:write` | deterministic browser regression gates | All 32 read-only and 7 write-fixture scenarios preserve navigation, editing, persistence, responsive behavior, local fonts, focus, and reduced motion | passed |
+| 2026-07-15 | `pnpm test`, `pnpm typecheck`, `pnpm build`, and `pnpm build-storybook` | broad supporting gates | Package tests, workspace contracts, production bundle, local font assets, and static Storybook remain healthy | passed; Vite reported only its non-blocking 500 kB chunk advisory |
+| 2026-07-15 | fixture-backed desktop and 390px screenshot inspection | rendered UI audit | Reconciled visual hierarchy is coherent while the existing three-pane and narrow stacked compositions remain intact without horizontal overflow | passed by implementation self-check; Taylor confirmation pending |
+| 2026-07-15 | delegated implementation self-check and focused regression rerun | independent review plus deterministic browser gates | UI/accessibility, dependency/security, and artifact findings were validated and remediated; collapsed intermediate/narrow layouts and distinct hover/selected states remain sound | passed; focused responsive E2E, 16 Storybook tests, typecheck, and build rerun clean |
+| 2026-07-15 | final scoped `sdd validate` | deterministic structural gate | Active Change status and cross-artifact structure are ready for independent review | passed; 0 errors, 0 warnings |
+
+## Manual Feedback
+
+| Date | Feedback | Classification | Action / Artifact Updates | Status |
+|---|---|---|---|---|
+| 2026-07-15 | Preserve Dashboard's current flow, responsive behavior, navigation, and interactions; reconcile only the visual system; use Stitch as visual reference, not structural redesign | requirement refinement / scope boundary / experience direction | proposal.md, design.md, tasks.md, `docs/style-guide.md` | incorporated |
+
+## Planning Updates
+
+| Date | Discovery | Classification | Planning Updates | Next Apply Starting Point |
+|---|---|---|---|---|
+| 2026-07-15 | Promoted draft contained visual tokens but no accepted outcome, Story ownership, Requirements, Scenarios, or structural boundary | in-scope refinement | Rewrote proposal/design/tasks around existing Story owners and the visual-only contract; created no new Epic or Story | `/sdd-apply` enabling dependencies, then `DASH-E001/DASH-012` R4/R4-S1-R4-S4 |
+
+## Manual UI Confirmation
+
+- Status: pending user
+- App URL / route: `http://127.0.0.1:5175/`
+- Required setup or test data: fixture-scoped read-only server with deterministic Pi state; write fixture only when confirming existing save/rename states
+- Steps for the user: inspect ready, read-only, no-selection, search, Settings, directory dialog, property, save lifecycle, title validation, sidebar, and Pi states at desktop and 390px width
+- Expected result: shared Zinc/Geist/Lucide visual system is coherent; focus and state distinctions remain clear; existing flow and responsive composition are unchanged; no horizontal overflow appears
+- Feedback that would change artifacts: any desired route, pane, breakpoint, control-placement, navigation, workflow, or prototype-structure change requires replan
+
+## Blockers / Open Questions
+
+- None block `/sdd-apply`.
+- Stop and route to `/sdd-change --replan` if visual implementation requires changing behavior, information architecture, responsive breakpoints, APIs, persistence, or safety semantics.
+
+## Closeout
+
+- Change status: in_review
+- Epic files updated: all affected existing Stories across `DASH-E001` through `DASH-E004` reconciled
+- Story labels/references and Requirement/Scenario IDs current: yes; all existing IDs preserved
+- Implemented By maps current: yes
+- Scenario-mapped Verified By maps current: yes, with manual and live-provider gaps retained where automation is insufficient
+- Superseded earlier Epic truth reconciled: yes
+- ADR status: not applicable
+- Release communication current: yes; `CHANGELOG.md` updated under `Unreleased / Changed`
+- `sdd-review` verdict: pending independent review
+- Review record: pending independent review
+- `review.md` findings resolved: not applicable before review
+- Planning updates resolved: yes
+- Manual UI confirmation status: pending user
+- PR / merge state: local implementation branch `change/ui-cleanup-and-reconciliation`; not reviewed or merged
+- Deferred scope accepted: yes
+- Change moved to `docs/changes/closed/`: no

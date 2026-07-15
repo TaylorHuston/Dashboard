@@ -14,6 +14,16 @@ import {
   buildMarkdownNoteTree,
   type MarkdownNoteTreeNode,
 } from "@dashboard/vault-core/markdown-note-tree";
+import {
+  CircleStop,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  RefreshCw,
+  Save,
+  Settings2,
+  X,
+} from "lucide-react";
 import { MarkdownEditor } from "./MarkdownEditor.js";
 import { MarkdownPreview } from "./MarkdownPreview.js";
 
@@ -220,32 +230,11 @@ function treeGroupId(directoryPath: string): string {
   )}`;
 }
 
-function SettingsIcon() {
-  return (
-    <svg className="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-      <path d="M4 7h4" />
-      <path d="M14 7h6" />
-      <circle cx="11" cy="7" r="3" />
-      <path d="M4 17h10" />
-      <path d="M20 17h0" />
-      <circle cx="17" cy="17" r="3" />
-    </svg>
-  );
-}
-
 function ChevronIcon({ direction }: { direction: "left" | "right" | "down" }) {
-  const points =
-    direction === "left"
-      ? "15 6 9 12 15 18"
-      : direction === "right"
-        ? "9 6 15 12 9 18"
-        : "6 9 12 15 18 9";
+  const Icon =
+    direction === "left" ? ChevronLeft : direction === "right" ? ChevronRight : ChevronDown;
 
-  return (
-    <svg className="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-      <polyline points={points} />
-    </svg>
-  );
+  return <Icon className="ui-icon" aria-hidden="true" focusable="false" />;
 }
 
 function FileMarkerIcon() {
@@ -1461,6 +1450,7 @@ export function App() {
       style={appShellStyle}
       data-left-collapsed={sidebarLayout.leftCollapsed}
       data-right-collapsed={sidebarLayout.rightCollapsed}
+      data-readonly={summary?.readonly ?? false}
     >
       <aside
         ref={fileBrowserRef}
@@ -1479,7 +1469,7 @@ export function App() {
               aria-expanded={isSettingsOpen}
               aria-controls="settings-dialog"
             >
-              <SettingsIcon />
+              <Settings2 className="ui-icon" aria-hidden="true" focusable="false" />
             </button>
             <button
               type="button"
@@ -1514,7 +1504,7 @@ export function App() {
                 aria-expanded={isSettingsOpen}
                 aria-controls="settings-dialog"
               >
-                <SettingsIcon />
+                <Settings2 className="ui-icon" aria-hidden="true" focusable="false" />
               </button>
             </div>
 
@@ -1537,7 +1527,8 @@ export function App() {
             <section className="tree-section">
               <div className="section-heading">
                 <h2>{isSearching ? "Search Results" : "Markdown Files"}</h2>
-                <button type="button" onClick={() => requestDraftDiscard("refresh the file list", () => refresh())}>
+                <button className="button-with-icon" type="button" onClick={() => requestDraftDiscard("refresh the file list", () => refresh())}>
+                  <RefreshCw className="ui-icon" aria-hidden="true" focusable="false" />
                   Refresh
                 </button>
               </div>
@@ -1648,19 +1639,34 @@ export function App() {
                 Rendered
               </button>
             </div>
-            <div className="save-toolbar" aria-live="polite">
+            <div
+              className="save-toolbar"
+              aria-live="polite"
+              aria-busy={saveState === "saving"}
+              data-dirty={hasUnsavedChanges}
+              data-save-state={saveState}
+            >
               {selectedNote && hasUnsavedChanges ? (
                 <button
                   type="button"
-                  className="save-button"
+                  className="save-button button-with-icon"
                   onClick={() => void saveDraft()}
                   disabled={saveState === "saving"}
                 >
+                  <Save className="ui-icon" aria-hidden="true" focusable="false" />
                   {saveState === "saving" ? "Saving" : "Save"}
                 </button>
               ) : null}
               {saveMessage ? (
-                <span className={saveState === "error" ? "save-message save-message-error" : "save-message"}>
+                <span
+                  className={
+                    saveState === "error"
+                      ? "save-message save-message-error"
+                      : saveState === "saved"
+                        ? "save-message save-message-saved"
+                        : "save-message"
+                  }
+                >
                   {saveMessage}
                 </span>
               ) : null}
@@ -1755,13 +1761,25 @@ export function App() {
                 <div className="pi-chat-header">
                   <h2 id="pi-chat-heading">Pi Chat</h2>
                   {chatState === "streaming" ? (
-                    <button type="button" onClick={() => void abortChatResponse()}>
+                    <button
+                      className="button-with-icon"
+                      type="button"
+                      onClick={() => void abortChatResponse()}
+                    >
+                      <CircleStop className="ui-icon" aria-hidden="true" focusable="false" />
                       Abort
                     </button>
                   ) : null}
                 </div>
 
-                <div className="pi-chat-status" role={chatState === "error" ? "alert" : "status"}>
+                <div
+                  className={
+                    piAgentStatus?.available === false
+                      ? "pi-chat-status pi-chat-status-unavailable"
+                      : "pi-chat-status"
+                  }
+                  role={chatState === "error" ? "alert" : "status"}
+                >
                   {piAgentStatus?.available === false
                     ? piAgentStatus.message
                     : selectedNote
@@ -1858,11 +1876,12 @@ export function App() {
                 </p>
               </div>
               <button
-                className="dialog-close"
+                className="dialog-close button-with-icon"
                 type="button"
                 onClick={closeSettings}
                 aria-label="Close settings"
               >
+                <X className="ui-icon" aria-hidden="true" focusable="false" />
                 Close
               </button>
             </div>
@@ -1929,12 +1948,13 @@ export function App() {
                 </p>
               </div>
               <button
-                className="dialog-close"
+                className="dialog-close button-with-icon"
                 type="button"
                 onClick={() => closeDirectoryBrowser()}
                 disabled={isConfirmingDirectory}
                 aria-label="Close directory browser"
               >
+                <X className="ui-icon" aria-hidden="true" focusable="false" />
                 Close
               </button>
             </div>

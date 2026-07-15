@@ -53,8 +53,8 @@ Candidate Stories are planning signals only. They are not accepted Epic/Story tr
 
 Status: verified
 Created: 2026-06-12
-Modified:
-Last verified: 2026-06-12
+Modified: 2026-07-15
+Last verified: 2026-07-15
 
 As a user, when I navigate to a note, I want to see all of its YAML properties in the Dashboard editor properties section, so that I can understand the note's Obsidian metadata without reading the raw frontmatter block first.
 
@@ -68,13 +68,15 @@ The system SHALL list every top-level YAML property from the selected note's lea
 
 - WHEN the selected Markdown note has YAML frontmatter
 - THEN the Properties section lists every top-level YAML property from the block
-- AND property names appear exactly as they appear in source.
+- AND property names appear exactly as they appear in source
+- AND compact interface labels remain visually distinct from technical property values.
 
 ###### Scenario R1-S2: Common YAML Values Are Readable
 
 - WHEN YAML properties include strings, numbers, booleans, dates, nulls, arrays, or nested objects
 - THEN Dashboard renders those values in a readable form
-- AND keeps the property order aligned with the source frontmatter.
+- AND keeps the property order aligned with the source frontmatter
+- AND structured values use the technical typography role without disrupting wrapping.
 
 ##### Requirement R2: Empty And Invalid Frontmatter States
 
@@ -90,7 +92,7 @@ The system SHALL show a clear empty state for notes without frontmatter and a cl
 
 - WHEN the selected note has invalid or unsupported YAML frontmatter
 - THEN the editor still shows the raw Markdown
-- AND the Properties section shows a visible parsing error.
+- AND the Properties section shows a visible, non-color-only parsing error.
 
 ###### Scenario R2-S3: Missing Closing Delimiter Does Not Parse Body Delimiters
 
@@ -122,6 +124,7 @@ The system SHALL keep the Properties section focused on note YAML properties, no
 | `apps/server/src/http.ts` | Supporting | `GET /api/notes/read` returns the extended `MarkdownNote` response from vault-core. Recheck when the note-read API response shape changes. |
 | `apps/web/src/App.tsx` | Primary | Renders selected note YAML properties, empty state, parse-error state, and value formatting in the Properties panel. Recheck when selected note state or the Properties panel changes. |
 | `apps/web/src/styles.css` | Supporting | Styles note YAML properties, wrapped values, empty states, and parse-error states. Recheck when the right sidebar or Properties panel layout changes. |
+| `apps/web/src/App.stories.tsx` and `apps/web/src/storyFixtures.ts` | Verification support | Provide deterministic production-component states for no selection and invalid YAML without reading a real vault. |
 | `test/fixtures/vault/Broken-YAML.md` | Fixture support | Provides invalid frontmatter for local browser/manual verification. Recheck when fixture-backed Properties panel scenarios change. |
 
 #### Verified By
@@ -137,10 +140,11 @@ The system SHALL keep the Properties section focused on note YAML properties, no
 | R1, R3 | `tests/e2e/dashboard-fixture.spec.ts` - `keeps mode switching keyboard accessible and selected note stable` | Switching editor modes keeps the selected note stable and keeps the `Note YAML` property panel visible for the selected note. | Passing |
 | R1, R2 | Manual API smoke `GET /api/notes/read?path=Dashboard.md`, `Today.md`, and `Broken-YAML.md` against fixture dev server | Fixture-backed local API returns YAML rows, explicit empty properties, and parse-error metadata for the three UI states without touching the real vault. | Passing |
 | R1, R2, R3 | Browser smoke `/` with `test/fixtures/vault` notes `Dashboard.md`, `Today.md`, and `Broken-YAML.md` | The Properties panel shows ordered YAML rows for a frontmatter note, replaces them with the empty state for a no-frontmatter note, shows a parse error for invalid YAML, keeps raw Markdown visible, and omits Dashboard app metadata from the panel. | Passing |
+| R1, R2-S1, R2-S2 | `apps/web/src/App.stories.tsx` - `Ready`, `NoSelection`, and `InvalidYaml` | Production Properties presentation distinguishes populated, empty/no-selection, and invalid-YAML states; invalid YAML remains visible without hiding the note editor. | Passing via `pnpm test:storybook` |
 
 #### Verification Gaps
 
-- No known verification gaps for accepted DASH-003 behavior. Current automated unit/API/E2E evidence covers parsing, API transport, fixture-backed visible YAML rows, and selected-note stability; recorded manual API/browser smoke covers no-frontmatter and invalid-frontmatter UI states.
+- Taylor manual confirmation is pending for the reconciled property typography, row density, empty state, and invalid-YAML treatment; the accepted metadata behavior remains automated and previously verified.
 
 #### Story Notes
 

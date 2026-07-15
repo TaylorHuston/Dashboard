@@ -54,8 +54,8 @@ Candidate Stories are planning signals only. They are not accepted Epic/Story tr
 
 Status: implemented
 Created: 2026-07-01
-Modified: 2026-07-01
-Last verified: 2026-07-01
+Modified: 2026-07-15
+Last verified: 2026-07-15
 
 As a local Dashboard user, I want to search my indexed Markdown notes from the UI, so that I can quickly open the note I need without manually navigating the directory tree.
 
@@ -70,7 +70,8 @@ The system SHALL provide a local search UI for the active Markdown root.
 - WHEN the user enters a non-empty search query
 - THEN Dashboard shows matching Markdown notes from the active root
 - AND each result identifies the note by title and relative path
-- AND matching body content includes a short local snippet when available.
+- AND matching body content includes a short local snippet when available
+- AND the 36px search control and flat result rows preserve a clear title, technical path, and snippet hierarchy.
 
 ###### Scenario R1-S2: Empty Query Clears Search Results
 
@@ -82,7 +83,8 @@ The system SHALL provide a local search UI for the active Markdown root.
 
 - WHEN a non-empty search query has no matches
 - THEN Dashboard shows a no-results state
-- AND the user can clear or change the query without changing the selected note.
+- AND the user can clear or change the query without changing the selected note
+- AND the no-results state is visually distinct from loading and failure.
 
 ##### Requirement R2: Local Indexed Search Source
 
@@ -114,7 +116,8 @@ The system SHALL open search results through the existing note loading and draft
 
 - WHEN the user selects a search result
 - THEN Dashboard reads that note through the existing local note API
-- AND the editor, title, selected path, and properties panel update to the selected note.
+- AND the editor, title, selected path, and properties panel update to the selected note
+- AND selection remains tonal while keyboard focus stays independently visible.
 
 ###### Scenario R3-S2: Unsaved Draft Guard Applies To Search Result Selection
 
@@ -143,6 +146,7 @@ The system SHALL keep search local, read-safe, and recoverable when the derived 
 
 - WHEN the search index is unavailable, stale, or fails to answer a query
 - THEN Dashboard shows a recoverable search error or stale-index state
+- AND the state is identifiable through error text and boundary treatment rather than color alone
 - AND the selected note and Markdown files remain unchanged.
 
 #### Implemented By
@@ -153,6 +157,7 @@ The system SHALL keep search local, read-safe, and recoverable when the derived 
 | `apps/server/src/http.ts` | Primary | Exposes the local `GET /api/search` endpoint against the active root and reports recoverable search/index failures without mutating Markdown files. |
 | `apps/web/src/App.tsx` | Primary | Owns the sidebar search input, debounced local query flow, result rendering, loading/empty/error states, and search-result selection through the existing draft-discard guard. |
 | `apps/web/src/styles.css` | Supporting | Keeps result titles, paths, and snippets legible in the sidebar without horizontal overflow. |
+| `apps/web/src/App.stories.tsx` and `apps/web/src/storyFixtures.ts` | Verification support | Provide deterministic production-component result, no-result, and recoverable-error presentation states. |
 | `packages/vault-core/src/index.test.ts` | Verification support | Covers indexed title/path/body search, deleted database rebuild, stale path repair, write/rename refreshes, and empty/punctuation-only query safety. |
 | `apps/server/src/http.test.ts` | Verification support | Covers the search endpoint contract, active-root scoping, read-only compatibility, empty query behavior, and index failure recovery. |
 | `tests/e2e/dashboard-fixture.spec.ts` | Verification support | Covers visible search results, result selection, no-results recovery, clearing search back to the tree, and unsaved-draft protection on result selection. |
@@ -174,11 +179,12 @@ The system SHALL keep search local, read-safe, and recoverable when the derived 
 | R1-S1, R2-S1, R3-S1 | `tests/e2e/dashboard-fixture.spec.ts` - `searches indexed note title, path, and body text then opens a result` | The UI finds fixture notes by title, relative path, and body text, shows title/path/snippet result data, and opens a selected result. | Passing via `pnpm exec playwright test --grep "search"` |
 | R1-S2, R1-S3 | `tests/e2e/dashboard-fixture.spec.ts` - `recovers from no search results and restores the file tree when cleared` | No-results state is visible and clearing the query restores the normal Markdown tree. | Passing via `pnpm exec playwright test --grep "search"` |
 | R3-S2 | `tests/e2e/dashboard-fixture.spec.ts` - `protects unsaved edits when selecting a search result` | Search result selection uses the same unsaved-change confirmation as tree selection. | Passing via `pnpm exec playwright test --grep "search"` |
+| R1-S1, R1-S3, R4-S3 | `apps/web/src/App.stories.tsx` - `SearchResults`, `SearchNoResults`, and `SearchError` | Production search presentation preserves title/path/snippet anatomy and distinguishes results, no matches, and recoverable failures without changing the selected note workflow. | Passing via `pnpm test:storybook` |
 | R1-R4 | `pnpm typecheck` | TypeScript remains valid across vault-core, server, and web packages after adding the search contract and UI. | Passing |
 
 #### Verification Gaps
 
-- Taylor manual UI acceptance is still pending before promotion from `implemented` to `verified`.
+- Taylor manual UI acceptance is still pending for reconciled search density, focus/selection distinction, and result/error hierarchy before promotion from `implemented` to `verified`.
 - Current search is basic local title/path/body full-text search only; command palette search, saved queries, filters/facets, backlinks, semantic search, embeddings, and relation-aware discovery remain deferred.
 
 #### Story Notes

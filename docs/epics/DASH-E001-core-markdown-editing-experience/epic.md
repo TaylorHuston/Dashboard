@@ -79,8 +79,8 @@ Candidate Stories are planning signals only. They are not accepted Epic/Story tr
 
 Status: implemented
 Created: 2026-06-11
-Modified: 2026-07-02
-Last verified: 2026-07-02
+Modified: 2026-07-15
+Last verified: 2026-07-15
 
 As a user, I want to browse for and choose a local directory from the UI, so that Dashboard can surface the Markdown files in that directory without requiring a command-line restart or environment variable edit.
 
@@ -104,7 +104,7 @@ The system SHALL make the currently active local directory and read-only/read-wr
 
 ##### Requirement R2: Modal Directory Browsing
 
-The system SHALL let the user open an in-app directory browser, inspect local directories, and navigate without activating a new root until confirmation.
+The system SHALL let the user open an in-app directory browser, inspect local directories, and navigate without activating a new root until confirmation, using the shared dialog hierarchy, control geometry, and visible keyboard focus.
 
 ###### Scenario R2-S1: Open And Cancel Directory Browser
 
@@ -133,6 +133,7 @@ The system SHALL reject invalid, missing, unreadable, or non-directory selection
 
 - WHEN the user confirms a browsed directory that no longer exists
 - THEN the modal shows a visible filesystem error
+- AND the error remains identifiable through text and boundary treatment rather than color alone
 - AND the previously active directory remains active
 - AND the previously loaded Markdown content remains visible.
 
@@ -168,6 +169,7 @@ The system SHALL validate selected directories before use and keep Markdown read
 | `packages/vault-core/src/index.test.ts` | Verification support | Recheck when directory validation, one-level browsing, Markdown eligibility, or Markdown-only file surfacing tests change. |
 | `apps/web/src/App.tsx` | Primary | Recheck when Settings, the modal directory browser, confirm/cancel behavior, active directory state, or reload behavior changes. |
 | `apps/web/src/styles.css` | Supporting | Recheck when Settings layout, modal layout, directory rows, path breadcrumbs, focus states, or validation states change. |
+| `apps/web/src/App.stories.tsx` and `apps/web/src/storyFixtures.ts` | Verification support | Exercise ready, no-selection, read-only, and unavailable Settings/control states through fixture-only public APIs. |
 
 #### Verified By
 
@@ -186,10 +188,11 @@ The system SHALL validate selected directories before use and keep Markdown read
 | R2-S3 | Manual `/` - choose a sibling temp directory through the modal browser | The user can confirm a sibling local directory and see active directory, Markdown list, note counter, selected editor state, and read-only mode reload from that directory. | Passing |
 | R2-S1, R2-S2 | Manual `/` - cancel after browsing away from the active directory | Cancel closes the modal, restores focus to Choose, keeps the active directory unchanged, and keeps loaded Markdown content visible. | Passing |
 | R3-S1 | Manual `/` - confirm a browsed directory that was removed before activation | The modal shows a visible filesystem error, stays open for correction, keeps the active directory unchanged, and preserves loaded Markdown content. | Passing |
+| R1-S1 | `apps/web/src/App.stories.tsx` - `Ready`, `ReadOnly`, and `ServiceUnavailable` | Production Settings entry and workbench status surfaces retain accessible labels and visible read-only/unavailable presentation without changing activation behavior. | Passing via `pnpm test:storybook` |
 
 #### Verification Gaps
 
-- Taylor manual UI acceptance is pending for the revised Settings entry path.
+- Taylor manual UI acceptance is pending for the revised Settings entry path and reconciled dialog hierarchy, focus, disabled, and recovery presentation.
 - Removed-directory recovery remains covered by earlier recorded manual browser evidence; add deterministic E2E if this recovery path changes again.
 
 #### Story Notes
@@ -202,8 +205,8 @@ The system SHALL validate selected directories before use and keep Markdown read
 
 Status: verified
 Created: 2026-06-11
-Modified:
-Last verified: 2026-06-12
+Modified: 2026-07-15
+Last verified: 2026-07-15
 
 As a user, I want the left sidebar file browser to show Markdown files in a directory tree, so that I can understand which directory each file belongs to and expand or collapse directories as I navigate.
 
@@ -211,7 +214,7 @@ As a user, I want the left sidebar file browser to show Markdown files in a dire
 
 ##### Requirement R1: Directory-First Markdown Tree
 
-The system SHALL present Markdown notes as a directory tree rooted at the active local directory.
+The system SHALL present Markdown notes as a compact directory tree rooted at the active local directory, with 28px desktop rows, quiet markers, wrapped labels, and 12px depth indentation.
 
 ###### Scenario R1-S1: Nested Markdown Files Render As A Tree
 
@@ -283,6 +286,7 @@ The system SHALL expose directory expansion, file selection, focus, and selected
 
 - WHEN a Markdown file is selected
 - THEN the selected state is visible
+- AND keyboard focus remains independently visible from the tonal selected state
 - AND assistive technology can identify the current file.
 
 #### Implemented By
@@ -291,6 +295,7 @@ The system SHALL expose directory expansion, file selection, focus, and selected
 |---|---|---|
 | `apps/web/src/App.tsx` | Primary | Renders the expandable/collapsible Markdown directory tree, selected-file visibility, selection-triggered ancestor expansion, manual collapse behavior, and active-directory reset behavior. |
 | `apps/web/src/styles.css` | Supporting | Styles tree indentation, selected/focused file rows, directory toggle states, and compact sidebar layout. |
+| `apps/web/src/App.stories.tsx` and `apps/web/src/storyFixtures.ts` | Verification support | Exercise ready, no-selection, and search-adjacent production tree states with accessibility checks. |
 | `apps/web/package.json` | Supporting | Declares the web app dependency on the browser-safe vault-core tree helper subpath. |
 | `packages/vault-core/src/markdown-note-tree.ts` | Supporting | `buildMarkdownNoteTree` converts flat Markdown note paths into sorted directory and file nodes; recheck when note path normalization or tree grouping changes. |
 | `packages/vault-core/src/index.ts` | Supporting | Re-exports the tree helper from the package root for existing server/test imports and skips dependency/generated directories during Markdown scans. |
@@ -313,11 +318,12 @@ The system SHALL expose directory expansion, file selection, focus, and selected
 | R1, R2, R3, R4 | Browser smoke `/` with mocked nested Markdown API responses | Directory rows expand/collapse with `aria-expanded`, nested file selection loads the editor, selected ancestors remain expanded after refresh, and sibling files display alphabetically. | Passing |
 | R2-S1, R2-S2, R3-S3 | Browser smoke `/` with `test/fixtures/vault` and `test/fixtures/alternate-vault` | Real local API fixture files render as a tree, `Roadmap.md` loads from a nested directory, `Alpha.md` sorts before `beta.md`, Refresh preserves selected ancestor expansion, and switching roots through `Choose` clears stale directory expansion/selection. | Passing |
 | R2-S3 | Browser smoke `/` after selecting `Areas/Deep/Roadmap.md` | A selected file's parent directory can still be collapsed manually; collapsed `Deep` hides `Roadmap.md`, and collapsed `Areas` hides its child files. | Passing |
-| R1-S2 | Manual API smoke `PUT /api/vault/root` to `/Users/taylor/src/my-life/my-vault`, then `GET /api/notes` by count only | Full-vault scans skip high-churn generated/dependency directories and return note metadata without dumping the response body. | Passing |
+| R1-S2 | Manual API smoke `PUT /api/vault/root` to a representative `<vault-root>`, then `GET /api/notes` by count only | Full-vault scans skip high-churn generated/dependency directories and return note metadata without dumping the response body. | Passing |
+| R1, R4 | `apps/web/src/App.stories.tsx` - `Ready` and `NoSelection` | Production file navigation and its no-notes state remain readable and accessible under the reconciled compact visual foundation. | Passing via `pnpm test:storybook` |
 
 #### Verification Gaps
 
-- No known verification gaps for accepted DASH-002 behavior. Current automated E2E covers nested tree browsing, selected-file loading, selected-state visibility, and unsaved-edit guards; recorded browser smoke covers root-switch reset behavior and manual collapse of selected-file ancestors.
+- Taylor manual confirmation is pending for reconciled tree density, long-name wrapping, quiet markers, and selected-versus-focused distinction; accepted browse behavior remains automated and previously verified.
 
 #### Story Notes
 
@@ -325,14 +331,14 @@ The system SHALL expose directory expansion, file selection, focus, and selected
 - User-driven left-sidebar collapse from `DASH-012` is an intentional workbench state. This Story requires the tree to be available when the file browser is expanded, and collapse/expand must not reset tree selection or useful expansion state.
 - The web app imports `@dashboard/vault-core/markdown-note-tree` instead of the package root so browser builds do not pull Node filesystem modules into the client bundle.
 - No in-repo web component test harness exists yet; browser-level Playwright smoke checks covered the required UI interaction behavior for this Story.
-- `verified` status and `last_verified: 2026-06-12` record Taylor acceptance of the current directory tree file browser behavior. A separate acceptance walkthrough report was not found during the 2026-06-17 Story verification fix pass.
+- Historical `verified` status from 2026-06-12 records Taylor acceptance of the directory tree behavior. Automated presentation evidence was refreshed on 2026-07-15; manual acceptance of the reconciled visuals remains the gap above.
 
 ### Story DASH-004: Toggle Rendered and Raw Markdown
 
 Status: implemented
 Created: 2026-06-12
-Modified:
-Last verified:
+Modified: 2026-07-15
+Last verified: 2026-07-15
 
 As a user, when I view a note, I want to toggle between a rendered view and a raw Markdown view, so that I can either read the note comfortably or inspect and edit the exact Markdown source.
 
@@ -340,7 +346,7 @@ As a user, when I view a note, I want to toggle between a rendered view and a ra
 
 ##### Requirement R1: Mode Toggle Availability
 
-The system SHALL provide clear raw Markdown and rendered Markdown mode controls when a Markdown note is selected.
+The system SHALL provide clear raw Markdown and rendered Markdown mode controls with shared compact geometry and independently visible pressed, hover, focus, and disabled states when a Markdown note is selected.
 
 ###### Scenario R1-S1: Raw Mode Is Available By Default
 
@@ -395,6 +401,7 @@ The system SHALL preserve selected file, draft content, focus predictability, an
 - WHEN the Rendered control is focused and activated from the keyboard
 - THEN the selected file stays stable
 - AND the active mode is exposed
+- AND the active/pressed treatment remains distinct from keyboard focus
 - AND selected-note YAML properties remain visible.
 
 ###### Scenario R4-S2: Unsupported Markdown Does Not Crash
@@ -436,11 +443,12 @@ The system SHALL preserve selected file, draft content, focus predictability, an
 | R4-S2 | `tests/e2e/dashboard-fixture.spec.ts` - `keeps unsupported Obsidian syntax readable and raw mode available` | Dataview fenced-code syntax stays readable in rendered mode and remains available as exact source in raw mode. | Passing |
 | R1-S2 | `tests/e2e/dashboard-fixture.spec.ts` - `shows empty states in both editor modes when no note is selected` | Raw and rendered modes both show a clear no-note-selected empty state when the Markdown list is empty. | Passing |
 | R1, R3, R4 | `pnpm test:storybook` - `Application/Workbench`, `Markdown/Editor`, and `Markdown/Preview` stories | Production raw/rendered surfaces and fixture-backed workbench states render in Chromium, expose named editing controls and task states, pass interaction assertions, and pass automated accessibility checks. | Passing |
+| R1-S2 | `apps/web/src/App.stories.tsx` - `Ready` and `NoSelection`; `apps/web/src/MarkdownPreview.stories.tsx` - `NoSelection` | Production mode controls and empty states remain readable and accessible under the reconciled visual foundation. | Passing via `pnpm test:storybook` |
 
 #### Verification Gaps
 
 - No known implementation-readiness gaps for DASH-004 after the rendered bullet-list repair.
-- Taylor acceptance is still pending before this Story can move from `implemented` to `verified`.
+- Taylor acceptance is still pending for reconciled mode-control and empty-state presentation before this Story can move from `implemented` to `verified`.
 - Wikilink linking/rendering remains intentionally out of scope for DASH-004 because current Story notes defer full Obsidian semantic rendering; create or revise a follow-up Story if wikilinks should become navigable/rendered links.
 
 #### Story Notes
@@ -455,8 +463,8 @@ The system SHALL preserve selected file, draft content, focus predictability, an
 
 Status: implemented
 Created: 2026-06-12
-Modified:
-Last verified:
+Modified: 2026-07-15
+Last verified: 2026-07-15
 
 As a user, I want to open a note in edit mode, edit its Markdown content, and explicitly save my changes, so that I can update local Markdown notes from Dashboard without leaving the app.
 
@@ -486,7 +494,7 @@ The system SHALL let the user edit the selected note's Markdown draft in raw and
 
 ##### Requirement R2: Explicit Save Flow
 
-The system SHALL show a visible save action when the current draft differs from the saved baseline and update that baseline after a successful local API save.
+The system SHALL show a visible save action when the current draft differs from the saved baseline, distinguish dirty, saving, and saved lifecycle presentation through text and icon/state treatment, and update that baseline after a successful local API save.
 
 ###### Scenario R2-S1: Dirty Draft Shows Save Action
 
@@ -515,7 +523,7 @@ The system SHALL block unsafe writes, preserve unsaved drafts on failures, and a
 
 - WHEN the server is read-only and the user tries to save
 - THEN Dashboard blocks the write before a note write request occurs
-- AND shows a clear read-only message
+- AND shows a clear, non-color-only read-only message and unavailable action state
 - AND keeps the local draft visible.
 
 ###### Scenario R3-S2: Save Failure Keeps Draft
@@ -523,7 +531,7 @@ The system SHALL block unsafe writes, preserve unsaved drafts on failures, and a
 - WHEN a local API save fails
 - THEN Dashboard leaves the draft visible
 - AND keeps the save action available
-- AND shows a recoverable error.
+- AND shows a recoverable error through text and error boundary treatment.
 
 ###### Scenario R3-S3: File Selection Protects Unsaved Draft
 
@@ -558,7 +566,7 @@ The system SHALL keep editing and saving local to the selected Markdown director
 | `playwright.config.ts` | Current supporting | Copies the fixture vault to an ignored temporary write-mode root when `DASHBOARD_READONLY=false`. |
 | `apps/web/src/MarkdownPreview.tsx` | Current supporting | Provides rendered empty states when no note is selected. |
 | `apps/web/src/MarkdownEditor.stories.tsx` | Current verification support | Exercises accessible raw and rendered production editor states in Chromium. |
-| `apps/web/src/App.stories.tsx` | Current verification support | Exercises ready and read-only editing surfaces without a live API or real vault. |
+| `apps/web/src/App.stories.tsx` and `apps/web/src/storyFixtures.ts` | Current verification support | Exercise ready, read-only, dirty draft, and save-failure production states without a live API or real vault. |
 | `apps/server/src/http.ts` | Current partial support | Existing `PUT /api/notes/write` endpoint can save Markdown when the server is not read-only. |
 | `packages/vault-core/src/index.ts` | Current partial support | Existing `writeMarkdownNote` preserves raw content writes under the active directory root. |
 | `tests/e2e/dashboard-fixture.spec.ts` | Current verification support | Covers raw edit dirty-state save, explicit local API write, post-save baseline reset, and persistence after reload in write mode. |
@@ -579,11 +587,12 @@ The system SHALL keep editing and saving local to the selected Markdown director
 | R1-R4 | Full read-only browser suite | Existing directory selection, tree browsing, properties, rendered/raw behavior, read-only blocking, draft protection, and empty states still pass. | Passing via `pnpm test:e2e` |
 | R2, R3 | Full write-mode browser suite | Write-mode save success and save failure recovery pass against an isolated fixture copy. | Passing via `pnpm test:e2e:write` |
 | R1, R3, R4 | `pnpm test:storybook` - raw/rendered editor and workbench stories | Production editors expose accessible names, rendered task controls expose readable state labels, low-contrast editor metadata is rejected by the automated gate, and ready/read-only fixtures pass in Chromium. | Passing |
+| R2-S1, R3-S2 | `apps/web/src/App.stories.tsx` - `DirtySaveFailure` | A dirty draft exposes the named Save action, a failed save preserves both draft and action, and recoverable failure copy remains visible in the production component. | Passing via `pnpm test:storybook` |
 
 #### Verification Gaps
 
 - No known implementation-readiness gaps remain.
-- Taylor acceptance is still pending before this Story can move from `implemented` to `verified`.
+- Taylor acceptance is still pending for dirty/saving/saved/read-only/failure presentation before this Story can move from `implemented` to `verified`.
 
 #### Story Notes
 
@@ -599,8 +608,8 @@ The system SHALL keep editing and saving local to the selected Markdown director
 
 Status: implemented
 Created: 2026-06-30
-Modified: 2026-07-02
-Last verified: 2026-07-02
+Modified: 2026-07-15
+Last verified: 2026-07-15
 
 As a user, I want to rename the selected note from its title, so that I can correct or clarify note names without leaving the Dashboard editor.
 
@@ -608,7 +617,7 @@ As a user, I want to rename the selected note from its title, so that I can corr
 
 ##### Requirement R1: Editable Selected Note Title
 
-The system SHALL let the user edit the selected note title from the editor header and submit or cancel the rename without editing note body content.
+The system SHALL let the user edit the selected note title from the editor header and submit or cancel the rename with shared input, action, focus, and disabled treatment without editing note body content.
 
 ###### Scenario R1-S1: Submit A New Title
 
@@ -651,7 +660,7 @@ The system SHALL reject unsafe or unavailable rename targets while preserving th
 ###### Scenario R2-S3: Invalid Title Fails Before Unsafe Write
 
 - WHEN the submitted title is empty, includes a path separator, escapes the active directory, or is not a Markdown note filename
-- THEN Dashboard rejects the title with a visible error
+- THEN Dashboard rejects the title with a visible, non-color-only error
 - AND no filesystem rename occurs.
 
 ##### Requirement R3: Rename State Coherence
@@ -696,6 +705,7 @@ The system SHALL present long note names without incoherent clipping, overlap, o
 | `apps/server/src/http.ts` | Primary | Exposes `PUT /api/notes/rename` and enforces read-only mode before mutation. |
 | `apps/web/src/App.tsx` | Primary | Owns editable title state, submit/cancel/no-op behavior, read-only client blocking, recoverable errors, selected-path refresh, and unsaved draft preservation after rename. |
 | `apps/web/src/styles.css` | Supporting | Styles the editable title control, title status messages, and long-name overflow treatment. |
+| `apps/web/src/App.stories.tsx` and `apps/web/src/storyFixtures.ts` | Verification support | Exercise ready and read-only production title controls under the reconciled visual foundation. |
 | `packages/vault-core/src/index.test.ts` | Verification support | Covers rename success, collisions, invalid titles, path separators, non-Markdown paths, and preservation of the original note on failure. |
 | `apps/server/src/http.test.ts` | Verification support | Covers API read-only blocking, read-write rename success, post-rename listing, and collision 400 responses. |
 | `tests/e2e/dashboard-fixture.spec.ts` | Verification support | Covers browser title rename, cancel/no-op/read-only behavior, collision recovery, unsaved draft preservation, selected tree refresh, and long-name layout. |
@@ -715,10 +725,11 @@ The system SHALL present long note names without incoherent clipping, overlap, o
 | R4 | `tests/e2e/dashboard-fixture.spec.ts` - `keeps long note names identifiable without horizontal overflow @write` | A long renamed title remains visible without textarea clipping, the tree row wraps without label clipping while exposing the full filename through `title`, and the page does not horizontally overflow at a narrow viewport. | Passing via `pnpm test:e2e:write` |
 | R1, R2 | `packages/vault-core/src/index.test.ts` - rename cases | Vault-core renames Markdown files under the active root and rejects collisions, empty titles, path separators, and non-Markdown source paths before unsafe writes. | Passing via `pnpm test` |
 | R2, R3 | `apps/server/src/http.test.ts` - rename API cases | The local API blocks rename in read-only mode, permits read-write rename, updates note listing after rename, and returns recoverable collision errors. | Passing via `pnpm test` |
+| R1, R2-S1 | `apps/web/src/App.stories.tsx` - `Ready` and `ReadOnly` | The production title region retains shared geometry and visible read-only presentation without changing rename behavior. | Passing via `pnpm test:storybook` |
 
 #### Verification Gaps
 
-- Taylor manual UI confirmation is pending before this Story can move from `implemented` to `verified`.
+- Taylor manual UI confirmation is pending for reconciled title, validation, read-only, and long-name presentation before this Story can move from `implemented` to `verified`.
 
 #### Story Notes
 
@@ -990,8 +1001,8 @@ The system SHALL make index freshness failures recoverable without treating SQLi
 
 Status: implemented
 Created: 2026-07-02
-Modified: 2026-07-02
-Last verified: 2026-07-02
+Modified: 2026-07-15
+Last verified: 2026-07-15
 
 As a local Dashboard user, I want a settings panel for app-level local state and controls, so that browsing and editing stay focused while configuration details remain discoverable.
 
@@ -999,7 +1010,7 @@ As a local Dashboard user, I want a settings panel for app-level local state and
 
 ##### Requirement R1: Settings Entry Point
 
-The system SHALL expose Settings from a gear icon in the left sidebar, including when the file browser content is collapsed.
+The system SHALL expose Settings from a named vector gear icon with a visible keyboard focus state in the left sidebar, including when the file browser content is collapsed.
 
 ###### Scenario R1-S1: Gear Opens Settings
 
@@ -1021,7 +1032,7 @@ The system SHALL display current Dashboard app-state paths in Settings without a
 
 - WHEN the user opens Settings
 - THEN Settings shows the current `.dashboard/index.sqlite` path from the active root
-- AND the path is displayed as read-only information.
+- AND the path is displayed as read-only information using the technical typography role.
 
 ###### Scenario R2-S2: Settings Reflect Root Switches
 
@@ -1075,6 +1086,7 @@ The system SHALL keep Settings local and preserve existing unsaved-draft protect
 |---|---|---|
 | `apps/web/src/App.tsx` | Primary | Owns the Settings gear, modal state, focus handling, summary field display, and Settings-to-directory-browser launch path. |
 | `apps/web/src/styles.css` | Supporting | Styles the Settings icon button, modal, read-only path rows, responsive layout, and focus states. |
+| `apps/web/src/App.stories.tsx` and `apps/web/src/storyFixtures.ts` | Verification support | Exercise ready, no-selection/plugin-disabled, read-only, and API-unavailable Settings states through deterministic public API fixtures. |
 | `tests/e2e/dashboard-fixture.spec.ts` | Verification support | Covers Settings open/close, local app-state display, root-switch path refresh, old sidebar control removal, and draft guard continuity. |
 | `apps/server/src/http.ts` | Supporting | Provides `GET /api/vault/summary` and `PUT /api/vault/root`, including app-state paths consumed by Settings. |
 | `packages/vault-core/src/index.ts` | Supporting | Resolves root-scoped `.dashboard/` app-state paths returned through the summary API. |
@@ -1090,10 +1102,11 @@ The system SHALL keep Settings local and preserve existing unsaved-draft protect
 | R3-S2 | `tests/e2e/dashboard-fixture.spec.ts` - `opens and closes the directory chooser safely` | Choose Directory starts from Settings, opens the existing directory browser, canceling keeps the active root unchanged, and focus returns to the Settings gear. | Passing via `pnpm exec playwright test --grep "settings\|directory chooser\|refreshing or changing directory"` |
 | R4-S1 | `tests/e2e/dashboard-fixture.spec.ts` - `protects unsaved edits when refreshing or changing directory` | Directory changes initiated from Settings use the existing unsaved-draft discard guard. | Passing via `pnpm exec playwright test --grep "settings\|directory chooser\|refreshing or changing directory"` |
 | R1-R4 | `pnpm --filter @dashboard/web typecheck` | The web Settings UI and summary typing compile. | Passing |
+| R1, R2-S1, R3 | `apps/web/src/App.stories.tsx` - `Ready`, `NoSelection`, `ReadOnly`, and `ServiceUnavailable` | Settings retains its accessible entry/close flow, technical path hierarchy, plugin disabled state, and disabled Choose Directory action when the summary service is unavailable. | Passing via `pnpm test:storybook` |
 
 #### Verification Gaps
 
-- Taylor manual UI acceptance is pending because this Story relocates visible controls.
+- Taylor manual UI acceptance is pending for the reconciled modal hierarchy, technical values, focus, and disabled/read-only controls.
 
 #### Story Notes
 
@@ -1106,8 +1119,8 @@ The system SHALL keep Settings local and preserve existing unsaved-draft protect
 
 Status: implemented
 Created: 2026-07-07
-Modified: 2026-07-08
-Last verified: 2026-07-08
+Modified: 2026-07-15
+Last verified: 2026-07-15
 
 As a Markdown knowledge-base maintainer, I want to resize and collapse the navigation and context sidebars, so that I can balance browsing, editing, and note context space for the task I am doing.
 
@@ -1182,33 +1195,38 @@ The system SHALL persist valid sidebar layout preferences as Dashboard-owned app
 
 ##### Requirement R4: Accessibility And Responsive Safety
 
-The system SHALL keep sidebar layout controls accessible, visually consistent, motion-respectful, and safe on responsive viewports.
+The system SHALL keep the workbench and sidebar layout controls accessible, visually consistent with the Zinc, Geist, Lucide, Steel Blue focus, 4px spacing, and compact-control foundation, motion-respectful, and safe on responsive viewports.
 
 ###### Scenario R4-S1: Controls Are Keyboard Accessible
 
 - WHEN a keyboard user reaches sidebar layout controls
 - THEN collapse/expand controls can be activated from the keyboard
-- AND resize controls expose keyboard-supported width adjustments.
+- AND resize controls expose keyboard-supported width adjustments
+- AND keyboard focus is independently visible with a 2px Steel Blue ring and 2px offset rather than relying on selected or active color.
 
 ###### Scenario R4-S2: Sidebar State Is Discernible
 
 - WHEN a sidebar is expanded, collapsed, or resizeable
 - THEN assistive technology can identify the control purpose and expanded/collapsed state
+- AND familiar actions use named vector icons whose owning controls retain accessible names
 - AND focus is not trapped inside hidden sidebar content.
 
 ###### Scenario R4-S3: Narrow Viewports Do Not Overflow
 
 - WHEN the viewport is narrow enough for existing responsive shell rules to hide or stack sidebars
-- THEN saved desktop sidebar widths do not create horizontal overflow
-- AND the editor remains reachable without the file browser consuming the whole initial mobile viewport.
+- THEN viewports above 1120px retain three panes, viewports at or below 1120px retain the file browser and editor while hiding the right pane, and viewports at or below 760px stack the file browser above the editor
+- AND saved desktop sidebar widths do not create horizontal overflow
+- AND the editor remains reachable with the stacked file browser capped near 34vh.
 
 ###### Scenario R4-S4: Compact Workbench Controls
 
 - WHEN Dashboard renders sidebar controls, tree affordances, and the selected-note title
 - THEN common actions use vector icons rather than text glyph symbols
+- AND interface text uses bundled Geist Sans while paths, code, status values, and other technical metadata use bundled Geist Mono
+- AND persistent, raised, selected, focus, and status surfaces use the shared semantic token hierarchy and compact 28px, 32px, and 36px control geometry
 - AND the selected-note title uses workbench-scale typography instead of hero-scale typography
 - AND touch targets remain large enough for mobile use
-- AND reduced-motion preferences are respected.
+- AND direct-control motion remains near 150ms, panel motion remains at or below 200ms, and reduced-motion preferences remove nonessential motion.
 
 #### Implemented By
 
@@ -1217,12 +1235,14 @@ The system SHALL keep sidebar layout controls accessible, visually consistent, m
 | `packages/vault-core/src/index.ts` | Primary | Defines default sidebar layout, width limits, layout normalization, and root-scoped `.dashboard/config.json` read/write helpers. |
 | `apps/server/src/http.ts` | Primary | Exposes `GET /api/layout/sidebars` and `PUT /api/layout/sidebars` so the browser persists layout through the local API instead of direct filesystem access. |
 | `apps/web/src/App.tsx` | Primary | Owns sidebar layout state, config loading after root changes, pointer and keyboard resize handlers, collapse/expand controls, vector icons, and hidden-content rendering. |
+| `apps/web/src/main.tsx` | Supporting | Loads bundled Geist Sans and Geist Mono assets before the app-owned visual system. |
 | `apps/web/src/styles.css` | Primary | Applies CSS grid variables, collapsed rails, resize handles, focus affordances, compact title scale, stronger separators, mobile touch targets, reduced-motion handling, and responsive overflow safety. |
+| `apps/web/package.json` and `pnpm-lock.yaml` | Supporting | Pin the browser-only Fontsource variable-font and Lucide React dependencies used by the visual foundation. |
 | `packages/vault-core/src/index.test.ts` | Verification support | Covers layout normalization and `.dashboard/config.json` persistence. |
 | `apps/server/src/http.test.ts` | Verification support | Covers local API persistence, root scoping, and invalid config recovery. |
 | `tests/e2e/dashboard-fixture.spec.ts` | Verification support | Covers visible resize, collapse/expand, reload persistence, Settings access while collapsed, compact mobile controls, selected-note title scale, and no horizontal overflow. |
 | `README.md` | Supporting | Documents root-scoped sidebar layout state under `.dashboard/config.json`. |
-| `CHANGELOG.md` | Supporting | Records the user-visible workbench layout behavior under `Unreleased` / `Added`. |
+| `CHANGELOG.md` | Supporting | Records the original workbench layout behavior under `Unreleased / Added` and this visual reconciliation under `Unreleased / Changed`. |
 
 #### Verified By
 
@@ -1236,12 +1256,15 @@ The system SHALL keep sidebar layout controls accessible, visually consistent, m
 | R3-S2 | `apps/server/src/http.test.ts` - `switches the active vault root after validating the path` | Read-only root switching validates and reads the new root without creating `.dashboard`, reconciling the SQLite index, or starting watcher writes. | Passing |
 | R3-S3 | `apps/server/src/http.test.ts` - `DASH-012 R3-S3 returns sanitized sidebar layout values for invalid config` | The API returns safe values from invalid config while the app state remains loadable. | Passing |
 | R1, R2, R4 | `tests/e2e/dashboard-fixture.spec.ts` - `resizes, collapses, expands, and reloads both workbench sidebars` | Pointer-drag resizing changes both sidebars, keyboard resizing reaches safe bounds, both sidebars collapse and expand independently, the Settings gear stays reachable while the left sidebar is collapsed, saved collapsed states reload, expanded sidebars restore saved widths, and the page has no horizontal overflow while collapsed. | Passing |
+| R4-S1, R4-S2 | `apps/web/src/App.stories.tsx` - `Ready`; Storybook accessibility checks | Named sidebar controls retain accessible purpose and expanded-state semantics in the production workbench. | Passing via `pnpm test:storybook` |
+| R4-S3 | `tests/e2e/dashboard-fixture.spec.ts` - `preserves the three-pane, intermediate, and stacked responsive workbench` | Desktop renders all three panes, intermediate width hides only the right pane, 390px stacks the file browser above the editor, narrow icon controls remain at least 44px high, and the document does not horizontally overflow. | Passing via `pnpm test:e2e` |
 | R4-S3, R4-S4 | `tests/e2e/dashboard-fixture.spec.ts` - `keeps sidebar controls and note title usable on narrow viewports` | Narrow viewports keep the file browser compact, preserve 44px sidebar/tree touch targets, keep the selected-note title at workbench scale, and avoid horizontal overflow. | Passing |
+| R4-S4 | Source and production-build inspection of `apps/web/src/main.tsx`, `apps/web/src/App.tsx`, and `apps/web/src/styles.css` | Fontsource assets are bundled locally, named Lucide imports replace familiar custom action SVGs, raw colors stay in the semantic token layer, compact control geometry is shared, and reduced-motion rules remove nonessential transitions. | Passing via focused source inspection and `pnpm build` |
 | R1-R4 | `pnpm --filter @dashboard/vault-core test -- --runInBand`; `pnpm --filter @dashboard/server test -- --runInBand`; `pnpm typecheck` | Focused unit/API tests and all package TypeScript checks pass for the config, route, and UI contracts. | Passing |
 
 #### Verification Gaps
 
-- Taylor manual UI confirmation is pending for resize handle feel, collapsed rail orientation, and the practical default width bounds.
+- Taylor manual UI confirmation is pending for the reconciled Zinc/Geist/Lucide hierarchy, focus visibility, resize handle feel, collapsed rail orientation, state distinction, and practical default width bounds at desktop and 390px.
 
 #### Story Notes
 

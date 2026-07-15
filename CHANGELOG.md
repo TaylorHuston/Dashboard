@@ -17,6 +17,7 @@ The format is based on Keep a Changelog 1.1.0.
 
 ### Changed
 
+- Reconcile Dashboard's dark workbench palette, typography, controls, icons, focus, motion, and component states while preserving existing workflows and responsive composition.
 - Move active-directory controls into a Settings modal and expose the local Dashboard index database path.
 - Refine Dashboard workbench density, sidebar icons, mobile touch targets, and selected-note title scale.
 

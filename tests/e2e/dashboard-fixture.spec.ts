@@ -211,6 +211,110 @@ test.describe("Dashboard fixture vault", () => {
     expect(overflow).toBe(false);
   });
 
+  test("preserves the three-pane, intermediate, and stacked responsive workbench", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/");
+
+    const fileBrowser = page.getByRole("complementary", { name: "File browser" });
+    const editor = page.getByRole("region", { name: "Markdown editor" });
+    const properties = page.getByRole("complementary", { name: "Note properties" });
+
+    await expect(fileBrowser).toBeVisible();
+    await expect(editor).toBeVisible();
+    await expect(properties).toBeVisible();
+
+    await page.setViewportSize({ width: 900, height: 720 });
+    await expect(fileBrowser).toBeVisible();
+    await expect(editor).toBeVisible();
+    await expect(properties).toBeHidden();
+    await page.getByRole("button", { name: "Collapse file browser" }).click();
+    await expect
+      .poll(() =>
+        page.locator(".app-shell").evaluate((element) => getComputedStyle(element).gridTemplateColumns),
+      )
+      .toMatch(/^42px /);
+    await expect(page.getByRole("button", { name: "Expand file browser" })).toBeVisible();
+    await page.getByRole("button", { name: "Expand file browser" }).click();
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    const fileBox = await fileBrowser.boundingBox();
+    const editorBox = await editor.boundingBox();
+    expect(fileBox).not.toBeNull();
+    expect(editorBox).not.toBeNull();
+    expect(editorBox!.y).toBeGreaterThanOrEqual(fileBox!.y + fileBox!.height - 1);
+
+    const settingsBox = await page.getByRole("button", { name: "Open settings" }).boundingBox();
+    const collapseBox = await page
+      .getByRole("button", { name: "Collapse file browser" })
+      .boundingBox();
+    expect(settingsBox).not.toBeNull();
+    expect(collapseBox).not.toBeNull();
+    expect(settingsBox!.height).toBeGreaterThanOrEqual(44);
+    expect(collapseBox!.height).toBeGreaterThanOrEqual(44);
+
+    await page.getByRole("button", { name: "Collapse file browser" }).click();
+    await expect
+      .poll(() =>
+        page.locator(".app-shell").evaluate((element) => getComputedStyle(element).gridTemplateColumns),
+      )
+      .toBe("390px");
+    await page.getByRole("button", { name: "Expand file browser" }).click();
+
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+    );
+    expect(overflow).toBe(false);
+  });
+
+  test("applies the bundled visual foundation, keyboard focus, and reduced motion", async ({ page }) => {
+    const externalFontRequests: string[] = [];
+    page.on("request", (request) => {
+      const hostname = new URL(request.url()).hostname;
+      if (
+        request.resourceType() === "font" &&
+        hostname !== "127.0.0.1" &&
+        hostname !== "localhost"
+      ) {
+        externalFontRequests.push(request.url());
+      }
+    });
+
+    await page.goto("/");
+    await expect(page.locator(".status-row code")).toBeVisible();
+
+    const foundation = await page.evaluate(() => {
+      const body = getComputedStyle(document.body);
+      const technicalValue = document.querySelector(".status-row code");
+      return {
+        canvas: body.backgroundColor,
+        interfaceFont: body.fontFamily,
+        technicalFont: technicalValue ? getComputedStyle(technicalValue).fontFamily : "",
+      };
+    });
+    expect(foundation.canvas).toBe("rgb(9, 9, 11)");
+    expect(foundation.interfaceFont).toContain("Geist Variable");
+    expect(foundation.technicalFont).toContain("Geist Mono Variable");
+    expect(externalFontRequests).toEqual([]);
+
+    const settings = page.getByRole("button", { name: "Open settings" });
+    await settings.focus();
+    const focus = await settings.evaluate((element) => {
+      const style = getComputedStyle(element);
+      return {
+        color: style.outlineColor,
+        offset: style.outlineOffset,
+        width: style.outlineWidth,
+      };
+    });
+    expect(focus).toEqual({ color: "rgb(93, 141, 184)", offset: "2px", width: "2px" });
+
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    const reducedTransition = await settings.evaluate((element) =>
+      Number.parseFloat(getComputedStyle(element).transitionDuration),
+    );
+    expect(reducedTransition).toBeLessThanOrEqual(0.00001);
+  });
+
   test("resizes, collapses, expands, and reloads both workbench sidebars @write", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/");

@@ -56,8 +56,8 @@ Candidate Stories are planning signals only. They are not accepted Epic/Story tr
 
 Status: implemented
 Created: 2026-07-05
-Modified: 2026-07-06
-Last verified: 2026-07-06
+Modified: 2026-07-15
+Last verified: 2026-07-15
 
 As a Dashboard user, I want an optional built-in Pi chat plugin beside my note, so that I can ask a local agent about my Markdown workspace without leaving the editor or bypassing Dashboard's safety boundaries.
 
@@ -83,7 +83,8 @@ The system SHALL register Pi chat as a statically shipped Core Plugin with expli
 
 - WHEN `core.pi-chat` is disabled
 - THEN the right sidebar does not show the Pi chat panel
-- AND Pi-specific prompt, abort, streaming, and tool routes are unavailable or return a clear disabled response.
+- AND Pi-specific prompt, abort, streaming, and tool routes are unavailable or return a clear disabled response
+- AND the disabled Settings control remains visibly unavailable without relying on color alone.
 
 ##### Requirement R2: Right Sidebar Chat Surface
 
@@ -93,7 +94,7 @@ The system SHALL provide a chat section under the selected note's Properties pan
 
 - WHEN Dashboard is wide enough to show the right sidebar
 - THEN the sidebar shows note Properties first
-- AND shows a Pi chat section below Properties without replacing the editor.
+- AND shows a visually subordinate Pi chat section below Properties without replacing the editor.
 
 ###### Scenario R2-S2: No Selected Note Still Allows General Chat State
 
@@ -122,6 +123,7 @@ The system SHALL let the user submit prompts to a server-owned Pi agent session 
 - WHEN an agent response is running
 - AND the user activates Abort
 - THEN Dashboard asks the local API to stop the current agent run
+- AND the Abort action, disabled prompt controls, and recovery copy make the lifecycle visually explicit
 - AND the UI returns to a state that accepts a later prompt.
 
 ###### Scenario R3-S3: Prompt Queueing Is Explicit
@@ -179,6 +181,7 @@ The system SHALL preserve Dashboard's local-first safety model while the chat fe
 
 - WHEN Pi is not installed, no provider credentials are available, or the agent session fails to initialize
 - THEN the chat section shows a concise unavailable state
+- AND the prompt and send controls are visibly disabled
 - AND note browsing, reading, editing, search, and saving continue to work.
 
 ###### Scenario R5-S3: Root Switch Rebinds Agent Context
@@ -211,6 +214,7 @@ The system SHALL preserve Dashboard's local-first safety model while the chat fe
 | `apps/server/src/http.ts` | Primary | Recheck when plugin status routes, enablement routes, agent status/prompt/abort routes, route disabled behavior, or agent tool wiring changes. |
 | `apps/web/src/App.tsx` | Primary | Recheck when Settings plugin enablement, right-sidebar Pi chat UI, prompt streaming, abort behavior, selected-note context display, or unavailable state changes. |
 | `apps/web/src/styles.css` | Supporting | Recheck when right-sidebar chat layout, settings plugin controls, transcript sizing, or responsive sidebar behavior changes. |
+| `apps/web/src/App.stories.tsx` and `apps/web/src/storyFixtures.ts` | Verification support | Provide deterministic disabled, unavailable, streaming, Abort, and recovery presentation states through public API fixtures. |
 | `tests/e2e/dashboard-fixture.spec.ts` | Verification support | Covers enabling Pi chat from Settings, fake-agent prompt/response, transcript auto-scroll, no-selected-note state, saved-file context disclosure for unsaved drafts, and narrow viewport layout. |
 | `apps/server/src/http.test.ts` | Verification support | Covers plugin registry, config-backed enablement, disabled routes, unavailable state, live SDK status selection, fake-agent streaming, abort, queue blocking, root rebinding, and Dashboard-mediated tools. |
 | `packages/vault-core/src/index.test.ts` | Verification support | Covers plugin enablement defaults and `.dashboard/config.json` persistence. |
@@ -240,11 +244,12 @@ The system SHALL preserve Dashboard's local-first safety model while the chat fe
 | R5-S3 | `apps/server/src/http.test.ts` - `DASH-011 R5-S3 uses the switched active root for later agent context` | Later agent prompts use the active root after a root switch and do not use stale selected-note context from the previous root. | Passing |
 | R5-S4 | `tests/e2e/dashboard-fixture.spec.ts` - `shows saved-file context for unsaved drafts in Pi chat` | Pi chat discloses that saved file context is used and unsaved draft edits are not sent. | Passing |
 | R5-S5 | `apps/server/src/http.test.ts` - `DASH-011 R5-S5 exposes an opt-in Pi SDK agent status without prompting a provider` | Live Pi SDK mode is opt-in and reports the no-raw-tool policy without making a model call. | Passing |
+| R1-S3, R3-S2, R5-S2 | `apps/web/src/App.stories.tsx` - `NoSelection`, `PiUnavailable`, and `PiStreaming` | Production UI shows disabled plugin controls, concise provider unavailability with disabled prompt/send controls, and a visible streaming/Abort lifecycle with recoverable abort completion. | Passing via `pnpm test:storybook` |
 | R1-R5 | `pnpm --filter @dashboard/server typecheck`; `pnpm --filter @dashboard/web typecheck` | Server and web implementation types compile across plugin imports, route contracts, and UI state. | Passing |
 
 #### Verification Gaps
 
-- Taylor manual UI acceptance is pending for placement, transcript readability, prompt ergonomics, and failure-state clarity.
+- Taylor manual UI acceptance is pending for reconciled placement, transcript readability, prompt ergonomics, streaming/Abort distinction, and unavailable-state clarity.
 - Live-provider testing depends on an intentionally configured Pi provider/model and is not required for deterministic CI-style coverage.
 
 #### Story Notes

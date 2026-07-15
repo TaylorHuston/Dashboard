@@ -42,6 +42,158 @@ export const ReadOnly: Story = {
   },
 };
 
+export const NoSelection: Story = {
+  parameters: {
+    msw: { handlers: dashboardHandlers({ notes: [], plugins: [] }) },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect((await canvas.findAllByText("No note selected"))[0]).toBeVisible();
+    await expect(
+      within(canvas.getByRole("navigation", { name: "Markdown notes" })).queryAllByRole("button"),
+    ).toHaveLength(0);
+
+    await userEvent.click(canvas.getByRole("button", { name: "Open settings" }));
+    const settings = await canvas.findByRole("dialog", { name: "Settings" });
+    await expect(within(settings).getByRole("button", { name: "Disabled" })).toBeDisabled();
+  },
+};
+
+export const SearchResults: Story = {
+  parameters: {
+    msw: {
+      handlers: dashboardHandlers({
+        searchResults: [
+          {
+            path: "Projects/Reference Notes.md",
+            title: "Reference Notes",
+            snippet: "A deterministic search result from the fixture.",
+            mtimeIso: "2026-07-13T20:30:00.000Z",
+          },
+        ],
+      }),
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const search = await canvas.findByRole("searchbox", { name: "Search Files" });
+    await userEvent.type(search, "reference");
+    await expect(await canvas.findByRole("navigation", { name: "Search results" })).toBeVisible();
+    await expect(await canvas.findByRole("button", { name: /Reference Notes/ })).toBeVisible();
+  },
+};
+
+export const SearchNoResults: Story = {
+  parameters: {
+    msw: { handlers: dashboardHandlers({ searchResults: [] }) },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.type(await canvas.findByRole("searchbox", { name: "Search Files" }), "missing");
+    await expect(await canvas.findByText("No matching notes.")).toBeVisible();
+  },
+};
+
+export const SearchError: Story = {
+  parameters: {
+    msw: { handlers: dashboardHandlers({ searchError: "Fixture search unavailable" }) },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.type(await canvas.findByRole("searchbox", { name: "Search Files" }), "error");
+    await expect((await canvas.findAllByText("Fixture search unavailable"))[1]).toBeVisible();
+  },
+};
+
+export const InvalidYaml: Story = {
+  parameters: {
+    msw: { handlers: dashboardHandlers({ yamlParseError: "Unexpected sequence indentation" }) },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(await canvas.findByText("YAML error")).toBeVisible();
+    await expect(canvas.getByText("Unexpected sequence indentation")).toBeVisible();
+  },
+};
+
+export const DirtySaveFailure: Story = {
+  parameters: {
+    msw: { handlers: dashboardHandlers({ saveError: "Fixture save failure" }) },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await canvas.findByDisplayValue("Project Atlas");
+    const editor = await canvas.findByRole("textbox", { name: "Raw Markdown source" });
+    await userEvent.click(editor);
+    await userEvent.keyboard("{End}{Enter}Unsaved fixture draft");
+
+    const save = await canvas.findByRole("button", { name: "Save" });
+    await expect(save).toBeVisible();
+    await userEvent.click(save);
+    await expect(await canvas.findByText("Fixture save failure")).toBeVisible();
+    await expect(canvas.getByRole("button", { name: "Save" })).toBeVisible();
+  },
+};
+
+export const PiUnavailable: Story = {
+  parameters: {
+    msw: {
+      handlers: dashboardHandlers({
+        plugins: [
+          {
+            id: "core.pi-chat",
+            name: "Pi Chat",
+            enabled: true,
+            capabilities: ["saved-note-read", "vault-search"],
+          },
+        ],
+        piAgentStatus: {
+          pluginId: "core.pi-chat",
+          available: false,
+          running: false,
+          message: "Fixture Pi provider unavailable",
+        },
+      }),
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(await canvas.findByText("Fixture Pi provider unavailable")).toBeVisible();
+    await expect(canvas.getByLabelText("Pi chat prompt")).toBeDisabled();
+    await expect(canvas.getByRole("button", { name: "Send" })).toBeDisabled();
+  },
+};
+
+export const PiStreaming: Story = {
+  parameters: {
+    msw: {
+      handlers: dashboardHandlers({
+        plugins: [
+          {
+            id: "core.pi-chat",
+            name: "Pi Chat",
+            enabled: true,
+            capabilities: ["saved-note-read", "vault-search"],
+          },
+        ],
+        streamPiResponse: true,
+      }),
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const prompt = await canvas.findByLabelText("Pi chat prompt");
+    await userEvent.type(prompt, "Summarize this fixture");
+    await userEvent.click(canvas.getByRole("button", { name: "Send" }));
+
+    const abort = await canvas.findByRole("button", { name: "Abort" });
+    await expect(abort).toBeVisible();
+    await expect(prompt).toBeDisabled();
+    await userEvent.click(abort);
+    await expect(await canvas.findByText("Response aborted.")).toBeVisible();
+  },
+};
+
 export const ServiceUnavailable: Story = {
   parameters: {
     msw: {
@@ -57,5 +209,9 @@ export const ServiceUnavailable: Story = {
     const canvas = within(canvasElement);
     await expect(await canvas.findByText("503 Service Unavailable")).toBeVisible();
     await expect(canvas.getByText("Local API unavailable")).toBeVisible();
+
+    await userEvent.click(canvas.getByRole("button", { name: "Open settings" }));
+    const settings = await canvas.findByRole("dialog", { name: "Settings" });
+    await expect(within(settings).getByRole("button", { name: "Choose Directory" })).toBeDisabled();
   },
 };
