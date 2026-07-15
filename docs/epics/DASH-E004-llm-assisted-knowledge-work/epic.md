@@ -2,8 +2,8 @@
 id: DASH-E004
 status: active
 created: 2026-07-14
-modified: 2026-07-14
-last_verified: 2026-07-06
+modified: 2026-07-15
+last_verified: 2026-07-15
 stories:
   - DASH-011
 ---
@@ -48,7 +48,7 @@ Candidate Stories are planning signals only. They are not accepted Epic/Story tr
 
 | Story | Status | Capability | Last Verified | Notes |
 |---|---|---|---|---|
-| DASH-011 | implemented | Core Plugin Pi Chat Agent | 2026-07-06 | Optional read-only Pi chat baseline; Taylor UI acceptance and live-provider testing remain gaps. |
+| DASH-011 | implemented | Core Plugin Pi Chat Agent | 2026-07-15 | Optional read-only Pi chat baseline; Taylor UI acceptance and live-provider testing remain gaps. |
 
 ## Stories
 

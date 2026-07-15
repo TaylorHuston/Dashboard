@@ -2,8 +2,8 @@
 id: DASH-E003
 status: active
 created: 2026-07-14
-modified: 2026-07-14
-last_verified: 2026-07-01
+modified: 2026-07-15
+last_verified: 2026-07-15
 stories:
   - DASH-009
 ---
@@ -46,7 +46,7 @@ Candidate Stories are planning signals only. They are not accepted Epic/Story tr
 
 | Story | Status | Capability | Last Verified | Notes |
 |---|---|---|---|---|
-| DASH-009 | implemented | Search Indexed Markdown Files | 2026-07-01 | Basic local title/path/body search; Taylor UI acceptance and advanced discovery remain gaps. |
+| DASH-009 | implemented | Search Indexed Markdown Files | 2026-07-15 | Basic local title/path/body search; Taylor UI acceptance and advanced discovery remain gaps. |
 
 ## Stories
 

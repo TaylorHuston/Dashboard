@@ -123,15 +123,15 @@ The system SHALL present long note names without incoherent clipping, overlap, o
 
 ##### Implemented By
 
-Not implemented yet.
+Implemented under the canonical `DASH-E001/DASH-006` Story map. The current vault-core rename operation, local API route, title-edit control, and source-preserving error handling are recorded there.
 
 ##### Verified By
 
-Not verified yet.
+Current scenario-mapped unit, API, and fixture-backed rename evidence is canonical under `DASH-E001/DASH-006`, including successful rename, collision/path validation, read-only blocking, selection continuity, and long-name presentation coverage.
 
 ##### Verification Gaps
 
-- Implementation and verification are pending.
+- Taylor's manual UI confirmation remains pending for the reconciled title, validation, read-only, and long-name presentation. Implementation and automated verification are complete.
 
 ## Technical Approach
 

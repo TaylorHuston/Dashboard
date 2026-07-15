@@ -141,7 +141,7 @@ test.describe("Dashboard fixture vault", () => {
     await expect(rightbar.getByText("Response complete.")).toBeVisible();
   });
 
-  test("shows Pi send and abort interaction states with narrow touch targets", async ({ page }) => {
+  test("shows Pi send and abort interaction states on desktop", async ({ page }) => {
     writeFixtureDashboardConfig({ piChatEnabled: true });
     await page.route("**/api/agent/prompt", async (route) => {
       await new Promise((resolve) => setTimeout(resolve, 2_000));
@@ -173,12 +173,6 @@ test.describe("Dashboard fixture vault", () => {
 
     const abort = rightbar.getByRole("button", { name: "Abort" });
     await expect(abort).toBeVisible();
-    await page.setViewportSize({ width: 390, height: 844 });
-    await expect(page.locator(".pi-chat-send")).toHaveCSS("min-height", "44px");
-    await expect(page.locator(".pi-chat-send")).toHaveCSS("min-width", "44px");
-    await expect(page.locator(".pi-chat-header button")).toHaveCSS("min-height", "44px");
-
-    await page.setViewportSize({ width: 1440, height: 900 });
     await abort.hover();
     await expect
       .poll(() => abort.evaluate((element) => getComputedStyle(element).backgroundColor))

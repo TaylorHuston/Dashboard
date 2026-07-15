@@ -2,8 +2,8 @@
 id: DASH-E001
 status: active
 created: 2026-06-12
-modified: 2026-07-14
-last_verified:
+modified: 2026-07-15
+last_verified: 2026-07-15
 stories:
   - DASH-001
   - DASH-002
@@ -63,15 +63,15 @@ Candidate Stories are planning signals only. They are not accepted Epic/Story tr
 
 | Story | Status | Capability | Last Verified | Notes |
 |---|---|---|---|---|
-| DASH-001 | implemented | Choose Markdown Directory in UI | 2026-07-02 | Revised so active-directory visibility and directory changing live in Settings. |
-| DASH-002 | verified | Browse Markdown Files as Directory Tree | 2026-06-12 |  |
-| DASH-004 | implemented | Toggle Rendered and Raw Markdown |  |  |
-| DASH-005 | implemented | Edit and Save Markdown Notes |  |  |
-| DASH-006 | implemented | Rename Note From Title |  |  |
+| DASH-001 | implemented | Choose Markdown Directory in UI | 2026-07-15 | Revised so active-directory visibility and directory changing live in Settings. |
+| DASH-002 | verified | Browse Markdown Files as Directory Tree | 2026-07-15 |  |
+| DASH-004 | implemented | Toggle Rendered and Raw Markdown | 2026-07-15 |  |
+| DASH-005 | implemented | Edit and Save Markdown Notes | 2026-07-15 |  |
+| DASH-006 | implemented | Rename Note From Title | 2026-07-15 |  |
 | DASH-007 | implemented | Store Dashboard App State Under Root |  |  |
 | DASH-008 | implemented | Keep Dashboard Index Current | 2026-06-30 |  |
-| DASH-010 | implemented | Open Settings Panel | 2026-07-02 |  |
-| DASH-012 | implemented | Adjustable Workbench Sidebars | 2026-07-07 | Left/right sidebar resize, collapse/expand, and root-scoped layout persistence. |
+| DASH-010 | implemented | Open Settings Panel | 2026-07-15 |  |
+| DASH-012 | implemented | Adjustable Workbench Sidebars | 2026-07-15 | Left/right sidebar resize, collapse/expand, and root-scoped layout persistence. |
 
 ## Stories
 
@@ -1260,7 +1260,7 @@ The system SHALL keep the workbench and sidebar layout controls accessible, visu
 | R1, R2, R4 | `tests/e2e/dashboard-fixture.spec.ts` - `resizes, collapses, expands, and reloads both workbench sidebars` | Pointer-drag resizing changes both sidebars without transition lag, keyboard resizing reaches safe bounds, both sidebars collapse and expand independently, persistent panel-specific toggles retain their viewport coordinates and icon state, the Settings gear stays reachable while the left sidebar is collapsed, saved collapsed states reload, expanded sidebars restore saved widths, and the page has no horizontal overflow while collapsed. | Passing |
 | R4-S1, R4-S2 | `apps/web/src/App.stories.tsx` - `Ready`; Storybook accessibility checks | Named sidebar controls retain accessible purpose and expanded-state semantics in the production workbench. | Passing via `pnpm test:storybook` |
 | R4-S3 | `tests/e2e/dashboard-fixture.spec.ts` - `preserves the three-pane, intermediate, and stacked responsive workbench` | Desktop renders all three panes, intermediate width hides only the right pane, 390px stacks the file browser above the editor, narrow icon controls remain at least 44px high, and the document does not horizontally overflow. | Passing via `pnpm test:e2e` |
-| R4-S3, R4-S4 | `tests/e2e/dashboard-fixture.spec.ts` - `keeps sidebar controls and note title usable on narrow viewports`; `shows Pi send and abort interaction states with narrow touch targets` | At 390px, title, mode, Save, sidebar/tree, directory-dialog, and Pi action targets resolve to at least 44px; the selected-note title stays at workbench scale and the page avoids horizontal overflow. Pi Send and Abort also expose distinct hover and pressed treatments at desktop width. | Passing via `pnpm test:e2e` |
+| R4-S3, R4-S4 | `tests/e2e/dashboard-fixture.spec.ts` - `keeps sidebar controls and note title usable on narrow viewports`; `shows Pi send and abort interaction states on desktop` | At 390px, title, mode, Save, sidebar/tree, and directory-dialog targets resolve to at least 44px; the selected-note title stays at workbench scale, the page avoids horizontal overflow, and the responsive contract hides the property/Pi sidebar. Pi Send and Abort expose distinct hover and pressed treatments at desktop width. | Passing via `pnpm test:e2e` |
 | R4-S4 | Source and production-build inspection of `apps/web/src/main.tsx`, `apps/web/src/App.tsx`, and `apps/web/src/styles.css` | Fontsource assets are bundled locally, named Lucide imports replace familiar custom action SVGs, raw colors stay in the semantic token layer, compact control geometry is shared, and reduced-motion rules remove nonessential transitions. | Passing via focused source inspection and `pnpm build` |
 | R1-R4 | `pnpm --filter @dashboard/vault-core test -- --runInBand`; `pnpm --filter @dashboard/server test -- --runInBand`; `pnpm typecheck` | Focused unit/API tests and all package TypeScript checks pass for the config, route, and UI contracts. | Passing |
 

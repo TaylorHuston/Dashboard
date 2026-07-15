@@ -261,7 +261,8 @@ The current app already has the correct product shape. A token-first in-place re
 - Live-provider or external-service playtests:
   - Not required; Pi state presentation uses deterministic fake/unavailable fixtures.
 - Manual UI confirmation:
-  - Required at desktop and 390px narrow width for ready, read-only, no-selection, search, Settings/directory dialog, property, save-state, and Pi-state surfaces.
+  - Required at desktop for ready, read-only, no-selection, search, Settings/directory dialog, property, save-state, and Pi-state surfaces.
+  - Required at 390px for the visible file-browser/editor states, dialogs, touch targets, and overflow behavior; the responsive contract intentionally hides the property and Pi sidebar.
   - Confirm hierarchy, density, focus visibility, state distinction, long-name wrapping, and absence of horizontal overflow.
 - Debug/log inspection:
   - Browser console should contain no new errors; no private note bodies or runtime state should appear in durable evidence.

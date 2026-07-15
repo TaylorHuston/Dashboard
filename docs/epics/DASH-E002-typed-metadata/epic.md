@@ -2,8 +2,8 @@
 id: DASH-E002
 status: active
 created: 2026-07-14
-modified: 2026-07-14
-last_verified: 2026-06-12
+modified: 2026-07-15
+last_verified: 2026-07-15
 stories:
   - DASH-003
 ---
@@ -45,7 +45,7 @@ Candidate Stories are planning signals only. They are not accepted Epic/Story tr
 
 | Story | Status | Capability | Last Verified | Notes |
 |---|---|---|---|---|
-| DASH-003 | verified | Show Note YAML Properties | 2026-06-12 | Read-only, source-ordered YAML property display; typed editing remains candidate scope. |
+| DASH-003 | verified | Show Note YAML Properties | 2026-07-15 | Read-only, source-ordered YAML property display; typed editing remains candidate scope. |
 
 ## Stories
 
