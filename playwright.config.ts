@@ -1,8 +1,8 @@
 import { defineConfig, devices } from "@playwright/test";
 import { fixtureVaultPath, readonlyMode } from "./playwright.paths.js";
 
-const webPort = Number(process.env.DASHBOARD_WEB_PORT ?? "5174");
-const serverPort = Number(process.env.DASHBOARD_SERVER_PORT ?? "4318");
+const webPort = Number(process.env.DASHBOARD_WEB_PORT ?? "5176");
+const serverPort = Number(process.env.DASHBOARD_SERVER_PORT ?? "4319");
 const baseURL = process.env.PLAYWRIGHT_BASE_URL ?? `http://127.0.0.1:${webPort}`;
 const apiURL = process.env.PLAYWRIGHT_API_URL ?? `http://127.0.0.1:${serverPort}/api/vault/summary`;
 
@@ -37,7 +37,7 @@ export default defineConfig({
       timeout: 120_000,
     },
     {
-      command: `pnpm --filter @dashboard/web exec vite --host 127.0.0.1 --port ${webPort}`,
+      command: "pnpm dev:web",
       env: {
         DASHBOARD_API_URL: `http://127.0.0.1:${serverPort}`,
         DASHBOARD_WEB_PORT: String(webPort),

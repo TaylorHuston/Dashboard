@@ -1,118 +1,172 @@
 # Dashboard
 
-Dashboard is a local-first web workbench for Markdown directories, including Obsidian vaults. It runs as a Vite React UI plus a local Node API that reads, indexes, and can safely write Markdown files under a configured local directory root.
+Dashboard is a local-first web workbench for Markdown directories, including Obsidian vaults. A Vite React interface works through a local Node API to browse, index, search, edit, and safely rename Markdown files within a configured directory root.
 
-The app defaults to Taylor's local vault at `/Users/taylor/src/my-life/my-vault` in read-write mode. Automated Playwright runs still provide their own fixture vault configuration.
+## Status
 
-## Current Features
+Dashboard currently implements the core Markdown editing workbench:
 
-- Browse Markdown notes in a directory-first expandable tree.
-- Switch the active Markdown directory from Settings with the `Choose Directory` browser.
-- View and edit the selected note's Markdown draft in CodeMirror.
-- Toggle between raw Markdown and a source-preserving rendered edit mode.
-- Save changed notes explicitly through the local API when the server is running in read-write mode.
-- Rename the selected note by editing its title, with read-only blocking and collision recovery.
-- Store Dashboard-owned app configuration and the local SQLite index database under `.dashboard/` at the active Markdown directory root.
-- Open Settings from the sidebar gear to inspect the active directory, read-only/read-write mode, note count, and local SQLite index database path.
-- Enable or disable the optional `core.pi-chat` Core Plugin from Settings.
-- Use the optional Pi chat panel below Properties for read-only note-adjacent assistance when an agent provider is available, or deterministic fake-agent testing is enabled.
-- Resize, collapse, expand, and reload the left navigation sidebar and right properties/plugin sidebar with layout state stored in `.dashboard/config.json`.
-- Keep the local SQLite file catalog current for Markdown creates, edits, deletes, moves, and renames through rebuildable source reconciliation, API write hooks, and watcher hints.
-- Search indexed Markdown notes by title, relative path, and body text from the sidebar, with local snippets and draft-safe result selection.
-- Keep unsaved drafts protected when selecting another file, refreshing, or changing the active directory.
-- Inspect top-level YAML frontmatter properties in the right properties panel.
-- Preserve Obsidian-oriented syntax such as wiki links, embeds, Dataview blocks, and task checkbox lines as raw Markdown.
+- Choose an active Markdown directory from Settings and browse its notes in an expandable, directory-first tree.
+- Inspect top-level YAML frontmatter, edit Markdown in CodeMirror, and switch between raw source and a source-preserving rendered edit mode.
+- Save explicit changes and rename the selected note when the server is in read-write mode, with collision handling, failure recovery, and unsaved-draft protection across selection, refresh, and root changes.
+- Search the local SQLite catalog by title, relative path, and body text, with snippets and draft-safe result selection.
+- Keep the catalog current through startup and periodic reconciliation, API write hooks, and filesystem watcher hints for Markdown creates, edits, deletes, moves, and renames.
+- Inspect the active directory, mode, note count, and index location in Settings.
+- Resize, collapse, expand, and reload both sidebars, with root-scoped layout state stored in Dashboard configuration.
+- Enable the optional `core.pi-chat` Core Plugin for read-only, note-adjacent assistance through a provider-backed or deterministic fake agent.
+
+The current Epics explicitly defer broader file management beyond selected-note rename; backlinks, relations, typed metadata editing, embeddings, graphs, and richer dashboards; dedicated task workflows; provider onboarding and broader plugin ecosystems; hosted sync, collaboration, and mobile-first UX; and AI-assisted editing, autonomous writes, shell access, raw filesystem access, or full coding-agent behavior. See the [canonical Epics](docs/epics/) for detailed behavior and scope.
+
+## Product Boundaries
+
+- Dashboard is a local application, not a hosted SaaS product. Configured Markdown directories should be treated as private and write-sensitive.
+- Markdown files remain the source of truth. Dashboard preserves raw Markdown, YAML frontmatter, wiki links, embeds, Dataview blocks, and Tasks syntax.
+- The browser does not receive unrestricted filesystem access. Privileged path validation, reads, writes, renames, indexing, and root switching stay in the local API and shared vault package.
+- Read-only mode must fail closed for note and app-configuration writes. Read-write mode keeps note saves and renames explicit.
+- Pi chat receives saved-note context and indexed search results only through Dashboard-mediated operations. Its built-in shell, write, edit, and raw filesystem tools are disabled for this surface.
 
 Dedicated task management is not part of the Dashboard surface.
 
-## Planning Docs
+## Architecture
 
-- Product direction lives outside this repo in the private Dashboard PRD; do not copy private planning context into public docs without explicit approval.
-- App SDD truth lives under `docs/epics/*/epic.md` with Stories embedded inside each Epic.
-- Proposed and active changes live under `docs/changes/yyyy-mm-dd-change-name/`.
-- Legacy standalone `docs/stories/` files are not part of the current planning-doc standard.
+```text
+apps/web                       Vite React workbench, CodeMirror editor, and API client
+apps/server                    Local Node HTTP API and privileged filesystem boundary
+packages/vault-core            Path safety, Markdown access, YAML parsing, indexing, and tree helpers
+test/fixtures/vault            Default fixture for read-only browser verification
+test/fixtures/alternate-vault  Fixture for directory-switching verification
+tests/e2e                      Playwright browser workflows
+docs                           Architecture, testing, UI guidance, Epics, and change artifacts
+```
 
-## Install
+The browser calls the local API for directory, note, search, summary, plugin, and app-state operations. The server validates and confines requested paths to the active root before shared logic reads or changes local data.
+
+## Requirements
+
+- Node.js 22.19.0 or newer
+- pnpm 11.5.2, as declared by the repository's `packageManager` field
+- Corepack for the documented pnpm activation command
+
+## Getting Started
+
+Install dependencies:
 
 ```bash
 corepack enable
 pnpm install
 ```
 
-## Local Development
+For a safe first run, start Dashboard against the repository fixture in read-only mode:
+
+```bash
+DASHBOARD_VAULT_PATH="$PWD/test/fixtures/vault" DASHBOARD_READONLY=true pnpm dev
+```
+
+Then open `http://127.0.0.1:5175`.
+
+## Configuration
+
+Set the active Markdown root explicitly rather than relying on the server's environment-specific development fallback:
+
+```bash
+DASHBOARD_VAULT_PATH=/absolute/path/to/markdown-root pnpm dev
+```
+
+The server is read-write by default. Use read-only mode when inspecting a real Markdown directory unless writes are intentional:
+
+```bash
+DASHBOARD_VAULT_PATH=/absolute/path/to/markdown-root DASHBOARD_READONLY=true pnpm dev
+```
+
+| Variable | Effect |
+|---|---|
+| `DASHBOARD_VAULT_PATH` | Sets the active Markdown directory root. Use an absolute path and set it explicitly for local development. |
+| `DASHBOARD_READONLY=true` | Blocks note, plugin-setting, and persisted layout writes. Directory switches retain the current read-only mode. |
+| `DASHBOARD_FAKE_PI_AGENT=true` | Enables the deterministic fake Pi agent for local UI and E2E work without provider credentials. |
+| `DASHBOARD_PI_AGENT=true` | Enables the live Pi SDK adapter when provider credentials and local Pi settings are intentionally configured. |
+| `DASHBOARD_WEB_PORT` | Changes the Vite development-server port from Dashboard's default `5175`. |
+| `DASHBOARD_HOST` | Changes the local API bind host from `127.0.0.1`. |
+| `DASHBOARD_SERVER_PORT` | Changes the local API port from `4317`. |
+| `DASHBOARD_API_URL` | Changes the API target used by the Vite development proxy. |
+
+The `core.pi-chat` plugin must also be enabled in Settings. Changing its enabled state requires read-write mode. Live Pi chat remains read-only with respect to Markdown even when the main server is in read-write mode.
+
+The active directory can also be changed at runtime from Settings. `Choose Directory` opens an in-app directory browser; the server validates the confirmed directory before switching, retains the current read-only/read-write mode, and leaves the previous directory active when validation fails.
+
+## Development
+
+Start the web UI and local API together:
 
 ```bash
 pnpm dev
 ```
 
-This starts:
+| Service | Local URL |
+|---|---|
+| Web UI | `http://127.0.0.1:5175` |
+| Local API | `http://127.0.0.1:4317` |
 
-- Web UI: `http://127.0.0.1:5173`
-- Local API: `http://127.0.0.1:4317`
-- Vault root: `/Users/taylor/src/my-life/my-vault`
-- Mode: read-write
-
-Run against another Markdown directory when intentional:
+Run either process independently when needed:
 
 ```bash
-DASHBOARD_VAULT_PATH=/path/to/vault pnpm dev
+pnpm dev:server
+pnpm dev:web
 ```
-
-You can also change the active directory at runtime from Settings. Open the sidebar gear, choose `Choose Directory`, and use the in-app modal directory browser. The server validates the confirmed directory before switching, keeps read-only/read-write mode unchanged, and leaves the previous directory active if the selection is invalid.
-
-Dashboard keeps app-owned local state in the `.dashboard/` namespace under the active Markdown directory root. This follows the inspectable root-level app-directory pattern familiar from Obsidian, but `.dashboard/` is Dashboard-owned and is not compatible with `.obsidian/`. The directory contains files such as `config.json` and `index.sqlite`; Dashboard excludes it from note browsing and note read/write/rename operations. Settings displays the current `.dashboard/index.sqlite` path as read-only local app-state information. Workbench sidebar widths and collapsed states are optional config values under `.dashboard/config.json`; invalid or missing layout values fall back to safe defaults.
-
-The SQLite database is disposable derived state. Markdown files and Dashboard-owned plaintext config are the source of truth. Dashboard can use an existing local index immediately at startup, while root switch, API writes/renames, targeted watcher hints, periodic reconciliation, and explicit rebuilds reconcile or refresh a Markdown catalog with path, title, size, modified time, content hash, and derived full-text search rows for title, path, and Markdown body content. Deleting `.dashboard/index.sqlite` should only require Dashboard to rebuild the catalog and search rows from source files.
-
-The server is read-write by default. Enable read-only mode explicitly:
-
-```bash
-DASHBOARD_READONLY=true pnpm dev
-```
-
-Use a deterministic fake Pi chat agent for local UI or E2E checks without provider credentials:
-
-```bash
-DASHBOARD_FAKE_PI_AGENT=true pnpm dev
-```
-
-Use the live Pi SDK adapter only when provider credentials and local Pi settings are intentionally configured:
-
-```bash
-DASHBOARD_PI_AGENT=true pnpm dev
-```
-
-Live Pi chat still receives Markdown context only through Dashboard-mediated saved-note reads and index search. Built-in Pi shell, write, edit, and raw filesystem tools are disabled for this chat surface.
 
 ## Verification
 
-```bash
-pnpm test
-pnpm typecheck
-pnpm build
-pnpm test:storybook
-pnpm build-storybook
-pnpm test:e2e
-pnpm test:e2e:write
-```
+| Command | Coverage |
+|---|---|
+| `pnpm test` | Unit tests for shared vault logic, server behavior, and package code. |
+| `pnpm typecheck` | TypeScript checks across the workspace. |
+| `pnpm build` | Package and application build verification. |
+| `pnpm test:storybook` | Chromium interaction and accessibility checks for production-component stories. |
+| `pnpm build-storybook` | Static Storybook configuration and bundle integrity. |
+| `pnpm test:e2e` | Playwright browser behavior excluding write-tagged tests; defaults to the read-only fixture. |
+| `pnpm test:e2e:write` | Intentional save, rename, and app-state write coverage. |
+
+Playwright supplies fixture configuration automatically. Without a `DASHBOARD_VAULT_PATH` override, write E2E runs copy `test/fixtures/vault` to the ignored `.playwright-vault/e2e-write-vault` directory before testing. If `DASHBOARD_VAULT_PATH` is set, Playwright targets that directory instead. Clear unintended environment overrides and never run write verification against a real Markdown directory unless that target is intentional.
+
+Manually smoke the local UI when a change affects browsing, editing, saving, directory switching, Markdown rendering, root-level app state, or read-only/read-write behavior. The [testing guide](docs/testing.md) describes the verification strategy in more detail.
 
 ## Storybook
 
-Storybook catalogs production Dashboard components and representative workbench states without starting the local API or reading from a real Markdown directory. All API-backed stories use deterministic MSW fixtures.
+Storybook catalogs production Dashboard components and representative workbench states without starting the local API or reading a real Markdown directory. API-backed stories use deterministic MSW fixtures.
 
 ```bash
 pnpm storybook
 ```
 
-Open `http://127.0.0.1:6006`. Use `pnpm test:storybook` for Chromium interaction and accessibility checks, and `pnpm build-storybook` to verify the static workshop build.
+Open `http://127.0.0.1:6006`. Use `pnpm test:storybook` for Chromium interaction and accessibility checks, and `pnpm build-storybook` to verify the static Storybook build.
 
-## Workspace Shape
+## Local Data and Safety
 
-```text
-apps/web                  Vite React UI with CodeMirror and local Markdown editing
-apps/server               Local Node API for vault access
-packages/vault-core       Vault path safety, Markdown note access, YAML parsing, and tree helpers
-test/fixtures/vault       Safe development fixture vault
-test/fixtures/alternate-vault  Safe fixture for directory-switching checks
-tests/e2e                 Playwright fixture-backed browser tests
-```
+Dashboard stores app-owned state in `.dashboard/` under the active Markdown root:
+
+- `.dashboard/config.json` contains Dashboard configuration, including optional plugin and sidebar layout state.
+- `.dashboard/index.sqlite` contains the derived Markdown catalog and full-text search rows.
+
+The `.dashboard/` namespace is excluded from note browsing and note read, write, and rename operations. It is Dashboard-owned and is not compatible with Obsidian's `.obsidian/` directory.
+
+Markdown and Dashboard-owned plaintext configuration are authoritative. The SQLite database is disposable derived state: deleting `.dashboard/index.sqlite` should require only a rebuild from source Markdown and configuration. Dashboard may use an existing index at startup, then reconcile it after root switches, API writes and renames, watcher hints, periodic checks, or an explicit rebuild.
+
+Every read, write, rename, browse, search, index, and root-switch path must remain confined to the active root. Keep private note bodies, local indexes, `.dashboard/` state, credentials, and environment dumps out of tracked files and test or CI logs.
+
+## Documentation
+
+The [documentation index](docs/README.md) links the repository's supporting references:
+
+- [Architecture](docs/architecture.md)
+- [Data model and local state](docs/data-model.md)
+- [Testing](docs/testing.md)
+- [CI/CD posture](docs/ci-cd.md)
+- [UI style guide](docs/style-guide.md)
+
+Epics are the canonical source for implemented product behavior and accepted deferred scope:
+
+- [Core Markdown editing](docs/epics/DASH-E001-core-markdown-editing-experience/epic.md)
+- [Typed metadata](docs/epics/DASH-E002-typed-metadata/epic.md)
+- [Relations and discovery](docs/epics/DASH-E003-relations-and-discovery/epic.md)
+- [LLM-assisted knowledge work](docs/epics/DASH-E004-llm-assisted-knowledge-work/epic.md)
+
+Proposed and active implementation work is recorded under [`docs/changes/`](docs/changes/); this README is an operational overview rather than a replacement for those artifacts.
