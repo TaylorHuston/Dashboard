@@ -7,6 +7,7 @@ import {
   getVaultSummary,
   isDashboardPluginEnabled,
   listMarkdownNotes,
+  MarkdownNoteVersionConflictError,
   readMarkdownNote,
   reconcileDashboardIndex,
   refreshDashboardIndexEntry,
@@ -528,15 +529,31 @@ async function routeRequest(
       return;
     }
 
-    const payload = JSON.parse(await readBody(request)) as { path?: string; content?: string };
+    const payload = JSON.parse(await readBody(request)) as {
+      path?: string;
+      content?: string;
+      expectedVersion?: string;
+    };
 
-    if (!payload.path || typeof payload.content !== "string") {
-      sendJson(response, { status: 400, body: { error: "Expected path and content" } });
+    if (
+      !payload.path ||
+      typeof payload.content !== "string" ||
+      typeof payload.expectedVersion !== "string"
+    ) {
+      sendJson(response, {
+        status: 400,
+        body: { error: "Expected path, content, and expectedVersion" },
+      });
       return;
     }
 
     try {
-      const note = await writeMarkdownNote(state.vaultRoot, payload.path, payload.content);
+      const note = await writeMarkdownNote(
+        state.vaultRoot,
+        payload.path,
+        payload.content,
+        payload.expectedVersion,
+      );
       try {
         await index.refreshEntry(state.vaultRoot, note.path);
         state.indexNeedsReconciliation = false;
@@ -545,6 +562,19 @@ async function routeRequest(
       }
       sendJson(response, { body: note });
     } catch (error) {
+      if (error instanceof MarkdownNoteVersionConflictError) {
+        sendJson(response, {
+          status: 409,
+          body: {
+            error: error.message,
+            code: error.code,
+            expectedVersion: error.expectedVersion,
+            currentVersion: error.currentVersion,
+          },
+        });
+        return;
+      }
+
       const message = error instanceof Error ? error.message : "Failed to write note";
       sendJson(response, { status: 400, body: { error: message } });
     }

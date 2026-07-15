@@ -5,6 +5,7 @@ import {
   reconcileDashboardIndex,
   setDashboardPluginEnabled,
 } from "@dashboard/vault-core";
+import { createHash } from "node:crypto";
 import http from "node:http";
 import os from "node:os";
 import path from "node:path";
@@ -97,6 +98,14 @@ async function waitFor(assertion: () => Promise<void>, timeoutMs = 2_000): Promi
 
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+async function readNoteVersion(baseUrl: string, notePath: string): Promise<string> {
+  const response = await fetch(
+    `${baseUrl}/api/notes/read?path=${encodeURIComponent(notePath)}`,
+  );
+  const note = (await response.json()) as { version: string };
+  return note.version;
 }
 
 describe("Dashboard API", () => {
@@ -755,23 +764,94 @@ describe("Dashboard API", () => {
 
   it("allows writes when read-write mode is explicit", async () => {
     await withServer(false, async (baseUrl) => {
+      const expectedVersion = await readNoteVersion(baseUrl, "Daily.md");
+      const content = "# Changed\n";
       const response = await fetch(`${baseUrl}/api/notes/write`, {
         method: "PUT",
-        body: JSON.stringify({ path: "Daily.md", content: "# Changed\n" }),
+        body: JSON.stringify({ path: "Daily.md", content, expectedVersion }),
       });
 
       expect(response.status).toBe(200);
+      await expect(response.clone().json()).resolves.toMatchObject({
+        content,
+        version: createHash("sha256").update(content).digest("hex"),
+      });
 
       const readResponse = await fetch(`${baseUrl}/api/notes/read?path=Daily.md`);
       await expect(readResponse.json()).resolves.toMatchObject({ content: "# Changed\n" });
     });
   });
 
-  it("DASH-008 R3-S1 refreshes the index after API writes", async () => {
+  it("DASH-005 R2-S2 requires the opened source version for writes", async () => {
     await withServer(false, async (baseUrl) => {
-      await fetch(`${baseUrl}/api/notes/write`, {
+      const response = await fetch(`${baseUrl}/api/notes/write`, {
         method: "PUT",
         body: JSON.stringify({ path: "Daily.md", content: "# Changed\n" }),
+      });
+
+      expect(response.status).toBe(400);
+      await expect(response.json()).resolves.toEqual({
+        error: "Expected path, content, and expectedVersion",
+      });
+      await expect(readFile(path.join(vaultRoot, "Daily.md"), "utf8")).resolves.toBe(
+        "# Daily\n\n- [ ] Review\n",
+      );
+    });
+  });
+
+  it("DASH-005 R3-S5 rejects stale note writes without refreshing the index", async () => {
+    let refreshCount = 0;
+
+    await withServer(
+      false,
+      async (baseUrl) => {
+        const readResponse = await fetch(`${baseUrl}/api/notes/read?path=Daily.md`);
+        const openedNote = (await readResponse.json()) as { version: string };
+        const externalContent = "# External edit\n";
+        await writeFile(path.join(vaultRoot, "Daily.md"), externalContent, "utf8");
+
+        const response = await fetch(`${baseUrl}/api/notes/write`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            path: "Daily.md",
+            content: "# Local draft\n",
+            expectedVersion: openedNote.version,
+          }),
+        });
+
+        expect(response.status).toBe(409);
+        await expect(response.json()).resolves.toEqual({
+          error: "Note changed on disk",
+          code: "note_version_conflict",
+          expectedVersion: openedNote.version,
+          currentVersion: createHash("sha256").update(externalContent).digest("hex"),
+        });
+        await expect(readFile(path.join(vaultRoot, "Daily.md"), "utf8")).resolves.toBe(
+          externalContent,
+        );
+        expect(refreshCount).toBe(0);
+      },
+      {
+        index: {
+          async reconcile(): Promise<void> {},
+          async refreshEntry(): Promise<void> {
+            refreshCount += 1;
+          },
+          async search(): Promise<[]> {
+            return [];
+          },
+        },
+      },
+    );
+  });
+
+  it("DASH-008 R3-S1 refreshes the index after API writes", async () => {
+    await withServer(false, async (baseUrl) => {
+      const expectedVersion = await readNoteVersion(baseUrl, "Daily.md");
+      await fetch(`${baseUrl}/api/notes/write`, {
+        method: "PUT",
+        body: JSON.stringify({ path: "Daily.md", content: "# Changed\n", expectedVersion }),
       });
 
       await expect(getDashboardIndexedFiles(vaultRoot)).resolves.toMatchObject([
@@ -787,9 +867,10 @@ describe("Dashboard API", () => {
     await withServer(
       false,
       async (baseUrl) => {
+        const expectedVersion = await readNoteVersion(baseUrl, "Daily.md");
         const response = await fetch(`${baseUrl}/api/notes/write`, {
           method: "PUT",
-          body: JSON.stringify({ path: "Daily.md", content: "# Changed\n" }),
+          body: JSON.stringify({ path: "Daily.md", content: "# Changed\n", expectedVersion }),
         });
 
         expect(response.status).toBe(200);
@@ -939,7 +1020,11 @@ describe("Dashboard API", () => {
 
       const writeResponse = await fetch(`${baseUrl}/api/notes/write`, {
         method: "PUT",
-        body: JSON.stringify({ path: ".dashboard/Internal.md", content: "# Changed\n" }),
+        body: JSON.stringify({
+          path: ".dashboard/Internal.md",
+          content: "# Changed\n",
+          expectedVersion: "irrelevant",
+        }),
       });
       expect(writeResponse.status).toBe(400);
       await expect(writeResponse.json()).resolves.toMatchObject({

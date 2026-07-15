@@ -4,6 +4,7 @@ import {
   mkdir,
   mkdtemp,
   readFile,
+  readdir,
   rename,
   rm,
   stat,
@@ -23,6 +24,7 @@ import {
   getDashboardSidebarLayout,
   listMarkdownNotes,
   loadDashboardAppConfig,
+  MarkdownNoteVersionConflictError,
   normalizeDashboardSidebarLayout,
   parseMarkdownYamlProperties,
   readMarkdownNote,
@@ -358,7 +360,8 @@ describe("dashboard index catalog", () => {
     await reconcileDashboardIndex(vaultRoot);
     const before = (await getDashboardIndexedFiles(vaultRoot))[0];
 
-    await writeMarkdownNote(vaultRoot, "Today.md", "# Changed\n");
+    const note = await readMarkdownNote(vaultRoot, "Today.md");
+    await writeMarkdownNote(vaultRoot, "Today.md", "# Changed\n", note.version);
     await refreshDashboardIndexEntry(vaultRoot, "Today.md");
 
     const after = (await getDashboardIndexedFiles(vaultRoot))[0];
@@ -440,7 +443,13 @@ describe("dashboard index catalog", () => {
   it("DASH-009 R2 keeps search rows current after targeted write and rename refreshes", async () => {
     await reconcileDashboardIndex(vaultRoot);
 
-    await writeMarkdownNote(vaultRoot, "Today.md", "# Changed\n\nneedle after write\n");
+    const note = await readMarkdownNote(vaultRoot, "Today.md");
+    await writeMarkdownNote(
+      vaultRoot,
+      "Today.md",
+      "# Changed\n\nneedle after write\n",
+      note.version,
+    );
     await refreshDashboardIndexEntry(vaultRoot, "Today.md");
     await expect(searchDashboardIndex(vaultRoot, "needle")).resolves.toMatchObject([
       { path: "Today.md", title: "Today" },
@@ -739,7 +748,7 @@ describe("markdown notes", () => {
       "Dashboard app state files are not Markdown notes",
     );
     await expect(
-      writeMarkdownNote(vaultRoot, ".dashboard/Internal.md", "# Changed\n"),
+      writeMarkdownNote(vaultRoot, ".dashboard/Internal.md", "# Changed\n", "irrelevant"),
     ).rejects.toThrow("Dashboard app state files are not Markdown notes");
     await expect(renameMarkdownNote(vaultRoot, ".dashboard/Internal.md", "Changed")).rejects.toThrow(
       "Dashboard app state files are not Markdown notes",
@@ -758,7 +767,7 @@ describe("markdown notes", () => {
     await expect(readMarkdownNote(vaultRoot, "Alias.md")).rejects.toThrow(
       "Symbolic link Markdown notes are not supported",
     );
-    await expect(writeMarkdownNote(vaultRoot, "Alias.md", "# Changed\n")).rejects.toThrow(
+    await expect(writeMarkdownNote(vaultRoot, "Alias.md", "# Changed\n", "irrelevant")).rejects.toThrow(
       "Symbolic link Markdown notes are not supported",
     );
     await expect(renameMarkdownNote(vaultRoot, "Alias.md", "Changed")).rejects.toThrow(
@@ -774,7 +783,7 @@ describe("markdown notes", () => {
     await mkdir(path.join(vaultRoot, ".dashboard"));
     await symlink(path.join(vaultRoot, ".dashboard"), path.join(vaultRoot, "AliasDir"), "dir");
 
-    await expect(writeMarkdownNote(vaultRoot, "AliasDir/New.md", "# New\n")).rejects.toThrow(
+    await expect(writeMarkdownNote(vaultRoot, "AliasDir/New.md", "# New\n", "irrelevant")).rejects.toThrow(
       "Symbolic link Markdown notes are not supported",
     );
     await expect(stat(path.join(vaultRoot, ".dashboard", "New.md"))).rejects.toThrow();
@@ -785,7 +794,7 @@ describe("markdown notes", () => {
     await symlink(outsideDirectory, path.join(vaultRoot, "AliasDir"), "dir");
 
     try {
-      await expect(writeMarkdownNote(vaultRoot, "AliasDir/New.md", "# New\n")).rejects.toThrow(
+      await expect(writeMarkdownNote(vaultRoot, "AliasDir/New.md", "# New\n", "irrelevant")).rejects.toThrow(
         "Symbolic link Markdown notes are not supported",
       );
       await expect(stat(path.join(outsideDirectory, "New.md"))).rejects.toThrow();
@@ -818,7 +827,7 @@ describe("markdown notes", () => {
       await expect(readMarkdownNote(vaultRoot, "Hard.md")).rejects.toThrow(
         "Hard link Markdown notes are not supported",
       );
-      await expect(writeMarkdownNote(vaultRoot, "Hard.md", "# Mutated\n")).rejects.toThrow(
+      await expect(writeMarkdownNote(vaultRoot, "Hard.md", "# Mutated\n", "irrelevant")).rejects.toThrow(
         "Hard link Markdown notes are not supported",
       );
       await expect(renameMarkdownNote(vaultRoot, "Hard.md", "Renamed")).rejects.toThrow(
@@ -835,11 +844,47 @@ describe("markdown notes", () => {
     const original = await readMarkdownNote(vaultRoot, "Today.md");
     const updated = original.content.replace("Ship scaffold", "Verify scaffold");
 
-    await writeMarkdownNote(vaultRoot, "Today.md", updated);
+    await writeMarkdownNote(vaultRoot, "Today.md", updated, original.version);
 
     await expect(readMarkdownNote(vaultRoot, "Today.md")).resolves.toMatchObject({
       content: updated,
     });
+  });
+
+  it("DASH-005 R3-S5 serializes same-version writes so only one can succeed", async () => {
+    const opened = await readMarkdownNote(vaultRoot, "Today.md");
+
+    const results = await Promise.allSettled([
+      writeMarkdownNote(vaultRoot, "Today.md", "# First local draft\n", opened.version),
+      writeMarkdownNote(vaultRoot, "Today.md", "# Second local draft\n", opened.version),
+    ]);
+
+    expect(results.filter((result) => result.status === "fulfilled")).toHaveLength(1);
+    const rejection = results.find((result) => result.status === "rejected");
+    expect(rejection).toMatchObject({
+      status: "rejected",
+      reason: expect.any(MarkdownNoteVersionConflictError),
+    });
+    const saved = await readMarkdownNote(vaultRoot, "Today.md");
+    expect(["# First local draft\n", "# Second local draft\n"]).toContain(saved.content);
+    expect((await readdir(vaultRoot)).filter((entry) => entry.includes(".tmp"))).toEqual([]);
+  });
+
+  it("DASH-005 R2-S2 atomically replaces content without changing the note mode", async () => {
+    const notePath = path.join(vaultRoot, "Today.md");
+    await chmod(notePath, 0o640);
+    const opened = await readMarkdownNote(vaultRoot, "Today.md");
+
+    const saved = await writeMarkdownNote(
+      vaultRoot,
+      "Today.md",
+      "# Permission-preserving draft\n",
+      opened.version,
+    );
+
+    expect(saved.version).not.toBe(opened.version);
+    expect((await stat(notePath)).mode & 0o777).toBe(0o640);
+    expect((await readdir(vaultRoot)).filter((entry) => entry.includes(".tmp"))).toEqual([]);
   });
 
   it("renames a Markdown note within its current directory", async () => {

@@ -1,5 +1,5 @@
 import { constants as fsConstants, promises as fs } from "node:fs";
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { isMap, isScalar, parseDocument } from "yaml";
@@ -27,8 +27,21 @@ export interface MarkdownNoteYamlProperty {
 
 export interface MarkdownNote extends NoteSummary {
   content: string;
+  version: string;
   yamlProperties: MarkdownNoteYamlProperty[];
   yamlParseError: string | null;
+}
+
+export class MarkdownNoteVersionConflictError extends Error {
+  readonly code = "note_version_conflict";
+
+  constructor(
+    readonly expectedVersion: string,
+    readonly currentVersion: string,
+  ) {
+    super("Note changed on disk");
+    this.name = "MarkdownNoteVersionConflictError";
+  }
 }
 
 export interface VaultSummary {
@@ -574,6 +587,29 @@ function normalizeVaultPathSeparators(notePath: string): string {
 
 function contentHash(content: string): string {
   return createHash("sha256").update(content).digest("hex");
+}
+
+const noteWriteTails = new Map<string, Promise<void>>();
+
+async function withNoteWriteLock<T>(notePath: string, operation: () => Promise<T>): Promise<T> {
+  const previous = noteWriteTails.get(notePath) ?? Promise.resolve();
+  let release!: () => void;
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const tail = previous.catch(() => undefined).then(() => held);
+  noteWriteTails.set(notePath, tail);
+
+  await previous.catch(() => undefined);
+
+  try {
+    return await operation();
+  } finally {
+    release();
+    if (noteWriteTails.get(notePath) === tail) {
+      noteWriteTails.delete(notePath);
+    }
+  }
 }
 
 type DashboardIndexedFileWithContent = DashboardIndexedFile & {
@@ -1155,6 +1191,7 @@ export async function readMarkdownNote(
     title: noteTitleFromPath(notePath),
     updatedAt: stat.mtime.toISOString(),
     content,
+    version: contentHash(content),
     ...parseMarkdownYamlProperties(content),
   };
 }
@@ -1163,14 +1200,51 @@ export async function writeMarkdownNote(
   vaultRoot: string,
   notePath: string,
   content: string,
+  expectedVersion: string,
 ): Promise<MarkdownNote> {
   if (!isMarkdownFile(notePath)) {
     throw new Error("Only Markdown notes can be written");
   }
 
   const absolutePath = await assertNoteContentPath(vaultRoot, notePath);
-  await fs.writeFile(absolutePath, content, "utf8");
-  return readMarkdownNote(vaultRoot, notePath);
+  return withNoteWriteLock(absolutePath, async () => {
+    const currentNote = await readMarkdownNote(vaultRoot, notePath);
+    if (currentNote.version !== expectedVersion) {
+      throw new MarkdownNoteVersionConflictError(expectedVersion, currentNote.version);
+    }
+
+    const currentStat = await fs.stat(absolutePath);
+    const temporaryPath = path.join(
+      path.dirname(absolutePath),
+      `.${path.basename(absolutePath)}.${randomUUID()}.tmp`,
+    );
+    let temporaryFile: Awaited<ReturnType<typeof fs.open>> | null = null;
+
+    try {
+      temporaryFile = await fs.open(temporaryPath, "wx", currentStat.mode);
+      await temporaryFile.writeFile(content, "utf8");
+      await temporaryFile.chmod(currentStat.mode);
+      await temporaryFile.sync();
+      await temporaryFile.close();
+      temporaryFile = null;
+
+      const recheckedNote = await readMarkdownNote(vaultRoot, notePath);
+      if (recheckedNote.version !== expectedVersion) {
+        throw new MarkdownNoteVersionConflictError(expectedVersion, recheckedNote.version);
+      }
+
+      await fs.rename(temporaryPath, absolutePath);
+      return readMarkdownNote(vaultRoot, notePath);
+    } finally {
+      await temporaryFile?.close().catch(() => undefined);
+      await fs.unlink(temporaryPath).catch((error: unknown) => {
+        const filesystemError = error as NodeJS.ErrnoException;
+        if (filesystemError.code !== "ENOENT") {
+          throw error;
+        }
+      });
+    }
+  });
 }
 
 export async function renameMarkdownNote(
