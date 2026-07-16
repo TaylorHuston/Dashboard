@@ -601,6 +601,85 @@ test.describe("Dashboard fixture vault", () => {
     expect(editorGeometry.codeMirror).toBe(800);
     expect(editorGeometry.gutter).toBeGreaterThan(0);
 
+    const renderedMetrics = await page.evaluate(() => {
+      const editor = document.querySelector(".cm-editor");
+      const scroller = document.querySelector(".cm-scroller");
+      const content = document.querySelector(".cm-content");
+      const line = document.querySelector(".cm-line");
+      const gutters = document.querySelector(".cm-gutters");
+      const gutterCell = document.querySelector(".cm-gutterElement");
+      const modeButton = document.querySelector(".editor-mode-toggle button");
+      if (!editor || !scroller || !content || !line || !gutters || !gutterCell || !modeButton) {
+        throw new Error("Editor metrics unavailable");
+      }
+      const editorStyle = getComputedStyle(editor);
+      const scrollerStyle = getComputedStyle(scroller);
+      const contentStyle = getComputedStyle(content);
+      const lineStyle = getComputedStyle(line);
+      const gutterStyle = getComputedStyle(gutters);
+      const gutterCellStyle = getComputedStyle(gutterCell);
+      return {
+        fontSize: Number.parseFloat(editorStyle.fontSize),
+        lineHeightRatio:
+          Number.parseFloat(scrollerStyle.lineHeight) / Number.parseFloat(editorStyle.fontSize),
+        family: scrollerStyle.fontFamily,
+        contentPadding: `${contentStyle.paddingTop} ${contentStyle.paddingRight}`,
+        linePadding: `${lineStyle.paddingTop} ${lineStyle.paddingRight} ${lineStyle.paddingBottom} ${lineStyle.paddingLeft}`,
+        gutterBorder: gutterStyle.borderRightWidth,
+        gutterCellMinWidth: gutterCellStyle.minWidth,
+        gutterCellPadding: `${gutterCellStyle.paddingTop} ${gutterCellStyle.paddingRight} ${gutterCellStyle.paddingBottom} ${gutterCellStyle.paddingLeft}`,
+        modeHeight: modeButton.getBoundingClientRect().height,
+      };
+    });
+    expect(renderedMetrics.fontSize).toBeCloseTo(15.36, 2);
+    expect(renderedMetrics.lineHeightRatio).toBeCloseTo(1.68, 2);
+    expect(renderedMetrics.family).toContain("Geist Variable");
+    expect(renderedMetrics.contentPadding).toBe("14px 4px");
+    expect(renderedMetrics.linePadding).toBe("0px 2px 0px 6px");
+    expect(renderedMetrics.gutterBorder).toBe("0px");
+    expect(renderedMetrics.gutterCellMinWidth).toBe("20px");
+    expect(renderedMetrics.gutterCellPadding).toBe("0px 3px 0px 5px");
+    expect(renderedMetrics.modeHeight).toBeGreaterThanOrEqual(32);
+
+    await page.getByRole("button", { name: "Source" }).click();
+    const sourceMetrics = await page.evaluate(() => {
+      const editorStyle = getComputedStyle(document.querySelector(".cm-editor")!);
+      const scrollerStyle = getComputedStyle(document.querySelector(".cm-scroller")!);
+      return {
+        fontSize: Number.parseFloat(editorStyle.fontSize),
+        lineHeightRatio:
+          Number.parseFloat(scrollerStyle.lineHeight) / Number.parseFloat(editorStyle.fontSize),
+        family: scrollerStyle.fontFamily,
+        tabSize: scrollerStyle.tabSize,
+      };
+    });
+    expect(sourceMetrics.fontSize).toBeCloseTo(12.48, 2);
+    expect(sourceMetrics.lineHeightRatio).toBeCloseTo(1.6, 2);
+    expect(sourceMetrics.family).toContain("Geist Mono Variable");
+    expect(sourceMetrics.tabSize).toBe("4");
+
+    for (const [width, expectedEditorWidth] of [
+      [900, 800],
+      [390, 354],
+    ] as const) {
+      await page.setViewportSize({ width, height: 844 });
+      const responsiveGeometry = await page.evaluate(() => ({
+        editorWidth: document.querySelector(".markdown-editor")?.getBoundingClientRect().width ?? 0,
+        pageOverflows: document.documentElement.scrollWidth > document.documentElement.clientWidth,
+      }));
+      expect(Math.round(responsiveGeometry.editorWidth)).toBe(expectedEditorWidth);
+      expect(responsiveGeometry.pageOverflows).toBe(false);
+      if (width === 390) {
+        for (const mode of ["Source", "Rendered"]) {
+          const box = await page.getByRole("button", { name: mode, exact: true }).boundingBox();
+          expect(box).not.toBeNull();
+          expect(box!.height).toBeGreaterThanOrEqual(44);
+        }
+      }
+    }
+
+    await page.setViewportSize({ width: 1440, height: 900 });
+
     const shellMotion = await page.locator(".app-shell").evaluate((element) => {
       const style = getComputedStyle(element);
       return {
@@ -831,16 +910,14 @@ test.describe("Dashboard fixture vault", () => {
     expect(titleBox).not.toBeNull();
     expect(titleBox!.height).toBeGreaterThanOrEqual(44);
 
-    for (const mode of ["Raw", "Readable"]) {
+    for (const mode of ["Source", "Rendered"]) {
       const modeBox = await page.getByRole("button", { name: mode, exact: true }).boundingBox();
       expect(modeBox).not.toBeNull();
       expect(modeBox!.height).toBeGreaterThanOrEqual(44);
     }
 
     await replaceEditorSource(page, "# Narrow viewport draft\n");
-    const saveBox = await page.getByRole("button", { name: "Save" }).boundingBox();
-    expect(saveBox).not.toBeNull();
-    expect(saveBox!.height).toBeGreaterThanOrEqual(44);
+    await expect(page.getByRole("button", { name: "Save" })).toHaveCount(0);
 
     const triggerBox = await drawerTrigger.boundingBox();
     expect(triggerBox).not.toBeNull();
@@ -992,18 +1069,18 @@ test.describe("Dashboard fixture vault", () => {
     await expect(settings.locator(".settings-value").filter({ hasText: "alternate-vault/.dashboard/index.sqlite" })).toBeVisible();
   });
 
-  test("opens one source-preserving editor in Readable mode by default", async ({ page }) => {
+  test("opens one source-preserving editor in Rendered mode by default", async ({ page }) => {
     await page.goto("/");
 
     const notesTree = page.getByRole("navigation", { name: "Markdown notes" });
     await notesTree.getByRole("button", { name: /Dashboard\.md/ }).click();
 
     const modeToggle = page.getByRole("group", { name: "Markdown editing mode" });
-    await expect(modeToggle.getByRole("button", { name: "Readable" })).toHaveAttribute("aria-pressed", "true");
-    await expect(modeToggle.getByRole("button", { name: "Raw" })).toHaveAttribute("aria-pressed", "false");
-    await expect(page.locator(".cm-editor.cm-markdown-readable")).toHaveCount(1);
-    await expect(page.getByLabel("Readable Markdown source")).toContainText("[[Today]]");
-    await expect(page.getByLabel("Readable Markdown source")).toContainText("![[Example.png]]");
+    await expect(modeToggle.getByRole("button", { name: "Rendered" })).toHaveAttribute("aria-pressed", "true");
+    await expect(modeToggle.getByRole("button", { name: "Source" })).toHaveAttribute("aria-pressed", "false");
+    await expect(page.locator(".cm-editor.cm-markdown-rendered")).toHaveCount(1);
+    await expect(page.getByLabel("Rendered Markdown source")).toContainText("[[Today]]");
+    await expect(page.getByLabel("Rendered Markdown source")).toContainText("![[Example.png]]");
   });
 
   test("keeps the same focused editor, draft, selection, scroll, and undo history across modes", async ({ page }) => {
@@ -1041,20 +1118,20 @@ test.describe("Dashboard fixture vault", () => {
     });
     expect(await scroller.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
 
-    await page.getByRole("button", { name: "Raw" }).click();
+    await page.getByRole("button", { name: "Source" }).click();
     await expect(page.locator('.cm-editor[data-e2e-editor="persistent"]')).toHaveCount(1);
     await expect(page.locator(".cm-content")).toBeFocused();
-    await expect(page.getByLabel("Raw Markdown source")).toContainText("VISIBLE-DRAFT");
+    await expect(page.getByLabel("Source Markdown source")).toContainText("VISIBLE-DRAFT");
     expect(await scroller.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
 
     const selectionText = await page.evaluate(() => window.getSelection()?.toString());
     expect(selectionText).toBe("T");
     await page.keyboard.press(process.platform === "darwin" ? "Meta+z" : "Control+z");
-    await expect(page.getByLabel("Raw Markdown source")).not.toContainText("VISIBLE-DRAFT");
+    await expect(page.getByLabel("Source Markdown source")).not.toContainText("VISIBLE-DRAFT");
     expect(writeRequests).toBe(0);
   });
 
-  test("Readable interprets supported Markdown away from the caret and reveals exact active-line source", async ({ page }) => {
+  test("Rendered interprets supported Markdown away from the caret and reveals exact active-line source", async ({ page }) => {
     await page.goto("/");
     await page.getByRole("navigation", { name: "Markdown notes" }).getByRole("button", { name: /Dashboard\.md/ }).click();
     const source = [
@@ -1093,24 +1170,24 @@ test.describe("Dashboard fixture vault", () => {
     await expect(page.locator(".cm-readable-ordered-marker")).toHaveCount(1);
     await expect(page.locator(".cm-readable-task-marker")).toHaveCount(1);
     await expect(page.locator(".cm-readable-rule-marker")).toHaveCount(1);
-    await expect(page.getByLabel("Readable Markdown source")).toContainText("[[Wiki]] ![[Embed.png]]");
-    await expect(page.getByLabel("Readable Markdown source")).toContainText("> [!NOTE] literal callout");
-    await expect(page.getByLabel("Readable Markdown source")).toContainText("```dataview");
+    await expect(page.getByLabel("Rendered Markdown source")).toContainText("[[Wiki]] ![[Embed.png]]");
+    await expect(page.getByLabel("Rendered Markdown source")).toContainText("> [!NOTE] literal callout");
+    await expect(page.getByLabel("Rendered Markdown source")).toContainText("```dataview");
 
-    await page.getByRole("button", { name: "Raw" }).click();
+    await page.getByRole("button", { name: "Source" }).click();
     expect(
-      await page.getByLabel("Raw Markdown source").evaluate((element) =>
+      await page.getByLabel("Source Markdown source").evaluate((element) =>
         Array.from(element.querySelectorAll(".cm-line"), (line) => line.textContent ?? "").join("\n"),
       ),
     ).toBe(source);
-    await page.getByRole("button", { name: "Readable" }).click();
+    await page.getByRole("button", { name: "Rendered" }).click();
     const firstLine = page.locator(".cm-line").first();
     await firstLine.click();
     await expect(firstLine).toContainText("# Heading");
     await expect(firstLine).not.toHaveClass(/cm-readable-heading/);
   });
 
-  test("explicit save persists exact Markdown through the local API @write", async ({ page }) => {
+  test("autosave persists exact Markdown through the local API @write", async ({ page }) => {
     await page.goto("/");
 
     const notesTree = page.getByRole("navigation", { name: "Markdown notes" });
@@ -1144,23 +1221,21 @@ test.describe("Dashboard fixture vault", () => {
     ].join("\n");
     await replaceEditorSource(page, savedSource);
 
-    await expect(page.getByRole("button", { name: "Save" })).toBeVisible();
-    await page.getByRole("button", { name: "Save" }).click();
     await expect(page.getByText("Saved.")).toBeVisible();
-    await expect(page.getByRole("button", { name: "Save" })).toBeDisabled();
+    await expect(page.getByRole("button", { name: "Save" })).toHaveCount(0);
     await expect(page.getByText(`Saved Dashboard.md`)).toBeVisible();
     await expect(page.getByLabel("Note YAML").getByText("status", { exact: true })).toBeVisible();
     await expect(page.getByLabel("Note YAML").getByText("edited", { exact: true })).toBeVisible();
     await expect(page.getByLabel("Note YAML").getByText("dashboard, dash-005", { exact: true })).toBeVisible();
 
-    await expect(page.getByLabel("Readable Markdown source")).toContainText(savedLine);
-    await expect(page.getByLabel("Readable Markdown source")).toContainText("[[Today]]");
-    await expect(page.getByLabel("Readable Markdown source")).toContainText("![[Example.png]]");
-    await expect(page.getByLabel("Readable Markdown source")).toContainText("TABLE file.mtime AS Updated");
+    await expect(page.getByLabel("Rendered Markdown source")).toContainText(savedLine);
+    await expect(page.getByLabel("Rendered Markdown source")).toContainText("[[Today]]");
+    await expect(page.getByLabel("Rendered Markdown source")).toContainText("![[Example.png]]");
+    await expect(page.getByLabel("Rendered Markdown source")).toContainText("TABLE file.mtime AS Updated");
 
     await page.reload();
     await notesTree.getByRole("button", { name: /Dashboard\.md/ }).click();
-    await page.getByRole("button", { name: "Raw" }).click();
+    await page.getByRole("button", { name: "Source" }).click();
     await expect(page.locator(".cm-content")).toContainText(savedLine);
     await expect(page.locator(".cm-content")).toContainText("- [ ] Verify exact task syntax.");
     await expect(page.locator(".cm-content")).toContainText("[[Today]]");
@@ -1169,7 +1244,7 @@ test.describe("Dashboard fixture vault", () => {
     await expect(page.getByLabel("Note YAML").getByText("edited", { exact: true })).toBeVisible();
   });
 
-  test("blocks save in read-only mode without writing", async ({ page }) => {
+  test("blocks autosave in read-only mode without writing", async ({ page }) => {
     let writeRequests = 0;
     await page.route("**/api/notes/write", async (route) => {
       writeRequests += 1;
@@ -1185,15 +1260,17 @@ test.describe("Dashboard fixture vault", () => {
     await page.keyboard.press("Enter");
     await page.keyboard.type("Read-only draft");
 
-    await expect(page.getByRole("button", { name: "Save" })).toBeDisabled();
+    await expect(page.getByRole("button", { name: "Save" })).toHaveCount(0);
     await expect(page.getByText("Read-only mode: saving is unavailable.")).toBeVisible();
     await expect(page.locator(".cm-content")).toContainText("Read-only draft");
     await page.keyboard.press(process.platform === "darwin" ? "Meta+s" : "Control+s");
     expect(writeRequests).toBe(0);
   });
 
-  test("keeps unsaved draft visible after save failure @write", async ({ page }) => {
+  test("keeps a failed autosave draft visible and exposes Retry without a loop @write", async ({ page }) => {
+    let writeRequests = 0;
     await page.route("**/api/notes/write", async (route) => {
+      writeRequests += 1;
       await route.fulfill({
         contentType: "application/json",
         status: 500,
@@ -1210,13 +1287,24 @@ test.describe("Dashboard fixture vault", () => {
     await page.keyboard.press("Enter");
     await page.keyboard.type("Failed save draft");
 
-    await page.getByRole("button", { name: "Save" }).click();
     await expect(page.getByText("Simulated save failure")).toBeVisible();
     await expect(page.locator(".cm-content")).toContainText("Failed save draft");
-    await expect(page.getByRole("button", { name: "Save" })).toBeVisible();
+    const retry = page.getByRole("button", { name: "Retry" });
+    await expect(retry).toBeVisible();
+    await page.setViewportSize({ width: 390, height: 844 });
+    const retryBox = await retry.boundingBox();
+    expect(retryBox).not.toBeNull();
+    expect(retryBox!.height).toBeGreaterThanOrEqual(44);
+    await page.waitForTimeout(1000);
+    expect(writeRequests).toBe(1);
+    await retry.click();
+    await expect(page.getByText("Simulated save failure")).toBeVisible();
+    expect(writeRequests).toBe(2);
+    await page.waitForTimeout(1000);
+    expect(writeRequests).toBe(2);
   });
 
-  test("Cmd or Ctrl S uses the same explicit versioned save operation @write", async ({ page }) => {
+  test("Cmd or Ctrl S flushes the same pending versioned autosave operation @write", async ({ page }) => {
     let writePayload: { path?: string; content?: string; expectedVersion?: string } | undefined;
     let writeRequests = 0;
     let releaseWrite!: () => void;
@@ -1252,12 +1340,50 @@ test.describe("Dashboard fixture vault", () => {
       content: "# Keyboard save\n\nExact source.\n",
     });
     expect(writePayload?.expectedVersion).toMatch(/^[a-f0-9]{64}$/);
-    await expect(page.getByRole("button", { name: "Save" })).toBeDisabled();
+    await expect(page.getByRole("button", { name: "Save" })).toHaveCount(0);
     await page.keyboard.press(process.platform === "darwin" ? "Meta+s" : "Control+s");
     expect(writeRequests).toBe(1);
   });
 
-  test("ignores a late save response after confirmed navigation @write", async ({ page }) => {
+  test("queues edits made while an autosave request is in flight @write", async ({ page }) => {
+    let releaseFirstWrite!: () => void;
+    const firstWriteGate = new Promise<void>((resolve) => {
+      releaseFirstWrite = resolve;
+    });
+    const payloads: Array<{ content: string; expectedVersion: string }> = [];
+    await page.route("**/api/notes/write", async (route) => {
+      payloads.push(route.request().postDataJSON() as (typeof payloads)[number]);
+      if (payloads.length === 1) {
+        await firstWriteGate;
+      }
+      await route.continue();
+    });
+
+    await page.goto("/");
+    await page
+      .getByRole("navigation", { name: "Markdown notes" })
+      .getByRole("button", { name: /Dashboard\.md/ })
+      .click();
+    await replaceEditorSource(page, "# First autosave generation\n");
+    await page.keyboard.press(process.platform === "darwin" ? "Meta+s" : "Control+s");
+    await expect(page.getByText("Saving...")).toBeVisible();
+
+    await page.locator(".cm-content").click();
+    await page.keyboard.press("End");
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("Newer queued generation");
+    await page.waitForTimeout(900);
+    expect(payloads).toHaveLength(1);
+
+    releaseFirstWrite();
+    await expect.poll(() => payloads.length).toBe(2);
+    await expect(page.getByText("Saved.")).toBeVisible();
+    expect(payloads[0]?.content).toBe("# First autosave generation\n");
+    expect(payloads[1]?.content).toContain("Newer queued generation");
+    expect(payloads[1]?.expectedVersion).not.toBe(payloads[0]?.expectedVersion);
+  });
+
+  test("waits for an in-flight autosave before navigating @write", async ({ page }) => {
     let releaseWrite!: () => void;
     const writeGate = new Promise<void>((resolve) => {
       releaseWrite = resolve;
@@ -1275,17 +1401,19 @@ test.describe("Dashboard fixture vault", () => {
     await expect(page.getByText("Saving...")).toBeVisible();
 
     await notesTree.getByRole("button", { name: /Today\.md/ }).click();
-    const discardDialog = page.getByRole("dialog", { name: "Unsaved Changes" });
-    await discardDialog.getByRole("button", { name: "Discard Changes" }).click();
-    await expect(notesTree.getByRole("button", { name: /Today\.md/ })).toHaveAttribute(
+    await expect(notesTree.getByRole("button", { name: /Dashboard\.md/ })).toHaveAttribute(
       "aria-current",
       "true",
     );
     releaseWrite();
+    await expect(notesTree.getByRole("button", { name: /Today\.md/ })).toHaveAttribute(
+      "aria-current",
+      "true",
+    );
 
     await expect(page.getByLabel("Note title")).toHaveValue("Today");
-    await expect(page.getByLabel("Readable Markdown source")).toContainText("Keep the real vault");
-    await expect(page.getByLabel("Readable Markdown source")).not.toContainText("Delayed save draft");
+    await expect(page.getByLabel("Rendered Markdown source")).toContainText("Keep the real vault");
+    await expect(page.getByLabel("Rendered Markdown source")).not.toContainText("Delayed save draft");
   });
 
   test("external edits produce a recoverable conflict without losing the local draft @write", async ({ page }) => {
@@ -1299,7 +1427,7 @@ test.describe("Dashboard fixture vault", () => {
       const dashboardFile = page.getByRole("navigation", { name: "Markdown notes" }).getByRole("button", { name: /Dashboard\.md/ });
       await dashboardFile.click();
       const yamlContextBeforeConflict = await page.getByLabel("Note YAML").textContent();
-      await page.getByRole("button", { name: "Raw" }).click();
+      await page.getByRole("button", { name: "Source" }).click();
       const localDraft = `${Array.from({ length: 100 }, (_, index) => `Line ${index + 1}`).join("\n")}\nKeep this text.`;
       await replaceEditorSource(page, localDraft);
       const editor = page.locator(".cm-editor");
@@ -1320,10 +1448,10 @@ test.describe("Dashboard fixture vault", () => {
 
       await page.keyboard.press(process.platform === "darwin" ? "Meta+s" : "Control+s");
       await expect(page.getByRole("alert")).toContainText("Source changed externally. Your draft is retained.");
-      await expect(page.getByLabel("Raw Markdown source")).toContainText("CONFLICT-STATE");
+      await expect(page.getByLabel("Source Markdown source")).toContainText("CONFLICT-STATE");
       await expect(page.locator('.cm-editor[data-conflict-editor="persistent"]')).toHaveCount(1);
       await expect(page.locator(".cm-content")).toBeFocused();
-      await expect(page.getByRole("button", { name: "Raw" })).toHaveAttribute("aria-pressed", "true");
+      await expect(page.getByRole("button", { name: "Source", exact: true })).toHaveAttribute("aria-pressed", "true");
       expect(await page.evaluate(() => window.getSelection()?.toString())).toBe("E");
       expect(await scroller.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
       await expect(page.getByLabel("Note title")).toHaveValue("Dashboard");
@@ -1332,17 +1460,22 @@ test.describe("Dashboard fixture vault", () => {
       await expect(
         page.getByText("Context: saved file Dashboard.md; unsaved edits are not sent"),
       ).toBeVisible();
-      await expect(page.getByRole("button", { name: "Save" })).toBeDisabled();
+      await expect(page.getByRole("button", { name: "Save" })).toHaveCount(0);
+      await page.setViewportSize({ width: 390, height: 844 });
+      const reloadBox = await page.getByRole("button", { name: "Reload source" }).boundingBox();
+      expect(reloadBox).not.toBeNull();
+      expect(reloadBox!.height).toBeGreaterThanOrEqual(44);
+      await page.setViewportSize({ width: 1280, height: 720 });
       await page.keyboard.press(process.platform === "darwin" ? "Meta+z" : "Control+z");
-      await expect(page.getByLabel("Raw Markdown source")).not.toContainText("CONFLICT-STATE");
+      await expect(page.getByLabel("Source Markdown source")).not.toContainText("CONFLICT-STATE");
       await page.keyboard.press(process.platform === "darwin" ? "Meta+Shift+z" : "Control+y");
-      await expect(page.getByLabel("Raw Markdown source")).toContainText("CONFLICT-STATE");
+      await expect(page.getByLabel("Source Markdown source")).toContainText("CONFLICT-STATE");
 
       await page.getByRole("button", { name: "Reload source" }).click();
       const discardDialog = page.getByRole("dialog", { name: "Unsaved Changes" });
       await expect(discardDialog).toContainText("reload the source from disk");
       await discardDialog.getByRole("button", { name: "Keep Editing" }).click();
-      await expect(page.getByLabel("Raw Markdown source")).toContainText("CONFLICT-STATE");
+      await expect(page.getByLabel("Source Markdown source")).toContainText("CONFLICT-STATE");
       await expect(page.getByRole("alert")).toContainText("Source changed externally");
       await expect(
         page.getByText("Context: saved file Dashboard.md; unsaved edits are not sent"),
@@ -1350,8 +1483,8 @@ test.describe("Dashboard fixture vault", () => {
 
       await page.getByRole("button", { name: "Reload source" }).click();
       await discardDialog.getByRole("button", { name: "Discard Changes" }).click();
-      await expect(page.getByLabel("Raw Markdown source")).toContainText("Changed outside Dashboard.");
-      await expect(page.getByLabel("Raw Markdown source")).not.toContainText("CONFLICT-STATE");
+      await expect(page.getByLabel("Source Markdown source")).toContainText("Changed outside Dashboard.");
+      await expect(page.getByLabel("Source Markdown source")).not.toContainText("CONFLICT-STATE");
       await expect(page.getByText("Reloaded Dashboard.md")).toBeVisible();
       await expect(page.getByText("Context: saved file Dashboard.md", { exact: true })).toBeVisible();
     } finally {
@@ -1359,7 +1492,57 @@ test.describe("Dashboard fixture vault", () => {
     }
   });
 
-  test("dirty rename retains the opened source version for the subsequent save @write", async ({ page }) => {
+  test("retains the draft and retries an accepted reload that initially fails @write", async ({ page }) => {
+    await page.goto("/");
+    await page
+      .getByRole("navigation", { name: "Markdown notes" })
+      .getByRole("button", { name: /Dashboard\.md/ })
+      .click();
+
+    await page.route("**/api/notes/write", async (route) => {
+      await route.fulfill({
+        contentType: "application/json",
+        status: 409,
+        body: JSON.stringify({ error: "note_version_conflict" }),
+      });
+    });
+    await replaceEditorSource(page, "# Draft retained through reload failure\n");
+    await page.keyboard.press(process.platform === "darwin" ? "Meta+s" : "Control+s");
+    await expect(page.getByRole("button", { name: "Reload source" })).toBeVisible();
+
+    let readAttempts = 0;
+    await page.route("**/api/notes/read?path=Dashboard.md", async (route) => {
+      readAttempts += 1;
+      if (readAttempts === 1) {
+        await route.fulfill({
+          contentType: "application/json",
+          status: 500,
+          body: JSON.stringify({ error: "Simulated reload failure" }),
+        });
+        return;
+      }
+      await route.continue();
+    });
+
+    await page.getByRole("button", { name: "Reload source" }).click();
+    await page
+      .getByRole("dialog", { name: "Unsaved Changes" })
+      .getByRole("button", { name: "Discard Changes" })
+      .click();
+    await expect(page.getByRole("alert")).toContainText("500 Internal Server Error");
+    await expect(page.getByLabel("Rendered Markdown source")).toContainText(
+      "Draft retained through reload failure",
+    );
+
+    await page.getByRole("button", { name: "Retry" }).click();
+    await expect(page.getByText("Reloaded Dashboard.md")).toBeVisible();
+    await expect(page.getByLabel("Rendered Markdown source")).not.toContainText(
+      "Draft retained through reload failure",
+    );
+    expect(readAttempts).toBe(2);
+  });
+
+  test("dirty rename flushes first and retains the draft when that save conflicts @write", async ({ page }) => {
     const originalPath = path.join(fixtureVaultPath, "Areas", "Alpha.md");
     const renamedPath = path.join(fixtureVaultPath, "Areas", "Alpha Conflict.md");
     const originalSource = fs.readFileSync(originalPath, "utf8");
@@ -1380,15 +1563,15 @@ test.describe("Dashboard fixture vault", () => {
 
       await page.getByLabel("Note title").fill("Alpha Conflict");
       await page.getByRole("button", { name: "Rename", exact: true }).click();
-      await expect(page.getByText("Renamed.")).toBeVisible();
-      await page.getByRole("button", { name: "Save" }).click();
 
-      await expect(page.getByRole("alert")).toContainText("Source changed externally. Your draft is retained.");
+      await expect(page.getByText("Source changed externally. Your draft is retained.")).toBeVisible();
+      await expect(page.getByText("Resolve the pending save before renaming.")).toBeVisible();
       expect(writePayload).toMatchObject({
-        path: "Areas/Alpha Conflict.md",
+        path: "Areas/Alpha.md",
         expectedVersion: openedNote.version,
       });
-      await expect(page.getByLabel("Readable Markdown source")).toContainText("Local renamed draft");
+      await expect(page.getByLabel("Rendered Markdown source")).toContainText("Local renamed draft");
+      expect(fs.existsSync(renamedPath)).toBe(false);
     } finally {
       if (fs.existsSync(renamedPath)) {
         fs.renameSync(renamedPath, originalPath);
@@ -1519,7 +1702,7 @@ test.describe("Dashboard fixture vault", () => {
     );
   });
 
-  test("preserves unsaved draft content while renaming the selected note @write", async ({ page }) => {
+  test("flushes draft content before renaming the selected note @write", async ({ page }) => {
     await page.goto("/");
 
     const notesTree = page.getByRole("navigation", { name: "Markdown notes" });
@@ -1535,7 +1718,7 @@ test.describe("Dashboard fixture vault", () => {
 
     await expect(page.getByText("Renamed.")).toBeVisible();
     await expect(page.locator(".cm-content")).toContainText("Unsaved rename draft");
-    await expect(page.getByRole("button", { name: "Save" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Save" })).toHaveCount(0);
     await expect(notesTree.getByRole("button", { name: new RegExp(`${renamedTitle}\\.md`) })).toHaveAttribute(
       "aria-current",
       "true",
@@ -1657,6 +1840,62 @@ test.describe("Dashboard fixture vault", () => {
     await expect(page.locator(".cm-content")).toContainText("Refresh guard draft");
   });
 
+  test("flushes and waits before writable refresh and directory changes @write", async ({ page }) => {
+    const writeReleases: Array<() => void> = [];
+    let writeRequests = 0;
+    let refreshRequests = 0;
+    let rootSwitchRequests = 0;
+    let trackTransitions = false;
+
+    await page.route("**/api/notes/write", async (route) => {
+      const index = writeRequests;
+      writeRequests += 1;
+      await new Promise<void>((resolve) => {
+        writeReleases[index] = resolve;
+      });
+      await route.continue();
+    });
+    page.on("request", (request) => {
+      if (!trackTransitions) return;
+      if (request.method() === "GET" && request.url().includes("/api/vault/summary")) {
+        refreshRequests += 1;
+      }
+      if (request.method() === "PUT" && request.url().includes("/api/vault/root")) {
+        rootSwitchRequests += 1;
+      }
+    });
+
+    await page.goto("/");
+    await page
+      .getByRole("navigation", { name: "Markdown notes" })
+      .getByRole("button", { name: /Dashboard\.md/ })
+      .click();
+    trackTransitions = true;
+
+    await replaceEditorSource(page, "# Writable refresh draft\n");
+    await page.getByRole("button", { name: "Refresh" }).click();
+    await expect.poll(() => writeRequests).toBe(1);
+    expect(refreshRequests).toBe(0);
+    writeReleases[0]?.();
+    await expect.poll(() => refreshRequests).toBeGreaterThan(0);
+    await expect(page.getByText("Saved.")).toBeVisible();
+
+    await replaceEditorSource(page, "# Writable directory draft\n");
+    await page.getByRole("button", { name: "Open settings" }).click();
+    await page
+      .getByRole("dialog", { name: "Settings" })
+      .getByRole("button", { name: "Choose Directory" })
+      .click();
+    await page
+      .getByRole("dialog", { name: "Choose Directory" })
+      .getByRole("button", { name: "Use Directory" })
+      .click();
+    await expect.poll(() => writeRequests).toBe(2);
+    expect(rootSwitchRequests).toBe(0);
+    writeReleases[1]?.();
+    await expect.poll(() => rootSwitchRequests).toBe(1);
+  });
+
   test("keeps mode switching keyboard accessible and selected note stable", async ({ page }) => {
     await page.goto("/");
 
@@ -1664,17 +1903,17 @@ test.describe("Dashboard fixture vault", () => {
     const dashboardFile = notesTree.getByRole("button", { name: /Dashboard\.md/ });
     await dashboardFile.click();
 
-    const rawButton = page.getByRole("button", { name: "Raw" });
-    await rawButton.focus();
-    await expect(rawButton).toBeFocused();
+    const sourceButton = page.getByRole("button", { name: "Source" });
+    await sourceButton.focus();
+    await expect(sourceButton).toBeFocused();
     await page.keyboard.press("Enter");
 
-    await expect(rawButton).toHaveAttribute("aria-pressed", "true");
+    await expect(sourceButton).toHaveAttribute("aria-pressed", "true");
     await expect(dashboardFile).toHaveAttribute("aria-current", "true");
     await expect(page.getByLabel("Note YAML").getByText("created", { exact: true })).toBeVisible();
   });
 
-  test("keeps unsupported Obsidian and plugin syntax literal in Readable", async ({ page }) => {
+  test("keeps unsupported Obsidian and plugin syntax literal in Rendered", async ({ page }) => {
     await page.goto("/");
 
     const notesTree = page.getByRole("navigation", { name: "Markdown notes" });
@@ -1682,13 +1921,13 @@ test.describe("Dashboard fixture vault", () => {
     await todayFile.click();
     await expect(todayFile).toHaveAttribute("aria-current", "true");
 
-    await expect(page.getByLabel("Readable Markdown source")).toContainText("TABLE file.mtime AS Updated");
-    await expect(page.getByLabel("Readable Markdown source")).toContainText("```dataview");
-    await page.getByRole("button", { name: "Raw" }).click();
-    await expect(page.getByLabel("Raw Markdown source")).toContainText("```dataview");
+    await expect(page.getByLabel("Rendered Markdown source")).toContainText("TABLE file.mtime AS Updated");
+    await expect(page.getByLabel("Rendered Markdown source")).toContainText("```dataview");
+    await page.getByRole("button", { name: "Source" }).click();
+    await expect(page.getByLabel("Source Markdown source")).toContainText("```dataview");
   });
 
-  test("edits Readable Markdown while preserving the exact Raw source", async ({ page }) => {
+  test("edits Rendered Markdown while preserving the exact Source", async ({ page }) => {
     let writeRequests = 0;
     await page.route("**/api/notes/write", async (route) => {
       writeRequests += 1;
@@ -1710,10 +1949,10 @@ test.describe("Dashboard fixture vault", () => {
 
     await expect(page.locator(".cm-readable-heading").filter({ hasText: "Readable Heading" })).toHaveCount(1);
 
-    await page.getByRole("button", { name: "Raw" }).click();
-    await expect(page.getByLabel("Raw Markdown source")).toContainText("## Readable Heading");
-    await expect(page.getByLabel("Raw Markdown source")).toContainText("**bold text** and `code text`");
-    await expect(page.getByLabel("Raw Markdown source")).toContainText("- [ ] readable task");
+    await page.getByRole("button", { name: "Source" }).click();
+    await expect(page.getByLabel("Source Markdown source")).toContainText("## Readable Heading");
+    await expect(page.getByLabel("Source Markdown source")).toContainText("**bold text** and `code text`");
+    await expect(page.getByLabel("Source Markdown source")).toContainText("- [ ] readable task");
     expect(writeRequests).toBe(0);
   });
 

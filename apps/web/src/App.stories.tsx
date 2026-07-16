@@ -46,11 +46,11 @@ export const ReadOnly: Story = {
     await expect(await canvas.findByDisplayValue("Project Atlas")).toBeVisible();
     await expect(canvas.getByText("read-only")).toBeVisible();
 
-    const editor = await canvas.findByRole("textbox", { name: "Readable Markdown source" });
+    const editor = await canvas.findByRole("textbox", { name: "Rendered Markdown source" });
     await userEvent.click(editor);
     await userEvent.keyboard("{End}{Enter}Read-only fixture draft");
 
-    await expect(await canvas.findByRole("button", { name: "Save" })).toBeDisabled();
+    await expect(canvas.queryByRole("button", { name: "Save" })).toBeNull();
     const unavailable = canvas.getByText("Read-only mode: saving is unavailable.");
     await expect(unavailable).toBeVisible();
     await expect(window.getComputedStyle(unavailable).borderLeftWidth).toBe("2px");
@@ -132,28 +132,24 @@ export const InvalidYaml: Story = {
   },
 };
 
-export const DirtySaveFailure: Story = {
+export const FailedAutosaveRetry: Story = {
   parameters: {
     msw: { handlers: dashboardHandlers({ saveError: "Fixture save failure" }) },
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await canvas.findByDisplayValue("Project Atlas");
-    const editor = await canvas.findByRole("textbox", { name: "Readable Markdown source" });
+    const editor = await canvas.findByRole("textbox", { name: "Rendered Markdown source" });
     await userEvent.click(editor);
     await userEvent.keyboard("{End}{Enter}Unsaved fixture draft");
 
-    const save = await canvas.findByRole("button", { name: "Save" });
-    await expect(save).toBeVisible();
-    await expect(window.getComputedStyle(save).backgroundColor).toBe("rgb(63, 111, 153)");
-    await expect(window.getComputedStyle(save).color).toBe("rgb(255, 255, 255)");
-    await userEvent.click(save);
     const saveFailure = await canvas.findByRole("alert");
     await expect(saveFailure).toHaveTextContent("Fixture save failure");
     await expect(window.getComputedStyle(saveFailure).borderLeftWidth).toBe("2px");
     await expect(window.getComputedStyle(saveFailure).borderLeftColor).toBe("rgb(143, 70, 82)");
     await expect(window.getComputedStyle(saveFailure).backgroundColor).toBe("rgb(53, 27, 32)");
-    await expect(canvas.getByRole("button", { name: "Save" })).toBeVisible();
+    await expect(canvas.getByRole("button", { name: "Retry" })).toBeVisible();
+    await expect(canvas.queryByRole("button", { name: "Save" })).toBeNull();
   },
 };
 
@@ -164,18 +160,17 @@ export const ConflictRecovery: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await canvas.findByDisplayValue("Project Atlas");
-    await userEvent.click(canvas.getByRole("button", { name: "Raw" }));
-    const editor = await canvas.findByRole("textbox", { name: "Raw Markdown source" });
+    await userEvent.click(canvas.getByRole("button", { name: "Source" }));
+    const editor = await canvas.findByRole("textbox", { name: "Source Markdown source" });
     await userEvent.click(editor);
     await userEvent.keyboard("{End}{Enter}Retained conflict draft");
-    await userEvent.click(await canvas.findByRole("button", { name: "Save" }));
 
     await expect(await canvas.findByRole("alert")).toHaveTextContent(
       "Source changed externally. Your draft is retained.",
     );
     await expect(editor).toHaveTextContent("conflict draft");
     const reload = canvas.getByRole("button", { name: "Reload source" });
-    await expect(canvas.getByRole("button", { name: "Save" })).toBeDisabled();
+    await expect(canvas.queryByRole("button", { name: "Save" })).toBeNull();
 
     await userEvent.click(reload);
     let dialog = await canvas.findByRole("dialog", { name: "Unsaved Changes" });

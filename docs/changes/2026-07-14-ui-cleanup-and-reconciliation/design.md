@@ -2,7 +2,7 @@
 
 ## Context
 
-At replan time, Dashboard already implemented the reconciled responsive workbench and a CodeMirror-backed exact-source editor. That editor still destroyed and recreated its view when switching modes, called the richer mode `Rendered`, decorated only a narrow regex-defined subset, split mode controls from save/recovery status, and wrote without an opened-source version. The approved replan expanded this Change to converge on Coordinator's stronger single-instance and explicit-conflict interaction model while retaining Dashboard's PKM workflows and surrounding workbench.
+Dashboard now implements the reconciled responsive workbench, one persistent CodeMirror exact-source editor, parser-backed Source/Rendered presentation, defensive literal-syntax exclusions, bounded visible-range decoration, source-identity history reset, and versioned atomic note writes with conflict recovery. The approved cross-product editor comparison remains a visual and interaction baseline rather than a product merge: Dashboard now uses Rendered default, guarded parent-owned autosave, Coordinator-aligned editor metrics/button grammar, and background-parser-aware decoration updates while retaining its stronger source, parser, filesystem, navigation, YAML, and Pi lifecycle protections.
 
 The shared foundation now uses a darker three-level Zinc hierarchy, Geist Sans/Mono, named Lucide icons, semantic radii, a 4px spacing rhythm, explicit focus treatment, restrained motion, and consistent control/state roles. The promoted draft already recorded most of those values but did not define the user outcome, affected Stories, observable acceptance, or the boundary between visual reconciliation and structural redesign.
 
@@ -19,8 +19,9 @@ Rendered and deterministic inspection on 2026-07-15 confirmed that the existing 
 - Make component states consistently readable across file browsing, editing, saving, renaming, Settings, metadata, search, sidebars, and Pi chat.
 - Keep the app-owned style guide and affected Epic presentation truth aligned with the implementation.
 - Establish repeatable Storybook, accessibility, responsive E2E, and manual visual evidence for the reconciled states.
-- Make Readable the default daily-writing mode over one exact canonical CodeMirror document, with Raw as a first-class source mode and no third preview.
-- Preserve CodeMirror view state across mode reconfiguration and add conflict-safe explicit saves through parent-injected commands.
+- Make Rendered the default daily-writing mode over one exact canonical CodeMirror document, with Source as a first-class exact-source mode and no third preview.
+- Replace the normal Save button with a parent-owned approximately 750ms autosave coordinator while preserving version conflicts, explicit recovery, navigation safety, and keyboard flush.
+- Match Coordinator's current editor metrics and button grammar where Dashboard context permits, and update Rendered decorations when CodeMirror's background parser advances.
 
 **Non-Goals:**
 
@@ -37,11 +38,11 @@ Rendered and deterministic inspection on 2026-07-15 confirmed that the existing 
 - Assumptions: current feature state and MSW/Playwright fixtures can represent the required UI states; new state is client-local intermediate overlay selection plus mobile drawer open/closed and active-tab state only.
 - Deferred scope: light mode, broader shell redesign, mobile routes/bottom navigation, swipe-only gestures, new inspector content, auth/provider onboarding, and new knowledge or LLM capabilities.
 - Story boundaries challenged: one cross-cutting styling Story would duplicate the UI-bearing behavior already owned by ten existing Stories, so the Change instead adds presentation clauses and evidence to those owners.
-- Requirements refined: `DASH-E001/DASH-004` now owns Raw/Readable parity, exact-source presentation, active-line reveal, state continuity, unsupported syntax, long documents, and editor accessibility; `DASH-005` owns the integrated explicit-save toolbar, keyboard save, opened-source versions, conflict/reload recovery, and retained write safety; `DASH-012 R4-S3/R4-S5/R4-S6` retains responsive shell ownership.
+- Requirements refined: `DASH-E001/DASH-004` owns Source/Rendered parity, exact-source Live Preview, active-line reveal, background-parser lifecycle, Coordinator-derived metrics, state continuity, unsupported syntax, long documents, and editor accessibility; `DASH-005` owns guarded autosave, keyboard flush, opened-source versions, single-flight/queued-draft behavior, retry, conflict/reload recovery, transition safety, and retained write authority; `DASH-012 R4-S3/R4-S5/R4-S6` retains responsive shell ownership.
 - Scenario gaps considered: intermediate overlay access/geometry/mutual exclusion, drawer open/closed state, Files/Context tab state, focus trap and return, Escape/scrim dismissal, selection-driven close, breakpoint transitions, streaming continuity, reduced motion, touch targets, overflow, and current empty/error/read-only states all require explicit evidence.
 - Open questions that block implementation: none.
 
-The Product Brief resolves the prior default-mode mismatch: Dashboard opens eligible notes in `Readable`, while `Raw` remains immediately available. Coordinator remains a read-only implementation reference and is not a target repository for this Change.
+The user resolves the mode and save model directly: Dashboard opens eligible notes in `Rendered`, `Source` remains immediately available, and Rendered means source-preserving Live Preview rather than a WYSIWYG or second document. Coordinator remains a read-only implementation reference and is not a target repository for this Change.
 
 ## Epic Changes
 
@@ -85,8 +86,8 @@ Existing Requirement and Scenario IDs remain stable. Implementation updates thei
 |---|---|---|
 | `DASH-E001/DASH-001` | R2 / R2-S1, R2-S2; R3 / R3-S1 | Directory dialog, navigation rows, confirm/cancel actions, validation, disabled controls, and recovery messages use the shared hierarchy and visible keyboard focus without changing activation behavior. |
 | `DASH-E001/DASH-002` | R1 / R1-S1; R2 / R2-S1; R4 / R4-S1, R4-S2 | Tree rows retain wrapped names, the compact marker column, `Folder` / `FolderOpen` directory states, `FileText` note markers, and 12px depth indentation; selection is tonal, keyboard focus remains independently visible, and the same browse/search surface appears under the mobile `Files` tab. |
-| `DASH-E001/DASH-004` | R1-R4 | One persistent CodeMirror document provides Readable-default and Raw modes, exact source preservation, parser-backed supported presentation, active-line/selection syntax reveal, literal unsupported syntax, long-document bounds, and accessible responsive state continuity. |
-| `DASH-E001/DASH-005` | R1-R4 | One integrated editor toolbar presents mode, dirty/save/read-only/conflict/error state and parent-injected Save/Reload commands; button and `Mod-s` share explicit save, stale versions return recoverable conflicts, and all existing draft/write guards remain. |
+| `DASH-E001/DASH-004` | R1-R4 | One persistent CodeMirror document provides Rendered-default and Source modes, exact source preservation, parser-backed supported Live Preview, active-line/selection syntax reveal, literal unsupported syntax, background-parser updates, Coordinator-derived editor metrics, long-document bounds, and accessible responsive state continuity. |
+| `DASH-E001/DASH-005` | R1-R4 plus new autosave Scenarios | The parent-owned coordinator debounces approximately 750ms, permits one in-flight save per source, queues newer drafts, lets `Mod-s` flush, pauses for read-only/conflict/error/unavailable/invalid state, exposes Retry or Reload recovery, and coordinates source transitions without weakening the versioned API or existing discard guards. The normal Save button is absent. |
 | `DASH-E001/DASH-006` | R1 / R1-S1, R1-S2; R2 / R2-S1, R2-S2, R2-S3; R4 / R4-S1, R4-S2 | Title editing, cancel, invalid, collision, and read-only states use consistent input/action/error treatment; long titles and tree names remain identifiable without horizontal overflow. |
 | `DASH-E001/DASH-010` | R1 / R1-S1, R1-S2; R2 / R2-S1; R3 / R3-S1, R3-S2 | Settings keeps its existing modal flow while labels, technical values, plugin enablement, actions, disabled/read-only states, focus order, and close recovery use the shared contract; its mobile entry point remains in `Files`. |
 | `DASH-E001/DASH-012` | R1 / R1-S1-R1-S3; R2 / R2-S1-R2-S3; R4 / R4-S1-R4-S6 | Pane surfaces, resize handles, rails, controls, icons, focus, touch targets, and reduced motion retain the shared foundation; both desktop sidebars default to 320px and share a 260-480px resize range; from 761-1120px ephemeral left Files and right Context overlays begin closed and remain accessible; at or below 760px the editor remains primary and a modal left-edge drawer exposes `Files` and `Context` tabs without horizontal overflow. |
@@ -99,7 +100,7 @@ Existing Requirement and Scenario IDs remain stable. Implementation updates thei
 | Stories | Current implementation surface | Planned evidence |
 |---|---|---|
 | `DASH-001`, `DASH-002`, `DASH-004`, `DASH-005`, `DASH-006`, `DASH-010`, `DASH-012`, `DASH-003`, `DASH-009`, `DASH-011` | `apps/web/src/App.tsx`, `apps/web/src/styles.css` | Updated `Implemented By` rows after implementation; Storybook state checks, fixture-backed Playwright, contrast/focus inspection, and manual desktop/mobile confirmation mapped to the affected Scenarios. |
-| Editor-specific `DASH-004`, `DASH-005` | `apps/web/src/MarkdownEditor.tsx`, parser-backed presentation helper, `App.tsx`, vault-core note operations, local HTTP note routes, associated styles | Focused helper/component tests, production Storybook interactions/accessibility, deterministic mode/save/conflict/reload E2E, and manual Dashboard/Coordinator comparison. Remove the second preview surface when it has no production responsibility. |
+| Editor-specific `DASH-004`, `DASH-005` | `apps/web/src/MarkdownEditor.tsx`, parser-backed presentation helper, `App.tsx`, vault-core note operations, local HTTP note routes, associated styles | Focused parser-progress and autosave-coordinator tests, production Storybook interactions/accessibility, deterministic Source/Rendered autosave/conflict/retry/transition E2E, responsive geometry assertions, and manual Dashboard/Coordinator comparison. |
 | Shared workbench states | `apps/web/src/App.stories.tsx`, `apps/web/src/storyFixtures.ts`, `tests/e2e/dashboard-fixture.spec.ts` | Preserve Ready, ReadOnly, and ServiceUnavailable; add mobile drawer closed, Files open, Context open, no-selection, YAML-error, Pi-unavailable/streaming, breakpoint-transition, and reduced-motion states. |
 
 ## Epic File Rules
@@ -107,7 +108,7 @@ Existing Requirement and Scenario IDs remain stable. Implementation updates thei
 - Do not create a new Epic or Story for the visual system.
 - Preserve legacy Story IDs and existing Scenario IDs where their behavior remains recognizable; add only the new editor and conflict Scenarios required for genuinely new observable behavior.
 - Update presentation clauses, narrow responsive access behavior, implementation maps, verification maps, and real gaps affected by the revision.
-- Keep unrelated feature logic, persistence authority, and safety semantics unchanged; evolve only the note read/write version contract and conflict state transition described by this replan.
+- Keep unrelated feature logic, persistence authority, and safety semantics unchanged; retain the implemented note-version contract while changing only the client save scheduling/recovery lifecycle and editor presentation described by this replan.
 
 ## Technical Options
 
@@ -209,29 +210,64 @@ Reuse the existing file/search/Settings and Properties/Pi render surfaces rather
 
 ### Editor Component And State Boundary
 
-- `MarkdownEditor` owns the single `EditorView`, `Raw` / `Readable` local presentation state, mode and editability compartments, syntax decorations, accessible editor labeling, and the integrated toolbar presentation.
-- The parent owns selected note identity, exact draft, opened/saved baseline, source version, dirty calculation, read-only state, save/conflict/error lifecycle, navigation guards, title rename coordination, and HTTP commands.
-- The editor receives `value`, `onChange`, status/message, read-only/savable flags, and parent-injected `onSave` / `onReload` commands. It receives no path resolution, fetch, filesystem, index, Pi, or vault authority.
+- `MarkdownEditor` owns the single `EditorView`, `Source` / `Rendered` local presentation state, mode and editability compartments, syntax decorations, accessible editor labeling, keyboard-flush dispatch, and toolbar presentation.
+- The parent owns selected note identity, exact draft, opened/saved baseline, source version, dirty calculation, read-only and validity state, autosave timer/queue/in-flight lifecycle, save/conflict/error state, navigation guards, title rename coordination, and HTTP commands.
+- The editor receives `value`, `onChange`, status/message, read-only flags, and parent-injected `onFlush`, `onRetry`, and `onReload` commands. It receives no debounce timer, path resolution, fetch, filesystem, index, Pi, or vault authority.
 - One editor instance persists for the active note. A mode change reconfigures compartments only. A different selected note is a new source identity and may intentionally reset editor history so undo cannot cross note boundaries.
 - External parent value replacement after an accepted reload or successful save updates the existing document deliberately; it must not fire a false dirty change. Mode changes must not dispatch document changes.
 
-### Raw And Readable Interaction Contract
+### Source And Rendered Interaction Contract
 
-- Eligible notes open in `Readable`, matching the Dashboard Product Brief. `Raw` remains one action away and exposes every source character.
-- `Readable` visually interprets headings, emphasis, strong text, inline and fenced code, ordinary links, blockquotes, horizontal rules, ordered/unordered lists, and task lists away from the caret.
+- Eligible notes open in `Rendered`. `Source` remains one action away and exposes every source character.
+- `Rendered` is Source-preserving Live Preview over the same CodeMirror document. It visually interprets headings, emphasis, strong text, inline and fenced code, ordinary links, blockquotes, horizontal rules, ordered/unordered lists, and task lists away from the caret; it is not a second renderer, WYSIWYG document, or lossy representation.
 - Every line touched by a caret or selection reveals its exact Markdown syntax. Multi-line selections reveal every intersected line. Moving the selection recomputes presentation without changing the document or history.
-- Readable bullets and task markers are presentation widgets only; activating or editing their line restores exact `-`, `*`, `+`, numeric, and `[ ]` / `[x]` source. This Change does not add click-to-toggle behavior.
+- Rendered bullets and task markers are presentation widgets only; activating or editing their line restores exact `-`, `*`, `+`, numeric, and `[ ]` / `[x]` source. This Change does not add click-to-toggle behavior.
 - Unsupported Obsidian and plugin syntax remains literal and editable in both modes. No decoration may reinterpret a partial wiki link, embed, callout, Dataview/query block, HTML block, diagram, or unknown extension as a supported construct.
-- Mode switches preserve the exact draft, undo/redo history, selection ranges, caret, focus state, scroll position, dirty state, save/conflict/error state, selected note, YAML context, and Pi context. They do not save, reload, normalize, parse into a second document, or send content externally.
+- Mode switches preserve the exact draft, undo/redo history, selection ranges, caret, focus state, scroll position, dirty/autosave/conflict/error state, selected note, YAML context, and Pi context. They do not flush, reload, normalize, parse into a second document, or send content externally.
 - Long documents decorate visible ranges plus active selections, avoid whole-document decoration churn on cursor movement, wrap safely, and retain the centered approximately 800px document measure including the gutter.
+- The decoration `ViewPlugin` recomputes when the document, selection, or viewport changes and when `syntaxTree(update.startState) !== syntaxTree(update.state)` indicates that CodeMirror's background parse advanced. The comparison is bounded to the already selected visible-range projection; it does not authorize whole-document rescans.
 
-### Integrated Toolbar And Save Lifecycle
+### Autosave Orchestration Options
 
-- One toolbar immediately above CodeMirror contains the named `Raw` / `Readable` pressed-state group, concise dirty/saving/saved/read-only/conflict/error status, explicit recovery action when applicable, and the primary Save action.
-- `Cmd+S` / `Ctrl+S` and the Save button invoke the same parent command. Both are inert when clean, saving, read-only, or no note is selected. The key binding prevents the browser save dialog but never bypasses the parent guard.
-- Saving remains explicit. No debounce, blur save, mode-switch save, navigation save, or autosave is introduced.
-- Conflict and save errors retain the exact local draft and current editor/view state. Conflict copy is non-color-only and stale overwrite is unavailable.
-- `Reload source` is a destructive recovery command only while a local draft exists: confirm discard, re-read the canonical note, replace draft/baseline/version together, clear conflict/error state, and retain the selected note/workbench context. Cancel keeps the draft untouched.
+**Option A - editor-owned debounce and writes:** keeps timing close to keystrokes, but gives a presentation component source identity, transport, conflict, navigation, and retry responsibilities it should not own. It would also make title/directory transitions harder to coordinate.
+
+**Option B - parent-owned generation-aware coordinator:** keeps the controlled draft, opened version, source identity, navigation guards, rename lifecycle, and local API command in one authority boundary. A timer plus captured generations can serialize one request, reject late cross-source responses, and preserve newer edits without moving filesystem authority into CodeMirror.
+
+**Option C - server-side periodic/background save:** could centralize writes but would require a new draft/session contract, change when local text becomes authoritative, and weaken the current explicit versioned request boundary. It is unnecessary for a single local browser client.
+
+**Selected - Option B:** implement or extract a focused parent-owned autosave coordinator that is independently fake-timer testable. `MarkdownEditor` reports draft changes and keyboard flush intent; the parent schedules and invokes the existing versioned note write.
+
+### Autosave And Recovery Lifecycle
+
+- One toolbar immediately above CodeMirror contains the compact named `Source` / `Rendered` pressed-state group, restrained dirty/saving/saved/read-only/unavailable/conflict/error feedback, and only contextually valid recovery actions. The normal Save button is removed.
+- Every eligible edit records a monotonically increasing draft generation and schedules a save for approximately 750ms after the latest edit. Mode changes, selection changes, blur, and parser progress do not schedule a save.
+- The parent allows at most one note-write request in flight for a source identity. A request captures source identity, path, draft text, draft generation, and expected version. Editing during that request preserves the newer draft, marks a later generation pending, and never lets the older response replace newer local text.
+- On successful response, the returned version becomes the next authoritative expected version and only the captured generation becomes saved. If a newer generation remains dirty, it is queued and flushes after the in-flight request settles once its debounce deadline has elapsed; otherwise it waits for the remaining debounce interval.
+- `Cmd+S` / `Ctrl+S` prevents the browser save dialog and asks the parent to flush immediately. If no request is active, it saves the latest eligible dirty generation now. If one is active, it marks the latest generation for immediate follow-up after that request settles. Clean, no-selection, read-only, conflicted, unavailable, or invalid state issues no request.
+- A conflict stops the timer and queued autosave, retains the exact draft and view state, and exposes persistent `Reload source`; stale overwrite and automatic retry remain unavailable. Reload retains Dashboard's confirmed-discard step, then replaces source, baseline, version, and history together.
+- A non-conflict failure stops automatic saving, retains the exact latest draft, and exposes a persistent `Retry` secondary action. Further edits remain dirty but do not create an automatic retry loop. Retry explicitly flushes the latest eligible generation through the same single-flight operation.
+- Read-only, no-note, loading, invalid-source, directory-unavailable, conflicted, and failed-save states do not autosave. Status copy is calm and transition-based: do not announce each keystroke; show `Saving…` while active, `Saved` briefly or until the next edit, and persistent concise failure/conflict/read-only feedback when action is required.
+- File selection, refresh, directory switching, and other guarded transitions first flush and wait when the current dirty draft is writable and valid. A successful flush continues the pending transition. Conflict, failure, read-only, unavailable, or invalid state retains the existing confirmed-discard guard; cancel keeps the source and draft. Transition requests must not abort an authoritative in-flight write or permit a late response to mutate a newly selected source.
+- Rename and autosave continue to share Dashboard's ordered per-path mutation boundary. A rename waits for the active save or is guarded when a dirty generation cannot be flushed; source identity and the expected version remain coherent across an accepted path change.
+
+### Coordinator Editor Metric Baseline
+
+These values are copied from Coordinator's current working-tree editor and CodeMirror 6 defaults as inspected on 2026-07-15. Dashboard SHALL use them where its existing document context permits; the 800px measure includes the gutter.
+
+| Surface | Baseline metric |
+|---|---|
+| Document measure | `width: min(100%, 800px)` with `margin-inline: auto`; toolbar, title context, and CodeMirror share the same measure. The parent workbench supplies narrow-screen outer padding rather than shrinking an internal fixed width. |
+| Source type | Geist Mono Variable stack; `0.78rem` (12.48px at a 16px root), weight `400`, line-height `1.6`; CodeMirror tab size `4`; line wrapping enabled with `break-spaces`, `break-word`, and `overflow-wrap: anywhere`. |
+| Source spacing | `.cm-content` padding `14px 4px`; CodeMirror line padding `0 2px 0 6px`; transparent editor/workbench canvas with no page border or shadow. |
+| Rendered body | Geist Variable sans stack; `0.96rem` (15.36px), weight `400`, line-height `1.68`; source blank lines provide paragraph spacing and no synthetic paragraph margins are added. |
+| Rendered headings | Foreground, weight `720`; H1 `1.75em`, H2 `1.45em`, H3 `1.22em`; H4-H6 retain body size with heading weight unless Coordinator's baseline changes before apply. |
+| Rendered lists | Preserve canonical source indentation. Presentation marker tracks: unordered width `1em` plus `0.35em` end margin; ordered `0.45em` end margin; task width `1.1em` plus `0.45em` end margin. No independent checkbox state is introduced. |
+| Rendered code | Geist Mono; inline code `0.9em`, `1px 3px` padding, `2px` radius, restrained raised/subtle surface; fenced-code lines remain source-backed and use the same mono treatment. |
+| Gutter | Transparent and borderless; muted-soft numbers, tabular/right-aligned; CodeMirror line-number cell minimum `20px` with `0 3px 0 5px` padding and intrinsic growth for additional digits. Active gutter remains a restrained tonal state, not a divider. |
+| Editor height | Base minimum `500px`; contextual height may follow Dashboard's existing workbench, but Source and Rendered must share identical height and scroll ownership. |
+| Mode control | Surface-subtle segmented container, `2px` padding, `4px` radius; buttons minimum `32px`, `6px 10px` padding, transparent inactive state, raised active state, visible pressed state, and restrained Burnished Orange active indicator. At narrow/touch layouts, each mode target is at least `44px`. |
+| Primary action | Borderless Deep Steel Blue `#3F6F99`, white text/icons, `36px` minimum height, `9px 14px` padding, `4px` radius, Geist Sans `700 0.82rem/1`; hover `#365F83`, active `#2F5474`. |
+| Secondary action | Borderless restrained surface button with foreground text, raised hover, the same focus ring and compact geometry; use only for Retry/Reload/other contextual recovery. At narrow/touch layouts the target is at least `44px`. |
 
 ### Optimistic Concurrency Contract
 
@@ -239,7 +275,7 @@ Reuse the existing file/search/Settings and Properties/Pi render surfaces rather
 - `GET /api/notes/read` returns the version that becomes the opened source baseline. `PUT /api/notes/write` requires `{ path, content, expectedVersion }`.
 - Vault-core serializes same-path save/rename operations within the process, re-reads the current content under that lock, rejects a mismatched version, and uses a same-directory temporary file plus a second version check immediately before atomic replacement. Existing root confinement, symlink rejection, UTF-8 source fidelity, permissions, and read-only HTTP enforcement remain mandatory. Arbitrary external editors do not honor Dashboard's lock, and POSIX filesystems provide no portable cross-process conditional rename; a write landing in the final compare/rename interval remains a documented residual race rather than an overstated atomic-CAS guarantee.
 - A version mismatch maps to HTTP `409` with stable code `note_version_conflict`, the expected version, and current version. It does not return or overwrite canonical content and does not refresh the index as if a save succeeded.
-- A successful save returns the saved note with its new version, updates the browser baseline, and refreshes the derived index through the existing API hook.
+- A successful save returns the saved note with its new version, advances the browser baseline only through the captured draft generation, and refreshes the derived index through the existing API hook without overwriting a newer local generation.
 - If title rename occurs while a draft is dirty, preserve the draft's opened source version across the path change so an external edit cannot become silently accepted merely because rename returned a newer note DTO. A clean rename may adopt the returned current content/version.
 
 ### Dependency Reassessment
@@ -250,23 +286,24 @@ Reuse the existing file/search/Settings and Properties/Pi render surfaces rather
 
 ### Verification Plan
 
-- Focused helpers/components: parser-range tests for nested/escaped supported syntax, ordered/unordered/task markers, fenced regions, unsupported Obsidian/plugin guards, active-line/selection reveal, and decoration bounds; component tests for persistent view identity, mode continuity, undo, selection/focus/scroll, keyboard save, read-only, conflict, reload, and long-document behavior.
+- Focused helpers/components: parser-range tests for nested/escaped supported syntax, ordered/unordered/task markers, fenced regions, unsupported Obsidian/plugin guards, active-line/selection reveal, decoration bounds, and background parse-tree advancement; component tests for persistent view identity, Source/Rendered labels/default, mode continuity, undo, selection/focus/scroll, keyboard flush, read-only, conflict, retry/reload, Coordinator metric hooks, and long-document behavior.
+- Autosave coordinator: fake-timer tests for the approximately 750ms debounce, reset-after-edit timing, immediate keyboard flush, one in-flight request per source, edits during an in-flight request, stale-response isolation, queued follow-up generations, failure pause plus explicit Retry, conflict pause plus Reload, read-only/unavailable/invalid blocking, and source-switch flush/wait/discard behavior.
 - Vault-core/API: exact version stability, successful compare-and-save, stale and concurrent save rejection, atomic replacement cleanup, root/symlink/read-only enforcement, stable 409 response, and no index-success path after conflict.
-- Storybook: Raw, Readable, active syntax reveal, full supported syntax, unsupported syntax, dirty, saving, saved, read-only, conflict, recoverable error, long document, no selection, desktop, 900px, and 390px interaction/accessibility states using production components.
-- Deterministic E2E: Readable-default open; exact source and view-state preservation across Raw/Readable switches; button and `Mod-s` save parity; external fixture edit followed by 409; retained draft; canceled and accepted reload; read-only blocking; dirty navigation guards; title rename/version safety; YAML/search/Pi/sidebar regressions.
+- Storybook: Source, Rendered, active syntax reveal, full supported syntax, unsupported syntax, dirty/pending, saving, saved, read-only, unavailable, conflict, failed-save Retry, long document, no selection, desktop, 900px, and 390px interaction/accessibility states using production components; assert button foregrounds, target sizes, segmented pressed state, and editor geometry.
+- Deterministic E2E: Rendered-default open; exact source and view-state preservation across Source/Rendered switches; approximately 750ms autosave and `Mod-s` immediate flush; edits during a delayed in-flight write; failure/Retry; external fixture edit followed by 409 and persistent Reload; retained draft; canceled and accepted reload; read-only blocking; source-switch flush/wait/guard; title rename/version safety; YAML/search/Pi/sidebar regressions.
 - Broad gates: `pnpm test`, `pnpm typecheck`, `pnpm test:storybook`, `pnpm test:e2e`, `pnpm test:e2e:write`, `pnpm build`, `pnpm build-storybook`, dependency audit when packages change, scoped SDD validation, and diff hygiene.
-- Manual comparison: open the same representative Markdown in Dashboard and Coordinator and compare mode switching, active syntax reveal, list/task readability, toolbar hierarchy, keyboard save, conflict/reload recovery, long-document scrolling, and narrow layout. Dashboard should retain its centered document, title/YAML/Pi/sidebar context and need not copy Coordinator chrome.
+- Manual comparison: open the same representative Markdown in Dashboard and Coordinator and compare Source/Rendered typography, content/gutter geometry, list/task/code treatment, segmented controls, action grammar, active syntax reveal, autosave feedback, keyboard flush, conflict/retry/reload recovery, long-document scrolling, and narrow layout. Dashboard should retain its title/YAML/Pi/sidebar context and need not copy Coordinator chrome.
 
 ## Client And API Boundary
 
 - Current clients: Dashboard Vite React web client backed by the existing local Node API.
 - Plausible future clients: another Dashboard client may eventually consume versioned note reads/writes, but no additional client is implemented here.
-- Reusable product capabilities: existing directory browsing, editing, metadata, search, sidebars, Settings, and Pi chat workflows remain reusable; only responsive presentation containers change.
-- API or typed contract: sidebar routes remain unchanged; `MarkdownNote` gains opaque `version`, note write requires `expectedVersion`, and stale writes return stable HTTP 409 conflict fields.
-- OpenAPI plan, if HTTP-facing: update the existing app-local typed/documented note contract during apply; a standalone OpenAPI artifact remains deferred unless Dashboard formalizes this API for additional clients.
+- Reusable product capabilities: existing directory browsing, editing, metadata, search, sidebars, Settings, and Pi chat workflows remain reusable; autosave is client orchestration over the same note-write capability rather than a new server capability.
+- API or typed contract: unchanged by this replan. The implemented `MarkdownNote.version`, required `expectedVersion`, and stable HTTP 409 conflict fields remain authoritative.
+- OpenAPI plan, if HTTP-facing: no autosave-specific route or payload is added. A standalone OpenAPI artifact remains deferred unless Dashboard formalizes this local API for additional clients.
 - Backend platform exposed directly to clients?: no; the browser continues through the local API and the editor component receives injected commands rather than transport authority.
-- Client-specific presentation or local state: CSS tokens, bundled fonts, icon components, existing root-scoped desktop layout values, ephemeral intermediate overlay selection, and mobile drawer open/active-tab state.
-- Rationale: the revised responsive access patterns do not require new backend authority, routes, payloads, schema, or persisted config; they reuse the same browser-owned feature state in different presentation containers.
+- Client-specific presentation or local state: CSS tokens, bundled fonts, icon components, Source/Rendered mode, autosave timer/generation/queue/in-flight state, existing root-scoped desktop layout values, ephemeral intermediate overlay selection, and mobile drawer open/active-tab state.
+- Rationale: responsive presentation and autosave scheduling are browser-owned coordination concerns. They reuse the same controlled draft and versioned note-write API and require no new backend authority, routes, payloads, schema, or persisted config.
 
 ## Alternatives Considered
 
@@ -298,7 +335,7 @@ The current app has the correct feature and desktop product shape. Bounded inter
 - First drawer open defaults to `Files`; later opens restore the last selected tab during the current page session. Reload resets to `Files`.
 - Selecting a file or search result closes the drawer and reveals the selected note. Opening Settings closes the drawer before the existing Settings dialog opens.
 - Closing the drawer preserves search input, expanded folders, selected note, Properties state, chat transcript, and any active Pi stream; it changes visibility only.
-- Preserve directory selection, search, Raw/Readable switching, explicit save, rename, desktop sidebar resize/collapse, properties, and Pi chat behavior.
+- Preserve directory selection, search, Source/Rendered switching, guarded autosave/keyboard flush, rename, desktop sidebar resize/collapse, properties, and Pi chat behavior.
 - Do not add prototype navigation, commands, inspector sections, status-bar fields, or routes.
 - Keep the editor visually primary and Pi chat subordinate to selected-note work.
 
@@ -353,7 +390,7 @@ The current app has the correct feature and desktop product shape. Bounded inter
 
 - Required: no.
 - ADR path: not applicable.
-- Decision summary: retain the app-local visual and responsive architecture, converge the editor on one persistent CodeMirror source surface, and add opaque content-version optimistic concurrency at the existing local note boundary without changing filesystem authority or creating a shared package.
+- Decision summary: retain the app-local visual and responsive architecture, one persistent CodeMirror source surface, and opaque content-version boundary; add a reversible parent-owned autosave state machine and parser-progress-aware decoration trigger without changing filesystem authority or creating a shared package.
 - Reconsider when: source versions become a public multi-client protocol, writes require cross-process coordination or merging, Dashboard adds theming or mobile routes, or a cross-product component package becomes an explicit product decision.
 
 ## Implementation Constraints
@@ -364,6 +401,8 @@ The current app has the correct feature and desktop product shape. Bounded inter
 - Keep drawer open/closed and active-tab state ephemeral. Do not add it to `.dashboard/config.json`, the layout API, or vault-core.
 - Preserve current file/search/Settings and Properties/Pi content ownership. Do not make the drawer a new route, plugin host, data boundary, or feature state owner.
 - Preserve all existing filesystem confinement, symlink, permission, UTF-8, and read-only protections while strengthening note writes with same-path optimistic concurrency and atomic replacement.
+- Keep autosave orchestration in the browser parent boundary and note writes authoritative in the existing versioned local API/vault-core boundary. Never let timers or late responses cross `sourceIdentity`, never run more than one save per source concurrently, and never retry automatically after an error or conflict.
+- Preserve Dashboard's history reset on source replacement/reload, exact `sourceIdentity` handling, defensive parser exclusions, bounded visible-range work, and ordered save/rename locks.
 - Use semantic tokens in component CSS; raw colors belong only in the global token layer or documented exceptional state rules.
 - Bundle fonts locally through Fontsource; do not add runtime font-CDN requests.
 - Use named Lucide imports, not a dynamic icon loader or whole-library import.
@@ -375,7 +414,7 @@ The current app has the correct feature and desktop product shape. Bounded inter
 ## Verification Strategy
 
 - Focused automated tests:
-  - Storybook interaction/accessibility checks for Ready, ReadOnly, ServiceUnavailable, Raw/Readable editor/no-selection states, and added representative state fixtures.
+  - Storybook interaction/accessibility checks for Ready, ReadOnly, ServiceUnavailable, Source/Rendered editor/no-selection states, autosave pending/saving/saved/error/conflict states, and added representative state fixtures.
   - Add production-component mobile states for drawer closed, Files open, Context open, invalid YAML, no selection, Pi unavailable, and Pi streaming.
   - Targeted assertions for dialog/tab semantics, accessible names, selected tab, focus trap/return, hidden-panel inertness, pressed/disabled states, focus visibility hooks, and state copy.
 - Broad supporting gates:
@@ -383,7 +422,7 @@ The current app has the correct feature and desktop product shape. Bounded inter
 - Deterministic E2E:
   - `pnpm test:e2e` for read-only fixture workflows and responsive behavior, including 390px drawer geometry, Files/Context switching, file selection close, Settings layering, Properties/Pi access, streaming continuity, Escape/scrim dismissal, breakpoint close, reduced motion, touch targets, and no overflow.
   - Include a deterministic 900px tracer for opposite-edge intermediate geometry, modal focus/inertness, explicit/Escape/scrim dismissal, mutual exclusion, breakpoint reset, and absence of layout persistence writes.
-  - `pnpm test:e2e:write` only for existing fixture-scoped save, rename, and persisted-layout regressions when those surfaces change.
+  - `pnpm test:e2e:write` for fixture-scoped autosave timing, keyboard flush, queued in-flight edits, retry, conflict/reload, transition safety, rename, and persisted-layout regressions.
 - Live-provider or external-service playtests:
   - Not required; Pi state presentation uses deterministic fake/unavailable fixtures.
 - Manual UI confirmation:
@@ -402,6 +441,9 @@ The current app has the correct feature and desktop product shape. Bounded inter
 - Replace only the <=760px stacked browser with an editor-first left drawer using `Files` and `Context` tabs; keep drawer state ephemeral and current feature state authoritative.
 - Use the shared Zinc/Geist/Lucide foundation with Steel Blue action/focus and sparse Burnished Orange emphasis.
 - Keep Dashboard-specific file-tree density, wrapping, markers, selected state, and flat search results.
+- Use Source/Rendered user-facing labels, default to source-preserving Rendered Live Preview, and retain one persistent editor with Dashboard's source-identity/parser safeguards.
+- Replace the normal Save button with an approximately 750ms parent-owned single-flight autosave coordinator, immediate `Mod-s` flush, explicit Retry/Reload recovery, and the existing versioned local API authority.
+- Adopt the documented Coordinator editor metric baseline and border-restrained button grammar without importing Coordinator's product chrome or changing Dashboard's 800px document ownership.
 - Treat the Dashboard Stitch workbench as visual reference only.
 - Require Storybook, fixture-backed responsive E2E, accessibility/contrast checks, and manual desktop/mobile confirmation.
 
@@ -414,6 +456,9 @@ The current app has the correct feature and desktop product shape. Bounded inter
 - A modal drawer can lose focus, leave hidden controls reachable, or duplicate IDs/state when content is rendered twice; mitigate with one active mount per surface, tab/dialog semantics, inert background, focus trap/return, and deterministic accessibility checks.
 - Closing the drawer during an active Pi stream could accidentally abort or remount the session; keep chat state above the responsive container and verify continuity through close/reopen.
 - Responsive overlays can accidentally overwrite persisted desktop collapse state or duplicate feature DOM; keep their state ephemeral, render each feature surface once, and verify breakpoint transitions make no layout PUT.
+- Autosave introduces timer, generation, response-order, and source-transition races; model them explicitly, capture source identity/version/generation per request, serialize one in-flight write per source, and cover delayed responses with fake timers and deterministic E2E.
+- Pausing after failure can leave a visibly dirty draft longer than explicit save did; persistent Retry and calm error copy make recovery intentional without an uncontrolled loop.
+- Background parser progress can trigger extra decoration work; compare syntax-tree identity and retain visible-range bounds so correctness does not become whole-document churn.
 
 ## Design Updates
 
@@ -421,3 +466,5 @@ The current app has the correct feature and desktop product shape. Bounded inter
 |---|---|---|---|---|---|
 | 2026-07-15 | Post-review user feedback: replace the mobile left sidebar with a left-sliding surface and provide tabs for current left- and right-sidebar content. | Desktop three-pane and then-current intermediate two-pane layouts; editor, file, Properties, Pi, Settings, routes, APIs, persistence, and safety behavior; accepted visual foundation. | At <=760px, make the editor persistent and move existing support surfaces into a modal left drawer with `Files` and `Context` tabs, accessible dismissal/focus behavior, and ephemeral tab/open state. | No routes, bottom navigation, swipe-only behavior, new inspector content, or backend/config changes. | implemented; intermediate behavior later revised by the following design update |
 | 2026-07-15 | User confirmed that the 761-1120px hidden-Context state is unacceptable and selected collapsed-by-default slideout overlays for both sidebars. | Desktop three-pane behavior; full-width combined mobile drawer; Files, Context, editor, routes, APIs, persisted layout, and safety behavior. | From 761-1120px, compact edge triggers open mutually exclusive left Files and right Context modal overlays without changing saved desktop layout state. | No new routes, persistent responsive state, duplicate feature surfaces, tablet bottom navigation, or backend/config changes. | implemented; deterministic verification complete, manual confirmation pending |
+| 2026-07-15 | User approved the first editor convergence toward Coordinator architecture. | Dashboard PKM context, one canonical Markdown document, YAML/Pi/sidebar workflows, and filesystem authority. | Added the persistent parser-backed Raw/Readable editor, source versions, explicit keyboard/button save, and conflict/reload recovery. | No shared package, WYSIWYG, third mode, automatic merge, or Coordinator modification. | implemented in `c535ffe` with guard hardening in `db737ad`; superseded interaction labels/save scheduling are replanned below |
+| 2026-07-15 | User expanded the Change to finish reconciliation against Coordinator's current editor visuals and adopt Obsidian-like autosave. | Persistent CodeMirror, source identity/history reset, versioned atomic writes, defensive parser exclusions, visible-range bounds, Dashboard workbench and workflows. | Renamed user-facing modes to Source/Rendered, defaulted Rendered, added approximately 750ms single-flight autosave with queued generations and keyboard flush, failure Retry/conflict Reload, background-parser updates, and the documented Coordinator metrics/button grammar. | No third/WYSIWYG document, uncontrolled retry, API/filesystem authority in the editor, shared package, or Coordinator edits. | implemented and broadly verified; representative manual comparison and fresh review remain pending |

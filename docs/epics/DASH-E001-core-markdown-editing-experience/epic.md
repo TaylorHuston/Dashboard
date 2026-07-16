@@ -33,11 +33,11 @@ A user chooses a local Markdown directory, browses its Markdown files, opens a n
 
 ## Outcome
 
-Users can complete the foundational Markdown editing loop in Dashboard while preserving the local directory as the source of truth and keeping writes explicit, scoped, and safe.
+Users can complete the foundational Markdown editing loop in Dashboard while preserving the local directory as the source of truth and keeping writes versioned, scoped, recoverable, and safe.
 
 ## Current Scope
 
-This Epic covers selecting an active directory from Settings, navigating Markdown files as a tree, adjusting the left navigation and right context sidebars, switching between Readable and Raw presentation over one exact Markdown document, editing note content, protecting unsaved drafts, renaming the selected note, conflict-safely saving through the local API when write mode is explicitly enabled, storing Dashboard state under the active root, and maintaining the disposable local index that supports current note state.
+This Epic covers selecting an active directory from Settings, navigating Markdown files as a tree, adjusting the left navigation and right context sidebars, switching between Source and source-preserving Rendered presentation over one exact Markdown document, editing note content, protecting dirty drafts, renaming the selected note, conflict-safely autosaving through the versioned local API when write mode is enabled, storing Dashboard state under the active root, and maintaining the disposable local index that supports current note state.
 
 Typed metadata display and editing belong to `DASH-E002`. Search, relations, and discovery belong to `DASH-E003`. Core Plugin and LLM-assisted workflows belong to `DASH-E004`.
 
@@ -65,8 +65,8 @@ Candidate Stories are planning signals only. They are not accepted Epic/Story tr
 |---|---|---|---|---|
 | DASH-001 | implemented | Choose Markdown Directory in UI | 2026-07-15 | Revised so active-directory visibility and directory changing live in Settings. |
 | DASH-002 | verified | Browse Markdown Files as Directory Tree | 2026-07-15 |  |
-| DASH-004 | implemented | Edit In Readable And Raw Markdown | 2026-07-15 | Persistent parser-backed Raw/Readable editor implemented; representative manual comparison remains pending user. |
-| DASH-005 | implemented | Edit And Conflict-Safely Save Markdown Notes | 2026-07-15 | Versioned explicit save, keyboard parity, and conflict/reload recovery implemented; manual acceptance remains pending user. |
+| DASH-004 | implemented | Edit In Source And Rendered Markdown | 2026-07-15 | Persistent parser-backed Source/Rendered editor, Coordinator-aligned metrics, and background-parser lifecycle refresh are implemented. |
+| DASH-005 | implemented | Edit With Conflict-Safe Autosave | 2026-07-15 | Versioned authority, guarded single-flight autosave, keyboard flush, Retry/conflict recovery, and transition coordination are implemented. |
 | DASH-006 | implemented | Rename Note From Title | 2026-07-15 |  |
 | DASH-007 | implemented | Store Dashboard App State Under Root |  |  |
 | DASH-008 | implemented | Keep Dashboard Index Current | 2026-06-30 |  |
@@ -261,10 +261,11 @@ The system SHALL update selected-note state from tree file selection and clear s
 - AND the selected file row is marked current.
 - AND on mobile the drawer closes so the editor becomes the active surface.
 
-###### Scenario R3-S2: Unsaved Draft Guard Blocks Silent File Switches
+###### Scenario R3-S2: Dirty Draft Transition Flushes Or Guards File Switches
 
-- WHEN the user selects another file while the current draft has unsaved changes
-- THEN Dashboard asks before discarding the draft
+- WHEN the user selects another file while the current draft has pending autosave work
+- THEN Dashboard flushes and waits when the draft is writable and valid
+- AND otherwise asks before discarding the draft
 - AND preserves the active file when the user keeps editing.
 
 ###### Scenario R3-S3: Active Directory Change Resets Stale Tree State
@@ -314,8 +315,8 @@ The system SHALL expose directory expansion, file selection, focus, and selected
 | R1, R2 | `packages/vault-core/src/index.test.ts` - `markdown note tree` cases | Flat Markdown note paths group into directory/file nodes, sibling nodes sort directories first and then files case-insensitively by displayed name, and directories only appear when they contain Markdown note paths. | Passing |
 | R1-S2 | `packages/vault-core/src/index.test.ts` - `markdown notes` skip-directory cases | Markdown note scans ignore dependency/generated directories such as `node_modules` and `dist`, keeping full-vault file browser loads responsive. | Passing |
 | R1-S1, R3-S1, R4 | `tests/e2e/dashboard-fixture.spec.ts` - `browses nested Markdown files from the directory tree` | Real fixture files render as a nested tree; directory nodes expose expansion state, nested files become visible after expansion, selecting `Roadmap.md` loads the note, and the selected file row is marked current. | Passing |
-| R3-S2 | `tests/e2e/dashboard-fixture.spec.ts` - `protects unsaved edits when selecting another file` | Selecting a different tree file goes through the unsaved-change guard, preserves the active file while editing is kept, and marks the new file selected after discard. | Passing |
-| R3-S2, R3-S3 | `tests/e2e/dashboard-fixture.spec.ts` - `protects unsaved edits when refreshing or changing directory` | Refresh and active-directory change requests do not discard edited content without confirmation, preserving tree/editor state until the user chooses an action. | Passing |
+| R3-S2 | Autosave coordinator transition/source-isolation tests and `waits for an in-flight autosave before navigating @write` | Selection flushes/waits when eligible or retains the guard when blocked, without a late response crossing sources. | Passing |
+| R3-S2, R3-S3 | Autosave coordinator transition tests plus existing read-only refresh/directory guard E2E | Refresh and active-directory changes flush when safe or preserve tree/editor state behind the existing guard. | Passing |
 | R1, R2, R3, R4 | Browser smoke `/` with mocked nested Markdown API responses | Directory rows expand/collapse with `aria-expanded`, nested file selection loads the editor, selected ancestors remain expanded after refresh, and sibling files display alphabetically. | Passing |
 | R2-S1, R2-S2, R3-S3 | Browser smoke `/` with `test/fixtures/vault` and `test/fixtures/alternate-vault` | Real local API fixture files render as a tree, `Roadmap.md` loads from a nested directory, `Alpha.md` sorts before `beta.md`, Refresh preserves selected ancestor expansion, and switching roots through `Choose` clears stale directory expansion/selection. | Passing |
 | R2-S3 | Browser smoke `/` after selecting `Areas/Deep/Roadmap.md` | A selected file's parent directory can still be collapsed manually; collapsed `Deep` hides `Roadmap.md`, and collapsed `Areas` hides its child files. | Passing |
@@ -334,27 +335,28 @@ The system SHALL expose directory expansion, file selection, focus, and selected
 - Storybook now provides in-repo production-component coverage for representative file-browser states, while fixture-scoped Playwright remains the browser-workflow evidence for tree navigation, selection, draft safety, and responsive behavior.
 - Historical `verified` status from 2026-06-12 records Taylor acceptance of the directory tree behavior. Automated presentation evidence was refreshed on 2026-07-15; manual acceptance of the reconciled visuals remains the gap above.
 
-### Story DASH-004: Edit In Readable And Raw Markdown
+### Story DASH-004: Edit In Source And Rendered Markdown
 
 Status: implemented
 Created: 2026-06-12
 Modified: 2026-07-15
 Last verified: 2026-07-15
 
-As a user, I want one source-preserving Markdown editor with Readable and Raw modes, so that I can write comfortably without losing access to or fidelity of the exact Markdown document.
+As a user, I want one source-preserving Markdown editor with Source and Rendered modes, so that I can write comfortably in Live Preview without losing access to or fidelity of the exact Markdown document.
 
 #### Requirements And Scenarios
 
 ##### Requirement R1: One Editor With Two Presentation Modes
 
-The system SHALL provide one persistent CodeMirror editor over one exact Markdown draft with named `Readable` and `Raw` controls and no third preview mode.
+The system SHALL provide one persistent CodeMirror editor over one exact Markdown draft with named `Source` and `Rendered` controls and no third preview mode.
 
-###### Scenario R1-S1: Readable Is The Default Writing Surface
+###### Scenario R1-S1: Rendered Is The Default Writing Surface
 
 - WHEN an eligible Markdown note is opened
-- THEN one editor exposes Readable and Raw controls
-- AND Readable is active by default
-- AND Raw remains immediately available as a first-class source mode.
+- THEN one editor exposes Source and Rendered controls
+- AND Rendered is active by default
+- AND Source remains immediately available as a first-class exact-source mode
+- AND Rendered remains source-preserving Live Preview rather than a separate WYSIWYG or lossy document.
 
 ###### Scenario R1-S2: No Selection Uses One Honest Empty State
 
@@ -362,49 +364,55 @@ The system SHALL provide one persistent CodeMirror editor over one exact Markdow
 - THEN Dashboard shows one clear no-note-selected editor state
 - AND does not mount or retain a second Markdown renderer solely for that state.
 
-##### Requirement R2: Source-Preserving Raw Mode
+##### Requirement R2: Source-Preserving Source Mode
 
 The system SHALL keep the exact loaded and edited Markdown document canonical in both modes, including YAML frontmatter, wiki links, embeds, Dataview blocks, task syntax, line endings, and unsupported extension syntax.
 
 ###### Scenario R2-S1: Obsidian Syntax Remains Inspectable
 
 - WHEN a selected note contains YAML frontmatter, wiki-link syntax, embed syntax, task syntax, or Dataview fenced code
-- THEN raw mode keeps that source text inspectable
-- AND Readable does not remove or normalize access to raw source.
+- THEN Source mode keeps that source text inspectable
+- AND Rendered does not remove or normalize access to exact source.
 
 ###### Scenario R2-S2: Mode Round Trip Preserves Exact Source
 
-- WHEN the user edits in either mode and switches Readable -> Raw -> Readable
+- WHEN the user edits in either mode and switches Rendered -> Source -> Rendered
 - THEN the underlying Markdown text remains byte-for-byte equivalent to the current draft
 - AND the mode switch does not invoke a document change, save, reload, or external service.
 
-##### Requirement R3: Source-Preserving Readable Presentation
+##### Requirement R3: Source-Preserving Rendered Presentation
 
 The system SHALL visually interpret the supported Markdown syntax tree away from the caret while keeping the exact source directly editable.
 
-###### Scenario R3-S1: Supported Markdown Reads Naturally
+###### Scenario R3-S1: Supported Markdown Renders Readably In Place
 
-- WHEN Readable displays headings, emphasis, strong text, inline or fenced code, ordinary links, blockquotes, horizontal rules, ordered or unordered lists, or task lists
+- WHEN Rendered displays headings, emphasis, strong text, inline or fenced code, ordinary links, blockquotes, horizontal rules, ordered or unordered lists, or task lists
 - THEN those constructs receive readable typography, spacing, markers, or code treatment
 - AND their source remains in the same CodeMirror document.
 
 ###### Scenario R3-S2: Active Lines Reveal Exact Syntax
 
-- WHEN the caret or any selection intersects a line in Readable
+- WHEN the caret or any selection intersects a line in Rendered
 - THEN every intersected line reveals its exact Markdown delimiters and markers
 - AND moving the caret or selection changes presentation only.
 
 ###### Scenario R3-S3: List And Task Markers Restore Source
 
 - WHEN an ordered, unordered, or task-list line is away from the caret
-- THEN Readable presents a readable bullet, number, or task marker
+- THEN Rendered presents a readable bullet, number, or task marker
 - AND activating that line restores its exact source marker, including the original list delimiter and `[ ]` or `[x]` text.
 
 ###### Scenario R3-S4: Unsupported Syntax Remains Literal
 
 - WHEN a note contains wiki links, embeds, callouts, Dataview or plugin blocks, HTML, diagrams, or unknown syntax
-- THEN Readable leaves that unsupported syntax literal and editable
+- THEN Rendered leaves that unsupported syntax literal and editable
 - AND partial parser matches do not hide or reinterpret it as supported Markdown.
+
+###### Scenario R3-S5: Background Parser Advancement Refreshes Presentation
+
+- WHEN CodeMirror's background Markdown parser advances its syntax tree without a document, selection, or viewport change
+- THEN Rendered recomputes the affected visible-range decorations from the newer tree
+- AND exact source, history, selection, focus, and scroll remain unchanged.
 
 ##### Requirement R4: Mode Continuity, Performance, And Accessibility
 
@@ -412,13 +420,13 @@ The system SHALL reconfigure presentation without recreating the active editor a
 
 ###### Scenario R4-S1: Mode Switch Preserves Editor And Workbench State
 
-- WHEN the user switches between Readable and Raw
+- WHEN the user switches between Rendered and Source
 - THEN the same CodeMirror instance preserves draft content, undo/redo history, selection, caret, focus, and scroll position
 - AND dirty, saving, conflict, error, selected-note, title, YAML, and Pi-context state remain unchanged.
 
 ###### Scenario R4-S2: Long Documents Stay Responsive
 
-- WHEN a long Markdown document is edited or its caret moves in Readable
+- WHEN a long Markdown document is edited or its caret moves in Rendered
 - THEN Dashboard decorates visible ranges plus active selections without forcing horizontal page overflow
 - AND the approximately 800px document column and editor scrolling remain usable.
 
@@ -435,160 +443,191 @@ The system SHALL reconfigure presentation without recreating the active editor a
 - THEN mode state remains local UI state
 - AND note content is not sent to an external service.
 
+###### Scenario R4-S5: Editor Metrics Match The Accepted Baseline
+
+- WHEN Source or Rendered is shown at desktop, intermediate, or mobile width
+- THEN typography, content and line padding, wrapping, gutter treatment, list marker tracks, heading scale, paragraph rhythm, code styling, and the inclusive 800px maximum measure match the Coordinator-derived metric baseline recorded by the active Change where Dashboard context permits
+- AND the editor remains borderless, transparent, non-overflowing, and touch-safe.
+
 #### Implemented By
 
 | Path | Role | Recheck Trigger |
 |---|---|---|
-| `apps/web/src/App.tsx` | Primary parent boundary | Owns selected-note identity, exact draft, save/conflict state, title/YAML/Pi context, and parent-injected save/reload commands. |
-| `apps/web/src/MarkdownEditor.tsx` | Primary editor surface | Owns one persistent CodeMirror view, Raw/Readable and editability compartments, visible-range decorations, active-line reveal, toolbar semantics, and keyboard save dispatch. |
+| `apps/web/src/App.tsx` | Primary parent boundary | Owns selected-note identity, exact draft, autosave/conflict state, title/YAML/Pi context, and parent-injected flush/retry/reload commands. |
+| `apps/web/src/MarkdownEditor.tsx` | Primary editor surface | Owns one persistent CodeMirror view, Source/Rendered compartment reconfiguration, visible-range decorations, active-line reveal, parser-progress refresh, toolbar semantics, and keyboard dispatch. |
 | `apps/web/src/markdownPresentation.ts` | Primary presentation helper | Projects supported Markdown ranges from CodeMirror's syntax tree while guarding frontmatter and unsupported Obsidian/plugin syntax. |
-| `apps/web/src/styles.css` | Supporting | Provides the integrated toolbar and Raw/Readable typography, markers, focus, long-document, and responsive treatment. |
+| `apps/web/src/styles.css` | Supporting | Provides the integrated toolbar and Coordinator-derived editor typography, markers, focus, long-document, responsive treatment, and button grammar. |
 | `apps/web/src/markdownPresentation.test.ts` | Verification support | Covers syntax-tree ranges, exact list/task markers, active selections, leading frontmatter, and literal unsupported syntax. |
-| `apps/web/src/MarkdownEditor.stories.tsx` | Verification support | Exercises production Raw/Readable, dirty, read-only, conflict, lists/tasks, and long-document states in Chromium with accessibility checks. |
+| `apps/web/src/MarkdownEditor.stories.tsx` | Verification support | Exercises Source/Rendered, flush dispatch, recovery buttons, read-only, lists/tasks, and long-document behavior in Chromium with accessibility checks. |
 | `apps/web/src/App.stories.tsx` and `apps/web/src/storyFixtures.ts` | Verification support | Exercise the integrated production workbench, including conflict/reload and responsive states, against deterministic API fixtures. |
-| `tests/e2e/dashboard-fixture.spec.ts` | Verification support | Proves Readable default, one editor DOM, focus/selection/scroll/undo continuity, exact Raw source, syntax reveal, unsupported syntax, and responsive accessibility. |
+| `tests/e2e/dashboard-fixture.spec.ts` | Verification support | Proves Rendered default, Source exactness, one editor DOM, focus/selection/scroll/undo continuity, syntax reveal, unsupported syntax, exact metrics, and responsive accessibility. |
 
 #### Verified By
 
 | Requirement / Scenario | Evidence | Proves | Status |
 |---|---|---|---|
-| R1-S1, R1-S2 | `opens one source-preserving editor in Readable mode by default`; `shows one honest editor empty state when no note is selected` | Readable opens by default over one editor, Raw remains available, and no second renderer exists for empty state. | Passing via `pnpm test:e2e` |
-| R2-S1, R2-S2 | `edits Readable Markdown while preserving the exact Raw source` | Editable YAML, wiki/embed/task/Dataview source remains exact across mode round trips without a write. | Passing via `pnpm test:e2e` |
-| R3-S1 through R3-S4 | `markdownPresentation.test.ts`; `Readable interprets supported Markdown away from the caret and reveals exact active-line source`; `keeps unsupported Obsidian and plugin syntax literal in Readable` | Parser-backed supported presentation, exact marker restoration, active selection reveal, literal frontmatter and unsupported syntax. | Passing via `pnpm test` and `pnpm test:e2e` |
+| R1-S1, R1-S2 | `RenderedAndSource` Storybook and `opens one source-preserving editor in Rendered mode by default` E2E | Rendered opens by default over one editor, Source remains available, labels are consistent, and no second renderer exists for empty state. | Passing |
+| R2-S1, R2-S2 | Source/Rendered Storybook and exact-source E2E | Editable YAML, wiki/embed/task/Dataview source remains exact across mode round trips without a write. | Passing |
+| R3-S1 through R3-S4 | `markdownPresentation.test.ts`, `RenderedListsAndTasks`, and browser presentation evidence | Parser-backed supported presentation, exact marker restoration, active selection reveal, literal frontmatter and unsupported syntax. | Passing |
+| R3-S5 | `markdownEditorLifecycle.test.ts` - `refreshes decorations when background parsing advances without another editor update` | A background syntax-tree identity advance refreshes visible decorations without document, selection, or viewport input. | Passing |
 | R4-S1 | `keeps the same focused editor, draft, selection, scroll, and undo history across modes` | The same CodeMirror DOM retains focus, selection, scroll, draft, and undo history across compartment reconfiguration. | Passing via `pnpm test:e2e` |
-| R4-S2 | `LongSource` Storybook story plus responsive browser suite | Long source remains usable in the centered 800px column without horizontal page overflow. | Passing via `pnpm test:storybook` and `pnpm test:e2e` |
-| R4-S3, R4-S4 | `ReadableAndRaw` story; `keeps mode switching keyboard accessible and selected note stable` | Named pressed-state controls, mode-specific editor labels, keyboard focus, and local-only mode switching remain accessible. | Passing via `pnpm test:storybook` and `pnpm test:e2e` |
+| R4-S2 | `LongSource` Storybook story plus responsive browser suite | Long source remains usable in the centered 800px column without horizontal page overflow. | Passing |
+| R4-S3, R4-S4 | Source/Rendered Storybook and mode-continuity E2E | Named pressed-state controls, mode-specific editor labels, keyboard focus, and local-only mode switching remain accessible. | Passing |
+| R4-S5 | `applies the bundled visual foundation, keyboard focus, and reduced motion` computed-style E2E | Coordinator-derived Source/Rendered, gutter, segmented-control, wrapping, and inclusive 800px metrics remain exact where Dashboard context permits. | Passing; manual comparison pending |
 
 #### Verification Gaps
 
+- Representative manual comparison against Coordinator remains pending; automated Source/Rendered, parser lifecycle, and metric evidence is passing.
 - Manual representative-Markdown comparison against Coordinator remains `pending user` after implementation.
 
 #### Story Notes
 
-- This Story does not add autosave, a third preview, WYSIWYG conversion, click-to-toggle tasks, or full Obsidian semantic rendering.
-- Readable is Dashboard's default writing surface per the Product Brief; Raw remains polished and first-class.
+- This Story does not add a third preview, WYSIWYG conversion, click-to-toggle tasks, or full Obsidian semantic rendering.
+- Rendered will be Dashboard's default writing surface; Source remains polished and first-class. Both are presentation modes over one canonical document.
 - The active Change selects CodeMirror's Markdown syntax tree for supported constructs plus bounded task/unsupported-syntax guards, not a growing general regex renderer.
-- `DASH-005` owns explicit save, keyboard save, conflict/reload recovery, and write authority; this Story owns presentation and editor-state continuity.
+- `DASH-005` owns autosave, keyboard flush, conflict/retry/reload recovery, and write authority; this Story owns presentation and editor-state continuity.
 
-### Story DASH-005: Edit And Conflict-Safely Save Markdown Notes
+### Story DASH-005: Edit With Conflict-Safe Autosave
 
 Status: implemented
 Created: 2026-06-12
 Modified: 2026-07-15
 Last verified: 2026-07-15
 
-As a user, I want to edit one exact Markdown draft and save it explicitly with external-edit protection, so that I can update local notes without silently overwriting canonical changes.
+As a user, I want my exact Markdown draft saved automatically with external-edit protection and explicit recovery, so that local notes stay current without interrupting writing or silently overwriting canonical changes.
 
 #### Requirements And Scenarios
 
 ##### Requirement R1: Source-Preserving Editing
 
-The system SHALL let the user edit the selected note's one exact Markdown draft in Raw and Readable while preserving content and editor state across presentation changes.
+The system SHALL let the user edit the selected note's one exact Markdown draft in Source and Rendered while preserving content and editor state across presentation changes.
 
-###### Scenario R1-S1: Raw Edit Preserves Markdown Source
+###### Scenario R1-S1: Source Edit Preserves Markdown Source
 
-- WHEN a Markdown note is selected in raw mode
+- WHEN a Markdown note is selected in Source mode
 - THEN the user can type and edit exact Markdown source
 - AND YAML frontmatter, wiki links, embeds, Dataview blocks, and task checkbox syntax remain editable as source.
 
-###### Scenario R1-S2: Readable Edit Preserves Raw Source
+###### Scenario R1-S2: Rendered Edit Preserves Exact Source
 
-- WHEN the user edits Markdown in Readable
+- WHEN the user edits Markdown in Rendered
 - THEN the editor presents source-preserving readable affordances while editing
-- AND switching to Raw preserves the exact underlying Markdown draft and undo history.
+- AND switching to Source preserves the exact underlying Markdown draft and undo history.
 
-###### Scenario R1-S3: Mode Switch Does Not Save
+###### Scenario R1-S3: Mode Switch Does Not Flush
 
-- WHEN the user switches between Raw and Readable
+- WHEN the user switches between Source and Rendered
 - THEN Dashboard preserves the current draft
-- AND does not write to disk by itself.
+- AND the mode change alone does not start, flush, cancel, or retry a note write.
 
-##### Requirement R2: Integrated Explicit Save Flow
+##### Requirement R2: Guarded Autosave Flow
 
-The system SHALL present mode controls, visible save action, dirty/saving/saved/read-only/conflict/error status, and recovery in one coherent editor toolbar, and SHALL update the saved baseline only after a successful versioned local API save.
+The system SHALL debounce eligible note writes approximately 750ms after the latest edit, permit at most one request in flight per source, preserve newer dirty generations, and update the saved baseline only from a successful versioned local API response.
 
-###### Scenario R2-S1: Dirty Draft Shows Save Action
+###### Scenario R2-S1: Latest Edit Resets The Autosave Debounce
 
-- WHEN the user changes the selected note draft
-- THEN Dashboard's editor toolbar shows a visible enabled save action and non-color-only dirty state
-- AND the save action is associated with the selected Markdown file.
+- WHEN the user changes an eligible writable selected-note draft
+- THEN Dashboard marks it dirty and schedules one save approximately 750ms after the latest edit
+- AND another edit before the deadline replaces the pending deadline rather than issuing an earlier write.
 
-###### Scenario R2-S2: Successful Save Persists Draft
+###### Scenario R2-S2: Keyboard Save Flushes Pending Work
 
-- WHEN the server is in read-write mode and the user saves
-- THEN the current draft and opened source version are submitted through the local API
-- AND the saved baseline and source version update from the successful response
-- AND the saved content remains visible after reload.
+- WHEN an eligible dirty note has editor focus and the user presses `Cmd+S` or `Ctrl+S`
+- THEN Dashboard prevents the browser save dialog and immediately flushes the latest pending draft through the same guarded operation
+- AND if a save is already in flight the latest generation is queued for immediate follow-up instead of starting concurrently.
 
-###### Scenario R2-S3: Post-Save State Stays Coherent
+###### Scenario R2-S3: Editing During A Save Queues The Newer Draft
 
-- WHEN a save succeeds
-- THEN the selected file remains selected
-- AND the YAML properties panel and Raw/Readable mode state remain coherent for the saved note.
+- WHEN a versioned save is in flight and the user continues editing the same source
+- THEN the in-flight response may advance the saved baseline and expected version only for its captured generation
+- AND the newer draft remains visible and dirty
+- AND exactly one follow-up save is queued after the active request settles and the latest debounce requirement is satisfied.
 
-###### Scenario R2-S4: Keyboard Save Uses The Same Explicit Command
+###### Scenario R2-S4: Successful Autosave Preserves Workbench State
 
-- WHEN a dirty, writable selected note has editor focus and the user presses `Cmd+S` or `Ctrl+S`
-- THEN Dashboard prevents the browser save dialog and invokes the same guarded save command as the toolbar button
-- AND clean, saving, read-only, or no-selection state does not issue a write.
+- WHEN the latest dirty generation saves successfully
+- THEN its returned version becomes authoritative, the matching baseline becomes clean, and saved content remains visible after reload
+- AND selected file, title, YAML properties, Source/Rendered mode, Pi context, caret, focus, and scroll remain coherent.
+
+###### Scenario R2-S5: Toolbar Uses Restrained Status Without A Save Button
+
+- WHEN the editor is clean, dirty/pending, saving, saved, read-only, unavailable, conflicted, or failed
+- THEN the toolbar communicates only the concise state and contextually valid Retry or Reload recovery through text plus non-color treatment
+- AND no normal Save button is shown
+- AND primary, secondary, segmented, focus, and narrow-screen target treatments follow the accepted Coordinator-derived button grammar.
 
 ##### Requirement R3: Write Safety And Recovery
 
 The system SHALL block unsafe writes, preserve unsaved drafts on failures, and avoid silently discarding edits.
 
-###### Scenario R3-S1: Read-Only Mode Blocks Save
+###### Scenario R3-S1: Read-Only Mode Blocks Autosave
 
-- WHEN the server is read-only and the user tries to save
+- WHEN the server is read-only and the draft changes locally
 - THEN Dashboard blocks the write before a note write request occurs
-- AND shows a clear, non-color-only read-only message and unavailable action state
+- AND shows a clear, non-color-only read-only message
 - AND keeps the local draft visible.
 
-###### Scenario R3-S2: Save Failure Keeps Draft
+###### Scenario R3-S2: Save Failure Pauses Until Explicit Retry
 
 - WHEN a local API save fails
 - THEN Dashboard leaves the draft visible
-- AND keeps the save action available
-- AND shows a recoverable error through text and error boundary treatment.
+- AND stops automatic retry and queued timers for that source
+- AND shows a persistent recoverable error with an explicit `Retry` action
+- AND Retry submits the latest eligible draft through the same single-flight versioned operation.
 
-###### Scenario R3-S3: File Selection Protects Unsaved Draft
+###### Scenario R3-S3: File Selection Flushes Or Protects The Draft
 
-- WHEN the user selects another file while the current draft has unsaved changes
-- THEN Dashboard prompts before discarding the draft
-- AND proceeds only after explicit discard.
+- WHEN the user selects another file while the current source has dirty autosave work
+- THEN Dashboard flushes and waits when the draft is writable and valid, then proceeds after success
+- AND conflict, failure, read-only, unavailable, or invalid state retains the existing confirmed-discard guard
+- AND cancel preserves the original source and draft.
 
-###### Scenario R3-S4: Refresh Or Directory Change Protects Unsaved Draft
+###### Scenario R3-S4: Refresh Or Directory Change Flushes Or Protects The Draft
 
-- WHEN the user refreshes the directory or changes the active directory while unsaved changes exist
-- THEN Dashboard prompts before discarding the draft
-- AND preserves the draft when the user cancels.
+- WHEN the user refreshes the directory or changes the active directory while dirty autosave work exists
+- THEN Dashboard flushes and waits when safe or retains the confirmed-discard guard when saving is blocked or fails
+- AND preserves the source and draft when the user cancels.
 
 ###### Scenario R3-S5: External Edit Produces A Recoverable Conflict
 
-- WHEN the canonical note changes after Dashboard opens its source version and the user attempts to save a local draft
+- WHEN the canonical note changes after Dashboard opens its source version and autosave or keyboard flush submits a local draft
 - THEN the local API rejects the stale write with a version conflict
 - AND Dashboard retains the exact local draft, editor mode, undo history, selection, caret, focus, scroll, dirty state, title, YAML, and Pi context
 - AND stale overwrite is unavailable.
 
-###### Scenario R3-S6: Reload Requires Explicit Draft Discard
+###### Scenario R3-S6: Conflict Reload Requires Explicit Draft Discard
 
-- WHEN a conflict or recoverable save error offers `Reload source` while the local draft is dirty
+- WHEN a conflict offers `Reload source` while the local draft is dirty
 - THEN Dashboard asks for explicit confirmation before discarding the draft
-- AND cancel leaves the draft and conflict/error state unchanged
+- AND cancel leaves the draft and conflict state unchanged
 - AND confirmation reloads canonical content, baseline, and version together and clears the conflict/error state.
 
-###### Scenario R3-S7: Dirty Rename Retains Conflict Protection
+###### Scenario R3-S7: Dirty Rename Retains Autosave And Conflict Protection
 
 - WHEN the selected note is renamed while its local draft is dirty
-- THEN Dashboard preserves the draft's opened source version across the path change
+- THEN Dashboard waits for the active save or uses the existing guard when the draft cannot be flushed
+- AND preserves coherent source identity and the draft's authoritative expected version across the accepted path change
 - AND a canonical external edit still causes the next save to conflict rather than becoming silently overwritable.
+
+###### Scenario R3-S8: Invalid Or Unavailable Source Does Not Autosave
+
+- WHEN no note is selected or the selected source is loading, invalid, unavailable, conflicted, failed, or otherwise ineligible for writing
+- THEN Dashboard issues no autosave request
+- AND retains any local draft and exposes only the recovery action valid for that state.
+
+###### Scenario R3-S9: Late Save Response Cannot Cross Sources
+
+- WHEN navigation or source replacement completes while an earlier save response is still pending or queued
+- THEN the response is reconciled only to its captured source identity and generation
+- AND cannot replace the new source's draft, version, status, selection, YAML, or Pi context.
 
 ##### Requirement R4: Local-Only Editing
 
 The system SHALL keep editing and saving local to the selected Markdown directory and avoid sending note content to external services.
 
-###### Scenario R4-S1: Save Uses Local API Only
+###### Scenario R4-S1: Autosave Uses Local API Only
 
-- WHEN the user saves a note
+- WHEN autosave, keyboard flush, or Retry saves a note
 - THEN Dashboard writes through the local API under the active root
 - AND does not send note content to an external service.
 
@@ -596,43 +635,42 @@ The system SHALL keep editing and saving local to the selected Markdown director
 
 | Path | Role | Recheck Trigger |
 |---|---|---|
-| `apps/web/src/App.tsx` | Primary parent boundary | Owns selected-note draft/baseline/version, dirty and conflict state, parent save/reload commands, confirmed discard, and dirty-rename version retention. |
-| `apps/web/src/MarkdownEditor.tsx` | Primary editor surface | Presents the integrated Raw/Readable, explicit Save, dirty/saving/saved/read-only/conflict/error, Reload, and shared `Mod-s` command surface. |
-| `apps/web/src/styles.css` | Supporting | Provides coherent toolbar status/action treatment across writable, dirty, saving, saved, read-only, conflict, and error states. |
+| `apps/web/src/autosaveCoordinator.ts` | Primary lifecycle policy | Owns the approximately 750ms timer, captured generations, per-source single-flight/queued writes, eligibility, failure/conflict pause, Retry, transition preparation, and source-response isolation. |
+| `apps/web/src/App.tsx` | Primary parent boundary | Owns selected-note draft/baseline/version projection, versioned HTTP adapter, source-transition coordination, confirmed discard, rename/path retention, and editor-injected flush/retry/reload commands. |
+| `apps/web/src/MarkdownEditor.tsx` | Primary editor surface | Presents Source/Rendered controls, restrained autosave state, contextual Retry/Reload, and shared `Mod-s` flush dispatch without transport authority or a normal Save button. |
+| `apps/web/src/styles.css` | Supporting | Provides Coordinator-derived segmented, primary/secondary, status, touch-target, typography, gutter, and responsive editor treatment. |
 | `package.json` | Supporting | Provides `test:e2e:write` for isolated write-mode browser tests. |
 | `playwright.config.ts`, `playwright.server.ts`, `playwright.global-setup.ts`, and `playwright.paths.ts` | Current supporting | Prepare ignored disposable read-only and write fixture workspaces, build their derived indexes before local-server startup, and keep source fixtures untouched. |
-| `apps/web/src/MarkdownEditor.stories.tsx`, `App.stories.tsx`, and `storyFixtures.ts` | Verification support | Exercise dirty, saving, saved, read-only, conflict/reload, and error production states without a live API or real vault. |
+| `apps/web/src/autosaveCoordinator.test.ts`, `MarkdownEditor.stories.tsx`, `App.stories.tsx`, and `storyFixtures.ts` | Verification support | Exercise debounce/flush/single-flight/generation/recovery/source-isolation policy plus Source/Rendered, read-only, conflict/reload, failed-save Retry, and responsive production states without a real vault. |
 | `apps/server/src/http.ts` | Primary HTTP boundary | Requires `expectedVersion`, returns the saved version, maps stale writes to stable content-free `409 note_version_conflict`, and skips index refresh on conflict. |
 | `packages/vault-core/src/index.ts` | Primary filesystem boundary | Derives exact-content versions and performs serialized compare-and-save through same-directory atomic replacement while preserving existing safety checks and file mode. |
-| `tests/e2e/dashboard-fixture.spec.ts` | Verification support | Covers button/keyboard save, conflict draft retention, canceled/accepted reload, read-only, dirty rename, draft guards, and exact persistence. |
-| `README.md` | Supporting | Documents the implemented edit, versioned save, conflict recovery, draft-protection, and write-mode test workflows. |
+| `tests/e2e/dashboard-fixture.spec.ts` | Verification support | Covers autosave persistence, keyboard flush, delayed in-flight edits, conflict retention, Retry/no-loop behavior, canceled/accepted reload, read-only blocking, source transitions, dirty rename, and exact persistence. |
+| `README.md` | Supporting | Documents Source/Rendered editing, versioned autosave, conflict/Retry recovery, draft protection, and write-mode test workflows. |
 
 #### Verified By
 
 | Requirement / Scenario | Evidence | Proves | Status |
 |---|---|---|---|
-| R1-S1 through R2-S3 | `explicit save persists exact Markdown through the local API @write`; Raw/Readable browser tests | Exact draft editing, visible dirty state, versioned button save, returned baseline/version, selected-note/YAML coherence, and persistence after reload. | Passing via `pnpm test:e2e:write`, `pnpm test:e2e`, and `pnpm test:storybook` |
-| R2-S4 | `Cmd or Ctrl S uses the same explicit versioned save operation @write`; `ReadableAndRaw` story | Keyboard save prevents browser behavior and invokes the same guarded parent command; unavailable states issue no write. | Passing via `pnpm test:e2e:write` and `pnpm test:storybook` |
-| R3-S1 | `tests/e2e/dashboard-fixture.spec.ts` - `blocks save in read-only mode without writing`; `apps/web/src/App.stories.tsx` - `ReadOnly` | Read-only mode keeps the local draft visible, disables the Save action, shows a persistent non-color-only unavailable treatment, and makes no write request. | Passing via `pnpm test:e2e` and `pnpm test:storybook` |
-| R3-S2 | `tests/e2e/dashboard-fixture.spec.ts` - `keeps unsaved draft visible after save failure @write`; `apps/web/src/App.stories.tsx` - `DirtySaveFailure` | Failed local API saves keep the draft visible, leave the Save action available, and expose the server error through alert text plus a semantic danger boundary and surface. | Passing via `pnpm test:e2e:write` and `pnpm test:storybook` |
-| R3-S3 | `tests/e2e/dashboard-fixture.spec.ts` - `protects unsaved edits when selecting another file` | File selection prompts before discarding an unsaved draft, supports cancel, and proceeds only after explicit discard. | Passing via `pnpm exec playwright test --grep "protects unsaved"` |
-| R3-S4 | `tests/e2e/dashboard-fixture.spec.ts` - `protects unsaved edits when refreshing or changing directory` | Refresh and active-directory changes prompt before discarding an unsaved draft and preserve the draft when canceled. | Passing via `pnpm exec playwright test --grep "protects unsaved"` |
-| R1-S2, R1-S3 | `edits Readable Markdown while preserving the exact Raw source`; persistent-view browser test | Raw/Readable share one exact draft and undo history and mode switches issue no write. | Passing via `pnpm test:e2e` |
-| R3-S5, R3-S6 | `external edits produce a recoverable conflict without losing the local draft @write`; backend unit/API concurrency tests | A stale write returns 409 without overwrite/index refresh, retains the draft, cancel preserves conflict, and confirmed reload adopts canonical content/version. | Passing via `pnpm test` and `pnpm test:e2e:write` |
-| R3-S7 | `dirty rename retains the opened source version for the subsequent save @write` | Rename cannot silently replace the opened version; a later external edit still conflicts. | Passing via `pnpm test:e2e:write` |
+| R1-S1 through R1-S3 | Source/Rendered Storybook and persistent-view E2E | Source/Rendered share one exact draft and history; mode switching alone does not flush. | Passing |
+| R2-S1 through R2-S5 | `autosaveCoordinator.test.ts`, editor Storybook, and isolated write E2E | Approximately 750ms debounce, keyboard flush, one in-flight request, queued newer generation, baseline/version advancement, no normal Save button, restrained status, and button accessibility. | Passing |
+| R3-S1, R3-S2, R3-S8 | Coordinator eligibility/failure tests, ReadOnly Storybook, and read-only/failure E2E | Ineligible sources issue no autosave; failures retain the latest draft and require explicit Retry without a loop. | Passing |
+| R3-S3, R3-S4, R3-S9 | Coordinator transition/source-isolation tests, in-flight navigation E2E, and existing read-only guards | Selection, refresh, and directory transitions flush/wait when safe, retain discard guards when blocked, and reject cross-source late responses. | Passing |
+| R3-S5, R3-S6 | Existing backend tests plus autosave-triggered conflict/reload E2E | A stale write returns 409 without overwrite/index refresh, stops autosave, retains the draft, and confirmed Reload adopts canonical content/version. | Passing |
+| R3-S7 | `dirty rename flushes first and retains the draft when that save conflicts @write` and successful flush-before-rename E2E | Rename waits for autosave, retains coherent identity/version/path, and external edits still conflict without a rename. | Passing |
 | R4-S1 | Full server/vault-core suites and browser request inspection | Save stays within the local API and confined vault-core boundary; no editor operation sends source externally. | Passing via `pnpm test` and Playwright |
 
 #### Verification Gaps
 
 - The local filesystem cannot provide a portable atomic compare-and-swap against non-cooperating external editors. Dashboard detects changes present at its final pre-replacement comparison and serializes its own save/rename operations, but an external write landing in the final compare/rename interval remains a residual race.
+- Browser-tab close cannot reliably await an asynchronous autosave; internal Dashboard transitions are covered, while browser-level unload remains a documented manual/runtime limitation.
 - Taylor acceptance and the representative-Markdown manual comparison against Coordinator remain `pending user` after implementation.
 
 #### Story Notes
 
-- This Story extends DASH-004. DASH-004 owns Raw/Readable presentation and editor continuity; DASH-005 owns explicit save, keyboard save, optimistic concurrency, recovery, and draft-loss protection.
-- Versioned button/keyboard save, read-only blocking, failed-save recovery, stale-write conflict retention, confirmed reload, dirty rename, and unsaved-change guards are covered against isolated fixture copies.
-- Readable remains CodeMirror presentation over the exact canonical source rather than a second rich-text or rendered document.
-- Autosave, stale overwrite, automatic merge, and external note-content services remain out of scope.
+- This Story extends DASH-004. DASH-004 owns Source/Rendered presentation and editor continuity; DASH-005 owns autosave, keyboard flush, optimistic concurrency, recovery, and draft-loss protection.
+- The versioned API, read-only blocking, stale-write conflict retention, confirmed reload, dirty rename, and discard guards remain authoritative foundations; the implemented client autosave orchestration coordinates them without replacing server authority.
+- Rendered remains CodeMirror presentation over the exact canonical source rather than a second rich-text or rendered document.
+- Stale overwrite, automatic merge, uncontrolled retry, editor-owned HTTP/filesystem access, and external note-content services remain out of scope.
 
 ### Story DASH-006: Rename Note From Title
 
@@ -708,7 +746,7 @@ The system SHALL keep selected-note, file-tree, draft, metadata, and save-state 
 
 - WHEN the selected note has unsaved body edits
 - AND the user attempts to rename the note
-- THEN Dashboard either preserves the draft across the rename or requires an explicit user choice before discarding it
+- THEN Dashboard waits for eligible in-flight autosave, preserves the draft across the rename, or requires an explicit user choice before discarding it
 - AND does not silently lose unsaved content.
 
 ##### Requirement R4: Long Note Name Readability
@@ -751,7 +789,7 @@ The system SHALL present long note names without incoherent clipping, overlap, o
 | R2-S1 | `tests/e2e/dashboard-fixture.spec.ts` - `blocks title rename in read-only mode without calling the API` | Read-only mode blocks rename in the browser with a visible message before the rename API is called. | Passing via `pnpm test:e2e` |
 | R2-S2 | `tests/e2e/dashboard-fixture.spec.ts` - `keeps a colliding rename recoverable @write` | A collision error leaves the current note selected and keeps the attempted title available for correction. | Passing via `pnpm test:e2e:write` |
 | R2-S3 | `tests/e2e/dashboard-fixture.spec.ts` - `rejects invalid title input before unsafe rename` | A title with a path separator shows a visible validation error, leaves the current note selected, and does not call the rename API. | Passing via `pnpm test:e2e` |
-| R3-S2 | `tests/e2e/dashboard-fixture.spec.ts` - `preserves unsaved draft content while renaming the selected note @write` | Unsaved body draft content and the Save action survive a successful filename rename. | Passing via `pnpm test:e2e:write` |
+| R3-S2 | `flushes draft content before renaming the selected note @write` and conflict-before-rename E2E | Body draft content is saved before rename when eligible; conflict blocks rename and retains source/version identity plus the local draft. | Passing |
 | R4 | `tests/e2e/dashboard-fixture.spec.ts` - `keeps long note names identifiable without horizontal overflow @write` | A long renamed title remains visible without textarea clipping, the tree row wraps without label clipping while exposing the full filename through `title`, and the page does not horizontally overflow at a narrow viewport. | Passing via `pnpm test:e2e:write` |
 | R1, R2 | `packages/vault-core/src/index.test.ts` - rename cases | Vault-core renames Markdown files under the active root and rejects collisions, empty titles, path separators, and non-Markdown source paths before unsafe writes. | Passing via `pnpm test` |
 | R2, R3 | `apps/server/src/http.test.ts` - rename API cases | The local API blocks rename in read-only mode, permits read-write rename, updates note listing after rename, and returns recoverable collision errors. | Passing via `pnpm test` |
@@ -760,6 +798,7 @@ The system SHALL present long note names without incoherent clipping, overlap, o
 #### Verification Gaps
 
 - Taylor manual UI confirmation is pending for reconciled title, validation, read-only, and long-name presentation before this Story can move from `implemented` to `verified`.
+- Autosave/rename serialization and source-identity retention pass focused coordinator tests and deterministic write-mode E2E; manual title and long-name presentation confirmation remains pending.
 
 #### Story Notes
 
@@ -1097,14 +1136,15 @@ The system SHALL move active-directory display and changing into Settings.
 
 ##### Requirement R4: Draft Safety And Local Privacy
 
-The system SHALL keep Settings local and preserve existing unsaved-draft protections.
+The system SHALL keep Settings local and preserve autosave plus existing dirty-draft protections.
 
-###### Scenario R4-S1: Unsaved Draft Guard Applies To Directory Change
+###### Scenario R4-S1: Autosave Or Draft Guard Applies To Directory Change
 
-- WHEN the current note has unsaved edits
+- WHEN the current note has dirty autosave work
 - AND the user tries to change the active directory from Settings
-- THEN Dashboard uses the existing discard-confirmation flow
-- AND does not switch directories unless the user confirms.
+- THEN Dashboard flushes and waits when the draft is writable and valid
+- AND otherwise uses the existing discard-confirmation flow
+- AND does not switch directories until the write succeeds or the user explicitly confirms discard.
 
 ###### Scenario R4-S2: Settings Does Not Expose Private Content
 
@@ -1132,7 +1172,7 @@ The system SHALL keep Settings local and preserve existing unsaved-draft protect
 | R1-S1, R1-S2, R2-S1, R3-S1, R3-S2, R4-S2 | `tests/e2e/dashboard-fixture.spec.ts` - `opens settings with local app state and closes back to the gear` | The gear opens Settings, the old sidebar mode badge and Active Directory panel are absent, Settings shows active directory, mode, note count, and the index DB path, and closing returns focus to the gear. | Passing via `pnpm exec playwright test --grep "settings\|directory chooser\|refreshing or changing directory"` |
 | R2-S2, R3-S3 | `tests/e2e/dashboard-fixture.spec.ts` - `changes active directory from settings and refreshes settings paths` | A successful root switch from Settings reloads the tree and displays the new root's `.dashboard/index.sqlite` path. | Passing via `pnpm exec playwright test --grep "settings\|directory chooser\|refreshing or changing directory"` |
 | R3-S2 | `tests/e2e/dashboard-fixture.spec.ts` - `opens and closes the directory chooser safely` | Choose Directory starts from Settings, opens the existing directory browser, canceling keeps the active root unchanged, and focus returns to the Settings gear. | Passing via `pnpm exec playwright test --grep "settings\|directory chooser\|refreshing or changing directory"` |
-| R4-S1 | `tests/e2e/dashboard-fixture.spec.ts` - `protects unsaved edits when refreshing or changing directory` | Directory changes initiated from Settings use the existing unsaved-draft discard guard. | Passing via `pnpm exec playwright test --grep "settings\|directory chooser\|refreshing or changing directory"` |
+| R4-S1 | Autosave coordinator transition tests, in-flight navigation evidence, and existing read-only Settings directory guard E2E | Directory changes initiated from Settings flush/wait when safe and retain the discard guard when saving is blocked or fails. | Passing |
 | R1-R4 | `pnpm --filter @dashboard/web typecheck` | The web Settings UI and summary typing compile. | Passing |
 | R1, R2-S1, R3 | `apps/web/src/App.stories.tsx` - `Ready`, `NoSelection`, `ReadOnly`, and `ServiceUnavailable` | Settings retains its accessible entry/close flow, technical path hierarchy, plugin disabled state, and disabled Choose Directory action when the summary service is unavailable. | Passing via `pnpm test:storybook` |
 
@@ -1339,10 +1379,10 @@ The system SHALL keep the workbench and sidebar layout controls accessible, visu
 
 - **Source fidelity:** raw Markdown, YAML frontmatter, wiki links, embeds, Dataview/query blocks, and task syntax must remain inspectable and preserved when editing or saving.
 - **Vault safety:** reads and writes must stay scoped to the active local directory; real-vault writes remain opt-in.
-- **Write clarity:** read-only/read-write mode must remain discoverable in Settings, and saving must be a visible user action rather than an implicit side effect.
+- **Write clarity:** read-only/read-write mode must remain discoverable in Settings; autosave timing and Saving/Saved/error/conflict state must remain restrained but visible, and Retry/Reload recovery must be explicit.
 - **Draft safety:** file selection, refresh, directory changes, mode switches, and save failures must not silently discard unsaved edits.
 - **Shared foundation:** metadata, discovery, and LLM-assisted capabilities may reuse the editor, local API, root configuration, and disposable index, but their user-path truth belongs to `DASH-E002`, `DASH-E003`, and `DASH-E004`.
-- **Accessibility:** directory navigation, mode switching, editing, save actions, status messages, and recovery paths should remain keyboard-accessible and screen-reader understandable.
+- **Accessibility:** directory navigation, mode switching, editing, keyboard flush, status messages, and recovery paths should remain keyboard-accessible and screen-reader understandable.
 - **Public-safe docs:** product context remains generic in this public repository; private planning paths and content are resolved through workspace topology.
 
 ## Open Decisions

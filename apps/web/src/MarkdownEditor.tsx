@@ -1,4 +1,5 @@
 import { markdown } from "@codemirror/lang-markdown";
+import { syntaxTree } from "@codemirror/language";
 import { Compartment, EditorState } from "@codemirror/state";
 import {
   Decoration,
@@ -17,7 +18,7 @@ import {
   type ReadableMarkdownRange,
 } from "./markdownPresentation.js";
 
-export type MarkdownEditorMode = "raw" | "readable";
+export type MarkdownEditorMode = "source" | "rendered";
 export type MarkdownEditorStatus =
   | "idle"
   | "saving"
@@ -31,11 +32,12 @@ export interface MarkdownEditorProps {
   onChange: (value: string) => void;
   /** Stable identity of the opened source. Changing it starts a new undo history. */
   sourceIdentity?: string;
-  /** Parent-owned explicit save command. Omit only during the App integration transition. */
-  onSave?: () => void;
-  canSave?: boolean;
+  /** Parent-owned command that immediately flushes a pending autosave. */
+  onFlush?: () => void;
+  canFlush?: boolean;
   status?: MarkdownEditorStatus;
   message?: string;
+  onRetry?: () => void;
   onReload?: () => void;
   sourceLabel?: string;
 }
@@ -188,6 +190,21 @@ function readableDecorations(view: EditorView): DecorationSet {
   return Decoration.set(decorations, true);
 }
 
+export function shouldRefreshRenderedDecorations(input: {
+  docChanged: boolean;
+  selectionSet: boolean;
+  viewportChanged: boolean;
+  startTree: unknown;
+  currentTree: unknown;
+}): boolean {
+  return (
+    input.docChanged ||
+    input.selectionSet ||
+    input.viewportChanged ||
+    input.startTree !== input.currentTree
+  );
+}
+
 const readablePresentation = ViewPlugin.fromClass(
   class {
     decorations: DecorationSet;
@@ -197,7 +214,13 @@ const readablePresentation = ViewPlugin.fromClass(
     }
 
     update(update: ViewUpdate) {
-      if (update.docChanged || update.selectionSet || update.viewportChanged) {
+      if (shouldRefreshRenderedDecorations({
+        docChanged: update.docChanged,
+        selectionSet: update.selectionSet,
+        viewportChanged: update.viewportChanged,
+        startTree: syntaxTree(update.startState),
+        currentTree: syntaxTree(update.state),
+      })) {
         this.decorations = readableDecorations(update.view);
       }
     }
@@ -208,12 +231,12 @@ const readablePresentation = ViewPlugin.fromClass(
 function modeExtensions(mode: MarkdownEditorMode, sourceLabel: string) {
   return [
     EditorView.contentAttributes.of({
-      "aria-label": `${mode === "raw" ? "Raw" : "Readable"} ${sourceLabel}`,
+      "aria-label": `${mode === "source" ? "Source" : "Rendered"} ${sourceLabel}`,
     }),
     EditorView.editorAttributes.of({
-      class: mode === "raw" ? "cm-markdown-raw" : "cm-markdown-readable",
+      class: mode === "source" ? "cm-markdown-source" : "cm-markdown-rendered",
     }),
-    ...(mode === "readable" ? [readablePresentation] : []),
+    ...(mode === "rendered" ? [readablePresentation] : []),
   ];
 }
 
@@ -221,31 +244,29 @@ export function MarkdownEditor({
   value,
   onChange,
   sourceIdentity = "selected-note",
-  onSave,
-  canSave = true,
+  onFlush,
+  canFlush = true,
   status = "idle",
   message = "",
+  onRetry,
   onReload,
   sourceLabel = "Markdown source",
 }: MarkdownEditorProps) {
-  const [mode, setMode] = useState<MarkdownEditorMode>("readable");
+  const [mode, setMode] = useState<MarkdownEditorMode>("rendered");
   const hostRef = useRef<HTMLDivElement | null>(null);
   const viewRef = useRef<EditorView | null>(null);
   const onChangeRef = useRef(onChange);
-  const onSaveRef = useRef(onSave);
-  const saveEnabledRef = useRef(Boolean(onSave) && canSave && status !== "saving");
+  const onFlushRef = useRef(onFlush);
   const sourceIdentityRef = useRef(sourceIdentity);
   const modeCompartment = useRef(new Compartment());
-  const editableCompartment = useRef(new Compartment());
   const modeRestoreRef = useRef<{ focus: boolean; scrollTop: number } | null>(null);
-  const saveRestoreRef = useRef<{ focus: boolean; scrollTop: number } | null>(null);
   const modeRef = useRef(mode);
   const sourceLabelRef = useRef(sourceLabel);
   const isSaving = status === "saving";
-  const showToolbar = Boolean(onSave);
-  const visibleMessage = message || (canSave && status === "idle" ? "Unsaved changes." : "");
+  const showToolbar = Boolean(onFlush || onRetry || onReload);
+  const visibleMessage = message || (canFlush && status === "idle" ? "Unsaved changes." : "");
 
-  function createEditorState(doc: string, editable: boolean): EditorState {
+  function createEditorState(doc: string): EditorState {
     return EditorState.create({
       doc,
       extensions: [
@@ -253,15 +274,12 @@ export function MarkdownEditor({
         markdown(),
         EditorView.lineWrapping,
         modeCompartment.current.of(modeExtensions(modeRef.current, sourceLabelRef.current)),
-        editableCompartment.current.of(EditorView.editable.of(editable)),
         keymap.of([
           {
             key: "Mod-s",
             preventDefault: true,
             run: () => {
-              if (saveEnabledRef.current) {
-                onSaveRef.current?.();
-              }
+              onFlushRef.current?.();
               return true;
             },
           },
@@ -280,12 +298,8 @@ export function MarkdownEditor({
   }, [onChange]);
 
   useEffect(() => {
-    onSaveRef.current = onSave;
-  }, [onSave]);
-
-  useEffect(() => {
-    saveEnabledRef.current = Boolean(onSave) && canSave && status !== "saving";
-  }, [canSave, onSave, status]);
+    onFlushRef.current = onFlush;
+  }, [onFlush]);
 
   useEffect(() => {
     if (!hostRef.current) {
@@ -294,7 +308,7 @@ export function MarkdownEditor({
 
     const editor = new EditorView({
       parent: hostRef.current,
-      state: createEditorState(value, !isSaving),
+      state: createEditorState(value),
     });
     viewRef.current = editor;
 
@@ -314,9 +328,9 @@ export function MarkdownEditor({
 
     if (sourceIdentityRef.current !== sourceIdentity) {
       sourceIdentityRef.current = sourceIdentity;
-      setMode("readable");
+      setMode("rendered");
       // Reusing the view with a fresh state clears history so undo never crosses notes.
-      view.setState(createEditorState(value, !isSaving));
+      view.setState(createEditorState(value));
       return;
     }
 
@@ -328,7 +342,7 @@ export function MarkdownEditor({
     const scrollTop = view.scrollDOM.scrollTop;
     // Parent-driven replacements (for example accepted reload) start a fresh
     // history and do not trigger the local update listener.
-    view.setState(createEditorState(value, !isSaving));
+    view.setState(createEditorState(value));
     view.scrollDOM.scrollTop = scrollTop;
     if (hadFocus) {
       view.focus();
@@ -357,37 +371,6 @@ export function MarkdownEditor({
     }
   }, [mode, sourceLabel]);
 
-  useLayoutEffect(() => {
-    const view = viewRef.current;
-    if (!view) {
-      return;
-    }
-    if (isSaving) {
-      saveRestoreRef.current = {
-        focus: view.hasFocus,
-        scrollTop: view.scrollDOM.scrollTop,
-      };
-    }
-    view.dispatch({
-      effects: editableCompartment.current.reconfigure(EditorView.editable.of(!isSaving)),
-    });
-    if (!isSaving && saveRestoreRef.current) {
-      const restore = saveRestoreRef.current;
-      saveRestoreRef.current = null;
-      window.setTimeout(() => {
-        view.scrollDOM.scrollTop = restore.scrollTop;
-        const activeElement = document.activeElement;
-        const focusStayedWithEditor =
-          activeElement === document.body ||
-          activeElement === document.documentElement ||
-          (activeElement ? view.dom.contains(activeElement) : false);
-        if (restore.focus && focusStayedWithEditor) {
-          view.focus();
-        }
-      }, 0);
-    }
-  }, [isSaving]);
-
   function selectMode(nextMode: MarkdownEditorMode) {
     const view = viewRef.current;
     if (view) {
@@ -409,7 +392,7 @@ export function MarkdownEditor({
       {showToolbar ? (
         <div className="markdown-editor-toolbar" role="toolbar" aria-label="Markdown editor controls">
           <div className="editor-mode-toggle" role="group" aria-label="Markdown editing mode">
-            {(["raw", "readable"] as const).map((candidate) => (
+            {(["source", "rendered"] as const).map((candidate) => (
               <button
                 type="button"
                 key={candidate}
@@ -429,7 +412,7 @@ export function MarkdownEditor({
                 }}
                 onClick={() => selectMode(candidate)}
               >
-                {candidate === "raw" ? "Raw" : "Readable"}
+                {candidate === "source" ? "Source" : "Rendered"}
               </button>
             ))}
           </div>
@@ -444,14 +427,16 @@ export function MarkdownEditor({
               </p>
             ) : null}
             <div className="markdown-editor-actions">
-              {(status === "conflict" || status === "error") && onReload ? (
+              {status === "error" && onRetry ? (
+                <button type="button" onClick={onRetry}>
+                  Retry
+                </button>
+              ) : null}
+              {status === "conflict" && onReload ? (
                 <button type="button" onClick={onReload}>
                   Reload source
                 </button>
               ) : null}
-              <button type="button" onClick={onSave} disabled={isSaving || !canSave}>
-                {isSaving ? "Saving" : "Save"}
-              </button>
             </div>
           </div>
         </div>

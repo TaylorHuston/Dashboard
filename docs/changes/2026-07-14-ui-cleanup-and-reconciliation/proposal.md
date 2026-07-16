@@ -4,7 +4,7 @@
 
 Dashboard already has the correct local-first three-pane workbench and the core interactions needed for daily Markdown work, but its visual implementation predates the current shared foundation. Warm-neutral tokens, system fonts, hand-authored icons, mixed control geometry, and uneven state treatments now diverge from the Zinc, Geist, Lucide, focus, motion, and density conventions used across Taylor's current workbenches.
 
-The initial result was visual drift rather than a product-flow defect. After the visual and responsive reconciliation reached review, the user explicitly expanded the Change again: Dashboard's current raw/rendered editor still recreates CodeMirror during mode changes, exposes incomplete regex-led presentation, splits editing controls from save/recovery state, and allows stale writes to overwrite an external edit. This Change now also converges Dashboard's editor on the strongest current Dashboard and Coordinator patterns while preserving Dashboard's PKM product boundary and filesystem authority model.
+The initial result was visual drift rather than a product-flow defect. Later approved expansions delivered the responsive overlays, one persistent parser-backed CodeMirror editor, and versioned conflict-safe note writes. The user has now expanded the Change once more to finish the editor reconciliation: adopt Coordinator's current visual metrics and control grammar, rename the user-facing modes to `Source` / `Rendered`, replace explicit button saving with guarded Obsidian-like autosave, and update decorations when CodeMirror's background parser advances. Dashboard remains the PKM product and retains its stronger source, parser, filesystem, YAML, Pi, and navigation lifecycle protections.
 
 ## What Changes
 
@@ -17,16 +17,21 @@ The initial result was visual drift rather than a product-flow defect. After the
 - Reconcile the file tree and flat search-result presentation while preserving their current density, wrapping, hierarchy, and behavior.
 - At or below the existing 760px breakpoint, replace the stacked file-browser region with a left-edge overlay drawer containing `Files` and `Context` tabs. `Files` contains the current left-sidebar content; `Context` contains the current Properties and Pi surfaces.
 - From 761px through 1120px, keep the editor primary and expose Files and Context as independently triggered left/right slideout overlays. Both begin closed, only one opens at a time, and their ephemeral presentation does not overwrite persisted desktop collapse or width preferences.
-- Replace `Raw` / `Rendered` with one persistent CodeMirror 6 editor offering `Raw` / `Readable`, with Readable as Dashboard's default writing surface and exact source remaining canonical in both modes.
+- Rename the persistent CodeMirror editor's user-facing modes from `Raw` / `Readable` to `Source` / `Rendered`, with Rendered as Dashboard's default source-preserving Live Preview surface over the same exact Markdown document.
 - Reconfigure presentation through CodeMirror compartments so mode changes preserve draft text, undo history, selection, caret, focus, scroll position, dirty state, and conflict/error state.
 - Use a bounded parser-backed presentation model for supported CommonMark constructs, with narrow lexical handling only for task markers and for protecting unsupported Obsidian/plugin syntax from accidental interpretation.
-- Consolidate mode controls, explicit Save, save status, conflict recovery, and reload into one editor toolbar whose save/reload commands remain parent-injected.
-- Add `Cmd+S` / `Ctrl+S` through the same explicit save command; do not add autosave.
-- Add optimistic concurrency to note reads/writes so a stale save returns a conflict, retains the local draft, and offers explicit confirmed reload/discard recovery.
+- Recompute Rendered decorations when CodeMirror's background syntax parser advances, not only after document, selection, or viewport updates.
+- Replace the normal Save button with parent-owned autosave debounced approximately 750ms after the latest edit; keep at most one request in flight per source and queue newer drafts safely.
+- Make `Cmd+S` / `Ctrl+S` immediately flush the same guarded autosave operation, including a pending newer draft behind an in-flight request.
+- Pause autosave for read-only, conflicted, unavailable, invalid, and failed-save states; retain the exact draft and expose persistent `Reload source` for conflicts and explicit `Retry` for failures without an uncontrolled retry loop.
+- Reconcile source switching, navigation, refresh, directory changes, and rename with the autosave coordinator so transitions flush and wait when safe or retain Dashboard's existing confirmed-discard guard.
+- Adopt Coordinator's current compact segmented mode control, borderless filled Deep Steel Blue primary actions with white foregrounds, restrained surface secondary actions, border restraint, and touch-safe narrow-screen controls.
+- Match Coordinator's current editor typography and geometry where Dashboard context permits and record the concrete source, Rendered, gutter, measure, padding, wrapping, and responsive metrics in this Change design.
+- Retain the implemented optimistic-concurrency note reads/writes so an autosave or keyboard flush with a stale version returns a conflict, retains the local draft, stops autosave, and offers explicit confirmed reload/discard recovery.
 - Remove `MarkdownPreview`, `react-markdown`, and `remark-gfm` if implementation confirms they have no remaining production responsibility; a no-selection state alone does not justify a second renderer.
 - Update Dashboard's app-owned style guide, affected Epic Requirements/Scenarios and evidence maps, Storybook states, deterministic E2E coverage, and user-facing changelog entry during implementation.
 
-The user-facing outcome is visual reconciliation plus explicit responsive access to both supporting panes. Dashboard's three-pane desktop flow remains unchanged. From 761px through 1120px, Files and Context are collapsed presentation overlays available from opposite edge triggers; at 760px and below, the editor remains persistent while the full-width combined Files/Context drawer slides from the left. Existing route paths, filesystem authority, feature workflows, desktop sidebar persistence, and product authority remain unchanged; the note DTO and existing write payload expand only with the opaque source version required for conflict-safe saves. The accepted sidebar geometry refinement still normalizes shared layout config: both desktop sidebars default to 320px and clamp to 260-480px through the existing vault-core helper and layout API. Saved left widths from the former 220-259px range therefore reload at 260px; saved widths already within 260-480px remain authoritative. The Dashboard Stitch workbench remains a visual reference rather than a structural specification; the responsive overlays are driven by direct user feedback, not structural prototype adoption.
+The user-facing outcome is visual reconciliation plus explicit responsive access to both supporting panes. Dashboard's three-pane desktop flow remains unchanged. From 761px through 1120px, Files and Context are collapsed presentation overlays available from opposite edge triggers; at 760px and below, the editor remains persistent while the full-width combined Files/Context drawer slides from the left. Existing route paths, filesystem authority, feature workflows, desktop sidebar persistence, and product authority remain unchanged; the already implemented opaque source-version note DTO/write payload remains the authoritative save boundary and requires no autosave-specific server contract. The accepted sidebar geometry refinement still normalizes shared layout config: both desktop sidebars default to 320px and clamp to 260-480px through the existing vault-core helper and layout API. Saved left widths from the former 220-259px range therefore reload at 260px; saved widths already within 260-480px remain authoritative. The Dashboard Stitch workbench remains a visual reference rather than a structural specification; the responsive overlays are driven by direct user feedback, not structural prototype adoption.
 
 ## Target Repositories
 
@@ -49,8 +54,8 @@ The user-facing outcome is visual reconciliation plus explicit responsive access
 
 - Modify `DASH-E001/DASH-001` to make directory-dialog normal, focus, validation, disabled, and recovery presentation explicit without changing directory selection.
 - Modify `DASH-E001/DASH-002` to reconcile file-tree density, hierarchy, wrapping, selected state, keyboard focus, and mobile placement inside the `Files` drawer tab without changing browse behavior.
-- Modify `DASH-E001/DASH-004` to replace raw/rendered with one source-preserving Raw/Readable editor, Readable-default behavior, active-line syntax reveal, parser-backed supported syntax, exact unsupported syntax, state continuity, long-document safety, and responsive/accessibility behavior.
-- Modify `DASH-E001/DASH-005` to consolidate explicit-save controls, add keyboard save and versioned write conflicts/reload recovery, and preserve read-only, draft guards, rename, directory switching, search, YAML, and Pi-context behavior.
+- Modify `DASH-E001/DASH-004` to rename the user-facing modes to Source/Rendered, keep Rendered as the default source-preserving Live Preview, adopt the exact Coordinator-derived typography/geometry baseline, and make decorations react to background parse-tree advancement while retaining the existing single-view, source-identity, parser-exclusion, visible-range, long-document, and accessibility guarantees.
+- Modify `DASH-E001/DASH-005` to replace explicit button saving with a guarded approximately 750ms autosave coordinator, keyboard flush, single-flight/queued-draft semantics, retry and conflict recovery, transition coordination, and restrained status feedback while preserving the versioned API, read-only enforcement, discard guards, rename safety, directory switching, search, YAML, and Pi-context behavior.
 - Modify `DASH-E001/DASH-006` to reconcile title-edit, validation, collision, read-only, and long-name states without changing rename behavior.
 - Modify `DASH-E001/DASH-010` to reconcile Settings hierarchy, controls, technical values, disabled/read-only states, and its mobile entry point within the `Files` tab without changing Settings behavior.
 - Modify `DASH-E001/DASH-012` to own the shared workbench surface, typography, control, focus, motion, icon, touch-target, and revised responsive overlay contracts, including new intermediate-overlay and mobile-drawer Scenarios under existing Requirement R4.
@@ -71,10 +76,11 @@ The user-facing outcome is visual reconciliation plus explicit responsive access
   - Use `#09090B` for the canvas, `#18181B` for primary work surfaces, and `#27272A` for raised, selected, interactive, or overlay surfaces.
   - Use the shared Deep Steel Blue (`#3F6F99`) for actions, links, focus, and neutral information; filled blue controls use semantic white (`#FFFFFF`) text and icons. Use Burnished Orange (`#E58A3A`) sparingly for emphasis and identity detail; do not retain Verdigris as a product accent or alter semantic success, warning, and danger roles.
   - Use Geist Sans for controls and prose, Geist Mono for genuinely technical content, named Lucide icons for familiar actions, semantic radii, a 4px rhythm, and the shared control-height taxonomy.
-  - Preserve existing navigation, filesystem confinement, read-only enforcement, note-data fidelity, auth, storage-schema, and safety boundaries; evolve only the note read/write DTO and conflict response needed for optimistic concurrency.
+  - Preserve existing navigation, filesystem confinement, read-only enforcement, note-data fidelity, auth, storage-schema, and safety boundaries; retain the implemented note-version DTO and conflict response without adding an autosave-specific server contract.
   - Keep Dashboard and Coordinator as separate products. Adapt Coordinator's app-local editor architecture and interaction model without importing its SDD/Git/workflow product model or modifying Coordinator.
-  - Keep one exact Markdown document canonical, make Readable the default Dashboard writing mode per the Product Brief, and retain Raw as a polished first-class source mode.
-  - Keep filesystem and HTTP authority outside the editor component; the editor receives controlled draft state and parent-injected save/reload commands only.
+  - Keep one exact Markdown document canonical, make Rendered the default Dashboard writing mode, and retain Source as a polished first-class exact-source mode. `Rendered` names source-preserving Live Preview, not a second renderer, WYSIWYG document, or lossy representation.
+  - Keep filesystem and HTTP authority outside the editor component; the editor receives controlled draft state and parent-injected flush/retry/reload commands only.
+  - Keep the versioned local API authoritative while a parent-owned autosave coordinator debounces approximately 750ms, permits one request in flight per source, queues newer drafts, pauses after conflict/failure or when writes are unavailable, and exposes explicit recovery.
   - Preserve Dashboard title rename, YAML/frontmatter context, unsaved-draft guards, directory switching, search, Pi context, responsive sidebars, and centered approximately 800px document column.
   - Normalize the existing sidebar layout defaults and width bounds in vault-core and through the existing layout API: both sides default to 320px and clamp to 260-480px; legacy saved left widths from 220-259px clamp to 260px on read.
 - Deferred:
@@ -82,7 +88,7 @@ The user-facing outcome is visual reconciliation plus explicit responsive access
   - Top navigation, bottom status-bar redesign, mobile routes or bottom navigation, new inspector sections, swipe-only navigation, and any other structural ideas shown by prototypes beyond the accepted two-tab drawer.
   - Authentication and provider-onboarding UI.
   - New metadata, relation, backlink, or LLM workflows.
-  - Autosave, a third preview mode, WYSIWYG document conversion, full Obsidian semantic rendering, cross-repository component packaging, automatic conflict merge/overwrite, and persisted editor-mode preference.
+  - A third preview mode, a normal Save button, WYSIWYG document conversion, full Obsidian semantic rendering, cross-repository component packaging, automatic conflict merge/overwrite, uncontrolled automatic retries, and persisted editor-mode preference.
 - Assumptions:
   - Existing feature state and handlers are sufficient apart from the accepted shared sidebar default/bounds normalization and client-local responsive overlay state; implementation may adjust semantic markup for dialogs, tabs, focus management, icons, and accessibility.
   - Font and icon packages remain browser-only dependencies and introduce no network calls at runtime.
@@ -93,6 +99,7 @@ The user-facing outcome is visual reconciliation plus explicit responsive access
   - On 2026-07-15, after independent review, the user explicitly revised the narrow-screen contract: the left sidebar should slide in from the left and provide tabs for the current left- and right-sidebar content.
   - On 2026-07-15, the user explicitly revised the intermediate contract: both supporting sidebars remain available as collapsed-by-default overlays from their owning edges.
   - On 2026-07-15, the user explicitly approved an editor-architecture scope expansion biased toward Coordinator's single-instance Raw/Readable editor, integrated toolbar, keyboard save, and optimistic conflict recovery while retaining Dashboard-specific product behavior.
+  - On 2026-07-15, the user explicitly expanded the active Change again to finish reconciliation against Coordinator's current visual implementation: Source/Rendered labels, Rendered default, guarded autosave, current button grammar and exact editor metrics, and background-parser lifecycle updates, while preserving Dashboard's stronger lifecycle protections.
 
 ## Change Folder
 
@@ -102,9 +109,9 @@ The user-facing outcome is visual reconciliation plus explicit responsive access
 
 ## Impact
 
-- Product: a coherent responsive Dashboard workbench plus a daily-writing-quality, source-preserving Raw/Readable editor with explicit conflict-safe saves.
-- Code: existing visual/responsive changes plus an app-local persistent CodeMirror editor, parser-backed readable decorations, integrated editor toolbar, source-versioned vault-core note operations, and a typed HTTP 409 conflict path.
-- Tests: focused presentation/editor-state helpers, vault-core and HTTP concurrency coverage, Storybook interaction/accessibility states, deterministic save/conflict/reload and mode-preservation E2E, broad regressions, and manual Dashboard/Coordinator comparison.
+- Product: a coherent responsive Dashboard workbench plus a daily-writing-quality, source-preserving Source/Rendered editor with guarded conflict-safe autosave.
+- Code: existing visual/responsive and concurrency work plus an app-local autosave coordinator, parser-progress-aware Rendered decorations, Coordinator-aligned editor metrics/control grammar, and retained source-versioned HTTP/vault-core authority.
+- Tests: focused autosave/state-machine and parser-lifecycle coverage, existing vault-core/HTTP concurrency evidence, Storybook interaction/accessibility states, deterministic autosave/conflict/retry/transition and mode-preservation E2E, responsive geometry assertions, broad regressions, and manual Dashboard/Coordinator comparison.
 - Docs: app style guide, affected Epic presentation truth and evidence maps, this Change ledger, and `CHANGELOG.md`.
 - ADRs: none required for this Change; the editor composition and source-version DTO are app-local and reversible. Reconsider an ADR if note versions become a public multi-client contract or cross-process write coordination is introduced.
 
@@ -112,7 +119,7 @@ The user-facing outcome is visual reconciliation plus explicit responsive access
 
 - Required: yes.
 - Record / section: `CHANGELOG.md` under `Unreleased / Changed`.
-- Public summary: Reconcile Dashboard's responsive dark workbench and add a source-preserving Raw/Readable Markdown editor with explicit keyboard saves and external-edit conflict recovery.
+- Public summary: Reconcile Dashboard's responsive dark workbench and add a source-preserving Source/Rendered Markdown editor with guarded autosave, keyboard flush, and external-edit recovery.
 
 ## Open Questions
 

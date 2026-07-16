@@ -1,16 +1,16 @@
 ---
-status: in_review
+status: in_progress
 ---
 # Tasks: UI Cleanup and Reconciliation
 
 ## Resume Here
 
-- Last completed action: committed the editor convergence at `c535ffe`, hardened literal syntax guards at `db737ad`, reconciled three-pass apply self-check findings, and passed broad/scoped gates
-- Next action: Taylor compares representative Markdown in Dashboard and Coordinator at desktop/900px/390px, then run fresh independent `/sdd-review`
+- Last completed action: implemented and broadly verified tasks 11.3-11.8, remediated the independent code/coverage/documentation self-check, and reconciled public/Epic truth
+- Next action: retain task 11.9 for representative manual Coordinator comparison, then run a fresh `/sdd-review`
 - Active branch/ref: `change/ui-cleanup-and-reconciliation`; mobile drawer implementation `cd82497`; prior review of `4832e7e` is historical
-- Expected dirty files: `tasks.md` only for this lifecycle/evidence handoff before its artifact commit; application and supporting docs are committed
-- Last passing checks: unit/API/editor 118, Storybook 29, read-only E2E 37, write E2E 11, typecheck, production and static Storybook builds, scoped SDD validation (`epics: 4`, 0 errors, 12 expected legacy-ID warnings), and diff hygiene; final syntax-guard unit/type/build rerun also passed after `db737ad`
-- Known blockers: fresh representative-Markdown manual comparison and fresh `/sdd-review` remain; the documented non-cooperating external-writer compare/rename interval is a residual filesystem limitation, not hidden validation debt
+- Expected dirty files: scoped Dashboard Source/Rendered autosave implementation, tests, public docs, Change artifacts, and `DASH-E001` Epic truth; Coordinator remains untouched
+- Last passing checks: unit/API/editor 131, typecheck, production/static Storybook builds, 30 Storybook interaction/a11y tests, read-only E2E 37, write E2E 14, scoped SDD validation (4 Epics, 0 errors, 12 expected legacy-ID warnings), and `git diff --check`; only the existing Vite chunk advisory remains
+- Known blockers: none for planning or apply; manual Dashboard/Coordinator comparison and a fresh `/sdd-review` remain post-implementation gates, and the documented non-cooperating external-writer compare/rename interval remains a residual filesystem limitation
 
 ## Task Checklist
 
@@ -110,6 +110,18 @@ status: in_review
 - [x] 10.9 Add production-component Storybook interaction/accessibility coverage and deterministic E2E for Readable default, mode/view-state preservation, supported and unsupported syntax, button/keyboard save parity, external-edit conflict, retained draft, canceled/accepted reload, read-only, long documents, title-version safety, and responsive layouts.
 - [ ] 10.10 Run broad gates, manually compare representative Markdown against Coordinator on desktop/900px/390px, reconcile architecture/testing/style/changelog/Epic evidence, complete apply self-check, and return to `in_review` for fresh independent review.
 
+### 11. Replanned Source/Rendered Autosave And Final Coordinator Reconciliation
+
+- [x] 11.1 Classify the requested label, save-model, parser-lifecycle, control, and metric changes as a scope expansion; inspect Dashboard's current implementation and Coordinator's current working-tree editor without modifying Coordinator or creating a shared package.
+- [x] 11.2 Reconcile proposal/design/tasks and existing `DASH-E001/DASH-002`, `DASH-004`, `DASH-005`, `DASH-006`, and `DASH-010` Requirement/Scenario truth; record the exact Coordinator-derived editor metric baseline, the parent/editor/API boundary, and honest planned verification gaps.
+- [x] 11.3 Start apply with focused fake-timer RED tests for an approximately 750ms parent-owned autosave coordinator: debounce reset, immediate `Mod-s` flush, one in-flight request per source, newer-generation queuing, response-order isolation, conflict pause, failure pause plus Retry, read-only/unavailable/invalid blocking, and no cross-`sourceIdentity` updates.
+- [x] 11.4 Implement the smallest autosave state-machine slice behind the existing versioned local API, then integrate safe file selection, refresh, directory switching, accepted reload, and rename transitions so each flushes/waits or retains the confirmed-discard guard without weakening atomic/version authority.
+- [x] 11.5 Rename user-facing modes and accessible labels to Source/Rendered, keep Rendered default over the same persistent CodeMirror document, remove the normal Save button, route keyboard flush/Retry/Reload through parent-injected commands, and retain Dashboard's history reset, exact source, YAML/Pi/sidebar, and read-only behavior.
+- [x] 11.6 Add the background-parser lifecycle trigger and deterministic component coverage so visible-range Rendered decorations update when the syntax tree advances without document, selection, or viewport changes; preserve defensive literal exclusions and bounded work.
+- [x] 11.7 Apply the documented Coordinator source/Rendered typography, gutter, padding, wrapping, list/paragraph/code, inclusive 800px measure, segmented control, borderless primary/secondary action, white filled-action foreground, focus, and 44px narrow-target metrics; update `docs/style-guide.md` to make that baseline durable.
+- [x] 11.8 Add/update Storybook interaction/accessibility and deterministic read/write E2E for mode labels/default, autosave timing, keyboard flush, edits during delayed saves, Retry, stale conflict/Reload, source transitions, read-only/unavailable states, button accessibility, and desktop/900px/390px editor geometry.
+- [ ] 11.9 Reconcile README/architecture/testing/style/changelog and affected Epic `Implemented By`, scenario-mapped `Verified By`, and real gaps; run focused and broad gates, manually compare representative Markdown against Coordinator, complete apply self-check, and return to `in_review` for fresh independent review.
+
 ## Implementation Ledger
 
 | Date | Slice | Agent / Guidance | Files / Areas | Result | Commit / Ref |
@@ -144,6 +156,8 @@ status: in_review
 | 2026-07-15 | `DASH-E001/DASH-004 R1-R4` persistent Raw/Readable editor | parser-backed TDD, building-components accessibility/composition guidance, orchestrator integration | `MarkdownEditor`, Markdown presentation helper/tests, styles, Storybook | Replaced mode-specific/regex-led surfaces with one compartment-reconfigured CodeMirror view, Readable default, bounded syntax-tree presentation, active-line reveal, literal frontmatter/unsupported syntax, integrated semantic toolbar, and no second renderer | `c535ffe`, guard hardening `db737ad` |
 | 2026-07-15 | `DASH-E001/DASH-005 R2-R3` parent save/conflict integration | orchestrator integration plus delegated deterministic browser tracer | App draft/version lifecycle, Storybook fixtures, read-only/write E2E | Added non-color-only dirty state, shared button/keyboard save, retained-draft 409 conflict, cancel/confirmed reload, dirty-rename version retention, stale-response invalidation, read-only behavior, and preserved responsive/YAML/Pi/navigation workflows | `c535ffe` |
 | 2026-07-15 | Apply self-check and remediation | independent coverage, code/security, and docs/artifact tracers; orchestrator remediation and regression reruns | editor performance/literals/focus, save/rename races, deterministic evidence, Epic and Change truth | Added ordered save/rename locks, invalidated late save responses after navigation, bounded long-document projection, preserved intentional focus moves, expanded conflict/Pi/keyboard/long-doc evidence, documented the external atomic-CAS limitation, and reconciled all tracer findings to no remaining concrete findings | passed; code `c535ffe` / `db737ad`, artifact handoff commit follows |
+| 2026-07-15 | Source/Rendered autosave reconciliation replan | main agent using `/sdd-change --replan` and live read-only Dashboard/Coordinator comparison | proposal/design/tasks and existing `DASH-E001` Stories | Classified scope expansion; specified generation-aware single-flight autosave, keyboard flush, Retry/Reload, safe transitions, background parser updates, Coordinator metrics/buttons, and preserved Dashboard lifecycle/API authority without application or Coordinator edits | planning only; `/sdd-apply` task 11.3 |
+| 2026-07-15 | Source/Rendered autosave implementation | main agent using TDD and building-components accessibility/state guidance; three bounded read-only discovery agents | framework-free autosave coordinator/tests, App/editor integration, parser lifecycle, styles, Storybook/E2E, public docs and Epic truth | Added 750ms generation-aware single-flight autosave, keyboard flush, queued and compensating edits, Retry/conflict/reload-failure recovery, transition coordination, Source/Rendered default, parser-progress refresh, exact editor metrics, and reconciled evidence without modifying Coordinator | included in the final apply commit; manual comparison and fresh review pending |
 
 ## Verification Ledger
 
@@ -182,6 +196,9 @@ status: in_review
 | 2026-07-15 | scoped `sdd validate` after editor/concurrency replan | deterministic structural gate | The planned scope expansion, all four affected Epics, revised `DASH-004/DASH-005` truth, and apply handoff are structurally coherent before application code changes resume | passed; `epics: 4`, 0 errors, 12 expected `LEGACY_STORY_ID` warnings |
 | 2026-07-15 | focused conflict-safe write RED/GREEN and orchestrator rerun | public HTTP integration, vault-core concurrency/safety tests, focused typechecks, and diff hygiene | A stale opened version cannot overwrite external content or refresh the index; successful writes return a new version; concurrent same-version writes produce one success and one conflict; atomic replacement preserves mode and cleans temporary files | passed; vault-core 58, server 51, both focused typechecks and `git diff --check` clean |
 | 2026-07-15 | final editor-convergence apply gates and three-pass self-check | unit/API/helper, type, production/static builds, component/a11y, read/write browser, structural validation, hygiene, and independent coverage/code/docs review | Persistent Raw/Readable state, bounded/literal presentation, button/keyboard save guards, conflict/Pi/reload recovery, stale-response invalidation, save/rename serialization, responsive workbench behavior, and artifact truth pass together; all concrete self-check findings were remediated | passed; unit/API/editor 118, Storybook 29, read-only E2E 37, write E2E 11, both builds/typecheck clean, `epics: 4`, 0 errors, 12 expected warnings; only existing chunk advisory and documented external final compare/rename interval remain |
+| 2026-07-15 | Source/Rendered autosave replan structural gate | scoped `sdd validate` while tasks were returned to `proposed` | Revised Change artifacts and all four declared affected Epics remain structurally coherent; new `DASH-E001` Scenarios and planned gaps are validator-visible | passed; `epics: 4`, 0 errors, 12 expected legacy-ID warnings |
+
+| 2026-07-15 | Source/Rendered autosave final automated gate wave | fake-timer lifecycle/unit, real parser lifecycle, type, component/a11y, read/write browser, production/static builds, structural validation, and hygiene | Approximately 750ms debounce, keyboard flush, per-source single flight, compensating in-flight reverts, queued edits, response isolation, Retry/reload failure recovery, conflict pause, writable transition safety, Source/Rendered continuity, parser-progress refresh, exact desktop/900px/390px metrics, recovery touch targets, read-only blocking, YAML/Pi/sidebar preservation, and versioned API authority pass together | passed; unit/API/editor 131, Storybook 30, read-only E2E 37, write E2E 14, both builds/typecheck clean, `epics: 4`, 0 errors, 12 expected warnings; only existing chunk advisory and pending manual Coordinator comparison remain |
 
 ## Manual Feedback
 
@@ -206,36 +223,37 @@ status: in_review
 | 2026-07-15 | Post-review mobile feedback invalidated the accepted stacked narrow layout and right-sidebar hiding at <=760px | scope expansion | Returned `in_review -> proposed`; revised proposal/design/tasks and app style guide; planned `DASH-012 R4-S3` replacement plus new `R4-S5`; retained existing Epic/Story ownership and all backend/data/safety boundaries | `/sdd-apply` start with mobile drawer behavior and focused 390px TDD, then reconcile `DASH-002`, `DASH-003`, and `DASH-011` evidence |
 | 2026-07-15 | Manual feedback exposed that Context remained completely inaccessible from 761px through 1120px | scope expansion | Returned `in_review -> proposed`; revised proposal/design/tasks; retained `DASH-E001/DASH-012` ownership, desktop persistence/API shape, mobile drawer, and all feature/data/safety boundaries | implemented and verified through `DASH-012 R4-S3/R4-S6` plus a deterministic 900px RED/GREEN tracer |
 | 2026-07-15 | User approved convergence on the best Dashboard and Coordinator editor patterns, strongly biased toward Coordinator's architecture and interaction model | scope expansion | Returned `in_review -> proposed`; inspected both live implementations; revised proposal/design/tasks and `DASH-E001/DASH-004/DASH-005`; selected a parser-backed persistent editor plus optimistic note-write concurrency without changing Coordinator or creating a shared package | `/sdd-apply` start with `DASH-005 R3-S5/R3-S6` vault-core/API stale-version RED, then `DASH-004` parser-helper and persistent-editor RED/GREEN |
+| 2026-07-15 | User requested final reconciliation against Coordinator's current editor visuals, Source/Rendered labels, Obsidian-like autosave, and a background-parser lifecycle fix | scope expansion | Returned `in_review -> proposed`; inspected Coordinator's current dirty working tree as a read-only visual baseline; revised proposal/design/tasks and existing `DASH-E001` Stories; preserved Dashboard's stronger source identity, history reset, atomic/versioned writes, parser exclusions, visible-range bounds, YAML/Pi/navigation behavior, and API authority | `/sdd-apply` start at task 11.3 with fake-timer autosave coordinator RED tests, then Source/Rendered integration before parser-progress and metric reconciliation |
 
 ## Manual UI Confirmation
 
 - Status: pending user
 - App URL / route: `http://127.0.0.1:5175/`
 - Required setup or test data: the same representative Markdown opened in Dashboard and Coordinator, covering headings, nested emphasis, code, links, quotes, rules, ordered/unordered/task lists, frontmatter, wiki links, embeds, callouts, and Dataview/plugin syntax; use a disposable write fixture for conflict/reload
-- Steps for the user: compare Raw/Readable switching, active-line syntax reveal, list/task readability, toolbar/status hierarchy, keyboard save, conflict/reload recovery, long-document scrolling, and desktop/900px/390px layout; also confirm Dashboard title/YAML/Pi/sidebar context remains product-specific
-- Expected result: Dashboard adopts Coordinator's strongest editor interaction model without its developer-workbench chrome or domain; exact source and view state remain stable, ordinary external edits completed before the final comparison produce recoverable conflicts, and the accepted responsive workbench remains coherent
+- Steps for the user: compare Source/Rendered typography and geometry, active-line syntax reveal, list/task/code readability, segmented/control grammar, autosave Saving/Saved feedback, keyboard flush, failure Retry, conflict/Reload recovery, long-document scrolling, and desktop/900px/390px layout; also confirm Dashboard title/YAML/Pi/sidebar context remains product-specific
+- Expected result: Dashboard matches Coordinator's current editor presentation where product context permits without adopting its developer-workbench chrome or domain; exact source and view state remain stable, autosave stays quiet and safe, failures/conflicts remain recoverable, and the accepted responsive workbench remains coherent
 - Feedback that would change artifacts: any desired route, pane, breakpoint, control-placement, navigation, workflow, or prototype-structure change requires replan
 
 ## Blockers / Open Questions
 
 - Open before closeout: collect Taylor's representative Markdown desktop/900px/390px comparison and run a fresh `/sdd-review`.
-- No planning question remains open. Stop and route to `/sdd-change --replan` if implementation would add autosave, a third mode, cross-repository packaging, automatic conflict merge/overwrite, persisted mode preference, new routes beyond the versioned note write contract, changed breakpoints/pane behavior, or broader product workflows.
+- No planning question remains open. Stop and route to `/sdd-change --replan` if implementation would add a third mode, WYSIWYG/second document, cross-repository packaging, automatic conflict merge/overwrite, uncontrolled retry, persisted mode preference, new routes or write contracts, changed breakpoints/pane behavior, editor-owned HTTP/filesystem authority, or broader product workflows.
 
 ## Closeout
 
-- Change status: `in_review`; implementation, apply self-check remediation, broad gates, and scoped validation pass
-- Epic files updated: responsive truth remains current; `DASH-004` and `DASH-005` now map the implemented Raw/Readable and conflict-safe-save contract, evidence, and remaining manual gap
+- Change status: `in_progress`; implementation, broad gates, and self-check pass, with manual comparison and fresh review still pending
+- Epic files updated: responsive truth remains current; `DASH-002`, `DASH-004`, `DASH-005`, `DASH-006`, and `DASH-010` identify the implemented Source/Rendered, autosave, parser-progress, metric, and transition evidence
 - Story labels/references and Requirement/Scenario IDs current: yes; no component-shaped Story added
-- Implemented By maps current: yes; persistent editor, parser helper, parent lifecycle, HTTP, vault-core, Storybook, and E2E responsibilities are current
-- Scenario-mapped Verified By maps current: yes for automated evidence; representative manual comparison remains pending user
+- Implemented By maps current: yes
+- Scenario-mapped Verified By maps current: automated evidence is current; manual Coordinator comparison remains pending
 - Superseded earlier Epic truth reconciled: yes
 - ADR status: not required; reconsider if source versions become a public multi-client contract or cross-process write coordination is introduced
-- Release communication current: yes; `CHANGELOG.md` covers responsive overlays, Raw/Readable, keyboard save, and conflict recovery
+- Release communication current: yes; `CHANGELOG.md` describes Source/Rendered autosave and recovery
 - `sdd-review` verdict: prior changes-requested review is historical and superseded for integration readiness; fresh review required for the current commits
 - Review record: `docs/changes/2026-07-14-ui-cleanup-and-reconciliation/review.md`; it is historical and does not cover the later responsive or editor/concurrency expansions
 - `review.md` findings resolved: prior findings were resolved through `4832e7e`; the record is explicitly historical and does not cover the implemented mobile drawer
-- Planning updates resolved: yes; replan was validated, implementation applied, and fresh independent review remains required
+- Planning updates resolved: yes; the revised plan is coherent and scoped validation passed with 0 errors and 12 expected legacy-ID warnings
 - Manual UI confirmation status: pending user
-- PR / merge state: local implementation branch `change/ui-cleanup-and-reconciliation`; apply handoff is not ready to merge until manual confirmation and fresh review
+- PR / merge state: local implementation branch `change/ui-cleanup-and-reconciliation`; no push, fresh review, merge, or close action in this apply
 - Deferred scope accepted: yes
 - Change moved to `docs/changes/closed/`: no

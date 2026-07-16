@@ -25,8 +25,8 @@ The format is based on Keep a Changelog 1.1.0.
 - Present sidebar toggles as larger 20px ghost icons without persistent borders or filled button chrome.
 - Replace custom note markers, directory type abbreviations, Pi send text, and redundant dialog-close text with accessible Lucide icons.
 - Replace file-tree disclosure chevrons with closed and open folder icons while preserving the existing expand/collapse behavior.
-- Replace the separate Raw/Rendered surfaces with one source-preserving CodeMirror editor that opens in Readable mode, reveals exact syntax on active lines, and keeps Raw immediately available.
-- Consolidate editor mode, explicit Save, keyboard save, lifecycle status, and confirmed conflict reload into one toolbar; stale saves now retain the local draft instead of overwriting an external edit.
+- Present one source-preserving CodeMirror editor in Source or Rendered mode, default to Rendered, reveal exact syntax on active lines, and match the reconciled editor typography, gutter, spacing, list, code, and control geometry.
+- Autosave Markdown after a short pause, flush immediately with `Cmd+S` / `Ctrl+S`, queue edits made during an in-flight save, and retain local drafts with explicit Retry or conflict Reload recovery.
 - Move active-directory controls into a Settings modal and expose the local Dashboard index database path.
 - Refine Dashboard workbench density, sidebar icons, mobile touch targets, and selected-note title scale.
 

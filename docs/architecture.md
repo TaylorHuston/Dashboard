@@ -7,7 +7,7 @@ Dashboard is a local-first web workbench for Markdown directories, including Obs
 - `apps/web`: Vite React UI with one source-preserving CodeMirror editor, file tree, properties, and local API client calls.
 - `apps/server`: local Node HTTP API for directory browsing, Markdown note reads/writes, root switching, indexed search, summary data, and Dashboard app state.
 - `packages/vault-core`: path safety, Markdown note access, YAML parsing, file tree helpers, local index/search logic, and shared vault/domain logic.
-- `.dashboard/`: Dashboard-owned legacy app configuration and local SQLite index under the active Markdown root.
+- `.dashboard/`: Dashboard-owned app configuration and rebuildable local SQLite index under the active Markdown root.
 - `test/fixtures/`: safe fixture roots for automated tests.
 
 ## Source Of Truth
@@ -30,8 +30,9 @@ Dashboard is a local-first web workbench for Markdown directories, including Obs
 - Keep privileged filesystem operations in `apps/server` or `packages/vault-core`; the browser UI should call local API endpoints.
 - Validate and confine all paths before reading, writing, renaming, indexing, or switching roots.
 - Preserve Markdown, YAML frontmatter, wiki links, embeds, Dataview blocks, and Tasks syntax.
-- Keep Raw and Readable as presentation modes over the same exact CodeMirror document; filesystem and HTTP authority remain outside the editor component.
-- Require the opened source version for note saves, serialize Dashboard save/rename operations by path, and compare again immediately before atomic replacement so ordinary external edits produce a recoverable conflict.
+- Keep Source and Rendered as presentation modes over the same exact persistent CodeMirror document; Rendered is source-preserving Live Preview, and filesystem and HTTP authority remain outside the editor component.
+- Keep the parent-owned autosave coordinator framework-free: debounce eligible edits for about 750ms, capture source identity/path/version/content/generation per request, allow one in-flight write per source, queue newer generations, and pause for explicit Retry or conflict Reload recovery.
+- Require the opened source version for note autosaves, serialize Dashboard save/rename operations by path, and compare again immediately before atomic replacement so ordinary external edits produce a recoverable conflict.
 - Keep read-only mode authoritative for every write path.
 - Do not treat `.dashboard/index.sqlite` as canonical note content.
 

@@ -729,17 +729,17 @@ h2 {
 .editor-mode-toggle {
   display: inline-flex;
   gap: 2px;
-  border: 1px solid var(--color-control-boundary);
+  border: 0;
   border-radius: var(--radius-control);
-  background: var(--color-canvas);
+  background: var(--color-surface);
   padding: 2px;
 }
 
 .editor-mode-toggle button {
-  min-height: 28px;
-  min-width: 76px;
+  position: relative;
+  min-height: 32px;
   border: 0;
-  border-radius: var(--radius-row);
+  border-radius: var(--radius-control);
   background: transparent;
   color: var(--muted);
   padding: 6px 10px;
@@ -752,8 +752,19 @@ h2 {
 }
 
 .editor-mode-toggle button.active {
-  background: var(--surface);
+  background: var(--color-raised);
   color: var(--text);
+}
+
+.editor-mode-toggle button.active::after {
+  position: absolute;
+  right: 8px;
+  bottom: 2px;
+  left: 8px;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--color-emphasis);
+  content: "";
 }
 
 .markdown-editor-toolbar {
@@ -781,20 +792,19 @@ h2 {
 }
 
 .markdown-editor-actions button {
-  min-height: 32px;
+  min-height: 36px;
+  border: 0;
   border-radius: var(--radius-control);
-  padding: 6px 12px;
-  font-size: 0.78rem;
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  padding: 9px 14px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  line-height: 1;
 }
 
-.markdown-editor-actions button:last-child:not(:disabled) {
-  border-color: var(--color-action);
-  background: var(--color-action);
-  color: var(--color-action-foreground);
-}
-
-.markdown-editor-actions button:last-child:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--color-action) 85%, black);
+.markdown-editor-actions button:hover:not(:disabled) {
+  background: var(--color-raised);
 }
 
 .save-message {
@@ -827,7 +837,7 @@ h2 {
 }
 
 .markdown-editor {
-  min-height: 560px;
+  min-height: 500px;
 }
 
 .markdown-editor-empty {
@@ -835,24 +845,28 @@ h2 {
 }
 
 .cm-editor {
-  min-height: 560px;
+  min-height: 500px;
   border: 0;
   background: transparent;
   color: var(--color-text-secondary);
-  font-size: 0.94rem;
+  font-size: 0.78rem;
+  font-weight: 400;
 }
 
-.cm-scroller {
+.markdown-editor .cm-scroller {
   font-family: var(--font-mono);
-  line-height: 1.74;
+  line-height: 1.6;
+  tab-size: 4;
 }
 
-.cm-content {
-  padding: 0;
+.markdown-editor .cm-content {
+  padding: 14px 4px;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
 }
 
-.cm-line {
-  padding: 0;
+.markdown-editor .cm-line {
+  padding: 0 2px 0 6px;
 }
 
 .markdown-editor .cm-gutters,
@@ -861,9 +875,19 @@ h2 {
   color: var(--muted) !important;
 }
 
+.markdown-editor .cm-gutters {
+  border-right: 0 !important;
+}
+
 .cm-gutters {
-  border-right: 1px solid var(--line-soft);
+  border-right: 0;
   font-variant-numeric: tabular-nums;
+}
+
+.markdown-editor .cm-gutterElement {
+  min-width: 20px;
+  padding: 0 3px 0 5px;
+  text-align: right;
 }
 
 .cm-gutter,
@@ -887,87 +911,106 @@ h2 {
   border-left-color: var(--accent);
 }
 
-.markdown-editor-readable .cm-scroller {
-  font-family: var(--font-sans);
-  line-height: 1.72;
+.markdown-editor-rendered .cm-editor {
+  font-size: 0.96rem;
+  font-weight: 400;
 }
 
-.markdown-editor-readable .cm-content {
+.markdown-editor-rendered .cm-scroller {
+  font-family: var(--font-sans);
+  line-height: 1.68;
+}
+
+.markdown-editor-rendered .cm-content {
   caret-color: var(--color-emphasis);
 }
 
-.markdown-editor-readable .cm-cursor,
-.markdown-editor-readable .cm-dropCursor {
+.markdown-editor-rendered .cm-cursor,
+.markdown-editor-rendered .cm-dropCursor {
   border-left: 2px solid var(--color-emphasis) !important;
 }
 
-.markdown-editor-readable .cm-readable-heading {
+.markdown-editor-rendered .cm-readable-heading {
   color: var(--text);
   font-family: var(--font-sans);
-  font-weight: 760;
+  font-weight: 720;
 }
 
-.markdown-editor-readable .cm-readable-h1 {
-  font-size: 1.8rem;
+.markdown-editor-rendered .cm-readable-h1 {
+  font-size: 1.75em;
 }
 
-.markdown-editor-readable .cm-readable-h2 {
-  font-size: 1.35rem;
+.markdown-editor-rendered .cm-readable-h2 {
+  font-size: 1.45em;
 }
 
-.markdown-editor-readable .cm-readable-h3,
-.markdown-editor-readable .cm-readable-h4,
-.markdown-editor-readable .cm-readable-h5,
-.markdown-editor-readable .cm-readable-h6 {
-  font-size: 1.08rem;
+.markdown-editor-rendered .cm-readable-h3 {
+  font-size: 1.22em;
 }
 
-.markdown-editor-readable .cm-line span.cm-readable-strong {
+.markdown-editor-rendered .cm-readable-h4,
+.markdown-editor-rendered .cm-readable-h5,
+.markdown-editor-rendered .cm-readable-h6 {
+  font-size: 1em;
+}
+
+.markdown-editor-rendered .cm-line span.cm-readable-strong {
   color: var(--text) !important;
   font-family: var(--font-sans) !important;
   font-weight: 850 !important;
 }
 
-.markdown-editor-readable .cm-line span.cm-readable-emphasis {
+.markdown-editor-rendered .cm-line span.cm-readable-emphasis {
   font-style: italic !important;
 }
 
-.markdown-editor-readable .cm-line span.cm-readable-code {
-  border-radius: var(--radius-control);
-  background: var(--color-canvas);
+.markdown-editor-rendered .cm-line span.cm-readable-code {
+  border-radius: 2px;
+  background: var(--color-raised);
   color: var(--color-emphasis) !important;
   font-family: var(--font-mono) !important;
-  padding: 0 3px;
+  font-size: 0.9em;
+  padding: 1px 3px;
 }
 
-.markdown-editor-readable .cm-line span.cm-readable-link {
+.markdown-editor-rendered .cm-line span.cm-readable-link {
   color: var(--color-action) !important;
   text-decoration: underline !important;
   text-underline-offset: 2px;
 }
 
-.markdown-editor-readable .cm-readable-quote {
+.markdown-editor-rendered .cm-readable-quote {
   border-left: 2px solid var(--color-control-boundary);
   color: var(--color-text-secondary);
   padding-left: 12px;
 }
 
-.markdown-editor-readable .cm-readable-fence,
-.markdown-editor-readable .cm-line:has(.cm-readable-code) {
+.markdown-editor-rendered .cm-readable-fence,
+.markdown-editor-rendered .cm-line:has(.cm-readable-code) {
   background: var(--color-canvas);
 }
 
 .cm-readable-marker {
   display: inline-block;
-  min-width: 1.25rem;
-  margin-right: 4px;
   color: var(--color-action);
   font-family: var(--font-sans);
   font-weight: 700;
   text-align: center;
 }
 
+.cm-readable-unordered-marker {
+  min-width: 1em;
+  margin-right: 0.35em;
+}
+
+.cm-readable-ordered-marker {
+  min-width: 1em;
+  margin-right: 0.45em;
+}
+
 .cm-readable-task-marker {
+  min-width: 1.1em;
+  margin-right: 0.45em;
   color: var(--muted);
 }
 

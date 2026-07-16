@@ -32,6 +32,12 @@ import {
   X,
 } from "lucide-react";
 import { MarkdownEditor, type MarkdownEditorStatus } from "./MarkdownEditor.js";
+import {
+  createAutosaveCoordinator,
+  type AutosaveCoordinator,
+  type AutosaveSnapshot,
+  type AutosaveWriteRequest,
+} from "./autosaveCoordinator.js";
 
 interface NoteSummary {
   path: string;
@@ -345,7 +351,7 @@ export function App() {
   const directoryBrowserReturnFocusRef = useRef<HTMLElement | null>(null);
   const directoryDialogRef = useRef<HTMLDivElement | null>(null);
   const directoryBrowseRequestId = useRef(0);
-  const saveRequestId = useRef(0);
+  const autosaveCoordinatorRef = useRef<AutosaveCoordinator | null>(null);
   const pendingSelectedNoteState = useRef<PendingSelectedNoteState | null>(null);
   const titleInputRef = useRef<HTMLTextAreaElement | null>(null);
   const chatTranscriptRef = useRef<HTMLDivElement | null>(null);
@@ -356,6 +362,68 @@ export function App() {
     startX: number;
     startWidth: number;
   } | null>(null);
+
+  if (!autosaveCoordinatorRef.current) {
+    autosaveCoordinatorRef.current = createAutosaveCoordinator<MarkdownNote>({
+      write: async (request: AutosaveWriteRequest) => {
+        try {
+          const response = await fetch("/api/notes/write", {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              path: request.path,
+              content: request.content,
+              expectedVersion: request.expectedVersion,
+            }),
+          });
+
+          if (response.status === 409) {
+            return {
+              kind: "conflict",
+              message: "Source changed externally. Your draft is retained.",
+            };
+          }
+          if (!response.ok) {
+            return { kind: "error", message: await readApiError(response) };
+          }
+          return { kind: "saved", saved: (await response.json()) as MarkdownNote };
+        } catch (currentError) {
+          return {
+            kind: "error",
+            message: errorMessage(currentError, "Failed to save note"),
+          };
+        }
+      },
+      onSnapshot: (snapshot: AutosaveSnapshot) => {
+        setDraft(snapshot.draft);
+        setSavedContent(snapshot.baseline);
+        setSaveState(
+          snapshot.status === "saving"
+            ? "saving"
+            : snapshot.status === "saved"
+              ? "saved"
+              : snapshot.status === "error"
+                ? "error"
+                : snapshot.status === "conflict"
+                  ? "conflict"
+                  : "idle",
+        );
+        setSaveMessage(snapshot.message);
+        if (snapshot.status === "conflict" && snapshot.path) {
+          setStatus(`Save conflict for ${snapshot.path}`);
+        }
+      },
+      onSaved: (savedNote, request) => {
+        setSelectedNote((current) =>
+          current?.path === request.path ? savedNote : current,
+        );
+        setStatus(`Saved ${request.path}`);
+        setSearchRevision((current) => current + 1);
+        setError(null);
+      },
+    });
+  }
+  const autosaveCoordinator = autosaveCoordinatorRef.current;
 
   const selectedYamlProperties = selectedNote?.yamlProperties ?? [];
   const selectedYamlParseError = selectedNote?.yamlParseError ?? null;
@@ -782,6 +850,7 @@ export function App() {
       ]);
 
       setSummary(nextSummary);
+      autosaveCoordinator.setEligibility(nextSummary.readonly ? "read-only" : "ready");
       setNotes(nextNotes);
       setSelectedPath((current) =>
         options.resetSelection ? nextNotes[0]?.path ?? null : current ?? nextNotes[0]?.path ?? null,
@@ -790,10 +859,7 @@ export function App() {
       if (options.resetSelection && nextNotes.length === 0) {
         setSelectedNote(null);
         setEditorSourceIdentity("no-note");
-        setDraft("");
-        setSavedContent("");
-        setSaveState("idle");
-        setSaveMessage("");
+        autosaveCoordinator.open(null);
         setTitleDraft("");
         setRenameState("idle");
         setRenameMessage("");
@@ -803,22 +869,26 @@ export function App() {
       setSearchRevision((current) => current + 1);
       setError(null);
     } catch (currentError) {
+      autosaveCoordinator.setEligibility("unavailable");
       setError(errorMessage(currentError, "Failed to load directory"));
       setStatus("Local API unavailable");
     }
-  }, [refreshPlugins]);
+  }, [autosaveCoordinator, refreshPlugins]);
 
   const requestDraftDiscard = useCallback(
     (actionLabel: string, run: () => void | Promise<void>) => {
-      if (hasUnsavedChanges) {
+      void (async () => {
+        const transition = await autosaveCoordinator.prepareTransition();
+        if (transition === "proceed") {
+          await run();
+          return;
+        }
+
         pendingDiscardReturnFocusRef.current = document.activeElement as HTMLElement | null;
         setPendingDiscardAction({ actionLabel, run });
-        return;
-      }
-
-      void run();
+      })();
     },
-    [hasUnsavedChanges],
+    [autosaveCoordinator],
   );
 
   async function discardDraftAndRunPendingAction() {
@@ -829,9 +899,7 @@ export function App() {
     }
 
     setPendingDiscardAction(null);
-    saveRequestId.current += 1;
-    setSaveState("idle");
-    setSaveMessage("");
+    autosaveCoordinator.open(null);
     await pending.run();
   }
 
@@ -905,10 +973,18 @@ export function App() {
     if (pendingNoteState?.note.path === selectedPath) {
       pendingSelectedNoteState.current = null;
       setSelectedNote(pendingNoteState.note);
-      setDraft(pendingNoteState.draft);
-      setSavedContent(pendingNoteState.savedContent);
-      setSaveState(pendingNoteState.saveState);
-      setSaveMessage(pendingNoteState.saveMessage);
+      const retainedIdentity =
+        autosaveCoordinator.getSnapshot().sourceIdentity ?? editorSourceIdentity;
+      autosaveCoordinator.open({
+        identity: retainedIdentity,
+        path: pendingNoteState.note.path,
+        content: pendingNoteState.savedContent,
+        version: pendingNoteState.note.version,
+        eligibility: summary?.readonly ? "read-only" : "ready",
+      });
+      if (pendingNoteState.draft !== pendingNoteState.savedContent) {
+        autosaveCoordinator.edit(pendingNoteState.draft);
+      }
       setTitleDraft(pendingNoteState.note.title);
       setError(null);
       return;
@@ -917,11 +993,15 @@ export function App() {
     getJson<MarkdownNote>(`/api/notes/read?path=${encodeURIComponent(selectedPath)}`)
       .then((note) => {
         setSelectedNote(note);
-        setEditorSourceIdentity(`${summary?.vaultRoot ?? "vault"}:${note.path}`);
-        setDraft(note.content);
-        setSavedContent(note.content);
-        setSaveState("idle");
-        setSaveMessage("");
+        const sourceIdentity = `${summary?.vaultRoot ?? "vault"}:${note.path}`;
+        setEditorSourceIdentity(sourceIdentity);
+        autosaveCoordinator.open({
+          identity: sourceIdentity,
+          path: note.path,
+          content: note.content,
+          version: note.version,
+          eligibility: summary?.readonly ? "read-only" : "ready",
+        });
         setTitleDraft(note.title);
         setRenameState("idle");
         setRenameMessage("");
@@ -930,7 +1010,7 @@ export function App() {
       .catch((currentError: unknown) => {
         setError(errorMessage(currentError, "Failed to read note"));
       });
-  }, [selectedPath, summary?.vaultRoot, vaultRevision]);
+  }, [autosaveCoordinator, selectedPath, summary?.readonly, summary?.vaultRoot, vaultRevision]);
 
   const browseDirectory = useCallback(async (directoryPath: string) => {
     const requestId = directoryBrowseRequestId.current + 1;
@@ -1050,10 +1130,7 @@ export function App() {
       setStatus(`Loaded ${nextSummary.notes} notes from selected directory`);
       setSelectedPath(null);
       setSelectedNote(null);
-      setDraft("");
-      setSavedContent("");
-      setSaveState("idle");
-      setSaveMessage("");
+      autosaveCoordinator.open(null);
       setTitleDraft("");
       setRenameState("idle");
       setRenameMessage("");
@@ -1265,11 +1342,7 @@ export function App() {
   }
 
   function handleDraftChange(nextDraft: string) {
-    setDraft(nextDraft);
-    if (saveState === "saved") {
-      setSaveState("idle");
-      setSaveMessage("");
-    }
+    autosaveCoordinator.edit(nextDraft);
   }
 
   function handleTitleDraftChange(event: ChangeEvent<HTMLTextAreaElement>) {
@@ -1329,6 +1402,15 @@ export function App() {
       return;
     }
 
+    if (hasUnsavedChanges) {
+      const transition = await autosaveCoordinator.prepareTransition();
+      if (transition === "guard") {
+        setRenameState("error");
+        setRenameMessage("Resolve the pending save before renaming.");
+        return;
+      }
+    }
+
     setRenameState("renaming");
     setRenameMessage("Renaming...");
 
@@ -1344,14 +1426,18 @@ export function App() {
       }
 
       const renamedNote = (await response.json()) as MarkdownNote;
-      const nextDraft = draft;
-      const nextSavedContent = hasUnsavedChanges ? savedContent : renamedNote.content;
-      const nextSaveState = hasUnsavedChanges ? saveState : "idle";
-      const nextSaveMessage = hasUnsavedChanges ? saveMessage : "";
+      const autosaveSnapshot = autosaveCoordinator.getSnapshot();
+      const nextDraft = autosaveSnapshot.draft;
+      const nextSavedContent = autosaveSnapshot.baseline;
+      const hasPendingDraft = nextDraft !== nextSavedContent;
+      const nextSaveState = hasPendingDraft ? saveState : "idle";
+      const nextSaveMessage = hasPendingDraft ? saveMessage : "";
       const nextSelectedNote = {
         ...renamedNote,
         content: nextDraft,
-        version: hasUnsavedChanges ? selectedNote.version : renamedNote.version,
+        version: hasPendingDraft
+          ? (autosaveSnapshot.version ?? selectedNote.version)
+          : renamedNote.version,
       };
 
       pendingSelectedNoteState.current = {
@@ -1361,6 +1447,7 @@ export function App() {
         saveState: nextSaveState,
         saveMessage: nextSaveMessage,
       };
+      autosaveCoordinator.rebindPath(renamedNote.path);
       setSelectedNote(nextSelectedNote);
       setSelectedPath(renamedNote.path);
       setTitleDraft(renamedNote.title);
@@ -1397,69 +1484,20 @@ export function App() {
     }
   }
 
-  async function saveDraft() {
-    if (
-      !selectedNote ||
-      saveState === "saving" ||
-      saveState === "conflict" ||
-      !hasUnsavedChanges
-    ) {
+  async function flushDraft() {
+    await autosaveCoordinator.flush();
+  }
+
+  async function retryAutosave() {
+    await autosaveCoordinator.retry();
+  }
+
+  async function retrySaveRecovery() {
+    if (autosaveCoordinator.getSnapshot().status === "error") {
+      await retryAutosave();
       return;
     }
-
-    if (summary?.readonly) {
-      setSaveState("error");
-      setSaveMessage("Read-only mode blocks saving.");
-      return;
-    }
-
-    setSaveState("saving");
-    setSaveMessage("Saving...");
-    const requestId = saveRequestId.current + 1;
-    saveRequestId.current = requestId;
-
-    try {
-      const response = await fetch("/api/notes/write", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          path: selectedNote.path,
-          content: draft,
-          expectedVersion: selectedNote.version,
-        }),
-      });
-
-      if (requestId !== saveRequestId.current) {
-        return;
-      }
-
-      if (response.status === 409) {
-        setSaveState("conflict");
-        setSaveMessage("Source changed externally. Your draft is retained.");
-        setStatus(`Save conflict for ${selectedNote.path}`);
-        return;
-      }
-
-      if (!response.ok) {
-        throw new Error(await readApiError(response));
-      }
-
-      const savedNote = (await response.json()) as MarkdownNote;
-      setSelectedNote(savedNote);
-      setDraft(savedNote.content);
-      setSavedContent(savedNote.content);
-      setSaveState("saved");
-      setSaveMessage("Saved.");
-      setStatus(`Saved ${savedNote.path}`);
-      setSearchRevision((current) => current + 1);
-      setError(null);
-    } catch (currentError) {
-      if (requestId !== saveRequestId.current) {
-        return;
-      }
-      setSaveState("error");
-      setSaveMessage(errorMessage(currentError, "Failed to save note"));
-    }
+    await reloadSelectedSource();
   }
 
   async function reloadSelectedSource() {
@@ -1472,14 +1510,27 @@ export function App() {
         `/api/notes/read?path=${encodeURIComponent(selectedNote.path)}`,
       );
       setSelectedNote(note);
-      setDraft(note.content);
-      setSavedContent(note.content);
+      autosaveCoordinator.open({
+        identity: editorSourceIdentity,
+        path: note.path,
+        content: note.content,
+        version: note.version,
+        eligibility: summary?.readonly ? "read-only" : "ready",
+      });
       setTitleDraft(note.title);
-      setSaveState("idle");
-      setSaveMessage("");
       setError(null);
       setStatus(`Reloaded ${note.path}`);
     } catch (currentError) {
+      autosaveCoordinator.open({
+        identity: editorSourceIdentity,
+        path: selectedNote.path,
+        content: savedContent,
+        version: selectedNote.version,
+        eligibility: "unavailable",
+      });
+      if (draft !== savedContent) {
+        autosaveCoordinator.edit(draft);
+      }
       setSaveState("error");
       setSaveMessage(errorMessage(currentError, "Failed to reload note"));
     }
@@ -2118,20 +2169,12 @@ export function App() {
                 value={draft}
                 onChange={handleDraftChange}
                 sourceIdentity={editorSourceIdentity}
-                onSave={() => void saveDraft()}
-                canSave={
-                  hasUnsavedChanges &&
-                  !summary?.readonly &&
-                  saveState !== "saving" &&
-                  saveState !== "conflict"
-                }
+                onFlush={() => void flushDraft()}
+                canFlush={hasUnsavedChanges && !summary?.readonly && saveState !== "conflict"}
                 status={editorStatus}
                 message={saveMessage || readonlySaveMessage}
-                onReload={
-                  saveState === "conflict" || saveState === "error"
-                    ? requestSourceReload
-                    : undefined
-                }
+                onRetry={saveState === "error" ? () => void retrySaveRecovery() : undefined}
+                onReload={saveState === "conflict" ? requestSourceReload : undefined}
               />
             ) : (
               <div className="markdown-editor markdown-editor-empty" aria-label="Markdown editor">

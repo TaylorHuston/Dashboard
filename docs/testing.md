@@ -2,7 +2,7 @@
 
 ## Strategy
 
-Dashboard should prove filesystem safety and Markdown behavior below the UI when possible, then use Playwright for user-visible workflows such as directory selection, source-preserving presentation, editing, saving, conflict recovery, renaming, read-only blocking, and write-path confirmation.
+Dashboard should prove filesystem safety and Markdown behavior below the UI when possible, use fake-timer unit tests for autosave coordination, then use Playwright for user-visible workflows such as directory selection, source-preserving presentation, editing, autosave, Retry/conflict recovery, renaming, read-only blocking, and write-path confirmation.
 
 ## Commands
 
@@ -20,13 +20,13 @@ pnpm test:e2e:write
 
 | Command | Use When |
 |---|---|
-| `pnpm test` | Shared vault logic, parser-backed Markdown presentation, or server behavior changes. |
+| `pnpm test` | Shared vault logic, fake-timer autosave coordination, parser-backed Markdown presentation, or server behavior changes. |
 | `pnpm typecheck` | TypeScript shape changes anywhere in the workspace. |
 | `pnpm build` | Release readiness or changes to app/package build behavior. |
 | `pnpm test:storybook` | Production-component stories, fixture-backed interactions, and automated accessibility checks. |
 | `pnpm build-storybook` | Static Storybook configuration and bundle integrity. |
 | `pnpm test:e2e` | Fixture-backed browser behavior that should avoid writes. |
-| `pnpm test:e2e:write` | Intentional write-path coverage for save, external-edit conflict/reload, rename, and app-state behavior. |
+| `pnpm test:e2e:write` | Intentional write-path coverage for autosave timing/flush, queued generations, Retry, external-edit conflict/reload, transitions, rename, and app-state behavior. |
 
 ## Fixtures And Write Safety
 

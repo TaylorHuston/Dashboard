@@ -85,8 +85,8 @@ Usage:
 
 ## Typography
 
-- Use bundled Geist Sans Variable for application chrome and Readable prose.
-- Use bundled Geist Mono Variable for Raw Markdown, code, line-oriented metadata, counts, and status text.
+- Use bundled Geist Sans Variable for application chrome and Rendered prose.
+- Use bundled Geist Mono Variable for Source Markdown, code, line-oriented metadata, counts, and status text.
 - Do not require a runtime font network request.
 - Use tabular numerals for status bars, counts, and line numbers.
 - Keep section labels small and utilitarian; avoid decorative tracking and oversized marketing typography.
@@ -122,9 +122,12 @@ Recommended scale:
 - Keep the CodeMirror editing surface centered within the existing flexible editor region at a readable maximum width of `800px`, including its line-number gutter.
 - Use padding and surface hierarchy rather than a decorative bordered page card.
 - Keep the title directly editable and preserve title validation and long-name behavior.
-- Keep one persistent CodeMirror 6 editor over the exact Markdown draft, with named `Readable` and `Raw` controls and no third preview surface.
-- Open in Readable, visually interpret supported Markdown away from the caret, and reveal exact syntax on every active or selected line. Unsupported Obsidian and plugin syntax stays literal and editable.
-- Keep mode controls, explicit Save, keyboard-save parity, lifecycle status, and conflict Reload in one coherent toolbar. Mode changes must preserve undo, selection, caret, focus, scroll, dirty state, and error/conflict state.
+- Keep one persistent CodeMirror 6 editor over the exact Markdown draft, with named `Source` and `Rendered` controls and no third preview surface.
+- Open in Rendered, visually interpret supported Markdown away from the caret, and reveal exact syntax on every active or selected line. Unsupported Obsidian and plugin syntax stays literal and editable.
+- Use this concrete editor baseline: an inclusive `min(100%, 800px)` centered measure and `500px` minimum height; Source uses Geist Mono at `0.78rem`, weight `400`, line-height `1.6`, tab size `4`; Rendered uses Geist Sans at `0.96rem`, weight `400`, line-height `1.68`.
+- Give CodeMirror content `14px 4px` padding and each line `0 2px 0 6px`; keep the gutter transparent and borderless with `20px` minimum cells, `0 3px 0 5px` cell padding, muted right-aligned tabular numbers, and no separate divider.
+- Render headings at `1.75em`, `1.45em`, and `1.22em` for h1-h3 with weight `720`; keep h4-h6 at body size. Use `1em` unordered markers with `.35em` trailing space, `1em` ordered markers with `.45em`, `1.1em` task markers with `.45em`, and inline code at `.9em` with `1px 3px` padding and a `2px` radius.
+- Keep mode controls, autosave status, Retry, and conflict Reload in one coherent toolbar. Autosave waits about `750ms` after the last edit; `Cmd+S` / `Ctrl+S` immediately flushes pending work, and there is no normal Save button. Mode changes and saves must preserve undo, selection, caret, focus, scroll, dirty state, and error/conflict state.
 - Reconcile no-selection, empty note, dirty, saving, saved, conflict, failed, read-only, validation, and service-unavailable states as first-class component states.
 
 ## Right Pane
@@ -139,6 +142,7 @@ The desktop right pane retains its existing note-scoped content, including prope
 ## Controls, Icons, And Accessibility
 
 - Use real `button`, link, label, input, and dialog semantics.
+- Use borderless filled Deep Steel Blue primary actions with white text/icons, restrained borderless surface secondary actions, and a compact `32px` segmented mode control with a raised pressed state and sparse orange indicator. Preserve `44px` targets at narrow widths.
 - Inputs must have a visible label or an accessible name.
 - Use named Lucide React imports for general interface actions. The parent control owns the accessible label for icon-only actions.
 - Use 20px `PanelLeftClose` / `PanelLeftOpen` and `PanelRightClose` / `PanelRightOpen` icons for sidebar controls. Present them as ghost icon buttons without persistent border or fill, retain hover/focus feedback and the full hit target, and keep each toggle anchored to one viewport position across states rather than remounting it inside different layouts.
