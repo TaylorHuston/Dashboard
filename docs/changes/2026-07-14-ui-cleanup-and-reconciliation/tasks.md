@@ -5,7 +5,7 @@ status: in_review
 
 ## Resume Here
 
-- Last completed action: reconciled the independent review verdict to `ready` after confirming no implementation finding remains; artifact-only correction commit pending
+- Last completed action: reconciled the independent review verdict to `ready` in artifact-only commit `82b339e` after confirming no implementation finding remains
 - Next action: collect and record side-by-side desktop/900px/390px owner confirmation before any close or merge action
 - Active branch/ref: `change/ui-cleanup-and-reconciliation`; immutable reviewed implementation commit `e02b856`; this review/ledger follow-up contains no application behavior; Coordinator remains read-only and untouched
 - Expected dirty files: none after the review-record commit; unrelated vault day-log/business work remains outside this repository and scope
@@ -204,7 +204,7 @@ status: in_review
 | 2026-07-16 | Independent review safe-fix batch | main agent using `/sdd-review`, TDD, current Web Interface Guidelines, and three fresh-context code/coverage/truth-security passes | stale read isolation, exact save responses, parser bounds/lifecycle, reload recovery, responsive focus, skip navigation, fixture privacy, active Change/Epic/private plan truth | Remediated the complete concrete review set, including one focused mobile focus regression found by the broad gate, without expanding product scope or modifying Coordinator | Dashboard `344ac13`; vault truth `3dd48086c`; review-record follow-up at current HEAD |
 | 2026-07-16 | Opened-root independent-review remediation | main agent using `/sdd-review`, bounded reproduction, and regression-first verification | root-bound read/write/rename API, autosave/reload authority, responsive scrims, search transition evidence, Change/Epic/supporting-plan truth | Prevented a stale tab from redirecting an operation into another active root, preserved conflict reload authority through discard, removed closed scrims from the accessibility tree, and reconciled the complete review truth without modifying Coordinator | Dashboard `723fc1a`; vault truth `f394b85bf`; review-record follow-up at current HEAD |
 | 2026-07-16 | Final independent-review safety/source-fidelity remediation | main agent using `/sdd-review`, security diff guidance, Web Interface Guidelines, focused reproductions, and regression-first verification | Pi prompt root contract, exact line separators, Setext/nested/empty-task/inline-HTML presentation, helper/server/Storybook/E2E evidence, Epic and supporting docs | Prevented cross-root provider context, preserved untouched line endings, and closed every validated parser/presentation gap without expanding Pi or editor capabilities | Dashboard `e02b856`; review-record follow-up at current HEAD; Coordinator untouched |
-| 2026-07-16 | Review-verdict semantic reconciliation | main agent using `/sdd-apply` and the canonical review/manual-confirmation vocabulary | `review.md`, `tasks.md` | Corrected the clean technical review from `changes-requested` to `ready`; retained `pending user` as the distinct manual acceptance and closeout gate | artifact-only correction commit pending |
+| 2026-07-16 | Review-verdict semantic reconciliation | main agent using `/sdd-apply` and the canonical review/manual-confirmation vocabulary | `review.md`, `tasks.md` | Corrected the clean technical review from `changes-requested` to `ready`; retained `pending user` as the distinct manual acceptance and closeout gate | Dashboard `82b339e`; ledger follow-up at current HEAD |
 
 ## Verification Ledger
 
