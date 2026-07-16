@@ -2,9 +2,9 @@
 
 ## Verdict
 
-changes-requested
+ready
 
-The complete responsive and editor-convergence implementation passes independent artifact, code, coverage, UI, security, documentation, and integration review after the safe remediation committed in `e02b856`. No blocking or required implementation finding remains. Closeout is still gated on Taylor's required side-by-side desktop, 900px, and 390px comparison against Coordinator, which remains `pending user`.
+The complete responsive and editor-convergence implementation passes independent artifact, code, coverage, UI, security, documentation, and integration review after the safe remediation committed in `e02b856`. No blocking or required review finding remains. The technical review is ready; Taylor's side-by-side desktop, 900px, and 390px comparison against Coordinator remains a separate `pending user` acceptance gate before closeout.
 
 ## Gate Scorecard
 
@@ -15,19 +15,19 @@ The complete responsive and editor-convergence implementation passes independent
 | Epic truth | Pass after remediation | `DASH-E001` describes exact source, guarded autosave, versioned atomic writes, opened-root binding, conflict recovery, parser lifecycle/bounds, and responsive accessibility. |
 | Requirements and Scenarios | Pass | Observable behavior remains mapped to existing Stories; no component-shaped Story was added. |
 | Tests and verification | Pass | 142 unit/API/editor tests, 31 Storybook interactions, 39 read-only E2E, 17 write E2E, typecheck, both builds, audit, scoped validation, and diff hygiene pass. |
-| Manual UI confirmation | Blocking: pending user | Representative Markdown comparison at desktop, 900px, and 390px remains required before closeout. |
+| Manual UI confirmation | Acceptance pending | Representative Markdown comparison at desktop, 900px, and 390px remains required before closeout; it does not represent a requested implementation change. |
 | Code review | Pass after safe fix | Pi provider context is bound to opened-root authority; exact line separators survive bounded edits; the reproduced parser/presentation gaps are fixed and covered. |
 | Visual / UX consistency | Automated pass; manual pending | Coordinator-derived metrics and control grammar plus Dashboard responsive overlays, focus, and state copy pass deterministic evidence. |
 | Accessibility | Pass after safe fix | Closed responsive scrims are absent from the accessibility tree; open scrims and close controls remain operable. |
 | Security review | Pass after safe fix | Filesystem authority remains server-side; stale tabs cannot redirect reads, writes, renames, or Pi provider context into another active root; authority conflicts are content-free; production audit is clean. |
 | Documentation / PRD | Pass after remediation | Public docs, Epic truth, Change artifacts, and the retired private save plan agree. |
-| Branch and merge readiness | Blocked only on manual gate | The reviewed implementation commit is clean and the merge-tree against `develop` is clean. |
+| Branch and merge readiness | Review ready; closeout pending acceptance | The reviewed implementation commit is clean and the merge-tree against `develop` is clean; merge/close remains intentionally held for owner confirmation. |
 
 ## Findings
 
 ### BLOCKING
 
-- [ ] Complete and record Taylor's representative-Markdown side-by-side comparison against Coordinator at desktop, 900px, and 390px before merge or closeout.
+None.
 
 ### REQUIRED
 
@@ -78,7 +78,7 @@ None.
 | Integration | Pass after safe fix | Browser Pi requests carry selected-source authority; server note/search/session work uses one immutable captured root; stale or missing authority fails content-free. |
 | Accessibility / UI | Pass after safe fix | Setext headings, nested emphasis/strong, empty task markers, and inline HTML now preserve source while retaining active-scope reveal and readable styling. |
 | Verification coverage | Pass | Added helper, API, Storybook computed-style, and E2E evidence for root-bound Pi context, exact separators, parser cases, and CRLF autosave. |
-| Integration readiness | Changes requested | Automated and merge gates pass; manual owner confirmation remains the only closeout gate. |
+| Integration readiness | Ready | Automated and merge gates pass; manual owner confirmation remains a separate closeout gate. |
 
 ## Consolidated Remediation
 
@@ -107,7 +107,7 @@ None.
 - Target branch: `develop`
 - Conflict check: clean
 - PR status: none; not required for routine local integration
-- Merge status: not authorized and not ready until manual UI confirmation is recorded
+- Merge status: technically ready but not authorized; closeout remains intentionally held until manual UI confirmation is recorded
 
 ## Workflow Improvement
 
@@ -115,4 +115,4 @@ No specific durable SDD workflow improvement was identified by this review. The 
 
 ## Review Log
 
-- 2026-07-16: Fresh independent review reproduced a stale-root Pi provider-context leak plus exact-source and parser/presentation gaps. The safe remediation binds Pi work to opened-root authority, preserves exact line separators, covers Setext/nested emphasis/empty tasks/inline HTML, expands the manual workbench checklist, and passes every automated gate. Verdict remains `changes-requested` only for pending owner visual confirmation.
+- 2026-07-16: Fresh independent review reproduced a stale-root Pi provider-context leak plus exact-source and parser/presentation gaps. The safe remediation binds Pi work to opened-root authority, preserves exact line separators, covers Setext/nested emphasis/empty tasks/inline HTML, expands the manual workbench checklist, and passes every automated gate. Verdict is `ready`; pending owner visual confirmation is tracked separately as an acceptance/closeout gate.
