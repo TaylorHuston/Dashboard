@@ -14,6 +14,20 @@ const defaultSidebarLayout = {
   rightCollapsed: false,
 };
 
+function contrastRatio(foreground: string, background: string) {
+  const luminance = (color: string) => {
+    const channels = color.match(/\d+/g)?.slice(0, 3).map(Number) ?? [];
+    const linear = channels.map((channel) => {
+      const value = channel / 255;
+      return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * linear[0]! + 0.7152 * linear[1]! + 0.0722 * linear[2]!;
+  };
+  const lighter = Math.max(luminance(foreground), luminance(background));
+  const darker = Math.min(luminance(foreground), luminance(background));
+  return (lighter + 0.05) / (darker + 0.05);
+}
+
 function writeFixtureDashboardConfig({
   piChatEnabled = false,
   sidebarLayout = defaultSidebarLayout,
@@ -621,7 +635,7 @@ test.describe("Dashboard fixture vault", () => {
       return {
         fontSize: Number.parseFloat(editorStyle.fontSize),
         lineHeightRatio:
-          Number.parseFloat(scrollerStyle.lineHeight) / Number.parseFloat(editorStyle.fontSize),
+          Number.parseFloat(contentStyle.lineHeight) / Number.parseFloat(editorStyle.fontSize),
         family: scrollerStyle.fontFamily,
         contentPadding: `${contentStyle.paddingTop} ${contentStyle.paddingRight}`,
         linePadding: `${lineStyle.paddingTop} ${lineStyle.paddingRight} ${lineStyle.paddingBottom} ${lineStyle.paddingLeft}`,
@@ -645,18 +659,109 @@ test.describe("Dashboard fixture vault", () => {
     const sourceMetrics = await page.evaluate(() => {
       const editorStyle = getComputedStyle(document.querySelector(".cm-editor")!);
       const scrollerStyle = getComputedStyle(document.querySelector(".cm-scroller")!);
+      const contentStyle = getComputedStyle(document.querySelector(".cm-content")!);
       return {
         fontSize: Number.parseFloat(editorStyle.fontSize),
         lineHeightRatio:
-          Number.parseFloat(scrollerStyle.lineHeight) / Number.parseFloat(editorStyle.fontSize),
+          Number.parseFloat(contentStyle.lineHeight) / Number.parseFloat(editorStyle.fontSize),
         family: scrollerStyle.fontFamily,
         tabSize: scrollerStyle.tabSize,
       };
     });
     expect(sourceMetrics.fontSize).toBeCloseTo(12.48, 2);
-    expect(sourceMetrics.lineHeightRatio).toBeCloseTo(1.6, 2);
+    expect(sourceMetrics.lineHeightRatio).toBeCloseTo(1.4, 2);
     expect(sourceMetrics.family).toContain("Geist Mono Variable");
     expect(sourceMetrics.tabSize).toBe("4");
+
+    await page.getByLabel("Note title").fill("Project Atlas Renamed");
+    await page.keyboard.press("Tab");
+    const renameAction = page.getByRole("button", { name: "Rename", exact: true });
+    await expect(renameAction).toBeFocused();
+    const actionStyles = await page.evaluate(() => {
+      const luminance = (color: string) => {
+        const channels = color.match(/\d+/g)?.slice(0, 3).map(Number) ?? [];
+        const linear = channels.map((channel) => {
+          const value = channel / 255;
+          return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+        });
+        return 0.2126 * linear[0]! + 0.7152 * linear[1]! + 0.0722 * linear[2]!;
+      };
+      const read = (label: string) => {
+        const element = Array.from(document.querySelectorAll("button")).find(
+          (button) => button.textContent?.trim() === label,
+        );
+        if (!element) throw new Error(`${label} action unavailable`);
+        const style = getComputedStyle(element);
+        return {
+          background: style.backgroundColor,
+          foreground: style.color,
+          border: style.borderTopWidth,
+          outlineColor: style.outlineColor,
+          outlineWidth: style.outlineWidth,
+          height: element.getBoundingClientRect().height,
+        };
+      };
+      const rename = read("Rename");
+      const lighter = Math.max(luminance(rename.foreground), luminance(rename.background));
+      const darker = Math.min(luminance(rename.foreground), luminance(rename.background));
+      return {
+        rename,
+        cancel: read("Cancel"),
+        renameContrast: (lighter + 0.05) / (darker + 0.05),
+      };
+    });
+    expect(actionStyles.rename).toMatchObject({
+      background: "rgb(63, 111, 153)",
+      foreground: "rgb(255, 255, 255)",
+      border: "0px",
+      outlineColor: "rgb(63, 111, 153)",
+      outlineWidth: "2px",
+    });
+    expect(actionStyles.cancel).toMatchObject({
+      background: "rgb(24, 24, 27)",
+      foreground: "rgb(244, 244, 245)",
+      border: "0px",
+    });
+    expect(actionStyles.renameContrast).toBeGreaterThanOrEqual(4.5);
+    expect(actionStyles.rename.height).toBeGreaterThanOrEqual(32);
+    expect(actionStyles.cancel.height).toBeGreaterThanOrEqual(32);
+    await renameAction.hover();
+    await expect(renameAction).toHaveCSS("background-color", "rgb(54, 95, 131)");
+    const renameHoverStyle = await renameAction.evaluate((element) => {
+      const style = getComputedStyle(element);
+      return { background: style.backgroundColor, foreground: style.color };
+    });
+    expect(contrastRatio(renameHoverStyle.foreground, renameHoverStyle.background)).toBeGreaterThanOrEqual(4.5);
+    await page.mouse.move(0, 0);
+    await page.keyboard.press("Tab");
+    const cancelAction = page.getByRole("button", { name: "Cancel", exact: true });
+    await expect(cancelAction).toBeFocused();
+    const cancelFocus = await cancelAction.evaluate((element) => {
+      const style = getComputedStyle(element);
+      const channels = (color: string) => color.match(/\d+/g)?.slice(0, 3).map(Number) ?? [];
+      const luminance = (color: string) => {
+        const linear = channels(color).map((channel) => {
+          const value = channel / 255;
+          return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+        });
+        return 0.2126 * linear[0]! + 0.7152 * linear[1]! + 0.0722 * linear[2]!;
+      };
+      const foreground = luminance(style.color);
+      const background = luminance(style.backgroundColor);
+      return {
+        contrast: (Math.max(foreground, background) + 0.05) /
+          (Math.min(foreground, background) + 0.05),
+        outlineColor: style.outlineColor,
+        outlineOffset: style.outlineOffset,
+        outlineWidth: style.outlineWidth,
+      };
+    });
+    expect(cancelFocus).toMatchObject({
+      outlineColor: "rgb(63, 111, 153)",
+      outlineOffset: "2px",
+      outlineWidth: "2px",
+    });
+    expect(cancelFocus.contrast).toBeGreaterThanOrEqual(4.5);
 
     for (const [width, expectedEditorWidth] of [
       [900, 800],
@@ -670,15 +775,17 @@ test.describe("Dashboard fixture vault", () => {
       expect(Math.round(responsiveGeometry.editorWidth)).toBe(expectedEditorWidth);
       expect(responsiveGeometry.pageOverflows).toBe(false);
       if (width === 390) {
-        for (const mode of ["Source", "Rendered"]) {
+        for (const mode of ["Source", "Rendered", "Rename", "Cancel"]) {
           const box = await page.getByRole("button", { name: mode, exact: true }).boundingBox();
           expect(box).not.toBeNull();
           expect(box!.height).toBeGreaterThanOrEqual(44);
+          expect(box!.width).toBeGreaterThanOrEqual(44);
         }
       }
     }
 
     await page.setViewportSize({ width: 1440, height: 900 });
+    await page.getByRole("button", { name: "Cancel", exact: true }).click();
 
     const shellMotion = await page.locator(".app-shell").evaluate((element) => {
       const style = getComputedStyle(element);
@@ -710,6 +817,7 @@ test.describe("Dashboard fixture vault", () => {
     await expect(page.locator(".file-row").first().locator(".lucide-file-text")).toBeVisible();
 
     const settings = page.getByRole("button", { name: "Open settings" });
+    await page.keyboard.press("Tab");
     await settings.focus();
     const focus = await settings.evaluate((element) => {
       const style = getComputedStyle(element);

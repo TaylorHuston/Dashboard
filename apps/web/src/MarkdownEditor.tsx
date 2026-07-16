@@ -428,12 +428,12 @@ export function MarkdownEditor({
             ) : null}
             <div className="markdown-editor-actions">
               {status === "error" && onRetry ? (
-                <button type="button" onClick={onRetry}>
+                <button type="button" className="primary" onClick={onRetry}>
                   Retry
                 </button>
               ) : null}
               {status === "conflict" && onReload ? (
-                <button type="button" onClick={onReload}>
+                <button type="button" className="secondary" onClick={onReload}>
                   Reload source
                 </button>
               ) : null}

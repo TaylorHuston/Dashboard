@@ -2,8 +2,8 @@
 id: DASH-E001
 status: active
 created: 2026-06-12
-modified: 2026-07-15
-last_verified: 2026-07-15
+modified: 2026-07-16
+last_verified: 2026-07-16
 stories:
   - DASH-001
   - DASH-002
@@ -29,7 +29,7 @@ Naming note: historical Story IDs, test names, implementation identifiers, envir
 
 Description:
 
-A user chooses a local Markdown directory, browses its Markdown files, opens a note, switches between readable live-preview and raw Markdown source, edits and renames notes safely, explicitly saves local changes, and adjusts the workbench without losing Markdown source fidelity.
+A user chooses a local Markdown directory, browses its Markdown files, opens a note, switches between Source and source-preserving Rendered Live Preview over one exact Markdown document, edits and renames notes safely, relies on guarded versioned autosave with explicit keyboard flush and recovery, and adjusts the workbench without losing Markdown source fidelity.
 
 ## Outcome
 
@@ -65,9 +65,9 @@ Candidate Stories are planning signals only. They are not accepted Epic/Story tr
 |---|---|---|---|---|
 | DASH-001 | implemented | Choose Markdown Directory in UI | 2026-07-15 | Revised so active-directory visibility and directory changing live in Settings. |
 | DASH-002 | verified | Browse Markdown Files as Directory Tree | 2026-07-15 |  |
-| DASH-004 | implemented | Edit In Source And Rendered Markdown | 2026-07-15 | Persistent parser-backed Source/Rendered editor, Coordinator-aligned metrics, and background-parser lifecycle refresh are implemented. |
-| DASH-005 | implemented | Edit With Conflict-Safe Autosave | 2026-07-15 | Versioned authority, guarded single-flight autosave, keyboard flush, Retry/conflict recovery, and transition coordination are implemented. |
-| DASH-006 | implemented | Rename Note From Title | 2026-07-15 |  |
+| DASH-004 | implemented | Edit In Source And Rendered Markdown | 2026-07-16 | Persistent parser-backed Source/Rendered editor, effective Coordinator Source rhythm, and background-parser lifecycle refresh are implemented. |
+| DASH-005 | implemented | Edit With Conflict-Safe Autosave | 2026-07-16 | Versioned authority, guarded single-flight autosave, keyboard flush, semantic Retry/Reload recovery, and transition coordination are implemented. |
+| DASH-006 | implemented | Rename Note From Title | 2026-07-16 | Rename is a primary action and Cancel is a secondary action under the accepted button grammar. |
 | DASH-007 | implemented | Store Dashboard App State Under Root |  |  |
 | DASH-008 | implemented | Keep Dashboard Index Current | 2026-06-30 |  |
 | DASH-010 | implemented | Open Settings Panel | 2026-07-15 |  |
@@ -339,8 +339,8 @@ The system SHALL expose directory expansion, file selection, focus, and selected
 
 Status: implemented
 Created: 2026-06-12
-Modified: 2026-07-15
-Last verified: 2026-07-15
+Modified: 2026-07-16
+Last verified: 2026-07-16
 
 As a user, I want one source-preserving Markdown editor with Source and Rendered modes, so that I can write comfortably in Live Preview without losing access to or fidelity of the exact Markdown document.
 
@@ -447,6 +447,7 @@ The system SHALL reconfigure presentation without recreating the active editor a
 
 - WHEN Source or Rendered is shown at desktop, intermediate, or mobile width
 - THEN typography, content and line padding, wrapping, gutter treatment, list marker tracks, heading scale, paragraph rhythm, code styling, and the inclusive 800px maximum measure match the Coordinator-derived metric baseline recorded by the active Change where Dashboard context permits
+- AND Source resolves to an effective CodeMirror content line-height of `1.4` while Rendered retains `1.68`
 - AND the editor remains borderless, transparent, non-overflowing, and touch-safe.
 
 #### Implemented By
@@ -473,7 +474,7 @@ The system SHALL reconfigure presentation without recreating the active editor a
 | R4-S1 | `keeps the same focused editor, draft, selection, scroll, and undo history across modes` | The same CodeMirror DOM retains focus, selection, scroll, draft, and undo history across compartment reconfiguration. | Passing via `pnpm test:e2e` |
 | R4-S2 | `LongSource` Storybook story plus responsive browser suite | Long source remains usable in the centered 800px column without horizontal page overflow. | Passing |
 | R4-S3, R4-S4 | Source/Rendered Storybook and mode-continuity E2E | Named pressed-state controls, mode-specific editor labels, keyboard focus, and local-only mode switching remain accessible. | Passing |
-| R4-S5 | `applies the bundled visual foundation, keyboard focus, and reduced motion` computed-style E2E | Coordinator-derived Source/Rendered, gutter, segmented-control, wrapping, and inclusive 800px metrics remain exact where Dashboard context permits. | Passing; manual comparison pending |
+| R4-S5 | `RenderedAndSource` Storybook plus `applies the bundled visual foundation, keyboard focus, and reduced motion` computed-style E2E | Source resolves to the Coordinator-effective `1.4`, Rendered remains `1.68`, and gutter, segmented-control, wrapping, and inclusive 800px metrics remain exact where Dashboard context permits. | Passing; manual comparison pending |
 
 #### Verification Gaps
 
@@ -491,8 +492,8 @@ The system SHALL reconfigure presentation without recreating the active editor a
 
 Status: implemented
 Created: 2026-06-12
-Modified: 2026-07-15
-Last verified: 2026-07-15
+Modified: 2026-07-16
+Last verified: 2026-07-16
 
 As a user, I want my exact Markdown draft saved automatically with external-edit protection and explicit recovery, so that local notes stay current without interrupting writing or silently overwriting canonical changes.
 
@@ -555,6 +556,7 @@ The system SHALL debounce eligible note writes approximately 750ms after the lat
 - THEN the toolbar communicates only the concise state and contextually valid Retry or Reload recovery through text plus non-color treatment
 - AND no normal Save button is shown
 - AND primary, secondary, segmented, focus, and narrow-screen target treatments follow the accepted Coordinator-derived button grammar.
+- AND Retry uses borderless filled Deep Steel Blue with a white foreground while Reload source uses a restrained borderless surface.
 
 ##### Requirement R3: Write Safety And Recovery
 
@@ -676,8 +678,8 @@ The system SHALL keep editing and saving local to the selected Markdown director
 
 Status: implemented
 Created: 2026-06-30
-Modified: 2026-07-15
-Last verified: 2026-07-15
+Modified: 2026-07-16
+Last verified: 2026-07-16
 
 As a user, I want to rename the selected note from its title, so that I can correct or clarify note names without leaving the Dashboard editor.
 
@@ -685,7 +687,7 @@ As a user, I want to rename the selected note from its title, so that I can corr
 
 ##### Requirement R1: Editable Selected Note Title
 
-The system SHALL let the user edit the selected note title from the editor header and submit or cancel the rename with shared input, action, focus, and disabled treatment without editing note body content.
+The system SHALL let the user edit the selected note title from the editor header and submit or cancel the rename with shared input, action, focus, and disabled treatment without editing note body content; Rename is a borderless filled Deep Steel Blue primary action with a white foreground and Cancel is a restrained borderless secondary action.
 
 ###### Scenario R1-S1: Submit A New Title
 
@@ -793,7 +795,7 @@ The system SHALL present long note names without incoherent clipping, overlap, o
 | R4 | `tests/e2e/dashboard-fixture.spec.ts` - `keeps long note names identifiable without horizontal overflow @write` | A long renamed title remains visible without textarea clipping, the tree row wraps without label clipping while exposing the full filename through `title`, and the page does not horizontally overflow at a narrow viewport. | Passing via `pnpm test:e2e:write` |
 | R1, R2 | `packages/vault-core/src/index.test.ts` - rename cases | Vault-core renames Markdown files under the active root and rejects collisions, empty titles, path separators, and non-Markdown source paths before unsafe writes. | Passing via `pnpm test` |
 | R2, R3 | `apps/server/src/http.test.ts` - rename API cases | The local API blocks rename in read-only mode, permits read-write rename, updates note listing after rename, and returns recoverable collision errors. | Passing via `pnpm test` |
-| R1, R2-S1 | `apps/web/src/App.stories.tsx` - `Ready` and `ReadOnly` | The production title region retains shared geometry and visible read-only presentation without changing rename behavior. | Passing via `pnpm test:storybook` |
+| R1, R2-S1 | `apps/web/src/App.stories.tsx` - `Ready` and `ReadOnly`, plus computed-style E2E | The production title region retains shared geometry and visible read-only presentation; Rename computes to the contrast-safe blue/white primary treatment and Cancel to the borderless secondary surface without changing behavior. | Passing via `pnpm test:storybook` and Playwright |
 
 #### Verification Gaps
 

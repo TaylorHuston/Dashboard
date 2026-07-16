@@ -2127,6 +2127,7 @@ export function App() {
                 <div className="title-actions">
                   <button
                     type="submit"
+                    className="primary"
                     disabled={
                       !hasTitleChanges || renameState === "renaming" || saveState === "saving"
                     }
@@ -2135,6 +2136,7 @@ export function App() {
                   </button>
                   <button
                     type="button"
+                    className="secondary"
                     onClick={cancelTitleRename}
                     disabled={
                       !hasTitleChanges || renameState === "renaming" || saveState === "saving"
@@ -2555,6 +2557,7 @@ export function App() {
             <div className="dialog-actions">
               <button
                 type="button"
+                className="secondary"
                 onClick={() => closeDirectoryBrowser()}
                 disabled={isConfirmingDirectory}
               >
@@ -2590,7 +2593,7 @@ export function App() {
               Discard your current draft to {pendingDiscardAction.actionLabel}?
             </p>
             <div className="dialog-actions">
-              <button type="button" onClick={cancelPendingDiscard}>
+              <button type="button" className="secondary" onClick={cancelPendingDiscard}>
                 Keep Editing
               </button>
               <button

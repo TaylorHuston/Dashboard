@@ -51,6 +51,14 @@ export const RenderedAndSource: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const rendered = await canvas.findByRole("textbox", { name: "Rendered Markdown source" });
+    const renderedContent = rendered;
+    const renderedEditor = rendered.closest(".cm-editor");
+    await expect(renderedContent).not.toBeNull();
+    await expect(renderedEditor).not.toBeNull();
+    await expect(
+      Number.parseFloat(window.getComputedStyle(renderedContent!).lineHeight) /
+        Number.parseFloat(window.getComputedStyle(renderedEditor!).fontSize),
+    ).toBeCloseTo(1.68, 2);
     await expect(canvas.getByRole("button", { name: "Rendered" })).toHaveAttribute(
       "aria-pressed",
       "true",
@@ -61,6 +69,14 @@ export const RenderedAndSource: Story = {
     await expect(canvas.getByText("Unsaved changes.")).toBeVisible();
     await userEvent.click(canvas.getByRole("button", { name: "Source" }));
     const sourceEditor = await canvas.findByRole("textbox", { name: "Source Markdown source" });
+    const sourceContent = sourceEditor;
+    const sourceCodeMirror = sourceEditor.closest(".cm-editor");
+    await expect(sourceContent).not.toBeNull();
+    await expect(sourceCodeMirror).not.toBeNull();
+    await expect(
+      Number.parseFloat(window.getComputedStyle(sourceContent!).lineHeight) /
+        Number.parseFloat(window.getComputedStyle(sourceCodeMirror!).fontSize),
+    ).toBeCloseTo(1.4, 2);
     await expect(sourceEditor).toHaveTextContent("draft-marker");
     await userEvent.click(sourceEditor);
     await expect(sourceEditor).toHaveFocus();

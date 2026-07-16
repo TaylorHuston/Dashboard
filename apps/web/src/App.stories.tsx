@@ -15,6 +15,20 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+function contrastRatio(foreground: string, background: string) {
+  const luminance = (color: string) => {
+    const channels = color.match(/\d+/g)?.slice(0, 3).map(Number) ?? [];
+    const linear = channels.map((channel) => {
+      const value = channel / 255;
+      return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * linear[0]! + 0.7152 * linear[1]! + 0.0722 * linear[2]!;
+  };
+  const lighter = Math.max(luminance(foreground), luminance(background));
+  const darker = Math.min(luminance(foreground), luminance(background));
+  return (lighter + 0.05) / (darker + 0.05);
+}
+
 export const Ready: Story = {
   parameters: {
     msw: { handlers: dashboardHandlers() },
@@ -30,6 +44,23 @@ export const Ready: Story = {
     const loadedFontFamilies = Array.from(storyDocument.fonts).map((font) => font.family);
     await expect(loadedFontFamilies).toContain("Geist Variable");
     await expect(loadedFontFamilies).toContain("Geist Mono Variable");
+
+    const title = canvas.getByLabelText("Note title");
+    await userEvent.clear(title);
+    await userEvent.type(title, "Project Atlas Renamed");
+    const rename = canvas.getByRole("button", { name: "Rename" });
+    const cancel = canvas.getByRole("button", { name: "Cancel" });
+    const renameStyle = window.getComputedStyle(rename);
+    const cancelStyle = window.getComputedStyle(cancel);
+    await expect(renameStyle.backgroundColor).toBe("rgb(63, 111, 153)");
+    await expect(renameStyle.color).toBe("rgb(255, 255, 255)");
+    await expect(renameStyle.borderTopWidth).toBe("0px");
+    await expect(contrastRatio(renameStyle.color, renameStyle.backgroundColor)).toBeGreaterThanOrEqual(4.5);
+    await expect(cancelStyle.backgroundColor).toBe("rgb(24, 24, 27)");
+    await expect(cancelStyle.color).toBe("rgb(244, 244, 245)");
+    await expect(cancelStyle.borderTopWidth).toBe("0px");
+    await expect(contrastRatio(cancelStyle.color, cancelStyle.backgroundColor)).toBeGreaterThanOrEqual(4.5);
+    await userEvent.click(cancel);
 
     await userEvent.click(canvas.getByRole("button", { name: "Open settings" }));
     await expect(await canvas.findByRole("dialog", { name: "Settings" })).toBeVisible();

@@ -11,6 +11,8 @@
   --color-text-secondary: #d4d4d8;
   --color-text-muted: #a1a1aa;
   --color-action: #3f6f99;
+  --color-action-hover: #365f83;
+  --color-action-active: #2f5474;
   --color-action-foreground: #ffffff;
   --color-emphasis: #e58a3a;
   --color-success: #72a98f;
@@ -443,7 +445,6 @@ label {
 }
 
 .settings-trigger,
-.dialog-actions button,
 .dialog-close,
 .settings-actions button,
 .settings-plugin-list button,
@@ -458,7 +459,6 @@ label {
 }
 
 .settings-trigger:hover:not(:disabled),
-.dialog-actions button:hover:not(:disabled),
 .dialog-close:hover:not(:disabled),
 .settings-actions button:hover:not(:disabled),
 .settings-plugin-list button:hover:not(:disabled),
@@ -612,12 +612,6 @@ h2 {
   background: var(--bg);
 }
 
-.dialog-actions .primary {
-  background: var(--color-action);
-  border-color: var(--color-action);
-  color: var(--color-action-foreground);
-}
-
 .error-banner {
   border-bottom: 1px solid var(--color-danger-border);
   background: var(--color-danger-surface);
@@ -688,16 +682,10 @@ h2 {
 
 .title-actions button {
   min-height: 32px;
-  border: 1px solid var(--color-control-boundary);
+  border: 0;
   border-radius: var(--radius-control);
-  background: var(--surface);
-  color: var(--text);
   padding: 5px 9px;
   font-size: 0.76rem;
-}
-
-.title-actions button:hover:not(:disabled) {
-  background: var(--color-raised);
 }
 
 .title-message {
@@ -795,16 +783,10 @@ h2 {
   min-height: 36px;
   border: 0;
   border-radius: var(--radius-control);
-  background: var(--color-surface);
-  color: var(--color-text-primary);
   padding: 9px 14px;
   font-size: 0.82rem;
   font-weight: 700;
   line-height: 1;
-}
-
-.markdown-editor-actions button:hover:not(:disabled) {
-  background: var(--color-raised);
 }
 
 .save-message {
@@ -855,12 +837,12 @@ h2 {
 
 .markdown-editor .cm-scroller {
   font-family: var(--font-mono);
-  line-height: 1.6;
   tab-size: 4;
 }
 
 .markdown-editor .cm-content {
   padding: 14px 4px;
+  line-height: 1.4;
   overflow-wrap: anywhere;
   white-space: pre-wrap;
 }
@@ -923,6 +905,7 @@ h2 {
 
 .markdown-editor-rendered .cm-content {
   caret-color: var(--color-emphasis);
+  line-height: 1.68;
 }
 
 .markdown-editor-rendered .cm-cursor,
@@ -1489,8 +1472,47 @@ h2 {
   justify-content: flex-end;
 }
 
+.dialog-actions button {
+  min-height: 32px;
+  border: 0;
+  border-radius: var(--radius-control);
+  padding: 6px 9px;
+  font-size: 0.78rem;
+}
+
+.title-actions .primary,
+.markdown-editor-actions .primary,
+.dialog-actions .primary {
+  background: var(--color-action);
+  color: var(--color-action-foreground);
+}
+
+.title-actions .primary:hover:not(:disabled),
+.markdown-editor-actions .primary:hover:not(:disabled),
+.dialog-actions .primary:hover:not(:disabled) {
+  background: var(--color-action-hover);
+}
+
+.title-actions .primary:active:not(:disabled),
+.markdown-editor-actions .primary:active:not(:disabled),
+.dialog-actions .primary:active:not(:disabled) {
+  background: var(--color-action-active);
+}
+
+.title-actions .secondary,
+.markdown-editor-actions .secondary,
+.dialog-actions .secondary {
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+}
+
+.title-actions .secondary:hover:not(:disabled),
+.markdown-editor-actions .secondary:hover:not(:disabled),
+.dialog-actions .secondary:hover:not(:disabled) {
+  background: var(--color-raised);
+}
+
 .dialog-actions .danger {
-  border-color: var(--color-danger-border);
   background: var(--color-danger-surface);
   color: var(--color-danger);
 }
@@ -1784,6 +1806,7 @@ h2 {
   }
 
   .title-input,
+  .title-actions button,
   .editor-mode-toggle button,
   .markdown-editor-actions button,
   .pi-chat-header button,
