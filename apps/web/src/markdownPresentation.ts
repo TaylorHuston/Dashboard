@@ -28,6 +28,11 @@ function sourceInterval(state: EditorState, lineNumber: number): SourceInterval 
   return { from: line.from, to: line.to };
 }
 
+function blockquoteDepth(line: string): number {
+  const prefix = /^\s*((?:>\s*)+)/.exec(line);
+  return prefix ? (prefix[1].match(/>/g) ?? []).length : 0;
+}
+
 function unsupportedIntervals(
   state: EditorState,
   bounds: SourceInterval,
@@ -35,6 +40,7 @@ function unsupportedIntervals(
 ): readonly SourceInterval[] {
   const intervals: SourceInterval[] = [];
   let unsupportedFenceStart: number | null = null;
+  let calloutDepth: number | null = null;
 
   if (state.doc.lines > 1 && state.doc.line(1).text.trim() === "---") {
     let foundClosingDelimiter = false;
@@ -73,8 +79,8 @@ function unsupportedIntervals(
         const openingLine = state.doc.lineAt(node.from);
         if (calloutLinePattern.test(openingLine.text)) {
           intervals.push({ from: node.from, to: node.to });
+          break;
         }
-        break;
       }
       node = node.parent;
     }
@@ -85,6 +91,14 @@ function unsupportedIntervals(
   for (let number = firstLine; number <= lastLine; number += 1) {
     const line = state.doc.line(number);
     const fence = fenceLinePattern.exec(line.text);
+
+    if (calloutDepth !== null) {
+      if (blockquoteDepth(line.text) >= calloutDepth) {
+        intervals.push(sourceInterval(state, number));
+        continue;
+      }
+      calloutDepth = null;
+    }
 
     if (unsupportedFenceStart !== null) {
       if (fence && !fence[2]) {
@@ -99,7 +113,13 @@ function unsupportedIntervals(
       continue;
     }
 
-    if (calloutLinePattern.test(line.text) || /^\s*<[/!A-Za-z]/.test(line.text)) {
+    if (calloutLinePattern.test(line.text)) {
+      calloutDepth = blockquoteDepth(line.text);
+      intervals.push(sourceInterval(state, number));
+      continue;
+    }
+
+    if (/^\s*<[/!A-Za-z]/.test(line.text)) {
       intervals.push(sourceInterval(state, number));
     }
 

@@ -125,6 +125,14 @@ describe("DASH-E001/DASH-004 readable Markdown projection", () => {
     const nestedCallout = "> > [!NOTE] Nested\n> > **literal continuation**\n> > - [ ] literal task";
     expect(readableMarkdownRanges(stateFor(nestedCallout))).toEqual([]);
 
+    const nestedAfterQuote = "> ordinary quote\n> > [!NOTE] Nested\n> > **literal continuation**\n> > - [ ] literal task";
+    expect(readableMarkdownRanges(stateFor(nestedAfterQuote))).toEqual(expect.arrayContaining([
+      expect.objectContaining({ kind: "quote-marker", source: "> " }),
+    ]));
+    expect(
+      readableMarkdownRanges(stateFor(nestedAfterQuote)).filter((range) => range.from >= nestedAfterQuote.indexOf("> > [!NOTE]")),
+    ).toEqual([]);
+
     const quotedPluginFence = "> ```dataview\n> TABLE file.mtime\n> ```";
     expect(readableMarkdownRanges(stateFor(quotedPluginFence))).toEqual([]);
   });
