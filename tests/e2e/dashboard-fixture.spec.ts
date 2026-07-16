@@ -209,6 +209,15 @@ test.describe("Dashboard fixture vault", () => {
 
   test("shows enabled Pi chat and streams a fake response below properties", async ({ page }) => {
     writeFixtureDashboardConfig({ piChatEnabled: true });
+    let promptPayload: {
+      prompt?: string;
+      selectedNotePath?: string | null;
+      expectedVaultRoot?: string;
+    } | null = null;
+    await page.route("**/api/agent/prompt", async (route) => {
+      promptPayload = route.request().postDataJSON() as typeof promptPayload;
+      await route.continue();
+    });
     await page.goto("/");
 
     const notesTree = page.getByRole("navigation", { name: "Markdown notes" });
@@ -228,6 +237,11 @@ test.describe("Dashboard fixture vault", () => {
 
     await expect(rightbar.getByText("Pi test response about Dashboard: Summarize this note")).toBeVisible();
     await expect(rightbar.getByText("Response complete.")).toBeVisible();
+    expect(promptPayload).toMatchObject({
+      prompt: "Summarize this note",
+      selectedNotePath: "Dashboard.md",
+      expectedVaultRoot: fixtureVaultPath,
+    });
   });
 
   test("shows Pi send and abort interaction states on desktop", async ({ page }) => {
@@ -1328,13 +1342,18 @@ test.describe("Dashboard fixture vault", () => {
     const source = [
       "# Heading",
       "",
-      "Paragraph with *emphasis*, **strong**, `code`, and [link](https://example.com).",
+      "Setext heading",
+      "==============",
+      "",
+      "Paragraph with *emphasis*, **strong**, ***both***, `code`, and [link](https://example.com).",
       "",
       "> Quote",
       "",
       "- bullet",
       "1. ordered",
       "- [ ] task",
+      "- [ ]",
+      "1. [x]",
       "",
       "---",
       "",
@@ -1343,27 +1362,38 @@ test.describe("Dashboard fixture vault", () => {
       "```",
       "",
       "[[Wiki]] ![[Embed.png]]",
+      "Text <span>**literal inline HTML**</span> tail",
       "> [!NOTE] literal callout",
       "```dataview",
       "TABLE file.mtime",
       "```",
     ].join("\n");
     await replaceEditorSource(page, source);
-    await page.locator(".cm-content").click({ position: { x: 300, y: 400 } });
+    await page.locator(".cm-line").last().click();
 
-    await expect(page.locator(".cm-readable-heading")).toHaveCount(1);
-    await expect(page.locator(".cm-readable-strong")).toContainText("strong");
-    await expect(page.locator(".cm-readable-emphasis")).toContainText("emphasis");
+    await expect(page.locator(".cm-readable-heading")).toHaveCount(2);
+    await expect(page.locator(".cm-readable-strong", { hasText: "strong" })).toContainText("strong");
+    await expect(page.locator(".cm-readable-emphasis", { hasText: "emphasis" })).toContainText("emphasis");
     await expect(page.locator(".cm-readable-code").first()).toContainText("code");
     await expect(page.locator(".cm-readable-link")).toContainText("link");
     await expect(page.locator(".cm-readable-quote")).toHaveCount(1);
     await expect(page.locator(".cm-readable-unordered-marker")).toHaveCount(1);
     await expect(page.locator(".cm-readable-ordered-marker")).toHaveCount(1);
-    await expect(page.locator(".cm-readable-task-marker")).toHaveCount(1);
+    await expect(page.locator(".cm-readable-task-marker")).toHaveCount(3);
     await expect(page.locator(".cm-readable-rule-marker")).toHaveCount(1);
     await expect(page.getByLabel("Rendered Markdown source")).toContainText("[[Wiki]] ![[Embed.png]]");
+    await expect(page.getByLabel("Rendered Markdown source")).toContainText("**literal inline HTML**");
+    await expect(page.locator(".cm-readable-strong", { hasText: "literal inline HTML" })).toHaveCount(0);
     await expect(page.getByLabel("Rendered Markdown source")).toContainText("> [!NOTE] literal callout");
     await expect(page.getByLabel("Rendered Markdown source")).toContainText("```dataview");
+    const nestedStrong = page.locator(".cm-readable-strong", { hasText: "both" });
+    await expect(nestedStrong).toHaveCSS("font-style", "italic");
+    await expect(nestedStrong).toHaveCSS("font-weight", "850");
+
+    const setextLine = page.locator(".cm-line", { hasText: "Setext heading" });
+    await setextLine.click();
+    await expect(setextLine).not.toHaveClass(/cm-readable-heading/);
+    await expect(page.locator(".cm-line", { hasText: "==============" })).toBeVisible();
 
     await page.getByRole("button", { name: "Source" }).click();
     expect(
@@ -1433,6 +1463,29 @@ test.describe("Dashboard fixture vault", () => {
     await expect(page.locator(".cm-content")).toContainText("![[Example.png]]");
     await expect(page.locator(".cm-content")).toContainText("```dataview");
     await expect(page.getByLabel("Note YAML").getByText("edited", { exact: true })).toBeVisible();
+  });
+
+  test("a small autosaved edit preserves CRLF line endings @write", async ({ page }) => {
+    const notePath = path.join(fixtureVaultPath, "Line Endings.md");
+    const source = "# Line Endings\r\n\r\nFirst\r\nSecond\r\n";
+    fs.writeFileSync(notePath, source, "utf8");
+
+    try {
+      await page.goto("/");
+      const notesTree = page.getByRole("navigation", { name: "Markdown notes" });
+      await notesTree.getByRole("button", { name: /Line Endings\.md/ }).click();
+      const firstLine = page.locator(".cm-line", { hasText: "First" });
+      await firstLine.click();
+      await page.keyboard.press("End");
+      await page.keyboard.type(" edited");
+
+      await expect(page.getByText("Saved", { exact: true })).toBeVisible();
+      await expect.poll(() => fs.readFileSync(notePath, "utf8")).toBe(
+        "# Line Endings\r\n\r\nFirst edited\r\nSecond\r\n",
+      );
+    } finally {
+      fs.rmSync(notePath, { force: true });
+    }
   });
 
   test("blocks autosave in read-only mode without writing", async ({ page }) => {

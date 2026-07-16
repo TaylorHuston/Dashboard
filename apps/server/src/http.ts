@@ -405,8 +405,58 @@ async function routeRequest(
   }
 
   if (piAgentRoutePaths.has(url.pathname)) {
-    const isEnabled = await isDashboardPluginEnabled(state.vaultRoot, piChatPluginManifest, {
-      createIfMissing: !state.readonly,
+    const requestVaultRoot = state.vaultRoot;
+    const requestReadonly = state.readonly;
+    let promptPayload: {
+      prompt: string;
+      selectedNotePath: string | null;
+    } | null = null;
+
+    if (request.method === "POST" && url.pathname === "/api/agent/prompt") {
+      const payload = JSON.parse(await readBody(request)) as {
+        prompt?: unknown;
+        selectedNotePath?: unknown;
+        expectedVaultRoot?: unknown;
+      };
+
+      if (typeof payload.prompt !== "string" || !payload.prompt.trim()) {
+        sendJson(response, { status: 400, body: { error: "Expected prompt" } });
+        return;
+      }
+
+      if (
+        payload.selectedNotePath !== undefined &&
+        payload.selectedNotePath !== null &&
+        typeof payload.selectedNotePath !== "string"
+      ) {
+        sendJson(response, { status: 400, body: { error: "Expected selected note path" } });
+        return;
+      }
+
+      if (typeof payload.expectedVaultRoot !== "string") {
+        sendJson(response, { status: 400, body: { error: "Expected vault root" } });
+        return;
+      }
+
+      if (payload.expectedVaultRoot !== requestVaultRoot) {
+        sendJson(response, {
+          status: 409,
+          body: {
+            error: "Active directory changed. Reload before prompting Pi.",
+            code: "vault_root_conflict",
+          },
+        });
+        return;
+      }
+
+      promptPayload = {
+        prompt: payload.prompt.trim(),
+        selectedNotePath: payload.selectedNotePath ?? null,
+      };
+    }
+
+    const isEnabled = await isDashboardPluginEnabled(requestVaultRoot, piChatPluginManifest, {
+      createIfMissing: !requestReadonly,
     });
 
     if (!isEnabled) {
@@ -429,30 +479,17 @@ async function routeRequest(
     }
 
     if (request.method === "POST" && url.pathname === "/api/agent/prompt") {
+      const payload = promptPayload;
+      if (!payload) {
+        sendJson(response, { status: 400, body: { error: "Expected prompt payload" } });
+        return;
+      }
+
       if (agent.status().running) {
         sendJson(response, {
           status: 409,
           body: { error: "Pi chat is already responding", pluginId: piChatPluginManifest.id },
         });
-        return;
-      }
-
-      const payload = JSON.parse(await readBody(request)) as {
-        prompt?: unknown;
-        selectedNotePath?: unknown;
-      };
-
-      if (typeof payload.prompt !== "string" || !payload.prompt.trim()) {
-        sendJson(response, { status: 400, body: { error: "Expected prompt" } });
-        return;
-      }
-
-      if (
-        payload.selectedNotePath !== undefined &&
-        payload.selectedNotePath !== null &&
-        typeof payload.selectedNotePath !== "string"
-      ) {
-        sendJson(response, { status: 400, body: { error: "Expected selected note path" } });
         return;
       }
 
@@ -474,13 +511,13 @@ async function routeRequest(
 
       try {
         await agent.run({
-          prompt: payload.prompt.trim(),
-          vaultRoot: state.vaultRoot,
-          selectedNotePath: payload.selectedNotePath ?? null,
-          readonly: state.readonly,
+          prompt: payload.prompt,
+          vaultRoot: requestVaultRoot,
+          selectedNotePath: payload.selectedNotePath,
+          readonly: requestReadonly,
           tools: createPiChatAgentTools({
-            vaultRoot: state.vaultRoot,
-            selectedNotePath: payload.selectedNotePath ?? null,
+            vaultRoot: requestVaultRoot,
+            selectedNotePath: payload.selectedNotePath,
             search: index.search.bind(index),
           }),
           emit(chunk) {

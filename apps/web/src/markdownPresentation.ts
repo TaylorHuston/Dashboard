@@ -1,12 +1,17 @@
 import { syntaxTree } from "@codemirror/language";
 import type { EditorState } from "@codemirror/state";
 
-export type ReadableMarkdownRange =
+type ReadableMarkdownRangeValue =
   | { from: number; to: number; kind: "syntax" | "strong" | "emphasis" | "code" | "link"; source: string }
   | { from: number; to: number; kind: "heading"; source: string; level: number }
   | { from: number; to: number; kind: "quote-marker" | "fence-marker" | "horizontal-rule"; source: string }
   | { from: number; to: number; kind: "unordered-marker" | "ordered-marker"; source: string }
   | { from: number; to: number; kind: "task-marker"; source: string; checked: boolean };
+
+export type ReadableMarkdownRange = ReadableMarkdownRangeValue & {
+  activeFrom?: number;
+  activeTo?: number;
+};
 
 interface SourceInterval {
   from: number;
@@ -59,6 +64,21 @@ function unsupportedIntervals(
       intervals.push({ from: 0, to: state.doc.length });
     }
   }
+
+  tree.iterate({
+    from: bounds.from,
+    to: bounds.to,
+    enter(node) {
+      if (node.name !== "HTMLTag" && node.name !== "HTMLBlock") {
+        return;
+      }
+
+      const firstLine = state.doc.lineAt(node.from);
+      const lastLine = state.doc.lineAt(Math.max(node.from, node.to - 1));
+      intervals.push({ from: firstLine.from, to: lastLine.to });
+      return false;
+    },
+  });
 
   for (const position of [bounds.from, Math.max(bounds.from, bounds.to - 1)]) {
     let node: ReturnType<typeof tree.resolve> | null = tree.resolve(position, 1);
@@ -173,10 +193,12 @@ function ancestorNamed(node: { name: string; parent: typeof node | null }, name:
 
 export function rangeTouchesActiveLine(
   state: EditorState,
-  range: Pick<ReadableMarkdownRange, "from" | "to">,
+  range: Pick<ReadableMarkdownRange, "from" | "to" | "activeFrom" | "activeTo">,
 ): boolean {
-  const rangeStartLine = state.doc.lineAt(range.from).number;
-  const rangeEndLine = state.doc.lineAt(Math.max(range.from, range.to - 1)).number;
+  const activeFrom = range.activeFrom ?? range.from;
+  const activeTo = range.activeTo ?? range.to;
+  const rangeStartLine = state.doc.lineAt(activeFrom).number;
+  const rangeEndLine = state.doc.lineAt(Math.max(activeFrom, activeTo - 1)).number;
 
   return state.selection.ranges.some((selection) => {
     const selectionStartLine = state.doc.lineAt(selection.from).number;
@@ -219,7 +241,7 @@ export function readableMarkdownRanges(
         } as ReadableMarkdownRange);
       };
 
-      if (/^ATXHeading[1-6]$/.test(node.name)) {
+      if (/^(?:ATXHeading[1-6]|SetextHeading[12])$/.test(node.name)) {
         add({
           from: node.from,
           to: node.to,
@@ -230,7 +252,16 @@ export function readableMarkdownRanges(
       }
 
       if (node.name === "HeaderMark") {
-        add({ from: node.from, to: throughHorizontalSpace(state, node.to), kind: "syntax" });
+        const owner = node.node.parent;
+        const activeScope = owner && /^SetextHeading[12]$/.test(owner.name)
+          ? { activeFrom: owner.from, activeTo: owner.to }
+          : {};
+        add({
+          from: node.from,
+          to: throughHorizontalSpace(state, node.to),
+          kind: "syntax",
+          ...activeScope,
+        });
         return;
       }
 
@@ -319,7 +350,7 @@ export function readableMarkdownRanges(
 
       const line = state.doc.lineAt(node.from);
       const afterListMark = state.sliceDoc(node.to, line.to);
-      const task = /^[\t ]*\[([ xX])\][\t ]+/.exec(afterListMark);
+      const task = /^[\t ]*\[([ xX])\](?:[\t ]+|$)/.exec(afterListMark);
       if (task) {
         add({
           from: node.from,

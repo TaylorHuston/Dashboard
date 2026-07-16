@@ -19,6 +19,9 @@ describe("DASH-E001/DASH-004 readable Markdown projection", () => {
     const source = [
       "## Heading",
       "",
+      "Setext heading",
+      "==============",
+      "",
       "*emphasis* and **strong** with `code` and [link](https://example.com)",
       "> quoted",
       "",
@@ -33,6 +36,7 @@ describe("DASH-E001/DASH-004 readable Markdown projection", () => {
 
     expect(ranges).toEqual(expect.arrayContaining([
       expect.objectContaining({ kind: "heading", source: "## Heading", level: 2 }),
+      expect.objectContaining({ kind: "heading", source: "Setext heading\n==============", level: 1 }),
       expect.objectContaining({ kind: "emphasis", source: "emphasis" }),
       expect.objectContaining({ kind: "strong", source: "strong" }),
       expect.objectContaining({ kind: "code", source: "code" }),
@@ -45,7 +49,7 @@ describe("DASH-E001/DASH-004 readable Markdown projection", () => {
   });
 
   it("R3-S3 preserves exact unordered, ordered, and task marker source", () => {
-    const source = "- dash\n* star\n+ plus\n\n3) ordered\n\n- [ ] open\n* [x] done";
+    const source = "- dash\n* star\n+ plus\n\n3) ordered\n\n- [ ] open\n* [x] done\n- [ ]\n1. [x]";
 
     expect(readableMarkdownRanges(stateFor(source))).toEqual(expect.arrayContaining([
       expect.objectContaining({ kind: "unordered-marker", source: "- " }),
@@ -54,7 +58,24 @@ describe("DASH-E001/DASH-004 readable Markdown projection", () => {
       expect.objectContaining({ kind: "ordered-marker", source: "3) " }),
       expect.objectContaining({ kind: "task-marker", source: "- [ ] ", checked: false }),
       expect.objectContaining({ kind: "task-marker", source: "* [x] ", checked: true }),
+      expect.objectContaining({ kind: "task-marker", source: "- [ ]", checked: false }),
+      expect.objectContaining({ kind: "task-marker", source: "1. [x]", checked: true }),
     ]));
+  });
+
+  it("R3-S2 reveals both Setext lines when either line is active", () => {
+    const source = "Setext heading\n==============\n\nBody";
+
+    for (const anchor of [source.indexOf("Setext"), source.indexOf("====")]) {
+      const state = stateFor(source, anchor);
+      const activeRanges = readableMarkdownRanges(state).filter((range) =>
+        rangeTouchesActiveLine(state, range));
+
+      expect(activeRanges).toEqual(expect.arrayContaining([
+        expect.objectContaining({ kind: "heading", level: 1 }),
+        expect.objectContaining({ kind: "syntax", source: "==============" }),
+      ]));
+    }
   });
 
   it("R3-S2 reveals every line touched by a caret or multi-line selection", () => {
@@ -82,6 +103,7 @@ describe("DASH-E001/DASH-004 readable Markdown projection", () => {
       "graph TD",
       "```",
       "<section>literal html</section>",
+      "Text <span>**literal inline html**</span> tail",
     ].join("\n");
     const ranges = readableMarkdownRanges(stateFor(source));
 
@@ -89,7 +111,7 @@ describe("DASH-E001/DASH-004 readable Markdown projection", () => {
       expect.objectContaining({ kind: "emphasis", source: "literal" }),
     ]));
 
-    for (const literal of ["[[Wiki]]", "![[Embed.png]]", "[!NOTE]", "```dataview", "```mermaid", "<section>"]) {
+    for (const literal of ["[[Wiki]]", "![[Embed.png]]", "[!NOTE]", "```dataview", "```mermaid", "<section>", "**literal inline html**"]) {
       const from = source.indexOf(literal);
       const to = from + literal.length;
       expect(ranges.filter((range) => range.from < to && range.to > from)).toEqual([]);

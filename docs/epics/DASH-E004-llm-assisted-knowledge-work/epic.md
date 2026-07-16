@@ -187,8 +187,9 @@ The system SHALL preserve Dashboard's local-first safety model while the chat fe
 ###### Scenario R5-S3: Root Switch Rebinds Agent Context
 
 - WHEN the active Markdown root changes
-- THEN later agent context tools use the new active root
-- AND stale selected-note context from the previous root is not sent as current context.
+- THEN a stale browser prompt carrying the previous opened root is rejected before agent or provider work begins
+- AND a later prompt opened against the new root binds selected-note reads, index search, and the agent session to that one captured root
+- AND stale selected-note or search context from either root is not sent as current context for the other.
 
 ###### Scenario R5-S4: Chat Does Not Mutate Unsaved Drafts
 
@@ -231,7 +232,7 @@ The system SHALL preserve Dashboard's local-first safety model while the chat fe
 | R1-S2 | `apps/server/src/http.test.ts` - `DASH-011 R1-S2 rejects Pi chat enablement updates in read-only mode`; `DASH-011 R1-S2 reads plugin defaults without creating config in read-only mode` | Read-only mode rejects plugin config writes with 403, while read-only plugin reads return manifest defaults without creating `.dashboard/config.json`. | Passing |
 | R1-S3 | `apps/server/src/http.test.ts` - `DASH-011 R1-S3 returns a clear disabled response for Pi agent routes` | Disabled Pi chat returns a clear disabled response for agent routes. | Passing |
 | R1-S3 | `apps/server/src/http.test.ts` - `DASH-011 R1-S3 does not expose an undeclared agent events route` | The manifest and API contract do not expose a stale `/api/agent/events` route. | Passing |
-| R2-S1, R3-S1 | `tests/e2e/dashboard-fixture.spec.ts` - `enables Pi chat and streams a fake response below properties` | Settings can enable Pi chat, Properties remains first, Pi Chat appears below it, and fake-agent response text streams into the transcript. | Passing |
+| R2-S1, R3-S1, R5-S3 | `tests/e2e/dashboard-fixture.spec.ts` - `shows enabled Pi chat and streams a fake response below properties` | Properties remains first, Pi Chat appears below it, fake-agent response text streams into the transcript, and the browser sends the selected note plus its opened-root authority. | Passing |
 | R2-S2 | `tests/e2e/dashboard-fixture.spec.ts` - `shows Pi chat no-selected state when there is no selected note` | Pi chat remains visible and clearly indicates when selected-note context is unavailable. | Passing |
 | R2-S3 | `tests/e2e/dashboard-fixture.spec.ts` - `does not overflow the editor when Pi chat is enabled on narrow viewports`; `keeps a Pi response running while the mobile drawer is closed` | The editor remains overflow-free while Pi is available from the mobile Context tab, and closing/reopening the drawer does not cancel or reset an active response. | Passing via `pnpm test:e2e` |
 | R3-S1 | `apps/server/src/http.test.ts` - `DASH-011 R3-S1 streams a fake Pi response with selected-note context` | The prompt route streams a fake agent response with selected-note context through the server-owned agent seam. | Passing |
@@ -241,7 +242,7 @@ The system SHALL preserve Dashboard's local-first safety model while the chat fe
 | R3-S5 | `tests/e2e/dashboard-fixture.spec.ts` - `sends Pi chat prompts with Enter and keeps Shift Enter for new lines` | Enter submits the prompt from the chat box, while Shift+Enter keeps a newline in the prompt before submission. | Passing |
 | R4-S1, R4-S2, R4-S3 | `apps/server/src/http.test.ts` - `DASH-011 R4 uses Dashboard-mediated read and search tools` | Agent tools read selected notes through Dashboard note logic, use the injected Dashboard index search boundary, and reject `.dashboard/` as note content. | Passing |
 | R5-S1, R5-S2, R5-S5 | `apps/server/src/http.test.ts` - `DASH-011 R5-S2 returns recoverable unavailable state when Pi is not configured` | Read-only mode still returns read-only tool policy, raw filesystem/shell/write tools remain disabled, and missing Pi/provider setup returns recoverable unavailable state. | Passing |
-| R5-S3 | `apps/server/src/http.test.ts` - `DASH-011 R5-S3 uses the switched active root for later agent context` | Later agent prompts use the active root after a root switch and do not use stale selected-note context from the previous root. | Passing |
+| R5-S3 | `apps/server/src/http.test.ts` - `DASH-011 R5-S3 requires opened-root authority before starting a Pi prompt`; `DASH-011 R5-S3 rejects stale-root prompts and binds later context to the active root` | Missing authority and stale two-root same-path prompts fail before the agent runs or note bodies are returned; an accepted later prompt binds selected-note context to the captured active root. | Passing |
 | R5-S4 | `tests/e2e/dashboard-fixture.spec.ts` - `shows saved-file context for unsaved drafts in Pi chat` | Pi chat discloses that saved file context is used and unsaved draft edits are not sent. | Passing |
 | R5-S5 | `apps/server/src/http.test.ts` - `DASH-011 R5-S5 exposes an opt-in Pi SDK agent status without prompting a provider` | Live Pi SDK mode is opt-in and reports the no-raw-tool policy without making a model call. | Passing |
 | R1-S3, R2-S2, R2-S3, R3-S2, R5-S2 | `apps/web/src/App.stories.tsx` - `NoSelection`, `PiUnavailable`, `PiStreaming`, `MobileContextDrawer`, `MobileContextNoSelection`, `MobilePiUnavailable`, and `MobilePiStreaming` | Production UI shows selected/no-selected context, concise provider unavailability, and a visible streaming/Abort lifecycle in both desktop and mobile Context presentation. | Passing via `pnpm test:storybook` |

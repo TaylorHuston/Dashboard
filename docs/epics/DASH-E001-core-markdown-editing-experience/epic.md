@@ -385,6 +385,7 @@ The system SHALL keep the exact loaded and edited Markdown document canonical in
 
 - WHEN the user edits in either mode and switches Rendered -> Source -> Rendered
 - THEN the underlying Markdown text remains byte-for-byte equivalent to the current draft
+- AND a local edit preserves every untouched CRLF, CR, LF, or mixed source separator while newly inserted line breaks follow the adjacent source separator
 - AND the mode switch does not invoke a document change, save, reload, or external service.
 
 ##### Requirement R3: Source-Preserving Rendered Presentation
@@ -395,12 +396,14 @@ The system SHALL visually interpret the supported Markdown syntax tree away from
 
 - WHEN Rendered displays headings, emphasis, strong text, inline or fenced code, ordinary links, blockquotes, horizontal rules, ordered or unordered lists, or task lists
 - THEN those constructs receive readable typography, spacing, markers, or code treatment
+- AND Setext headings, nested emphasis plus strong text, and task markers with or without trailing item text retain the same readable treatment
 - AND their source remains in the same CodeMirror document.
 
 ###### Scenario R3-S2: Active Lines Reveal Exact Syntax
 
 - WHEN the caret or any selection intersects a line in Rendered
 - THEN every intersected line reveals its exact Markdown delimiters and markers
+- AND activating either line of a Setext heading reveals both its text and underline source
 - AND moving the caret or selection changes presentation only.
 
 ###### Scenario R3-S3: List And Task Markers Restore Source
@@ -465,20 +468,22 @@ The system SHALL reconfigure presentation without recreating the active editor a
 |---|---|---|
 | `apps/web/src/App.tsx` | Primary parent boundary | Owns selected-note identity, exact draft, autosave/conflict state, title/YAML/Pi context, and parent-injected flush/retry/reload commands. |
 | `apps/web/src/MarkdownEditor.tsx` | Primary editor surface | Owns one persistent CodeMirror view, Source/Rendered compartment reconfiguration, visible-range decorations, active-line reveal, parser-progress refresh, toolbar semantics, and keyboard dispatch. |
+| `apps/web/src/markdownSource.ts` | Primary source-fidelity helper | Applies normalized CodeMirror changes to exact source strings while retaining untouched LF, CRLF, CR, and mixed separators. |
 | `apps/web/src/markdownPresentation.ts` | Primary presentation helper | Projects supported Markdown ranges from CodeMirror's syntax tree while guarding frontmatter and unsupported Obsidian/plugin syntax. |
 | `apps/web/src/styles.css` | Supporting | Provides the integrated toolbar and Coordinator-derived editor typography, markers, focus, long-document, responsive treatment, and button grammar. |
-| `apps/web/src/markdownPresentation.test.ts` | Verification support | Covers syntax-tree ranges, exact list/task markers, active selections, leading frontmatter, and literal unsupported syntax. |
-| `apps/web/src/MarkdownEditor.stories.tsx` | Verification support | Exercises Source/Rendered, flush dispatch, recovery buttons, read-only, lists/tasks, and long-document behavior in Chromium with accessibility checks. |
+| `apps/web/src/markdownSource.test.ts` | Verification support | Covers small edits and inserted lines across CRLF, CR, LF, and mixed source separators. |
+| `apps/web/src/markdownPresentation.test.ts` | Verification support | Covers syntax-tree ranges, Setext reveal, exact text/empty list-task markers, active selections, leading frontmatter, and literal line-start/inline HTML plus unsupported syntax. |
+| `apps/web/src/MarkdownEditor.stories.tsx` | Verification support | Exercises Source/Rendered, flush dispatch, recovery buttons, read-only, Setext headings, nested emphasis/strong, lists/tasks, literal inline HTML, and long-document behavior in Chromium with accessibility checks. |
 | `apps/web/src/App.stories.tsx` and `apps/web/src/storyFixtures.ts` | Verification support | Exercise the integrated production workbench, including conflict/reload and responsive states, against deterministic API fixtures. |
-| `tests/e2e/dashboard-fixture.spec.ts` | Verification support | Proves Rendered default, Source exactness, one editor DOM, focus/selection/scroll/undo continuity, syntax reveal, unsupported syntax, exact metrics, and responsive accessibility. |
+| `tests/e2e/dashboard-fixture.spec.ts` | Verification support | Proves Rendered default, Source exactness, CRLF autosave fidelity, one editor DOM, focus/selection/scroll/undo continuity, Setext/nested/list/HTML presentation, exact metrics, and responsive accessibility. |
 
 #### Verified By
 
 | Requirement / Scenario | Evidence | Proves | Status |
 |---|---|---|---|
 | R1-S1, R1-S2 | `RenderedAndSource` Storybook and `opens one source-preserving editor in Rendered mode by default` E2E | Rendered opens by default over one editor, Source remains available, labels are consistent, and no second renderer exists for empty state. | Passing |
-| R2-S1, R2-S2 | Source/Rendered Storybook and exact-source E2E | Editable YAML, wiki/embed/task/Dataview source remains exact across mode round trips without a write. | Passing |
-| R3-S1 through R3-S4 | `markdownPresentation.test.ts`, `RenderedListsAndTasks`, and browser presentation evidence | Parser-backed supported presentation, exact marker restoration, active selection reveal, literal frontmatter and unsupported syntax including incomplete wiki/embed openers. | Passing |
+| R2-S1, R2-S2 | Source/Rendered Storybook, `markdownSource.test.ts`, exact-source E2E, and `a small autosaved edit preserves CRLF line endings` | Editable YAML, wiki/embed/task/Dataview source remains exact across mode round trips; untouched CRLF, CR, LF, and mixed separators survive edits, and a CRLF file remains CRLF after autosave. | Passing |
+| R3-S1 through R3-S4 | `markdownPresentation.test.ts`, `RenderedListsAndTasks`, and browser presentation evidence | Parser-backed ATX/Setext presentation, nested emphasis/strong computed styling, exact text and empty task markers, two-line active Setext reveal, and literal frontmatter/inline HTML/unsupported syntax including incomplete wiki/embed openers. | Passing |
 | R3-S5 | `markdownEditorLifecycle.test.ts` - `refreshes decorations when background parsing advances without another editor update`; `BackgroundParserProgress` Storybook | The production ViewPlugin observes real background parser advancement and refreshes visible decorations without document, selection, or viewport input. | Passing |
 | R4-S1 | `keeps the same focused editor, draft, selection, scroll, and undo history across modes` | The same CodeMirror DOM retains focus, selection, scroll, draft, and undo history across compartment reconfiguration. | Passing via `pnpm test:e2e` |
 | R4-S2 | `LongSource` Storybook story, the large fenced-code visible-range helper test, and responsive browser suite | Long source remains usable in the centered 800px column; projection clips syntax-tree nodes to visible line bounds without horizontal page overflow. | Passing |
@@ -487,7 +492,7 @@ The system SHALL reconfigure presentation without recreating the active editor a
 
 #### Verification Gaps
 
-- Representative manual comparison against Coordinator remains pending; automated Source/Rendered, parser lifecycle, and metric evidence is passing.
+- Representative manual comparison against Coordinator remains pending; include Setext headings, nested emphasis/strong, empty task markers, inline HTML, and a CRLF note alongside the existing representative source.
 - Manual representative-Markdown comparison against Coordinator remains `pending user` after implementation.
 
 #### Story Notes

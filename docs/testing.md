@@ -20,7 +20,7 @@ pnpm test:e2e:write
 
 | Command | Use When |
 |---|---|
-| `pnpm test` | Shared vault logic, fake-timer autosave coordination, parser-backed Markdown presentation, or server behavior changes. |
+| `pnpm test` | Shared vault logic, fake-timer autosave coordination, exact line-ending changes, parser-backed Markdown presentation, root-bound Pi prompt context, or server behavior changes. |
 | `pnpm typecheck` | TypeScript shape changes anywhere in the workspace. |
 | `pnpm build` | Release readiness or changes to app/package build behavior. |
 | `pnpm test:storybook` | Production-component stories, fixture-backed interactions, and automated accessibility checks. |
@@ -45,5 +45,7 @@ For tracked SDD changes, record manual UI confirmation status in the active `doc
 ## Safety Rules
 
 - Add or update path traversal tests for any new file access surface.
+- Keep CRLF and mixed-line-ending coverage for editor-source changes, plus a writable browser tracer proving a small autosave does not normalize the rest of a CRLF file.
+- Keep two-root same-path coverage for any Pi prompt/context authority change so stale tabs cannot redirect provider context.
 - Keep raw private note bodies out of logs, review artifacts, and durable docs unless explicitly requested.
 - Verify read-only mode fails closed for new write paths.

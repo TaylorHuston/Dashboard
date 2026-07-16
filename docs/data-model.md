@@ -24,12 +24,14 @@ Dashboard works with local Markdown files and app-owned local state. Markdown re
 ## Path Safety
 
 - Every read, write, rename, browse, and root-switch operation must validate and confine paths to the active root.
+- Pi prompt requests must identify the browser's opened root. A mismatch is rejected without note or index content, and accepted selected-note/search context remains bound to one captured root for the full agent request.
 - Symlinks and hard links require explicit handling so note operations cannot escape the selected root.
 - Browser code must not receive unrestricted filesystem authority.
 
 ## Note Write Concurrency
 
 - A note read returns the exact source plus its opaque content version.
+- Editor changes retain every untouched source line separator; inserted line breaks use the adjacent separator rather than normalizing the whole note.
 - A note write requires the version and directory root that were opened; title rename requires the same opened-root authority. The local API captures the accepted root before asynchronous work so another tab's root switch cannot redirect an operation. Vault-core serializes same-path save/rename operations, compares the current version again immediately before replacement, and rejects detected stale writes without changing the file or refreshing the derived index.
 - Successful writes use same-directory atomic replacement, preserve the existing file mode, and return the new content version.
 - Conflict recovery is explicit: the browser retains its local draft until the user confirms reloading canonical source.

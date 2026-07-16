@@ -416,7 +416,10 @@ describe("Dashboard API", () => {
     await withServer(true, async (baseUrl) => {
       const response = await fetch(`${baseUrl}/api/agent/prompt`, {
         method: "POST",
-        body: JSON.stringify({ prompt: "Summarize the selected note" }),
+        body: JSON.stringify({
+          prompt: "Summarize the selected note",
+          expectedVaultRoot: vaultRoot,
+        }),
       });
 
       expect(response.status).toBe(403);
@@ -458,11 +461,49 @@ describe("Dashboard API", () => {
 
         const promptResponse = await fetch(`${baseUrl}/api/agent/prompt`, {
           method: "POST",
-          body: JSON.stringify({ prompt: "Hello" }),
+          body: JSON.stringify({ prompt: "Hello", expectedVaultRoot: vaultRoot }),
         });
         expect(promptResponse.status).toBe(503);
       },
       { piChatEnabled: true },
+    );
+  });
+
+  it("DASH-011 R5-S3 requires opened-root authority before starting a Pi prompt", async () => {
+    let runCalls = 0;
+    const guardedAgent: PiChatAgentService = {
+      status() {
+        return {
+          available: true,
+          running: false,
+          message: "Guard test",
+          toolPolicy: {
+            rawFilesystemToolsEnabled: false,
+            shellToolsEnabled: false,
+            writeToolsEnabled: false,
+            dashboardTools: ["dashboard.selectedNoteContext"],
+          },
+        };
+      },
+      async run(): Promise<void> {
+        runCalls += 1;
+      },
+      async abort(): Promise<void> {},
+    };
+
+    await withServer(
+      true,
+      async (baseUrl) => {
+        const response = await fetch(`${baseUrl}/api/agent/prompt`, {
+          method: "POST",
+          body: JSON.stringify({ prompt: "Missing authority", selectedNotePath: "Daily.md" }),
+        });
+
+        expect(response.status).toBe(400);
+        await expect(response.json()).resolves.toEqual({ error: "Expected vault root" });
+        expect(runCalls).toBe(0);
+      },
+      { agent: guardedAgent, piChatEnabled: true },
     );
   });
 
@@ -507,6 +548,7 @@ describe("Dashboard API", () => {
           body: JSON.stringify({
             prompt: "Summarize",
             selectedNotePath: "Daily.md",
+            expectedVaultRoot: vaultRoot,
           }),
         });
 
@@ -541,7 +583,7 @@ describe("Dashboard API", () => {
       async (baseUrl) => {
         const response = await fetch(`${baseUrl}/api/agent/prompt`, {
           method: "POST",
-          body: JSON.stringify({ prompt: "Second prompt" }),
+          body: JSON.stringify({ prompt: "Second prompt", expectedVaultRoot: vaultRoot }),
         });
 
         expect(response.status).toBe(409);
@@ -624,7 +666,11 @@ describe("Dashboard API", () => {
       async (baseUrl) => {
         const response = await fetch(`${baseUrl}/api/agent/prompt`, {
           method: "POST",
-          body: JSON.stringify({ prompt: "Use tools", selectedNotePath: "Daily.md" }),
+          body: JSON.stringify({
+            prompt: "Use tools",
+            selectedNotePath: "Daily.md",
+            expectedVaultRoot: vaultRoot,
+          }),
         });
 
         expect(response.status).toBe(200);
@@ -646,8 +692,9 @@ describe("Dashboard API", () => {
     );
   });
 
-  it("DASH-011 R5-S3 uses the switched active root for later agent context in read-only mode", async () => {
+  it("DASH-011 R5-S3 rejects stale-root prompts and binds later context to the active root", async () => {
     const seenVaultRoots: string[] = [];
+    const seenContents: string[] = [];
     const rootAwareAgent: PiChatAgentService = {
       status() {
         return {
@@ -665,12 +712,15 @@ describe("Dashboard API", () => {
       async run(request): Promise<void> {
         seenVaultRoots.push(request.vaultRoot);
         const selectedNote = await request.tools.readSelectedNote();
-        request.emit(selectedNote?.path ?? "none");
+        seenContents.push(selectedNote?.content ?? "none");
+        request.emit(selectedNote?.content ?? "none");
       },
       async abort(): Promise<void> {},
     };
 
     await setDashboardPluginEnabled(otherVaultRoot, "core.pi-chat", true);
+    await writeFile(path.join(vaultRoot, "Same.md"), "# Root A private context\n", "utf8");
+    await writeFile(path.join(otherVaultRoot, "Same.md"), "# Root B active context\n", "utf8");
 
     await withServer(
       true,
@@ -680,14 +730,36 @@ describe("Dashboard API", () => {
           body: JSON.stringify({ path: otherVaultRoot }),
         });
 
-        const response = await fetch(`${baseUrl}/api/agent/prompt`, {
+        const staleResponse = await fetch(`${baseUrl}/api/agent/prompt`, {
           method: "POST",
-          body: JSON.stringify({ prompt: "Use switched root", selectedNotePath: "Project.md" }),
+          body: JSON.stringify({
+            prompt: "Use stale root",
+            selectedNotePath: "Same.md",
+            expectedVaultRoot: vaultRoot,
+          }),
         });
 
-        expect(response.status).toBe(200);
-        await expect(response.text()).resolves.toBe("Project.md");
+        expect(staleResponse.status).toBe(409);
+        const staleBody = await staleResponse.text();
+        expect(staleBody).not.toContain("Root A private context");
+        expect(staleBody).not.toContain("Root B active context");
+        expect(JSON.parse(staleBody)).toMatchObject({ code: "vault_root_conflict" });
+        expect(seenVaultRoots).toEqual([]);
+        expect(seenContents).toEqual([]);
+
+        const activeResponse = await fetch(`${baseUrl}/api/agent/prompt`, {
+          method: "POST",
+          body: JSON.stringify({
+            prompt: "Use active root",
+            selectedNotePath: "Same.md",
+            expectedVaultRoot: otherVaultRoot,
+          }),
+        });
+
+        expect(activeResponse.status).toBe(200);
+        await expect(activeResponse.text()).resolves.toBe("# Root B active context\n");
         expect(seenVaultRoots).toEqual([path.resolve(otherVaultRoot)]);
+        expect(seenContents).toEqual(["# Root B active context\n"]);
       },
       { agent: rootAwareAgent, piChatEnabled: true },
     );

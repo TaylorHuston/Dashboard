@@ -42,3 +42,4 @@ The format is based on Keep a Changelog 1.1.0.
 ### Security
 
 - Block Dashboard app-configuration writes while the local server is in read-only mode.
+- Reject stale-tab Pi prompts before selected-note or indexed-search context from a different active directory can reach the configured provider.

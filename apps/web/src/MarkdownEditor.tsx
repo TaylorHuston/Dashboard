@@ -17,6 +17,7 @@ import {
   rangeTouchesActiveLine,
   type ReadableMarkdownRange,
 } from "./markdownPresentation.js";
+import { applyMarkdownDocumentChanges } from "./markdownSource.js";
 
 export type MarkdownEditorMode = "source" | "rendered";
 export type MarkdownEditorStatus =
@@ -277,6 +278,7 @@ export function MarkdownEditor({
   const onChangeRef = useRef(onChange);
   const onFlushRef = useRef(onFlush);
   const sourceIdentityRef = useRef(sourceIdentity);
+  const sourceTextRef = useRef(value);
   const modeCompartment = useRef(new Compartment());
   const modeRestoreRef = useRef<{ focus: boolean; scrollTop: number } | null>(null);
   const modeRef = useRef(mode);
@@ -305,7 +307,9 @@ export function MarkdownEditor({
         ]),
         EditorView.updateListener.of((update) => {
           if (update.docChanged) {
-            onChangeRef.current(update.state.doc.toString());
+            const nextValue = applyMarkdownDocumentChanges(sourceTextRef.current, update.changes);
+            sourceTextRef.current = nextValue;
+            onChangeRef.current(nextValue);
           }
         }),
       ],
@@ -347,16 +351,18 @@ export function MarkdownEditor({
 
     if (sourceIdentityRef.current !== sourceIdentity) {
       sourceIdentityRef.current = sourceIdentity;
+      sourceTextRef.current = value;
       setMode("rendered");
       // Reusing the view with a fresh state clears history so undo never crosses notes.
       view.setState(createEditorState(value));
       return;
     }
 
-    if (view.state.doc.toString() === value) {
+    if (sourceTextRef.current === value) {
       return;
     }
 
+    sourceTextRef.current = value;
     const hadFocus = view.hasFocus;
     const scrollTop = view.scrollDOM.scrollTop;
     // Parent-driven replacements (for example accepted reload) start a fresh

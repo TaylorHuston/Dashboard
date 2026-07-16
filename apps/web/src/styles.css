@@ -913,7 +913,7 @@ h2 {
 
 .cm-editor .cm-line span {
   color: inherit !important;
-  font-style: normal !important;
+  font-style: inherit !important;
   font-weight: inherit !important;
   text-decoration: none !important;
 }

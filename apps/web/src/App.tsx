@@ -1669,6 +1669,18 @@ export function App() {
       return;
     }
 
+    const sourceSnapshot = autosaveCoordinator.getSnapshot();
+    const expectedVaultRoot = selectedNote
+      ? sourceSnapshot.path === selectedNote.path
+        ? sourceSnapshot.vaultRoot
+        : null
+      : (summary?.vaultRoot ?? null);
+    if (!expectedVaultRoot) {
+      setChatState("error");
+      setChatMessage("Opened directory authority is unavailable. Reload Dashboard before prompting Pi.");
+      return;
+    }
+
     const abortController = new AbortController();
     chatAbortController.current = abortController;
     setChatPrompt("");
@@ -1684,7 +1696,11 @@ export function App() {
       const response = await fetch("/api/agent/prompt", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ prompt, selectedNotePath: selectedNote?.path ?? null }),
+        body: JSON.stringify({
+          prompt,
+          selectedNotePath: selectedNote?.path ?? null,
+          expectedVaultRoot,
+        }),
         signal: abortController.signal,
       });
 

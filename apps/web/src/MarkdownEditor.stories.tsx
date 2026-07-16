@@ -96,13 +96,45 @@ export const RenderedAndSource: Story = {
 
 export const RenderedListsAndTasks: Story = {
   args: {
-    value: "- active bullet\n\n3) ordered item\n\n- [ ] pending task\n- [x] completed task\n\n[[unsupported wiki link]]\n",
+    value: [
+      "caret line",
+      "",
+      "Setext heading",
+      "==============",
+      "",
+      "***nested bold italic***",
+      "",
+      "- active bullet",
+      "",
+      "3) ordered item",
+      "",
+      "- [ ] pending task",
+      "- [x] completed task",
+      "- [ ]",
+      "1. [x]",
+      "",
+      "Text <span>**literal inline HTML**</span> tail",
+      "[[unsupported wiki link]]",
+      "",
+    ].join("\n"),
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const rendered = await canvas.findByRole("textbox", { name: "Rendered Markdown source" });
     await expect(rendered.querySelectorAll(".cm-readable-ordered-marker")).toHaveLength(1);
-    await expect(rendered.querySelectorAll(".cm-readable-task-marker")).toHaveLength(2);
+    await expect(rendered.querySelectorAll(".cm-readable-task-marker")).toHaveLength(4);
+    await expect(rendered.querySelectorAll(".cm-readable-heading")).toHaveLength(1);
+    const nestedStrong = Array.from(rendered.querySelectorAll<HTMLElement>(".cm-readable-strong"))
+      .find((element) => element.textContent === "nested bold italic");
+    await expect(nestedStrong).not.toBeUndefined();
+    await expect(window.getComputedStyle(nestedStrong!).fontStyle).toBe("italic");
+    await expect(Number.parseInt(window.getComputedStyle(nestedStrong!).fontWeight, 10))
+      .toBeGreaterThanOrEqual(700);
+    await expect(rendered).toHaveTextContent("**literal inline HTML**");
+    await expect(
+      Array.from(rendered.querySelectorAll(".cm-readable-strong"))
+        .some((element) => element.textContent === "literal inline HTML"),
+    ).toBe(false);
     await expect(rendered).toHaveTextContent("[[unsupported wiki link]]");
     for (const marker of rendered.querySelectorAll(".cm-readable-marker")) {
       await expect(marker).not.toHaveAttribute("tabindex");
