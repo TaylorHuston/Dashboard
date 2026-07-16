@@ -1,39 +1,35 @@
 # Review: UI Cleanup and Reconciliation
 
-## Supersession Notice
-
-This is a historical review of commit `4832e7e`. The accepted 2026-07-15 mobile-drawer replan and subsequent implementation are outside this review's scope, so its verdict is not current integration evidence. Run a fresh `/sdd-review` before merge or closeout.
-
 ## Verdict
 
 changes-requested
 
-The implementation, automated evidence, security boundary, artifacts, documentation, release communication, and clean-checkout reproducibility pass independent rereview after the safe remediation in `4832e7e`. The Change is not ready to close because Taylor's required desktop and 390px visual confirmation remains `pending user`.
+The complete responsive and editor-convergence implementation passes independent artifact, code, coverage, UI, security, documentation, and integration rereview after the safe remediation committed in `344ac13`. No blocking or required implementation finding remains. Closeout is still gated on Taylor's required side-by-side desktop, 900px, and 390px comparison against Coordinator, which remains `pending user`.
 
 ## Gate Scorecard
 
 | Gate | Result | Notes |
 |---|---|---|
-| Change artifacts | Pass | Proposal, design, tasks, and review agree on visual-only scope and current lifecycle. |
+| Change artifacts | Pass after remediation | Proposal, design, tasks, review, and supporting planned-Change truth describe the current Source/Rendered autosave implementation and review state. |
 | Change status | Pass | `status: in_review`; closure is not represented early. |
-| Epic truth | Pass | All four affected Epics retain existing Story/Scenario IDs and current implementation/evidence maps. |
-| Requirements and Scenarios | Pass | Visual, responsive, state, and safety behavior match the accepted observable contracts. |
-| Story reference traceability | Pass | Existing Epic, Story, Requirement, and Scenario references remain intact. |
-| Tests and verification | Pass | Exact-commit clean worktree passed unit/API, type, Storybook, read/write E2E, production/static builds, audit, SDD validation, and diff hygiene. |
-| Manual UI confirmation | Blocked | `pending user`; desktop and 390px visual walkthrough remains required. |
-| Code review | Pass | Regression rereview found no blocking or required code issue. |
-| Visual / UX consistency | Pass with acceptance pending | Automated and rendered evidence preserves the three-pane/intermediate/narrow contract; Taylor has not yet accepted the final feel. |
-| Security review | Pass | Fixture preparation now fails closed for symlink and path-overlap hazards; no new production authority surface or known production dependency vulnerability. |
-| Documentation | Pass | Testing guidance, Change artifacts, Epics, and the historical rename design reflect current behavior. |
-| Release communication | Pass | `CHANGELOG.md` remains appropriately user-facing. |
-| Branch and merge readiness | Blocked | Merge-tree is clean, but manual acceptance and explicit merge authorization are still absent. |
-| PRD alignment | Pass with pre-existing gap | No new direction drift; Raw versus live-preview default remains separate product-direction work. |
+| Epic truth | Pass after remediation | `DASH-E001` describes exact source, stale-read isolation, guarded autosave, exact write responses, parser lifecycle/bounds, recovery, and responsive accessibility. |
+| Requirements and Scenarios | Pass | Observable behavior remains mapped to existing `DASH-004`, `DASH-005`, `DASH-006`, and `DASH-012` Requirements/Scenarios; no component-shaped Story was added. |
+| Story reference traceability | Pass | Scoped validation includes the active Change and all four declared affected Epics. |
+| Tests and verification | Pass | 135 unit/API/editor tests, 31 Storybook interactions, 39 read-only E2E, 14 write E2E, typecheck, both builds, audit, scoped validation, and diff hygiene pass. |
+| Manual UI confirmation | Blocking: pending user | Representative Markdown comparison at desktop, 900px, and 390px remains required before closeout. |
+| Code review | Pass after safe fix | Three fresh-context passes plus regression rereview found no remaining blocking or required correctness issue. |
+| Visual / UX consistency | Automated pass; manual pending | Coordinator-derived metrics, button grammar, responsive overlays, focus, skip navigation, and state copy pass deterministic evidence. |
+| Security review | Pass | Filesystem/HTTP authority is unchanged, exact versioned writes fail closed, fixture privacy no longer inherits ambient real-vault configuration, and production audit is clean. |
+| Documentation | Pass after remediation | README, testing/style guidance, Change artifacts, Epic truth, and private planned dependency truth agree. |
+| Release communication | Pass | Existing `Unreleased / Changed` communication remains aligned with Source/Rendered autosave and recovery. |
+| Branch and merge readiness | Blocked only on manual gate | `change/ui-cleanup-and-reconciliation` is clean at the reviewed implementation commit; merge-tree against `develop` is clean. |
+| PRD alignment | Pass | Dashboard remains the PKM product; Source/Rendered guarded autosave and current lifecycle protections are authoritative. |
 
 ## Findings
 
 ### BLOCKING
 
-- [ ] Taylor's manual UI confirmation remains `pending user`. At desktop, confirm ready/read-only/no-selection/search/Settings/directory/property/save/title/sidebar/Pi states. At 390px, confirm the visible file-browser/editor states, dialogs, 44px touch targets, no horizontal overflow, and the intentionally hidden property/Pi sidebar.
+- [ ] `docs/changes/2026-07-14-ui-cleanup-and-reconciliation/tasks.md` - Complete and record Taylor's representative-Markdown side-by-side comparison against Coordinator at desktop, 900px, and 390px before merge or closeout.
 
 ### REQUIRED
 
@@ -41,79 +37,78 @@ None after safe remediation and regression rereview.
 
 ### SUGGESTION
 
-- [ ] Private Dashboard PRD and `DASH-E001/DASH-004` still differ on whether Raw or live preview is the default. This predates and remains outside the visual-only Change; reconcile it as separate product-direction work.
-- [ ] As defense in depth, fixture preparation could validate target containment before `fs.cp` as well as afterward. Current production targets are fixed beneath the disposable workspace, so this is not user-reachable or integration-blocking.
+None.
 
 ## Verification Evidence
 
-| Command / Scenario | Evidence Type | Result | What It Proves |
-|---|---|---|---|
-| `pnpm test` at `4832e7e` | unit/API | Passed; 105 tests (56 vault-core, 49 server) | Existing behavior plus four fixture-safety regressions pass. |
-| `pnpm typecheck` | workspace contracts | Passed | Vault-core, server, and web TypeScript contracts remain valid. |
-| `pnpm test:storybook` | production-component interaction/a11y | Passed; 16 tests | Committed UI states render and pass the configured accessibility gate without retained comparison work. |
-| `pnpm test:e2e` | deterministic read-only browser gate | Passed; 34 tests | Navigation, responsive composition, editing presentation, local fonts, focus, search, and read-only behavior pass from disposable fixtures. |
-| `pnpm test:e2e:write` | deterministic write browser gate | Passed; 7 tests | Save, rename, draft, long-name, and persisted-layout paths remain confined to disposable fixtures. |
-| `pnpm build`; `pnpm build-storybook` | production/static builds | Passed | Bundled application, local fonts, and Storybook compile; only the existing non-blocking 500 kB chunk advisory remains. |
-| Scoped `sdd validate` | structural gate | Passed; 4 Epics, 0 errors, 12 expected legacy-ID warnings | The Change and every affected Epic are in validator scope. |
-| `pnpm audit --prod --audit-level=high` | dependency security | Passed; no known vulnerabilities | Production dependency audit is clean. |
-| Fixture safety regression pass | bounded security/data-safety review | Passed; 4 focused tests | Symlinked sources/workspaces and source/workspace overlap fail before cleanup; prepared targets are real and confined; source fixtures remain unchanged. |
-| `git diff --check develop...4832e7e` | source hygiene | Passed | Reviewed implementation diff has no whitespace errors. |
-| `git merge-tree --write-tree develop 4832e7e` | integration check | Passed; tree `3e12fca` | Reviewed implementation merges cleanly with `develop`. |
+| Command / Scenario | Evidence Type | Requirement / Scenario | Result | What It Proves |
+|---|---|---|---|---|
+| `pnpm test` | focused and broad automated test | `DASH-004 R3-S4/R3-S5/R4-S2`; `DASH-005 R2/R3/R4` | Passed; 135 tests | Parser exclusions/bounds, background refresh policy, autosave state, exact write responses, fixture privacy, path/write safety, and API contracts pass. |
+| `pnpm typecheck` | broad supporting gate | affected implementation | Passed | All packages and the root Playwright helpers remain type-correct. |
+| `pnpm build` | production build | affected implementation | Passed | Production packages build; only the existing Vite chunk-size advisory remains. |
+| `pnpm test:storybook` | production-component interaction/a11y | `DASH-004 R1-R4`; editor/workbench states | Passed; 31 tests | Source/Rendered, real background parser advancement, recovery controls, metrics, responsive states, and accessibility checks pass. |
+| `pnpm build-storybook` | static component catalog build | component evidence | Passed | The committed production-component evidence is statically buildable. |
+| `pnpm test:e2e` | deterministic read-only browser | stale reads, same-note retry, modes, responsive/a11y | Passed; 39 tests | Obsolete reads cannot cross sources, failed reads fail closed and retry, editor continuity, skip navigation, mobile focus, and responsive panes pass. |
+| `pnpm test:e2e:write` | deterministic isolated write browser | autosave, conflict, Retry/Reload, rename, transitions | Passed; 14 tests | Exact persistence, keyboard flush, queued edits, stale conflicts, fresh discard confirmation after reload failure, rename, and transition safety pass. |
+| `pnpm audit --prod --audit-level=high` | dependency security gate | production dependencies | Passed; no known vulnerabilities | The reviewed production dependency graph has no known vulnerability at the configured threshold. |
+| `sdd validate dashboard --repo spaces/code/dashboard-spike --change 2026-07-14-ui-cleanup-and-reconciliation --workspace "$WORKSPACE_ROOT" --json` | scoped structural gate | active Change and affected Epics | Passed; 4 Epics, 0 errors, 12 expected warnings | Artifact structure and references are valid; warnings are retained legacy Story IDs. |
+| `git diff --check` | hygiene gate | final remediation diff | Passed | The remediation contains no whitespace/error-marker defects. |
+| Fresh-context regression rereview | independent code/coverage/truth-security review | complete remediation union | Passed | No blocking or required correctness, coverage, artifact, privacy, or security finding remains. |
 
 ## Review Bundle
 
 - Source branch/ref: `change/ui-cleanup-and-reconciliation`
-- Initial reviewed source commit: `581d480408956cea0535d6b49f1acb41505b8a03`
-- Reviewed remediation commit: `4832e7e206d821259546c17ba2503ee8c8f47159`
+- Initial reviewed source commit: `80412cddd566b78d75fe372679eb566dec6438f5`
+- Reviewed remediation commit: `344ac1392f48db65ac39f101cc4b422d967c8fb8`
 - Target branch/ref: `develop` at `40c64a292541174d206c5b7fd5d4197d991a9b5b`
 - Merge base: `40c64a292541174d206c5b7fd5d4197d991a9b5b`
-- Source-only commits through reviewed remediation: `ad27e56`, `bd58dc3`, `f30e285`, `af37b0d`, `211194f`, `581d480`, `4832e7e`
+- Source-only commits: 17, from `ad27e56` through `344ac13`
 - Target-only commits: none
-- Changed files through reviewed remediation: 30; 2,516 insertions, 557 deletions
-- Conflict check: clean; merge tree `3e12fca6a7fb78c4ab21c57703bdfff80a439f80`
-- Dirty state: retained comparison-catalog work in `README.md`, `apps/web/package.json`, `apps/web/src/comparison/`, and two `tasks.md` ledger rows; excluded from the reviewed commit and all exact-commit evidence
-- Branch policy: policy-compliant `change/` branch from `develop`; no PR, merge, push, close, or branch deletion performed
+- Changed files: 43
+- Diff stat: 7,873 insertions, 2,335 deletions
+- Conflict check: clean; merge-tree `7506dc8fc70c58654ba10a7e0e5be15de9884651`
+- Dirty state: clean at the reviewed remediation commit; the follow-up commit contains only this review/ledger record
+- Branch policy: local `change/*` branch targets `develop`; no routine remote PR is required unless requested
 
-## Discovery And Regression Rereview
+## Discovery Wave
 
-| Pass | Result | Notes |
-|---|---|---|
-| Artifact truth | Pass after safe fix | Epic dates/indexes and historical rename implementation state are current; one stale E002 historical date sentence was corrected during regression rereview. |
-| Code diff | Pass | No blocking or required implementation issue remains. |
-| Verification coverage | Pass | Exact commit is reproducible from a detached clean worktree. |
-| Security/data safety | Pass | Original destructive fixture-cleanup and source-mutation cases are covered and prevented. |
-| UI / visual identity | Pass with manual gate | Pi interactions are desktop-only; 390px evidence correctly expects the right/property/Pi sidebar to be hidden. |
-| Docs / release / PRD | Pass with separate suggestion | Public docs and changelog are current; the pre-existing editor-default direction gap remains out of scope. |
-| Integration readiness | Blocked | Textual merge is clean; manual acceptance and integration authorization remain absent. |
+| Pass | Reviewer | Result | Notes |
+|---|---|---|---|
+| Artifact truth | fresh-context truth/security pass plus main-agent reconciliation | Pass after safe fix | Removed the final retired-plan dependency and invalid future status; current Change/Epic/PRD truth agrees. |
+| Code diff | fresh-context code pass plus main-agent inspection | Pass after safe fix | Fixed stale note reads, same-note recovery, exact save responses, durable reload recovery, parser bounds/lifecycle, and mobile focus synchronization. |
+| Verification coverage | fresh-context coverage pass plus broad gates | Pass after safe fix | Added direct evidence for background parser advancement, ambient fixture-env isolation, stale/failed/retried reads, and fresh discard consent after reload failure. |
+| Security | bounded diff-scoped review | Pass | No authority expansion, secret/content leak, unsafe retry, traversal, symlink, or ambient-private-fixture regression remains. |
+| UI / visual identity | main-agent Web Interface Guidelines review plus deterministic component/browser evidence | Pass automated; manual pending | Skip navigation, semantic heading/landmark, active-tab focus loop, restrained copy, responsive focus handoff, metrics, and controls pass. |
+| Docs / release communication / PRD | fresh-context truth pass plus main-agent reconciliation | Pass | Public and private supporting truth no longer competes with current DASH-005 behavior. |
+| Integration readiness | main-agent branch/merge review | Changes requested | Merge-tree is clean and target has no source-relative drift; manual owner confirmation remains the only closeout gate. |
 
 ## Consolidated Remediation
 
-- Root causes addressed: fixture cleanup compared a narrow target but deleted a broader workspace; symlinked sources could be copied as links and indexed in place; UI evidence asserted hidden Pi controls at 390px; Epic indexes and a closed design retained stale truth.
-- Safe-fix batch: `4832e7e` adds fail-closed path checks and regression tests, corrects desktop/narrow evidence, refreshes affected Epic truth, and reconciles historical rename evidence.
-- Regression-focused rereview: code/security, UI/evidence, and artifact passes found no remaining blocking or required implementation issue after the final truth corrections.
-- Deferred or unsafe findings: Taylor's manual visual confirmation; separate PRD editor-default reconciliation; optional pre-copy target-containment defense in depth.
-- New regressions introduced by remediation: none found.
+- Root causes addressed: asynchronous reads were not source-isolated; save success trusted a response that could pair different content/version; parser projection could expand offscreen nodes and incomplete extension syntax; recovery state was not durable enough; some responsive focus and fixture-evidence paths were underspecified.
+- Safe-fix batch: abort/fail-closed/retryable reads, exact submitted write responses plus client mismatch conflict, visible-line parser clipping, incomplete wiki/embed literal guards, real ViewPlugin parser-progress evidence, persistent reload recovery with fresh discard consent, active-tab focus trapping, post-selection focus synchronization, skip navigation/heading, explicit test-only fixture override, and reconciled artifact truth.
+- Deferred or unsafe findings: browser unload cannot reliably await asynchronous autosave; the local filesystem cannot eliminate a non-cooperating external write in the final compare/rename interval.
+- Affected verification union: unit/API/editor, typecheck, production/static builds, Storybook interaction/a11y, read-only/write E2E, dependency audit, scoped SDD validation, and diff hygiene.
+- Regression-focused rereview: three fresh-context passes rechecked the final fixes; no blocking or required finding remains.
+- New regressions introduced by remediation: one mobile post-selection focus regression was caught by the broad gate, fixed, and passed focused plus full E2E reruns.
+
+## Manual UI Confirmation
+
+- Status: `pending user`
+- Dashboard route: `http://127.0.0.1:5175/`
+- Compare against Coordinator with the same representative Markdown: headings, nested emphasis, code, links, quotes, rules, ordered/unordered/task lists, frontmatter, wiki links, embeds, callouts, and Dataview/plugin syntax.
+- Confirm Source/Rendered typography and geometry, active-line syntax reveal, list/task/code readability, segmented/control grammar, Saving/Saved feedback, keyboard flush, failure Retry, conflict/Reload recovery, long-document scrolling, and desktop/900px/390px layout.
+- Expected result: Dashboard matches Coordinator's editor presentation where product context permits while retaining Dashboard title, YAML, Pi, sidebar, filesystem, and responsive-workbench behavior.
 
 ## PR / Merge Readiness
 
 - Source branch: `change/ui-cleanup-and-reconciliation`
-- Reviewed implementation commit: `4832e7e206d821259546c17ba2503ee8c8f47159`
+- Reviewed source commit: `344ac1392f48db65ac39f101cc4b422d967c8fb8`
 - Target branch: `develop`
-- Conflict check: clean at reviewed refs
-- Commit state: reviewed implementation commit clean; active worktree retains unrelated comparison work
-- PR status: no PR inspected or created
-- Merge status: not ready and not authorized while manual acceptance is pending
-
-## Required Manual Walkthrough
-
-- 1440px: 320px default panes; 260-480px resize limits; 800px editor including gutter; stable 20px ghost toggles; Folder/FolderOpen/FileText states; selected versus focused rows; borderless hierarchy.
-- Desktop states: Settings/directory dialog, no selection, raw/rendered, dirty/saving/saved/read-only/failure, title validation/collision/long names, Properties normal/empty/invalid YAML, search states, Pi disabled/unavailable/streaming/Abort, reduced motion.
-- Intermediate and 390px: right/property/Pi sidebar hiding, stacked file pane, visible interactive hit areas, fluid editor, dialogs, and no horizontal overflow.
-- Interaction feel: real pointer resize, toggle focus continuity, collapse/expand motion, and reduced-motion immediacy.
+- Conflict check: clean
+- Commit state: implementation remediation committed; review/ledger follow-up contains no application behavior
+- PR status: none; not required for routine local integration
+- Merge status: not authorized and not ready until manual UI confirmation is recorded
 
 ## Review Log
 
-- 2026-07-15: Independent review created against immutable source `f30e285`; verdict `changes-requested`.
-- 2026-07-15: `/sdd-apply` remediated the original implementation, artifact, and clean-checkout findings in `af37b0d`; evidence handoff completed through `581d480`.
-- 2026-07-15: Independent rereview found a blocking fixture path-topology/symlink safety flaw plus bounded UI-evidence and artifact-truth mismatches.
-- 2026-07-15: Safe remediation `4832e7e` passed the complete exact-commit matrix and regression rereview. Verdict remains `changes-requested` only because Taylor's manual desktop/390px confirmation is pending.
+- 2026-07-16: Fresh independent review created for the complete responsive/editor implementation; the consolidated safe-fix batch passed regression rereview and all automated gates. Verdict remains `changes-requested` only for pending owner visual confirmation.
