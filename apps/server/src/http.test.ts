@@ -768,7 +768,12 @@ describe("Dashboard API", () => {
       const content = "# Changed\n";
       const response = await fetch(`${baseUrl}/api/notes/write`, {
         method: "PUT",
-        body: JSON.stringify({ path: "Daily.md", content, expectedVersion }),
+        body: JSON.stringify({
+          path: "Daily.md",
+          content,
+          expectedVersion,
+          expectedVaultRoot: vaultRoot,
+        }),
       });
 
       expect(response.status).toBe(200);
@@ -786,12 +791,16 @@ describe("Dashboard API", () => {
     await withServer(false, async (baseUrl) => {
       const response = await fetch(`${baseUrl}/api/notes/write`, {
         method: "PUT",
-        body: JSON.stringify({ path: "Daily.md", content: "# Changed\n" }),
+        body: JSON.stringify({
+          path: "Daily.md",
+          content: "# Changed\n",
+          expectedVaultRoot: vaultRoot,
+        }),
       });
 
       expect(response.status).toBe(400);
       await expect(response.json()).resolves.toEqual({
-        error: "Expected path, content, and expectedVersion",
+        error: "Expected path, content, expectedVersion, and expectedVaultRoot",
       });
       await expect(readFile(path.join(vaultRoot, "Daily.md"), "utf8")).resolves.toBe(
         "# Daily\n\n- [ ] Review\n",
@@ -817,6 +826,7 @@ describe("Dashboard API", () => {
             path: "Daily.md",
             content: "# Local draft\n",
             expectedVersion: openedNote.version,
+            expectedVaultRoot: vaultRoot,
           }),
         });
 
@@ -846,12 +856,84 @@ describe("Dashboard API", () => {
     );
   });
 
+  it("DASH-005 R3-S10 binds stale-client reads, writes, and renames to the opened vault root", async () => {
+    const sharedSource = "# Shared source\n";
+    await Promise.all([
+      writeFile(path.join(vaultRoot, "Same.md"), sharedSource, "utf8"),
+      writeFile(path.join(otherVaultRoot, "Same.md"), sharedSource, "utf8"),
+    ]);
+
+    await withServer(false, async (baseUrl) => {
+      const openedVersion = await readNoteVersion(baseUrl, "Same.md");
+      const switchResponse = await fetch(`${baseUrl}/api/vault/root`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ path: otherVaultRoot }),
+      });
+      expect(switchResponse.status).toBe(200);
+
+      const readResponse = await fetch(
+        `${baseUrl}/api/notes/read?path=Same.md&expectedVaultRoot=${encodeURIComponent(vaultRoot)}`,
+      );
+      expect(readResponse.status).toBe(409);
+      await expect(readResponse.json()).resolves.toEqual({
+        error: "Active vault changed",
+        code: "vault_root_conflict",
+      });
+
+      const writeResponse = await fetch(`${baseUrl}/api/notes/write`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          path: "Same.md",
+          content: "# Stale client draft\n",
+          expectedVersion: openedVersion,
+          expectedVaultRoot: vaultRoot,
+        }),
+      });
+      expect(writeResponse.status).toBe(409);
+      await expect(writeResponse.json()).resolves.toEqual({
+        error: "Active vault changed",
+        code: "vault_root_conflict",
+      });
+
+      const renameResponse = await fetch(`${baseUrl}/api/notes/rename`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          path: "Same.md",
+          title: "Stale Rename",
+          expectedVaultRoot: vaultRoot,
+        }),
+      });
+      expect(renameResponse.status).toBe(409);
+      await expect(renameResponse.json()).resolves.toEqual({
+        error: "Active vault changed",
+        code: "vault_root_conflict",
+      });
+
+      await expect(readFile(path.join(vaultRoot, "Same.md"), "utf8")).resolves.toBe(
+        sharedSource,
+      );
+      await expect(readFile(path.join(otherVaultRoot, "Same.md"), "utf8")).resolves.toBe(
+        sharedSource,
+      );
+      await expect(stat(path.join(vaultRoot, "Stale Rename.md"))).rejects.toThrow();
+      await expect(stat(path.join(otherVaultRoot, "Stale Rename.md"))).rejects.toThrow();
+    });
+  });
+
   it("DASH-008 R3-S1 refreshes the index after API writes", async () => {
     await withServer(false, async (baseUrl) => {
       const expectedVersion = await readNoteVersion(baseUrl, "Daily.md");
       await fetch(`${baseUrl}/api/notes/write`, {
         method: "PUT",
-        body: JSON.stringify({ path: "Daily.md", content: "# Changed\n", expectedVersion }),
+        body: JSON.stringify({
+          path: "Daily.md",
+          content: "# Changed\n",
+          expectedVersion,
+          expectedVaultRoot: vaultRoot,
+        }),
       });
 
       await expect(getDashboardIndexedFiles(vaultRoot)).resolves.toMatchObject([
@@ -870,7 +952,12 @@ describe("Dashboard API", () => {
         const expectedVersion = await readNoteVersion(baseUrl, "Daily.md");
         const response = await fetch(`${baseUrl}/api/notes/write`, {
           method: "PUT",
-          body: JSON.stringify({ path: "Daily.md", content: "# Changed\n", expectedVersion }),
+          body: JSON.stringify({
+            path: "Daily.md",
+            content: "# Changed\n",
+            expectedVersion,
+            expectedVaultRoot: vaultRoot,
+          }),
         });
 
         expect(response.status).toBe(200);
@@ -901,7 +988,11 @@ describe("Dashboard API", () => {
     await withServer(true, async (baseUrl) => {
       const response = await fetch(`${baseUrl}/api/notes/rename`, {
         method: "PUT",
-        body: JSON.stringify({ path: "Daily.md", title: "Renamed Daily" }),
+        body: JSON.stringify({
+          path: "Daily.md",
+          title: "Renamed Daily",
+          expectedVaultRoot: vaultRoot,
+        }),
       });
 
       expect(response.status).toBe(403);
@@ -915,7 +1006,11 @@ describe("Dashboard API", () => {
     await withServer(false, async (baseUrl) => {
       const response = await fetch(`${baseUrl}/api/notes/rename`, {
         method: "PUT",
-        body: JSON.stringify({ path: "Daily.md", title: "Renamed Daily" }),
+        body: JSON.stringify({
+          path: "Daily.md",
+          title: "Renamed Daily",
+          expectedVaultRoot: vaultRoot,
+        }),
       });
 
       expect(response.status).toBe(200);
@@ -936,7 +1031,11 @@ describe("Dashboard API", () => {
     await withServer(false, async (baseUrl) => {
       const response = await fetch(`${baseUrl}/api/notes/rename`, {
         method: "PUT",
-        body: JSON.stringify({ path: "Daily.md", title: "Renamed Daily" }),
+        body: JSON.stringify({
+          path: "Daily.md",
+          title: "Renamed Daily",
+          expectedVaultRoot: vaultRoot,
+        }),
       });
 
       expect(response.status).toBe(200);
@@ -952,7 +1051,11 @@ describe("Dashboard API", () => {
     await withServer(false, async (baseUrl) => {
       const response = await fetch(`${baseUrl}/api/notes/rename`, {
         method: "PUT",
-        body: JSON.stringify({ path: "Daily.md", title: "Existing" }),
+        body: JSON.stringify({
+          path: "Daily.md",
+          title: "Existing",
+          expectedVaultRoot: vaultRoot,
+        }),
       });
 
       expect(response.status).toBe(400);
@@ -1024,6 +1127,7 @@ describe("Dashboard API", () => {
           path: ".dashboard/Internal.md",
           content: "# Changed\n",
           expectedVersion: "irrelevant",
+          expectedVaultRoot: vaultRoot,
         }),
       });
       expect(writeResponse.status).toBe(400);
@@ -1033,7 +1137,11 @@ describe("Dashboard API", () => {
 
       const renameResponse = await fetch(`${baseUrl}/api/notes/rename`, {
         method: "PUT",
-        body: JSON.stringify({ path: ".dashboard/Internal.md", title: "Changed" }),
+        body: JSON.stringify({
+          path: ".dashboard/Internal.md",
+          title: "Changed",
+          expectedVaultRoot: vaultRoot,
+        }),
       });
       expect(renameResponse.status).toBe(400);
       await expect(renameResponse.json()).resolves.toMatchObject({

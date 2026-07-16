@@ -121,7 +121,7 @@ test.describe("Dashboard fixture vault", () => {
       releaseDashboardRead = resolve;
     });
 
-    await page.route("**/api/notes/read?path=Dashboard.md", async (route) => {
+    await page.route("**/api/notes/read?path=Dashboard.md*", async (route) => {
       markDashboardReadStarted();
       await dashboardReadGate;
       await route.fulfill({ response: dashboardResponse }).catch(() => undefined);
@@ -152,7 +152,7 @@ test.describe("Dashboard fixture vault", () => {
     await expect(page.getByLabel("Note title")).toHaveValue("Dashboard");
 
     let todayReadAttempts = 0;
-    await page.route("**/api/notes/read?path=Today.md", async (route) => {
+    await page.route("**/api/notes/read?path=Today.md*", async (route) => {
       todayReadAttempts += 1;
       if (todayReadAttempts === 1) {
         await route.fulfill({
@@ -381,6 +381,7 @@ test.describe("Dashboard fixture vault", () => {
     await expect(page.getByRole("button", { name: "Open Context" })).toBeVisible();
     await expect(page.getByRole("dialog", { name: "Files" })).toBeHidden();
     await expect(page.getByRole("dialog", { name: "Context" })).toBeHidden();
+    await expect(page.getByRole("button", { name: "Close supporting panel" })).toHaveCount(0);
 
     await page.setViewportSize({ width: 390, height: 844 });
     await expect(fileBrowser).toBeHidden();
@@ -389,15 +390,18 @@ test.describe("Dashboard fixture vault", () => {
 
     const drawerTrigger = page.getByRole("button", { name: "Open supporting panels" });
     await expect(drawerTrigger).toBeVisible();
+    await expect(page.getByRole("button", { name: "Close supporting panels" })).toHaveCount(0);
     await drawerTrigger.click();
     const drawer = page.getByRole("dialog", { name: "Supporting panels" });
     await expect(drawer).toBeVisible();
     await expect(drawer.getByRole("tab", { name: "Files" })).toHaveAttribute("aria-selected", "true");
     await expect(drawer.getByRole("navigation", { name: "Markdown notes" })).toBeVisible();
     await expect(drawer.getByRole("button", { name: "Collapse file browser" })).toBeHidden();
+    await expect(page.getByRole("button", { name: "Close supporting panels" })).toHaveCount(2);
 
     await drawer.getByRole("button", { name: "Close supporting panels" }).click();
     await expect(drawer).toBeHidden();
+    await expect(page.getByRole("button", { name: "Close supporting panels" })).toHaveCount(0);
     await drawerTrigger.click();
     await page.locator(".mobile-drawer-scrim").click({ position: { x: 380, y: 400 } });
     await expect(drawer).toBeHidden();
@@ -430,18 +434,21 @@ test.describe("Dashboard fixture vault", () => {
     await expect(editor).toBeVisible();
     await expect(filesTrigger).toBeVisible();
     await expect(contextTrigger).toBeVisible();
+    await expect(page.getByRole("button", { name: "Close supporting panel" })).toHaveCount(0);
 
     await filesTrigger.click();
     const filesOverlay = page.getByRole("dialog", { name: "Files" });
     const contextOverlay = page.getByRole("dialog", { name: "Context" });
     await expect(filesOverlay).toBeVisible();
     await expect(contextOverlay).toBeHidden();
+    await expect(page.getByRole("button", { name: "Close supporting panel" })).toHaveCount(1);
     await expect(filesOverlay.getByRole("button", { name: "Close Files" })).toBeFocused();
     await expect(page.locator("main")).toHaveAttribute("inert", "");
     await expect.poll(async () => Math.round((await filesOverlay.boundingBox())?.x ?? -1)).toBe(0);
     await expect(filesOverlay.getByRole("navigation", { name: "Markdown notes" })).toBeVisible();
     await filesOverlay.getByRole("button", { name: "Close Files" }).click();
     await expect(filesOverlay).toBeHidden();
+    await expect(page.getByRole("button", { name: "Close supporting panel" })).toHaveCount(0);
     await expect(page.locator("main")).not.toHaveAttribute("inert", "");
     await expect(filesTrigger).toBeFocused();
 
@@ -1489,7 +1496,14 @@ test.describe("Dashboard fixture vault", () => {
   });
 
   test("Cmd or Ctrl S flushes the same pending versioned autosave operation @write", async ({ page }) => {
-    let writePayload: { path?: string; content?: string; expectedVersion?: string } | undefined;
+    let writePayload:
+      | {
+          path?: string;
+          content?: string;
+          expectedVersion?: string;
+          expectedVaultRoot?: string;
+        }
+      | undefined;
     let writeRequests = 0;
     let releaseWrite!: () => void;
     const writeGate = new Promise<void>((resolve) => {
@@ -1524,6 +1538,7 @@ test.describe("Dashboard fixture vault", () => {
       content: "# Keyboard save\n\nExact source.\n",
     });
     expect(writePayload?.expectedVersion).toMatch(/^[a-f0-9]{64}$/);
+    expect(writePayload?.expectedVaultRoot).toBe(fixtureVaultPath);
     await expect(page.getByRole("button", { name: "Save" })).toHaveCount(0);
     await page.keyboard.press(process.platform === "darwin" ? "Meta+s" : "Control+s");
     expect(writeRequests).toBe(1);
@@ -1565,6 +1580,52 @@ test.describe("Dashboard fixture vault", () => {
     expect(payloads[0]?.content).toBe("# First autosave generation\n");
     expect(payloads[1]?.content).toContain("Newer queued generation");
     expect(payloads[1]?.expectedVersion).not.toBe(payloads[0]?.expectedVersion);
+  });
+
+  test("rejects a stale-tab autosave after another tab switches the active vault root @write", async ({
+    page,
+    context,
+  }) => {
+    const sharedSource = "# Shared source\n";
+    const primaryFile = path.join(fixtureVaultPath, "Same.md");
+    const alternateFile = path.join(fixtureAlternateVaultPath, "Same.md");
+    fs.writeFileSync(primaryFile, sharedSource, "utf8");
+    fs.writeFileSync(alternateFile, sharedSource, "utf8");
+    const secondPage = await context.newPage();
+
+    try {
+      await page.goto("/");
+      await page
+        .getByRole("navigation", { name: "Markdown notes" })
+        .getByRole("button", { name: /Same\.md/ })
+        .click();
+      await secondPage.goto("/");
+
+      const switchStatus = await secondPage.evaluate(async (nextRoot) => {
+        const response = await fetch("/api/vault/root", {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ path: nextRoot }),
+        });
+        return response.status;
+      }, fixtureAlternateVaultPath);
+      expect(switchStatus).toBe(200);
+
+      await replaceEditorSource(page, "# Stale tab draft\n");
+      await page.keyboard.press(process.platform === "darwin" ? "Meta+s" : "Control+s");
+
+      await expect(page.getByRole("alert")).toContainText(
+        "Active directory changed. Your draft is retained.",
+      );
+      await expect(page.getByLabel("Rendered Markdown source")).toContainText("Stale tab draft");
+      expect(fs.readFileSync(primaryFile, "utf8")).toBe(sharedSource);
+      expect(fs.readFileSync(alternateFile, "utf8")).toBe(sharedSource);
+    } finally {
+      await page.request.put("/api/vault/root", { data: { path: fixtureVaultPath } });
+      await secondPage.close();
+      fs.rmSync(primaryFile, { force: true });
+      fs.rmSync(alternateFile, { force: true });
+    }
   });
 
   test("waits for an in-flight autosave before navigating @write", async ({ page }) => {
@@ -1695,7 +1756,7 @@ test.describe("Dashboard fixture vault", () => {
     await expect(page.getByRole("button", { name: "Reload source" })).toBeVisible();
 
     let readAttempts = 0;
-    await page.route("**/api/notes/read?path=Dashboard.md", async (route) => {
+    await page.route("**/api/notes/read?path=Dashboard.md*", async (route) => {
       readAttempts += 1;
       if (readAttempts === 1) {
         await route.fulfill({
@@ -2012,6 +2073,32 @@ test.describe("Dashboard fixture vault", () => {
     await page.getByRole("dialog", { name: "Unsaved Changes" }).getByRole("button", { name: "Discard Changes" }).click();
     await expect(page.locator(".cm-content")).not.toContainText("Search guard draft");
     await expect(page.getByLabel("Note title")).toHaveValue("Today");
+  });
+
+  test("flushes a writable draft before selecting a search result @write", async ({ page }) => {
+    const dashboardFile = path.join(fixtureVaultPath, "Dashboard.md");
+    const originalSource = fs.readFileSync(dashboardFile, "utf8");
+    const savedDraft = `# Search transition ${Date.now()}\n`;
+
+    try {
+      await page.goto("/");
+      await page
+        .getByRole("navigation", { name: "Markdown notes" })
+        .getByRole("button", { name: /Dashboard\.md/ })
+        .click();
+      await replaceEditorSource(page, savedDraft);
+      await page.getByLabel("Search Files").fill("beta");
+      await page
+        .getByRole("navigation", { name: "Search results" })
+        .getByRole("button", { name: /^beta Areas\/beta\.md/ })
+        .click();
+
+      await expect(page.getByRole("dialog", { name: "Unsaved Changes" })).toHaveCount(0);
+      await expect(page.getByLabel("Note title")).toHaveValue("beta");
+      expect(fs.readFileSync(dashboardFile, "utf8")).toBe(savedDraft);
+    } finally {
+      fs.writeFileSync(dashboardFile, originalSource, "utf8");
+    }
   });
 
   test("protects unsaved edits when refreshing or changing directory", async ({ page }) => {

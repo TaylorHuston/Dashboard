@@ -9,6 +9,7 @@ import {
 function source(overrides: Partial<AutosaveSource> = {}): AutosaveSource {
   return {
     identity: "vault:note.md",
+    vaultRoot: "/vault",
     path: "note.md",
     content: "original",
     version: "version-1",
@@ -55,6 +56,7 @@ describe("autosave coordinator", () => {
     expect(write).toHaveBeenCalledOnce();
     expect(write).toHaveBeenCalledWith({
       sourceIdentity: "vault:note.md",
+      expectedVaultRoot: "/vault",
       path: "note.md",
       content: "latest **exact** draft",
       expectedVersion: "version-1",

@@ -10,6 +10,7 @@ export type AutosaveStatus =
 
 export interface AutosaveSource {
   identity: string;
+  vaultRoot: string;
   path: string;
   content: string;
   version: string;
@@ -18,6 +19,7 @@ export interface AutosaveSource {
 
 export interface AutosaveWriteRequest {
   sourceIdentity: string;
+  expectedVaultRoot: string;
   path: string;
   content: string;
   expectedVersion: string;
@@ -36,6 +38,7 @@ export type AutosaveWriteResult<TSaved extends AutosaveSavedSource = AutosaveSav
 
 export interface AutosaveSnapshot {
   sourceIdentity: string | null;
+  vaultRoot: string | null;
   path: string | null;
   draft: string;
   baseline: string;
@@ -92,6 +95,7 @@ export function createAutosaveCoordinator<
   function getSnapshot(): AutosaveSnapshot {
     return {
       sourceIdentity: source?.identity ?? null,
+      vaultRoot: source?.vaultRoot ?? null,
       path: source?.path ?? null,
       draft,
       baseline,
@@ -169,6 +173,7 @@ export function createAutosaveCoordinator<
     const epoch = sourceEpoch;
     const request: AutosaveWriteRequest = {
       sourceIdentity: source.identity,
+      expectedVaultRoot: source.vaultRoot,
       path: source.path,
       content: draft,
       expectedVersion: source.version,

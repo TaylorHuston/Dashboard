@@ -141,6 +141,14 @@ interface PendingSelectedNoteState {
   saveMessage: string;
 }
 
+interface ReloadSourceContext {
+  note: MarkdownNote;
+  vaultRoot: string;
+  sourceIdentity: string;
+  draft: string;
+  savedContent: string;
+}
+
 const focusableSelector = [
   "button:not([disabled])",
   "input:not([disabled])",
@@ -376,13 +384,20 @@ export function App() {
               path: request.path,
               content: request.content,
               expectedVersion: request.expectedVersion,
+              expectedVaultRoot: request.expectedVaultRoot,
             }),
           });
 
           if (response.status === 409) {
+            const conflict = (await response.json().catch(() => null)) as {
+              code?: string;
+            } | null;
             return {
               kind: "conflict",
-              message: "Source changed externally. Your draft is retained.",
+              message:
+                conflict?.code === "vault_root_conflict"
+                  ? "Active directory changed. Your draft is retained."
+                  : "Source changed externally. Your draft is retained.",
             };
           }
           if (!response.ok) {
@@ -976,10 +991,11 @@ export function App() {
   }, [chatMessages.length, isPiChatEnabled, latestChatMessageContent]);
 
   useEffect(() => {
-    if (!selectedPath) {
+    if (!selectedPath || !summary?.vaultRoot) {
       return;
     }
 
+    const requestedRoot = summary.vaultRoot;
     const pendingNoteState = pendingSelectedNoteState.current;
     if (pendingNoteState?.note.path === selectedPath) {
       pendingSelectedNoteState.current = null;
@@ -989,6 +1005,7 @@ export function App() {
         autosaveCoordinator.getSnapshot().sourceIdentity ?? editorSourceIdentity;
       autosaveCoordinator.open({
         identity: retainedIdentity,
+        vaultRoot: autosaveCoordinator.getSnapshot().vaultRoot ?? requestedRoot,
         path: pendingNoteState.note.path,
         content: pendingNoteState.savedContent,
         version: pendingNoteState.note.version,
@@ -1005,7 +1022,6 @@ export function App() {
     const controller = new AbortController();
     sourceReadControllerRef.current = controller;
     const requestedPath = selectedPath;
-    const requestedRoot = summary?.vaultRoot ?? "vault";
     reloadRecoveryRequiredRef.current = false;
     setSelectedNote(null);
     setEditorSourceIdentity("no-note");
@@ -1014,9 +1030,10 @@ export function App() {
     setRenameState("idle");
     setRenameMessage("");
 
-    getJson<MarkdownNote>(`/api/notes/read?path=${encodeURIComponent(requestedPath)}`, {
-      signal: controller.signal,
-    })
+    getJson<MarkdownNote>(
+      `/api/notes/read?path=${encodeURIComponent(requestedPath)}&expectedVaultRoot=${encodeURIComponent(requestedRoot)}`,
+      { signal: controller.signal },
+    )
       .then((note) => {
         if (controller.signal.aborted) {
           return;
@@ -1026,6 +1043,7 @@ export function App() {
         setEditorSourceIdentity(sourceIdentity);
         autosaveCoordinator.open({
           identity: sourceIdentity,
+          vaultRoot: requestedRoot,
           path: note.path,
           content: note.content,
           version: note.version,
@@ -1451,10 +1469,18 @@ export function App() {
     setRenameMessage("Renaming…");
 
     try {
+      const expectedVaultRoot = autosaveCoordinator.getSnapshot().vaultRoot;
+      if (!expectedVaultRoot) {
+        throw new Error("Opened note authority is unavailable. Reload the source.");
+      }
       const response = await fetch("/api/notes/rename", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ path: selectedNote.path, title: nextTitle }),
+        body: JSON.stringify({
+          path: selectedNote.path,
+          title: nextTitle,
+          expectedVaultRoot,
+        }),
       });
 
       if (!response.ok) {
@@ -1540,19 +1566,15 @@ export function App() {
     requestSourceReload();
   }
 
-  async function reloadSelectedSource() {
-    if (!selectedNote) {
-      return;
-    }
-
+  async function reloadSelectedSource(context: ReloadSourceContext) {
     sourceReadControllerRef.current?.abort();
     const controller = new AbortController();
     sourceReadControllerRef.current = controller;
-    const requestedPath = selectedNote.path;
+    const requestedPath = context.note.path;
 
     try {
       const note = await getJson<MarkdownNote>(
-        `/api/notes/read?path=${encodeURIComponent(requestedPath)}`,
+        `/api/notes/read?path=${encodeURIComponent(requestedPath)}&expectedVaultRoot=${encodeURIComponent(context.vaultRoot)}`,
         { signal: controller.signal },
       );
       if (controller.signal.aborted) {
@@ -1561,7 +1583,8 @@ export function App() {
       reloadRecoveryRequiredRef.current = false;
       setSelectedNote(note);
       autosaveCoordinator.open({
-        identity: editorSourceIdentity,
+        identity: context.sourceIdentity,
+        vaultRoot: context.vaultRoot,
         path: note.path,
         content: note.content,
         version: note.version,
@@ -1576,14 +1599,15 @@ export function App() {
       }
       reloadRecoveryRequiredRef.current = true;
       autosaveCoordinator.open({
-        identity: editorSourceIdentity,
-        path: selectedNote.path,
-        content: savedContent,
-        version: selectedNote.version,
+        identity: context.sourceIdentity,
+        vaultRoot: context.vaultRoot,
+        path: context.note.path,
+        content: context.savedContent,
+        version: context.note.version,
         eligibility: "unavailable",
       });
-      if (draft !== savedContent) {
-        autosaveCoordinator.edit(draft);
+      if (context.draft !== context.savedContent) {
+        autosaveCoordinator.edit(context.draft);
       }
       setSaveState("error");
       setSaveMessage(errorMessage(currentError, "Failed to reload note"));
@@ -1595,7 +1619,21 @@ export function App() {
   }
 
   function requestSourceReload() {
-    requestDraftDiscard("reload the source from disk", reloadSelectedSource);
+    const snapshot = autosaveCoordinator.getSnapshot();
+    if (!selectedNote || !snapshot.vaultRoot) {
+      setSaveState("error");
+      setSaveMessage("Opened note authority is unavailable. Reload the directory.");
+      return;
+    }
+
+    const context: ReloadSourceContext = {
+      note: selectedNote,
+      vaultRoot: snapshot.vaultRoot,
+      sourceIdentity: snapshot.sourceIdentity ?? editorSourceIdentity,
+      draft: snapshot.draft,
+      savedContent: snapshot.baseline,
+    };
+    requestDraftDiscard("reload the source from disk", () => reloadSelectedSource(context));
   }
 
   async function setPiChatEnabled(enabled: boolean) {
@@ -1973,6 +2011,8 @@ export function App() {
         className="intermediate-overlay-scrim"
         data-state={intermediateOverlay ? "open" : "closed"}
         aria-label="Close supporting panel"
+        aria-hidden={intermediateOverlay === null}
+        disabled={intermediateOverlay === null}
         tabIndex={-1}
         onClick={() => closeIntermediateOverlay()}
       />
@@ -1996,6 +2036,8 @@ export function App() {
         className="mobile-drawer-scrim"
         data-state={isMobileDrawerOpen ? "open" : "closed"}
         aria-label="Close supporting panels"
+        aria-hidden={!isMobileDrawerOpen}
+        disabled={!isMobileDrawerOpen}
         tabIndex={-1}
         onClick={() => closeMobileDrawer()}
       />

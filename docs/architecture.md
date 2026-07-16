@@ -31,8 +31,8 @@ Dashboard is a local-first web workbench for Markdown directories, including Obs
 - Validate and confine all paths before reading, writing, renaming, indexing, or switching roots.
 - Preserve Markdown, YAML frontmatter, wiki links, embeds, Dataview blocks, and Tasks syntax.
 - Keep Source and Rendered as presentation modes over the same exact persistent CodeMirror document; Rendered is source-preserving Live Preview, and filesystem and HTTP authority remain outside the editor component.
-- Keep the parent-owned autosave coordinator framework-free: debounce eligible edits for about 750ms, capture source identity/path/version/content/generation per request, allow one in-flight write per source, queue newer generations, and pause for explicit Retry or conflict Reload recovery.
-- Require the opened source version for note autosaves, serialize Dashboard save/rename operations by path, and compare again immediately before atomic replacement so ordinary external edits produce a recoverable conflict.
+- Keep the parent-owned autosave coordinator framework-free: debounce eligible edits for about 750ms, capture source identity/opened root/path/version/content/generation per request, allow one in-flight write per source, queue newer generations, and pause for explicit Retry or conflict Reload recovery.
+- Require the opened root and source version for note autosaves, require the opened root for title renames, serialize Dashboard save/rename operations by path, and compare again immediately before atomic replacement so ordinary external edits or another tab's root switch produce a recoverable conflict instead of redirecting a mutation.
 - Keep read-only mode authoritative for every write path.
 - Do not treat `.dashboard/index.sqlite` as canonical note content.
 

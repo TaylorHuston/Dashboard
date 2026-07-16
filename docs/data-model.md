@@ -30,7 +30,7 @@ Dashboard works with local Markdown files and app-owned local state. Markdown re
 ## Note Write Concurrency
 
 - A note read returns the exact source plus its opaque content version.
-- A note write requires the version that was opened. Vault-core serializes same-path save/rename operations, compares the current version again immediately before replacement, and rejects detected stale writes without changing the file or refreshing the derived index.
+- A note write requires the version and directory root that were opened; title rename requires the same opened-root authority. The local API captures the accepted root before asynchronous work so another tab's root switch cannot redirect an operation. Vault-core serializes same-path save/rename operations, compares the current version again immediately before replacement, and rejects detected stale writes without changing the file or refreshing the derived index.
 - Successful writes use same-directory atomic replacement, preserve the existing file mode, and return the new content version.
 - Conflict recovery is explicit: the browser retains its local draft until the user confirms reloading canonical source.
 - The local filesystem has no cross-process atomic compare-and-swap primitive honored by arbitrary editors. A non-cooperating process that writes in the final interval between Dashboard's last comparison and atomic rename is a residual race; same-process Dashboard operations are serialized, and normal external edits completed before the final comparison are rejected.

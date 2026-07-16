@@ -508,14 +508,27 @@ async function routeRequest(
 
   if (request.method === "GET" && url.pathname === "/api/notes/read") {
     const notePath = url.searchParams.get("path");
+    const expectedVaultRoot = url.searchParams.get("expectedVaultRoot");
 
     if (!notePath) {
       sendJson(response, { status: 400, body: { error: "Missing note path" } });
       return;
     }
 
+    const requestVaultRoot = state.vaultRoot;
+    if (expectedVaultRoot && expectedVaultRoot !== requestVaultRoot) {
+      sendJson(response, {
+        status: 409,
+        body: {
+          error: "Active vault changed",
+          code: "vault_root_conflict",
+        },
+      });
+      return;
+    }
+
     try {
-      sendJson(response, { body: await readMarkdownNote(state.vaultRoot, notePath) });
+      sendJson(response, { body: await readMarkdownNote(requestVaultRoot, notePath) });
     } catch (error) {
       const message = error instanceof Error ? error.message : "Failed to read note";
       sendJson(response, { status: 400, body: { error: message } });
@@ -533,32 +546,50 @@ async function routeRequest(
       path?: string;
       content?: string;
       expectedVersion?: string;
+      expectedVaultRoot?: string;
     };
 
     if (
       !payload.path ||
       typeof payload.content !== "string" ||
-      typeof payload.expectedVersion !== "string"
+      typeof payload.expectedVersion !== "string" ||
+      typeof payload.expectedVaultRoot !== "string"
     ) {
       sendJson(response, {
         status: 400,
-        body: { error: "Expected path, content, and expectedVersion" },
+        body: { error: "Expected path, content, expectedVersion, and expectedVaultRoot" },
+      });
+      return;
+    }
+
+    const requestVaultRoot = state.vaultRoot;
+    if (payload.expectedVaultRoot !== requestVaultRoot) {
+      sendJson(response, {
+        status: 409,
+        body: {
+          error: "Active vault changed",
+          code: "vault_root_conflict",
+        },
       });
       return;
     }
 
     try {
       const note = await writeMarkdownNote(
-        state.vaultRoot,
+        requestVaultRoot,
         payload.path,
         payload.content,
         payload.expectedVersion,
       );
       try {
-        await index.refreshEntry(state.vaultRoot, note.path);
-        state.indexNeedsReconciliation = false;
+        await index.refreshEntry(requestVaultRoot, note.path);
+        if (state.vaultRoot === requestVaultRoot) {
+          state.indexNeedsReconciliation = false;
+        }
       } catch {
-        state.indexNeedsReconciliation = true;
+        if (state.vaultRoot === requestVaultRoot) {
+          state.indexNeedsReconciliation = true;
+        }
       }
       sendJson(response, { body: note });
     } catch (error) {
@@ -587,21 +618,48 @@ async function routeRequest(
       return;
     }
 
-    const payload = JSON.parse(await readBody(request)) as { path?: string; title?: string };
+    const payload = JSON.parse(await readBody(request)) as {
+      path?: string;
+      title?: string;
+      expectedVaultRoot?: string;
+    };
 
-    if (!payload.path || typeof payload.title !== "string") {
-      sendJson(response, { status: 400, body: { error: "Expected path and title" } });
+    if (
+      !payload.path ||
+      typeof payload.title !== "string" ||
+      typeof payload.expectedVaultRoot !== "string"
+    ) {
+      sendJson(response, {
+        status: 400,
+        body: { error: "Expected path, title, and expectedVaultRoot" },
+      });
+      return;
+    }
+
+    const requestVaultRoot = state.vaultRoot;
+    if (payload.expectedVaultRoot !== requestVaultRoot) {
+      sendJson(response, {
+        status: 409,
+        body: {
+          error: "Active vault changed",
+          code: "vault_root_conflict",
+        },
+      });
       return;
     }
 
     try {
-      const note = await renameMarkdownNote(state.vaultRoot, payload.path, payload.title);
+      const note = await renameMarkdownNote(requestVaultRoot, payload.path, payload.title);
       try {
-        await index.refreshEntry(state.vaultRoot, payload.path);
-        await index.refreshEntry(state.vaultRoot, note.path);
-        state.indexNeedsReconciliation = false;
+        await index.refreshEntry(requestVaultRoot, payload.path);
+        await index.refreshEntry(requestVaultRoot, note.path);
+        if (state.vaultRoot === requestVaultRoot) {
+          state.indexNeedsReconciliation = false;
+        }
       } catch {
-        state.indexNeedsReconciliation = true;
+        if (state.vaultRoot === requestVaultRoot) {
+          state.indexNeedsReconciliation = true;
+        }
       }
       sendJson(response, { body: note });
     } catch (error) {

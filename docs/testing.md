@@ -26,7 +26,7 @@ pnpm test:e2e:write
 | `pnpm test:storybook` | Production-component stories, fixture-backed interactions, and automated accessibility checks. |
 | `pnpm build-storybook` | Static Storybook configuration and bundle integrity. |
 | `pnpm test:e2e` | Fixture-backed browser behavior that should avoid writes. |
-| `pnpm test:e2e:write` | Intentional write-path coverage for autosave timing/flush, queued generations, Retry, external-edit conflict/reload, transitions, rename, and app-state behavior. |
+| `pnpm test:e2e:write` | Intentional write-path coverage for autosave timing/flush, queued generations, Retry, external-edit and cross-root stale-tab conflicts, transitions, rename, writable search-result navigation, and app-state behavior. |
 
 ## Fixtures And Write Safety
 

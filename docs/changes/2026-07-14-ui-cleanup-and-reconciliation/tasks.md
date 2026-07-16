@@ -5,11 +5,11 @@ status: in_review
 
 ## Resume Here
 
-- Last completed action: committed the complete independent-review safe-fix batch as Dashboard implementation commit `344ac13`, committed supporting vault plan truth as `3dd48086c`, and recorded the current `changes-requested` review verdict
-- Next action: collect and record side-by-side desktop/900px/390px owner confirmation before any close or merge action
-- Active branch/ref: `change/ui-cleanup-and-reconciliation`; immutable reviewed implementation commit `344ac13`; this review/ledger follow-up commit contains no application behavior; vault supporting truth at `3dd48086c`
-- Expected dirty files: none after the review-record commit; unrelated vault day-log/business work remains outside this repository and scope, and Coordinator remains read-only and untouched
-- Last passing checks: unit/API/editor 135, typecheck, production/static Storybook builds, 31 Storybook interaction/a11y tests, read-only E2E 39, write E2E 14, production audit, scoped SDD validation (4 Epics, 0 errors, 12 expected legacy-ID warnings), and `git diff --check`; only the existing Vite chunk advisory remains
+- Last completed action: remediated the current independent-review findings, including opened-root operation binding, discard-safe conflict reload, closed-scrim accessibility, search-transition evidence, and supporting artifact truth
+- Next action: commit the scoped remediation, refresh the immutable review record, then collect side-by-side desktop/900px/390px owner confirmation before any close or merge action
+- Active branch/ref: `change/ui-cleanup-and-reconciliation`; pre-remediation review-record HEAD `7670592`; Coordinator remains read-only and untouched
+- Expected dirty files: the scoped Dashboard remediation plus the separately scoped retired-plan truth update in the vault; unrelated vault day-log/business work remains outside this repository and scope
+- Last passing checks: unit/API/editor 136, typecheck, production/static Storybook builds, 31 Storybook interaction/a11y tests, read-only E2E 39, write E2E 16, production audit, and `git diff --check`; scoped SDD validation will be rerun after final artifact reconciliation
 - Known blockers: side-by-side owner confirmation remains the only closeout gate; the documented non-cooperating external-writer compare/rename interval and browser-unload limitation remain accepted residuals
 
 ## Task Checklist
@@ -39,7 +39,7 @@ status: in_review
 - [x] 3.4 Reconcile `DASH-E001/DASH-001`, `DASH-002`, and `DASH-010`: directory dialog, file tree, search entry, Settings hierarchy, and their focus/selected/disabled/error states.
 - [x] 3.5 Reconcile `DASH-E001/DASH-004`, `DASH-005`, and `DASH-006`: mode controls, editor/empty states, save lifecycle, title editing, validation, read-only, and long-name presentation.
 - [x] 3.6 Reconcile `DASH-E002/DASH-003`, `DASH-E003/DASH-009`, and `DASH-E004/DASH-011`: property, search-result, and Pi chat state presentation.
-- [x] 3.7 Preserve existing feature workflows, route/payload shapes, state transitions, desktop/intermediate pane order, breakpoints, the resize/collapse persistence mechanism and root scoping, and filesystem safety; the accepted 320px defaults and 260-480px normalization bounds are intentional. This completed visual-slice constraint is superseded only for the note read/write version contract by section 10.
+- [x] 3.7 Preserve existing feature workflows, route paths, state transitions, desktop/intermediate pane order, breakpoints, the resize/collapse persistence mechanism and filesystem safety; the accepted 320px defaults and 260-480px normalization bounds are intentional. This completed visual-slice constraint is superseded for the note version contract by section 10 and for opened-root guards on note reads/writes/renames by section 14.
 - [x] 3.8 Update affected Epic Scenario clauses, `Implemented By`, scenario-mapped `Verified By`, and real `Verification Gaps` after the production UI is reconciled.
 - [x] 3.9 Update `CHANGELOG.md` under `Unreleased / Changed` with a concise user-facing summary.
 
@@ -143,6 +143,16 @@ status: in_review
 - [x] 13.6 Reconcile supporting planned-Change truth, run the complete unit/type/build/Storybook/read-write E2E/audit/SDD/hygiene gate wave, and regression-rereview the final diff.
 - [x] 13.7 Commit the safe remediation, update the immutable review record and task ledger, and leave only owner side-by-side confirmation blocking closeout.
 
+### 14. Opened-Root And Accessibility Review Remediation
+
+- [x] 14.1 Reproduce the stale-tab cross-root overwrite case in which two active roots contain the same relative path and exact source version.
+- [x] 14.2 Bind browser note reads, autosave writes, conflict reloads, and title renames to the root captured when the source opened; reject a changed server root with a content-free 409 while retaining the local draft.
+- [x] 14.3 Preserve opened-root authority through accepted discard/reload recovery, including a failed reload followed by edited-draft Retry.
+- [x] 14.4 Remove closed intermediate/mobile scrims from the accessibility tree while preserving their open-state dismissal semantics and touch targets.
+- [x] 14.5 Reconcile writable search-result transition truth, stale review/evidence counts, Coordinator-independent product boundaries, and the retired private save-plan record.
+- [x] 14.6 Add server, coordinator, and deterministic browser coverage for cross-root reads/writes/renames, keyboard-save root payloads, stale-tab conflicts, closed scrims, writable search transitions, and conflict reload recovery.
+- [x] 14.7 Run the complete unit/type/build/Storybook/read-write E2E/audit/SDD/hygiene gate wave, commit the safe remediation, and leave only owner side-by-side confirmation blocking closeout.
+
 ## Implementation Ledger
 
 | Date | Slice | Agent / Guidance | Files / Areas | Result | Commit / Ref |
@@ -182,6 +192,7 @@ status: in_review
 | 2026-07-16 | Acceptance-remediation replan | main agent using `/sdd-change --replan`, current Dashboard/Coordinator source comparison, shared visual guidance, and owner feedback | proposal/design/tasks plus planned apply reconciliation for CSS/components/tests, `DASH-E001`, style guide, PRD, and private planned Change | Corrected the accepted effective Source baseline to `1.4`, made action semantics explicit, and planned retirement of competing explicit-save/future-versioning truth without changing product structure or authority | planning only; `/sdd-apply` task 12.2 |
 | 2026-07-16 | Acceptance-remediation apply and review handoff | main agent using TDD/component guidance plus three fresh-context code/coverage/truth checks | Source/Rendered metrics, semantic actions, Storybook/Playwright, style guide, `DASH-E001`, active Change, private PRD and retired planned Change | Adopted effective Source `1.4`, Coordinator hover/active action tokens, contrast-safe semantic actions, enabled 44px narrow title targets, and coherent product truth; remediated all self-check findings without changing Rendered default, authority, YAML/Pi, or pane behavior | Dashboard `c842bda`; vault `18c1efe49`; ledger follow-up commit |
 | 2026-07-16 | Independent review safe-fix batch | main agent using `/sdd-review`, TDD, current Web Interface Guidelines, and three fresh-context code/coverage/truth-security passes | stale read isolation, exact save responses, parser bounds/lifecycle, reload recovery, responsive focus, skip navigation, fixture privacy, active Change/Epic/private plan truth | Remediated the complete concrete review set, including one focused mobile focus regression found by the broad gate, without expanding product scope or modifying Coordinator | Dashboard `344ac13`; vault truth `3dd48086c`; review-record follow-up at current HEAD |
+| 2026-07-16 | Opened-root independent-review remediation | main agent using `/sdd-review`, bounded reproduction, and regression-first verification | root-bound read/write/rename API, autosave/reload authority, responsive scrims, search transition evidence, Change/Epic/supporting-plan truth | Prevented a stale tab from redirecting an operation into another active root, preserved conflict reload authority through discard, removed closed scrims from the accessibility tree, and reconciled the complete review truth without modifying Coordinator | pending remediation commit |
 
 ## Verification Ledger
 
@@ -227,6 +238,7 @@ status: in_review
 | 2026-07-16 | Repeated Storybook stability check | three consecutive full Chromium component/a11y runs after remediation | The previously observed one-off mode-switch failure did not reproduce and is not an active residual defect. | passed 3/3 runs; 30/30 stories each |
 | 2026-07-16 | Acceptance-remediation automated gate wave | unit/API/editor, type, production/static builds, component/a11y, read/write browser, structural validation, and hygiene | Exact metrics, semantic actions, autosave/conflict recovery, filesystem authority, YAML/Pi context, and responsive panes pass together; the private competing plan is retired outside the promotable path. | passed; unit/API/editor 131, Storybook 30, read-only E2E 37, write E2E 14, typecheck and both builds clean; only existing chunk-size advisory and pending manual Coordinator comparison remain |
 | 2026-07-16 | Independent review remediation gate wave | unit/API/editor, type, production/static builds, component/a11y, read/write browser, dependency audit, scoped structural validation, and diff hygiene | Stale reads cannot cross sources, failed reads fail closed and permit same-note retry, exact write responses preserve concurrency invariants, parser work stays visible-line bounded and advances with the background parser, reload recovery remains durable behind fresh discard confirmation, mobile focus/skip navigation work, and private fixture paths cannot enter test artifacts through ambient runtime configuration. | passed; unit/API/editor 135, Storybook 31, read-only E2E 39, write E2E 14, typecheck and both builds clean, production audit clean, `epics: 4`, 0 errors, 12 expected legacy-ID warnings; only existing chunk-size advisory and pending manual Coordinator comparison remain |
+| 2026-07-16 | Opened-root review remediation gate wave | server/coordinator unit tests, type, production/static builds, component/a11y, read/write browser, dependency audit, structural validation, and hygiene | Reads, writes, renames, reloads, and keyboard flush remain bound to the opened root; stale tabs retain drafts; closed scrims are inaccessible; writable search transitions flush without discard; conflict reload recovery remains durable. | passed; unit/API/editor 136, Storybook 31, read-only E2E 39, write E2E 16, typecheck and both builds clean, production audit clean, `epics: 4`, 0 errors, 12 expected legacy-ID warnings, and diff hygiene clean; only the existing chunk advisory and pending manual Coordinator comparison remain |
 
 ## Manual Feedback
 
@@ -253,6 +265,7 @@ status: in_review
 | 2026-07-15 | User approved convergence on the best Dashboard and Coordinator editor patterns, strongly biased toward Coordinator's architecture and interaction model | scope expansion | Returned `in_review -> proposed`; inspected both live implementations; revised proposal/design/tasks and `DASH-E001/DASH-004/DASH-005`; selected a parser-backed persistent editor plus optimistic note-write concurrency without changing Coordinator or creating a shared package | `/sdd-apply` start with `DASH-005 R3-S5/R3-S6` vault-core/API stale-version RED, then `DASH-004` parser-helper and persistent-editor RED/GREEN |
 | 2026-07-15 | User requested final reconciliation against Coordinator's current editor visuals, Source/Rendered labels, Obsidian-like autosave, and a background-parser lifecycle fix | scope expansion | Returned `in_review -> proposed`; inspected Coordinator's current dirty working tree as a read-only visual baseline; revised proposal/design/tasks and existing `DASH-E001` Stories; preserved Dashboard's stronger source identity, history reset, atomic/versioned writes, parser exclusions, visible-range bounds, YAML/Pi/navigation behavior, and API authority | `/sdd-apply` start at task 11.3 with fake-timer autosave coordinator RED tests, then Source/Rendered integration before parser-progress and metric reconciliation |
 | 2026-07-16 | Owner acceptance found Source rhythm, semantic action styling, and product/planned truth incompletely reconciled | in-scope refinement plus artifact drift | Returned `in_progress -> proposed`; corrected the Coordinator effective Source baseline to `1.4`; specified Rename/Retry primary and Cancel/Reload secondary semantics; added Epic/PRD and private planned-Change retirement obligations plus repeated Storybook evidence | `/sdd-apply` start at task 12.2 with failing computed-style assertions, then task 12.3 implementation and task 12.4-12.8 truth/gate/commit reconciliation |
+| 2026-07-16 | Independent review reproduced a stale-tab cross-root redirect and found closed responsive scrims plus supporting truth drift | correctness/security remediation plus accessibility and artifact drift | Bound note operations to opened-root authority, preserved that authority through discard/reload recovery, hid closed scrims from assistive technology, corrected writable search-transition truth, and fully retired the superseded private save plan | commit the scoped remediation and refresh `review.md`; owner comparison remains the only closeout gate |
 
 ## Manual UI Confirmation
 
@@ -266,7 +279,7 @@ status: in_review
 ## Blockers / Open Questions
 
 - Open before closeout: collect Taylor's representative Markdown desktop/900px/390px comparison.
-- No planning question remains open. Stop and route to `/sdd-change --replan` if implementation would add a third mode, WYSIWYG/second document, cross-repository packaging, automatic conflict merge/overwrite, uncontrolled retry, persisted mode preference, new routes or write contracts, changed breakpoints/pane behavior, editor-owned HTTP/filesystem authority, or broader product workflows.
+- No planning question remains open. Stop and route to `/sdd-change --replan` if implementation would add a third mode, WYSIWYG/second document, cross-repository packaging, automatic conflict merge/overwrite, uncontrolled retry, persisted mode preference, new routes, changed breakpoints/pane behavior, editor-owned HTTP/filesystem authority, or broader product workflows.
 
 ## Closeout
 

@@ -94,7 +94,7 @@ Usage:
 Recommended scale:
 
 - Note title: `32px` to `40px`, `1.1` line-height, `650` to `700` weight.
-- Body/editor text: `15px` to `16px`, `1.6` to `1.75` line-height.
+- Rendered/body prose: `15px` to `16px`, `1.6` to `1.75` line-height; Source uses the exact `1.4` CodeMirror content baseline below.
 - Pane and group labels: `11px` to `12px`, medium weight.
 - Metadata/status text: `12px` to `13px`.
 

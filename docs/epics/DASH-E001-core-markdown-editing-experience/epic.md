@@ -159,6 +159,12 @@ The system SHALL validate selected directories before use and keep Markdown read
 - THEN the server preserves the existing read-only/read-write mode
 - AND does not silently enable writes.
 
+###### Scenario R4-S3: Stale Client Cannot Redirect A Source Operation
+
+- WHEN another browser tab changes the process-global active directory after a note was opened
+- THEN source reload, autosave, and title rename requests from the stale tab remain bound to the directory root that was opened
+- AND the local API rejects a root mismatch without reading, writing, renaming, or indexing a same-path note under the newly active root.
+
 #### Implemented By
 
 | Path | Role | Recheck Trigger |
@@ -178,6 +184,7 @@ The system SHALL validate selected directories before use and keep Markdown read
 | R4-S1 | `apps/server/src/http.test.ts` - `switches the active vault root after validating the path` | A valid submitted vault root becomes active and note listing reads from the new root. | Passing |
 | R3-S2 | `apps/server/src/http.test.ts` - `rejects invalid vault roots without changing the active vault` | Invalid submitted roots return an error and preserve the previous active root. | Passing |
 | R4-S2 | `apps/server/src/http.test.ts` - `keeps read-only mode unchanged when switching vaults` | Runtime vault switching does not change write safety mode. | Passing |
+| R4-S3 | `apps/server/src/http.test.ts` - `DASH-005 R3-S10 binds stale-client reads, writes, and renames to the opened vault root`; write E2E stale-tab case | Identical note paths and content versions in two roots cannot redirect a stale read, autosave, or rename after another client switches the active root. | Passing via `pnpm test` and `pnpm test:e2e:write` |
 | R3-S2, R4 | `packages/vault-core/src/index.test.ts` - vault root validation cases | Vault root validation accepts an existing directory and rejects missing paths or files. | Passing |
 | R2, R3 | `packages/vault-core/src/index.test.ts` - directory browsing cases | One-level browsing returns child directories and files with parent path, absolute paths, Markdown eligibility, directory-first sorting, non-recursive behavior, and invalid/unreadable root rejection. | Passing |
 | R2, R3 | `apps/server/src/http.test.ts` - directory browser API cases | `GET /api/directories/browse?path=...` returns entries for valid directories, rejects missing or invalid paths with 400 errors, and does not change the active root while browsing. | Passing |
@@ -630,6 +637,14 @@ The system SHALL block unsafe writes, preserve unsaved drafts on failures, and a
 - AND a failed newly selected note read clears the prior source and failed selection so the same note can be retried
 - AND no late response can replace the new source's draft, version, status, selection, YAML, or Pi context.
 
+###### Scenario R3-S10: Active Root Change Cannot Redirect A Stale Save
+
+- WHEN a note is opened from one directory root
+- AND another browser tab changes the server's active root before autosave, keyboard flush, Retry, or Reload runs
+- THEN the request carries the opened root alongside the captured source identity, path, generation, and version
+- AND the local API returns a content-free `vault_root_conflict` instead of applying the operation to a same-path note in the newly active root
+- AND Dashboard retains the local draft and shows a persistent active-directory conflict message.
+
 ##### Requirement R4: Local-Only Editing
 
 The system SHALL keep editing and saving local to the selected Markdown directory and avoid sending note content to external services.
@@ -644,16 +659,16 @@ The system SHALL keep editing and saving local to the selected Markdown director
 
 | Path | Role | Recheck Trigger |
 |---|---|---|
-| `apps/web/src/autosaveCoordinator.ts` | Primary lifecycle policy | Owns the approximately 750ms timer, captured generations, per-source single-flight/queued writes, eligibility, failure/conflict pause, Retry, transition preparation, and source-response isolation. |
-| `apps/web/src/App.tsx` | Primary parent boundary | Owns selected-note draft/baseline/version projection, versioned HTTP adapter, source-transition coordination, confirmed discard, rename/path retention, and editor-injected flush/retry/reload commands. |
+| `apps/web/src/autosaveCoordinator.ts` | Primary lifecycle policy | Owns the approximately 750ms timer, captured opened-root/source/path/version/generations, per-source single-flight/queued writes, eligibility, failure/conflict pause, Retry, transition preparation, and source-response isolation. |
+| `apps/web/src/App.tsx` | Primary parent boundary | Owns selected-note draft/baseline/version projection, opened-root-bound HTTP adapter, source-transition coordination, confirmed discard, rename/path retention, and editor-injected flush/retry/reload commands. |
 | `apps/web/src/MarkdownEditor.tsx` | Primary editor surface | Presents Source/Rendered controls, restrained autosave state, contextual Retry/Reload, and shared `Mod-s` flush dispatch without transport authority or a normal Save button. |
 | `apps/web/src/styles.css` | Supporting | Provides Coordinator-derived segmented, primary/secondary, status, touch-target, typography, gutter, and responsive editor treatment. |
 | `package.json` | Supporting | Provides `test:e2e:write` for isolated write-mode browser tests. |
 | `playwright.config.ts`, `playwright.server.ts`, `playwright.global-setup.ts`, and `playwright.paths.ts` | Current supporting | Prepare ignored disposable read-only and write fixture workspaces, build their derived indexes before local-server startup, and keep source fixtures untouched. |
 | `apps/web/src/autosaveCoordinator.test.ts`, `MarkdownEditor.stories.tsx`, `App.stories.tsx`, and `storyFixtures.ts` | Verification support | Exercise debounce/flush/single-flight/generation/recovery/source-isolation policy plus Source/Rendered, read-only, conflict/reload, failed-save Retry, and responsive production states without a real vault. |
-| `apps/server/src/http.ts` | Primary HTTP boundary | Requires `expectedVersion`, returns the saved version, maps stale writes to stable content-free `409 note_version_conflict`, and skips index refresh on conflict. |
+| `apps/server/src/http.ts` | Primary HTTP boundary | Requires `expectedVersion` plus `expectedVaultRoot` for writes and opened-root authority for renames, guards browser source reads/reloads, captures immutable request root authority, maps stale writes/root changes to stable content-free 409 conflicts, and skips unintended index refresh. |
 | `packages/vault-core/src/index.ts` | Primary filesystem boundary | Derives exact-content versions and performs serialized compare-and-save through same-directory atomic replacement while preserving existing safety checks and file mode. |
-| `tests/e2e/dashboard-fixture.spec.ts` | Verification support | Covers autosave persistence, keyboard flush, delayed in-flight edits, conflict retention, Retry/no-loop behavior, canceled/accepted reload, read-only blocking, source transitions, dirty rename, and exact persistence. |
+| `tests/e2e/dashboard-fixture.spec.ts` | Verification support | Covers autosave persistence, keyboard flush, delayed in-flight edits, external-edit and cross-root stale-tab conflict retention, Retry/no-loop behavior, canceled/accepted reload, read-only blocking, source transitions, writable search selection, dirty rename, and exact persistence. |
 | `README.md` | Supporting | Documents Source/Rendered editing, versioned autosave, conflict/Retry recovery, draft protection, and write-mode test workflows. |
 
 #### Verified By
@@ -665,6 +680,7 @@ The system SHALL keep editing and saving local to the selected Markdown director
 | R3-S1, R3-S2, R3-S8 | Coordinator eligibility/failure tests, ReadOnly Storybook, and read-only/failure E2E | Ineligible sources issue no autosave; save or reload failures retain the latest draft and durable valid recovery without an uncontrolled loop. | Passing |
 | R3-S3, R3-S4, R3-S9 | Coordinator transition/source-isolation tests, reordered/failed/retried note-read E2E, in-flight navigation E2E, and existing read-only guards | Selection, refresh, and directory transitions flush/wait when safe, retain discard guards when blocked, abort/ignore obsolete reads, fail closed on a newly selected read failure while permitting same-note retry, and reject cross-source late responses. | Passing |
 | R3-S5, R3-S6 | Existing backend tests plus autosave-triggered conflict/reload E2E | A stale write returns 409 without overwrite/index refresh, stops autosave, retains the draft, and confirmed Reload adopts canonical content/version. | Passing |
+| R3-S10, R4-S1 | `apps/server/src/http.test.ts` - `DASH-005 R3-S10 binds stale-client reads, writes, and renames to the opened vault root`; `rejects a stale-tab autosave after another tab switches the active vault root @write` | Source reads, autosaves, and renames remain bound to their opened root; identical path/content in another active root produces a content-free conflict and retains the draft without mutating either file. | Passing via `pnpm test` and `pnpm test:e2e:write` |
 | R3-S7 | `dirty rename flushes first and retains the draft when that save conflicts @write` and successful flush-before-rename E2E | Rename waits for autosave, retains coherent identity/version/path, and external edits still conflict without a rename. | Passing |
 | R4-S1 | Full server/vault-core suites and browser request inspection | Save stays within the local API and confined vault-core boundary; no editor operation sends source externally. | Passing via `pnpm test` and Playwright |
 
@@ -740,6 +756,14 @@ The system SHALL reject unsafe or unavailable rename targets while preserving th
 - THEN Dashboard rejects the title with a visible, non-color-only error
 - AND no filesystem rename occurs.
 
+###### Scenario R2-S4: Active Root Change Rejects A Stale Rename
+
+- WHEN another browser tab changes the active directory after the selected note was opened
+- AND the user submits a title rename from the stale tab
+- THEN the rename request remains bound to the opened root
+- AND the local API rejects the root mismatch without renaming a same-path note in either root
+- AND Dashboard keeps the selected note and attempted title available for recovery.
+
 ##### Requirement R3: Rename State Coherence
 
 The system SHALL keep selected-note, file-tree, draft, metadata, and save-state behavior coherent after rename attempts.
@@ -779,8 +803,8 @@ The system SHALL present long note names without incoherent clipping, overlap, o
 | Path | Role | Recheck Trigger |
 |---|---|---|
 | `packages/vault-core/src/index.ts` | Primary | Owns root-scoped Markdown note rename validation, title normalization, collision checks, case-only rename handling, and filesystem rename. |
-| `apps/server/src/http.ts` | Primary | Exposes `PUT /api/notes/rename` and enforces read-only mode before mutation. |
-| `apps/web/src/App.tsx` | Primary | Owns editable title state, submit/cancel/no-op behavior, read-only client blocking, recoverable errors, selected-path refresh, and unsaved draft preservation after rename. |
+| `apps/server/src/http.ts` | Primary | Exposes `PUT /api/notes/rename`, requires opened-root authority, captures the accepted root before asynchronous mutation, and enforces read-only mode. |
+| `apps/web/src/App.tsx` | Primary | Owns editable title state, submit/cancel/no-op behavior, opened-root propagation, read-only client blocking, recoverable errors, selected-path refresh, and unsaved draft preservation after rename. |
 | `apps/web/src/styles.css` | Supporting | Styles the editable title control, title status messages, and long-name overflow treatment. |
 | `apps/web/src/App.stories.tsx` and `apps/web/src/storyFixtures.ts` | Verification support | Exercise ready and read-only production title controls under the reconciled visual foundation. |
 | `packages/vault-core/src/index.test.ts` | Verification support | Covers rename success, collisions, invalid titles, path separators, non-Markdown paths, and preservation of the original note on failure. |
@@ -798,6 +822,7 @@ The system SHALL present long note names without incoherent clipping, overlap, o
 | R2-S1 | `tests/e2e/dashboard-fixture.spec.ts` - `blocks title rename in read-only mode without calling the API` | Read-only mode blocks rename in the browser with a visible message before the rename API is called. | Passing via `pnpm test:e2e` |
 | R2-S2 | `tests/e2e/dashboard-fixture.spec.ts` - `keeps a colliding rename recoverable @write` | A collision error leaves the current note selected and keeps the attempted title available for correction. | Passing via `pnpm test:e2e:write` |
 | R2-S3 | `tests/e2e/dashboard-fixture.spec.ts` - `rejects invalid title input before unsafe rename` | A title with a path separator shows a visible validation error, leaves the current note selected, and does not call the rename API. | Passing via `pnpm test:e2e` |
+| R2-S4 | `apps/server/src/http.test.ts` - `DASH-005 R3-S10 binds stale-client reads, writes, and renames to the opened vault root` | A stale client cannot rename an identical same-path note after another client switches the server to a different root. | Passing via `pnpm test` |
 | R3-S2 | `flushes draft content before renaming the selected note @write` and conflict-before-rename E2E | Body draft content is saved before rename when eligible; conflict blocks rename and retains source/version identity plus the local draft. | Passing |
 | R4 | `tests/e2e/dashboard-fixture.spec.ts` - `keeps long note names identifiable without horizontal overflow @write` | A long renamed title remains visible without textarea clipping, the tree row wraps without label clipping while exposing the full filename through `title`, and the page does not horizontally overflow at a narrow viewport. | Passing via `pnpm test:e2e:write` |
 | R1, R2 | `packages/vault-core/src/index.test.ts` - rename cases | Vault-core renames Markdown files under the active root and rejects collisions, empty titles, path separators, and non-Markdown source paths before unsafe writes. | Passing via `pnpm test` |
@@ -1321,6 +1346,7 @@ The system SHALL keep the workbench and sidebar layout controls accessible, visu
 - AND the drawer defaults to `Files` on the first open of a page session and restores the last active `Files` or `Context` tab on later opens
 - AND `Files` contains Dashboard/Settings, search, refresh, and the current tree or search results while `Context` contains Properties and enabled Pi chat
 - AND only the active tab panel is mounted in the accessibility and focus trees
+- AND the named scrim dismissal control is absent from the accessibility tree while the drawer is closed
 - AND Left Arrow, Right Arrow, Home, and End move and activate tab focus
 - AND explicit Close, Escape, or scrim activation dismisses the drawer, focus returns to its trigger, and the editor/background remain inert while it is open
 - AND selecting a file or search result closes the drawer while preserved search, tree, selected-note, property, and chat state remain available when reopened
@@ -1333,6 +1359,7 @@ The system SHALL keep the workbench and sidebar layout controls accessible, visu
 - THEN compact left Files and right Context triggers remain visible while the editor occupies the persistent layout
 - AND Files slides from the left and Context slides from the right at their saved or default desktop widths bounded by the viewport
 - AND both overlays begin closed and only one can be open at a time
+- AND the named scrim dismissal control is absent from the accessibility tree while both overlays are closed
 - AND explicit Close, Escape, or scrim activation dismisses the overlay, focus returns to its owning trigger, and the editor/background remain inert while it is open
 - AND selecting a file/search result or opening Settings closes the Files overlay without clearing feature state
 - AND closing Context does not abort an active Pi response
@@ -1367,8 +1394,8 @@ The system SHALL keep the workbench and sidebar layout controls accessible, visu
 | R3-S3 | `apps/server/src/http.test.ts` - `DASH-012 R3-S3 returns sanitized sidebar layout values for invalid config` | The API returns safe values from invalid config while the app state remains loadable. | Passing |
 | R1, R2, R4 | `tests/e2e/dashboard-fixture.spec.ts` - `resizes, collapses, expands, and reloads both workbench sidebars` | Pointer-drag resizing changes both sidebars without transition lag, keyboard resizing reaches safe bounds, both sidebars collapse and expand independently, persistent panel-specific toggles retain their viewport coordinates and icon state, the Settings gear stays reachable while the left sidebar is collapsed, saved collapsed states reload, expanded sidebars restore saved widths, and the page has no horizontal overflow while collapsed. | Passing |
 | R4-S1, R4-S2 | `apps/web/src/App.stories.tsx` - `Ready`; Storybook accessibility checks; visual-foundation skip-link/heading E2E | Named sidebar controls retain accessible purpose and expanded-state semantics, and keyboard users can bypass workbench chrome to the semantic editor landmark. | Passing via `pnpm test:storybook` and `pnpm test:e2e` |
-| R4-S3 | `tests/e2e/dashboard-fixture.spec.ts` - `preserves desktop panes while intermediate and mobile use responsive overlays` | Desktop renders all three docked panes, 900px keeps the editor primary with both supporting overlays initially closed and reachable, and 390px keeps the editor primary while the modal drawer, scrim, dismissal controls, reduced-motion behavior, and overflow bounds remain coherent. | Passing via `pnpm test:e2e` |
-| R4-S6 | `tests/e2e/dashboard-fixture.spec.ts` - `keeps intermediate Files and Context reachable as opposite-edge overlays` | At 900px, Files and Context open from their owning edges one at a time, trap focus while the editor is inert, close through explicit, Escape, and scrim dismissal with focus return, reset at the mobile breakpoint, and issue no sidebar-layout persistence request. | Passing via `pnpm test:e2e` |
+| R4-S3 | `tests/e2e/dashboard-fixture.spec.ts` - `preserves desktop panes while intermediate and mobile use responsive overlays` | Desktop renders all three docked panes, 900px keeps the editor primary with both supporting overlays initially closed and no closed scrim control in the accessibility tree, and 390px keeps the editor primary while the modal drawer, scrim, dismissal controls, reduced-motion behavior, and overflow bounds remain coherent. | Passing via `pnpm test:e2e` |
+| R4-S6 | `tests/e2e/dashboard-fixture.spec.ts` - `keeps intermediate Files and Context reachable as opposite-edge overlays` | At 900px, Files and Context open from their owning edges one at a time, expose the scrim dismissal control only while open, trap focus while the editor is inert, close through explicit, Escape, and scrim dismissal with focus return, reset at the mobile breakpoint, and issue no sidebar-layout persistence request. | Passing via `pnpm test:e2e` |
 | R4-S3, R4-S4, R4-S5 | `tests/e2e/dashboard-fixture.spec.ts` - `traps focus in the mobile drawer, supports keyboard tabs, and restores its session tab`; `closes the mobile drawer only after accepted note selection and before Settings`; `keeps a Pi response running while the mobile drawer is closed`; `keeps sidebar controls and note title usable on narrow viewports` | The mobile drawer traps focus within only the active tab, restores focus, supports keyboard tab navigation, resets to Files after reload, closes at the wider breakpoint without persisting layout, protects dirty drafts, layers Settings correctly, closes accepted selection back to the note title after the destination source is ready, and preserves Pi streaming while hidden. Mobile geometry and controls remain touch-safe and overflow-free. | Passing via `pnpm test:e2e` |
 | R4-S5 | `apps/web/src/App.stories.tsx` - `MobileFilesDrawer`, `MobileContextDrawer`, `MobileDrawerClosed`, `MobileContextNoSelection`, `MobileContextInvalidYaml`, `MobilePiUnavailable`, and `MobilePiStreaming` | Production components expose the closed, Files, Context, metadata, invalid-YAML, unavailable, and streaming mobile states through deterministic fixtures. | Passing via `pnpm test:storybook` |
 | R4-S4 | Source and production-build inspection of `apps/web/src/main.tsx`, `apps/web/src/App.tsx`, and `apps/web/src/styles.css` | Fontsource assets are bundled locally, named Lucide imports replace familiar custom action SVGs, raw colors stay in the semantic token layer, compact control geometry is shared, and reduced-motion rules remove nonessential transitions. | Passing via focused source inspection and `pnpm build` |
@@ -1416,7 +1443,7 @@ This Epic is healthy when:
 - This file replaces the migration-era flat Epic file at `docs/epics/DASH-E001-basic-markdown-file-editing.md`.
 - The embedded Stories replace legacy standalone Story files under `docs/stories/`.
 - `DASH-001` is revised back to `implemented` because its visible entry path moved from the persistent sidebar Active Directory panel into Settings.
-- `DASH-004` and `DASH-005` are implemented under the active editor-convergence Change with fresh unit, Storybook, read-only browser, and isolated write-path evidence; representative manual comparison and independent review remain pending.
+- `DASH-004` and `DASH-005` are implemented under the active editor-convergence Change with fresh unit, Storybook, read-only browser, isolated write-path, and independent review-remediation evidence; representative owner comparison remains pending.
 - `DASH-006` and `DASH-007` remain `implemented` until Taylor acceptance and normal SDD review/closeout decide whether to mark them verified.
 - On 2026-07-14, capability ownership moved without changing runtime behavior, Story text, status, Requirements, Scenarios, or evidence:
 
