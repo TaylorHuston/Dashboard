@@ -5,11 +5,11 @@ status: in_review
 
 ## Resume Here
 
-- Last completed action: remediated the current independent-review findings, including opened-root operation binding, discard-safe conflict reload, closed-scrim accessibility, search-transition evidence, and supporting artifact truth
-- Next action: commit the scoped remediation, refresh the immutable review record, then collect side-by-side desktop/900px/390px owner confirmation before any close or merge action
-- Active branch/ref: `change/ui-cleanup-and-reconciliation`; pre-remediation review-record HEAD `7670592`; Coordinator remains read-only and untouched
-- Expected dirty files: the scoped Dashboard remediation plus the separately scoped retired-plan truth update in the vault; unrelated vault day-log/business work remains outside this repository and scope
-- Last passing checks: unit/API/editor 136, typecheck, production/static Storybook builds, 31 Storybook interaction/a11y tests, read-only E2E 39, write E2E 16, production audit, and `git diff --check`; scoped SDD validation will be rerun after final artifact reconciliation
+- Last completed action: committed the current independent-review remediation as Dashboard implementation `723fc1a`, committed retired-plan truth as vault commit `f394b85bf`, and refreshed the `changes-requested` review record
+- Next action: collect and record side-by-side desktop/900px/390px owner confirmation before any close or merge action
+- Active branch/ref: `change/ui-cleanup-and-reconciliation`; immutable reviewed implementation commit `723fc1a`; this review/ledger follow-up contains no application behavior; Coordinator remains read-only and untouched
+- Expected dirty files: none after the review-record commit; unrelated vault day-log/business work remains outside this repository and scope
+- Last passing checks: unit/API/editor 136, typecheck, production/static Storybook builds, 31 Storybook interaction/a11y tests, read-only E2E 39, write E2E 16, production audit, scoped SDD validation (4 Epics, 0 errors, 12 expected legacy-ID warnings), merge-tree, and `git diff --check`; only the existing Vite chunk advisory remains
 - Known blockers: side-by-side owner confirmation remains the only closeout gate; the documented non-cooperating external-writer compare/rename interval and browser-unload limitation remain accepted residuals
 
 ## Task Checklist
@@ -192,7 +192,7 @@ status: in_review
 | 2026-07-16 | Acceptance-remediation replan | main agent using `/sdd-change --replan`, current Dashboard/Coordinator source comparison, shared visual guidance, and owner feedback | proposal/design/tasks plus planned apply reconciliation for CSS/components/tests, `DASH-E001`, style guide, PRD, and private planned Change | Corrected the accepted effective Source baseline to `1.4`, made action semantics explicit, and planned retirement of competing explicit-save/future-versioning truth without changing product structure or authority | planning only; `/sdd-apply` task 12.2 |
 | 2026-07-16 | Acceptance-remediation apply and review handoff | main agent using TDD/component guidance plus three fresh-context code/coverage/truth checks | Source/Rendered metrics, semantic actions, Storybook/Playwright, style guide, `DASH-E001`, active Change, private PRD and retired planned Change | Adopted effective Source `1.4`, Coordinator hover/active action tokens, contrast-safe semantic actions, enabled 44px narrow title targets, and coherent product truth; remediated all self-check findings without changing Rendered default, authority, YAML/Pi, or pane behavior | Dashboard `c842bda`; vault `18c1efe49`; ledger follow-up commit |
 | 2026-07-16 | Independent review safe-fix batch | main agent using `/sdd-review`, TDD, current Web Interface Guidelines, and three fresh-context code/coverage/truth-security passes | stale read isolation, exact save responses, parser bounds/lifecycle, reload recovery, responsive focus, skip navigation, fixture privacy, active Change/Epic/private plan truth | Remediated the complete concrete review set, including one focused mobile focus regression found by the broad gate, without expanding product scope or modifying Coordinator | Dashboard `344ac13`; vault truth `3dd48086c`; review-record follow-up at current HEAD |
-| 2026-07-16 | Opened-root independent-review remediation | main agent using `/sdd-review`, bounded reproduction, and regression-first verification | root-bound read/write/rename API, autosave/reload authority, responsive scrims, search transition evidence, Change/Epic/supporting-plan truth | Prevented a stale tab from redirecting an operation into another active root, preserved conflict reload authority through discard, removed closed scrims from the accessibility tree, and reconciled the complete review truth without modifying Coordinator | pending remediation commit |
+| 2026-07-16 | Opened-root independent-review remediation | main agent using `/sdd-review`, bounded reproduction, and regression-first verification | root-bound read/write/rename API, autosave/reload authority, responsive scrims, search transition evidence, Change/Epic/supporting-plan truth | Prevented a stale tab from redirecting an operation into another active root, preserved conflict reload authority through discard, removed closed scrims from the accessibility tree, and reconciled the complete review truth without modifying Coordinator | Dashboard `723fc1a`; vault truth `f394b85bf`; review-record follow-up at current HEAD |
 
 ## Verification Ledger
 
@@ -283,7 +283,7 @@ status: in_review
 
 ## Closeout
 
-- Change status: `in_review`; the committed remediation is ready for fresh independent review while manual side-by-side comparison remains pending user
+- Change status: `in_review`; independent review is complete while manual side-by-side comparison remains pending user
 - Epic files updated: responsive truth remains current; `DASH-002`, `DASH-004`, `DASH-005`, `DASH-006`, and `DASH-010` identify the implemented Source/Rendered, autosave, parser-progress, metric, and transition evidence
 - Story labels/references and Requirement/Scenario IDs current: yes; no component-shaped Story added
 - Implemented By maps current: yes
@@ -292,10 +292,10 @@ status: in_review
 - ADR status: not required; reconsider if source versions become a public multi-client contract or cross-process write coordination is introduced
 - Release communication current: yes; `CHANGELOG.md` describes Source/Rendered autosave and recovery
 - `sdd-review` verdict: `changes-requested`; no blocking or required implementation finding remains, but owner side-by-side confirmation is pending
-- Review record: `docs/changes/2026-07-14-ui-cleanup-and-reconciliation/review.md`; it covers immutable implementation commit `344ac13` and the complete responsive/editor-convergence scope
+- Review record: `docs/changes/2026-07-14-ui-cleanup-and-reconciliation/review.md`; it covers immutable implementation commit `723fc1a` and the complete responsive/editor-convergence scope
 - `review.md` findings resolved: yes; the complete safe finding set is committed and regression-rereviewed, with only the explicit manual gate open
 - Planning updates resolved: yes; the 2026-07-16 remediation plan is coherent and scoped validation is the handoff gate
 - Manual UI confirmation status: pending user
-- PR / merge state: local implementation branch `change/ui-cleanup-and-reconciliation` with reviewed implementation `344ac13` plus review-record follow-up; supporting vault truth `3dd48086c`; no push, merge, or close action
+- PR / merge state: local implementation branch `change/ui-cleanup-and-reconciliation` with reviewed implementation `723fc1a` plus review-record follow-up; supporting vault truth `f394b85bf`; no push, merge, or close action
 - Deferred scope accepted: yes
 - Change moved to `docs/changes/closed/`: no
