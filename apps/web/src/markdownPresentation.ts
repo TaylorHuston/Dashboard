@@ -123,13 +123,20 @@ function unsupportedIntervals(
       intervals.push(sourceInterval(state, number));
     }
 
-    for (const match of line.text.matchAll(/!?\[\[[^\n]*?\]\]/g)) {
-      if (match.index !== undefined) {
-        intervals.push({
-          from: line.from + match.index,
-          to: line.from + match.index + match[0].length,
-        });
+    const wikiOpener = /!?\[\[/g;
+    let wikiMatch: RegExpExecArray | null;
+    while ((wikiMatch = wikiOpener.exec(line.text))) {
+      const openerFrom = wikiMatch.index;
+      const closeFrom = line.text.indexOf("]]", openerFrom + wikiMatch[0].length);
+      const syntaxTo = closeFrom === -1 ? line.text.length : closeFrom + 2;
+      intervals.push({
+        from: line.from + openerFrom,
+        to: line.from + syntaxTo,
+      });
+      if (closeFrom === -1) {
+        break;
       }
+      wikiOpener.lastIndex = syntaxTo;
     }
   }
 
@@ -188,19 +195,27 @@ export function readableMarkdownRanges(
 ): ReadableMarkdownRange[] {
   const ranges: ReadableMarkdownRange[] = [];
   const tree = syntaxTree(state);
-  const unsupported = unsupportedIntervals(state, bounds, tree);
+  const projectionBounds = {
+    from: state.doc.lineAt(bounds.from).from,
+    to: state.doc.lineAt(Math.max(bounds.from, bounds.to - 1)).to,
+  };
+  const unsupported = unsupportedIntervals(state, projectionBounds, tree);
 
   tree.iterate({
-    from: bounds.from,
-    to: bounds.to,
+    from: projectionBounds.from,
+    to: projectionBounds.to,
     enter(node) {
       const add = <T extends Omit<ReadableMarkdownRange, "source">>(range: T) => {
-        if (range.to <= range.from || overlaps(unsupported, range.from, range.to)) {
+        const from = Math.max(range.from, projectionBounds.from);
+        const to = Math.min(range.to, projectionBounds.to);
+        if (to <= from || overlaps(unsupported, from, to)) {
           return;
         }
         ranges.push({
           ...range,
-          source: state.sliceDoc(range.from, range.to),
+          from,
+          to,
+          source: state.sliceDoc(from, to),
         } as ReadableMarkdownRange);
       };
 

@@ -176,7 +176,7 @@ export function createAutosaveCoordinator<
     };
     inFlightEpoch = epoch;
     status = "saving";
-    message = "Saving...";
+    message = "Saving…";
     notify();
 
     let result: AutosaveWriteResult<TSaved>;
@@ -215,6 +215,15 @@ export function createAutosaveCoordinator<
       return;
     }
 
+    if (result.saved.content !== request.content) {
+      flushRequested = false;
+      status = "conflict";
+      message = "Source changed externally. Your draft is retained.";
+      notify();
+      settleFlushes(epoch);
+      return;
+    }
+
     baseline = request.content;
     source.version = result.saved.version;
     onSaved?.(result.saved, request);
@@ -222,7 +231,7 @@ export function createAutosaveCoordinator<
     if (!isDirty()) {
       flushRequested = false;
       status = "saved";
-      message = "Saved.";
+      message = "Saved";
       notify();
       settleFlushes(epoch);
       return;
@@ -278,7 +287,7 @@ export function createAutosaveCoordinator<
     }
     if (!isDirty()) {
       status = hasCurrentWrite() ? "saving" : "clean";
-      message = hasCurrentWrite() ? "Saving..." : "";
+      message = hasCurrentWrite() ? "Saving…" : "";
       notify();
       return;
     }

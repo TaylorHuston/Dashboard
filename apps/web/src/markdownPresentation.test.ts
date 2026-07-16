@@ -137,6 +137,15 @@ describe("DASH-E001/DASH-004 readable Markdown projection", () => {
     expect(readableMarkdownRanges(stateFor(quotedPluginFence))).toEqual([]);
   });
 
+  it("keeps incomplete wiki and embed openers literal through the end of the line", () => {
+    const source = [
+      "[[Wiki](https://example.com)",
+      "![[unfinished **strong** source",
+    ].join("\n");
+
+    expect(readableMarkdownRanges(stateFor(source))).toEqual([]);
+  });
+
   it("emits non-overlapping replacement ranges", () => {
     const source = "## **Heading**\n- [x] task\n---\n`code`";
     const replacements = readableMarkdownRanges(stateFor(source))
@@ -159,5 +168,24 @@ describe("DASH-E001/DASH-004 readable Markdown projection", () => {
     ]));
     expect(ranges.some((range) => range.source.includes("Section 1") && range.source !== "## Section 150")).toBe(false);
     expect(ranges.some((range) => range.source.includes("Section 200"))).toBe(false);
+  });
+
+  it("clips a large fenced-code node to the requested visible line window", () => {
+    const source = [
+      "```text",
+      ...Array.from({ length: 2_000 }, (_, index) => `fenced line ${index + 1}`),
+      "```",
+    ].join("\n");
+    const state = stateFor(source);
+    const targetLine = state.doc.line(1_002);
+    const ranges = readableMarkdownRanges(state, { from: targetLine.from, to: targetLine.to });
+
+    expect(ranges).toEqual(expect.arrayContaining([
+      expect.objectContaining({ kind: "code", source: "fenced line 1001" }),
+    ]));
+    for (const range of ranges) {
+      expect(range.from).toBeGreaterThanOrEqual(targetLine.from);
+      expect(range.to).toBeLessThanOrEqual(targetLine.to);
+    }
   });
 });

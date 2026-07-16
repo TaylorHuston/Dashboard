@@ -1235,12 +1235,14 @@ export async function writeMarkdownNote(
       `.${path.basename(absolutePath)}.${randomUUID()}.tmp`,
     );
     let temporaryFile: Awaited<ReturnType<typeof fs.open>> | null = null;
+    let writtenStat: Awaited<ReturnType<typeof fs.stat>> | null = null;
 
     try {
       temporaryFile = await fs.open(temporaryPath, "wx", currentStat.mode);
       await temporaryFile.writeFile(content, "utf8");
       await temporaryFile.chmod(currentStat.mode);
       await temporaryFile.sync();
+      writtenStat = await temporaryFile.stat();
       await temporaryFile.close();
       temporaryFile = null;
 
@@ -1250,7 +1252,14 @@ export async function writeMarkdownNote(
       }
 
       await fs.rename(temporaryPath, absolutePath);
-      return readMarkdownNote(vaultRoot, notePath);
+      return {
+        path: notePath,
+        title: noteTitleFromPath(notePath),
+        updatedAt: writtenStat.mtime.toISOString(),
+        content,
+        version: contentHash(content),
+        ...parseMarkdownYamlProperties(content),
+      };
     } finally {
       await temporaryFile?.close().catch(() => undefined);
       await fs.unlink(temporaryPath).catch((error: unknown) => {

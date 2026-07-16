@@ -1,8 +1,12 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { syntaxParserRunning } from "@codemirror/language";
+import { StateEffect } from "@codemirror/state";
+import { EditorView } from "@codemirror/view";
 import { useState } from "react";
-import { expect, fn, userEvent, within } from "storybook/test";
+import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import {
   MarkdownEditor,
+  observeRenderedDecorationRefresh,
   type MarkdownEditorProps,
 } from "./MarkdownEditor.js";
 import { sampleMarkdown } from "./storyFixtures.js";
@@ -162,5 +166,32 @@ export const LongSource: Story = {
     await expect(await canvas.findByRole("textbox", { name: "Source Markdown source" })).toHaveTextContent(
       "Section 1",
     );
+  },
+};
+
+export const BackgroundParserProgress: Story = {
+  args: {
+    value: `**${"background parse ".repeat(20_000)}**\ncaret line`,
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const editor = await canvas.findByRole("textbox", { name: "Rendered Markdown source" });
+    const editorElement = editor.closest(".cm-editor");
+    await expect(editorElement).not.toBeNull();
+    const view = EditorView.findFromDOM(editorElement as HTMLElement);
+    await expect(view).not.toBeNull();
+
+    let observedBackgroundTreeAdvance = false;
+    view!.dispatch({
+      effects: StateEffect.appendConfig.of(
+        observeRenderedDecorationRefresh(() => {
+          observedBackgroundTreeAdvance = true;
+        }),
+      ),
+      selection: { anchor: view!.state.doc.length },
+    });
+
+    await expect(syntaxParserRunning(view!)).toBe(true);
+    await waitFor(() => expect(observedBackgroundTreeAdvance).toBe(true), { timeout: 10_000 });
   },
 };

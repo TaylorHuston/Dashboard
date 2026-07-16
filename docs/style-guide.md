@@ -187,7 +187,7 @@ Every affected component should define and verify the states it can actually ent
 - Closed, opening, open, dismissing, breakpoint-closed, and reduced-motion-immediate intermediate overlay states.
 - Closed, opening, Files-active, Context-active, dismissing, breakpoint-closed, and reduced-motion-immediate mobile drawer states.
 
-State copy should be brief and direct, for example `Read-only fixture`, `Read-write`, `Saving...`, `Saved`, `Save failed`, and `API unavailable`.
+State copy should be brief and direct, for example `Read-only fixture`, `Read-write`, `Saving…`, `Saved`, `Save failed`, and `API unavailable`.
 
 ## Avoid
 

@@ -406,7 +406,8 @@ The system SHALL visually interpret the supported Markdown syntax tree away from
 
 - WHEN a note contains wiki links, embeds, callouts, Dataview or plugin blocks, HTML, diagrams, or unknown syntax
 - THEN Rendered leaves that unsupported syntax literal and editable
-- AND partial parser matches do not hide or reinterpret it as supported Markdown.
+- AND partial parser matches do not hide or reinterpret it as supported Markdown
+- AND an incomplete wiki-link or embed opener remains literal through the end of its line.
 
 ###### Scenario R3-S5: Background Parser Advancement Refreshes Presentation
 
@@ -427,7 +428,8 @@ The system SHALL reconfigure presentation without recreating the active editor a
 ###### Scenario R4-S2: Long Documents Stay Responsive
 
 - WHEN a long Markdown document is edited or its caret moves in Rendered
-- THEN Dashboard decorates visible ranges plus active selections without forcing horizontal page overflow
+- THEN Dashboard decorates visible line ranges plus active selections without expanding a syntax-tree node across offscreen content
+- AND does not force horizontal page overflow
 - AND the approximately 800px document column and editor scrolling remain usable.
 
 ###### Scenario R4-S3: Modes Are Keyboard And Assistive-Technology Accessible
@@ -469,11 +471,11 @@ The system SHALL reconfigure presentation without recreating the active editor a
 |---|---|---|---|
 | R1-S1, R1-S2 | `RenderedAndSource` Storybook and `opens one source-preserving editor in Rendered mode by default` E2E | Rendered opens by default over one editor, Source remains available, labels are consistent, and no second renderer exists for empty state. | Passing |
 | R2-S1, R2-S2 | Source/Rendered Storybook and exact-source E2E | Editable YAML, wiki/embed/task/Dataview source remains exact across mode round trips without a write. | Passing |
-| R3-S1 through R3-S4 | `markdownPresentation.test.ts`, `RenderedListsAndTasks`, and browser presentation evidence | Parser-backed supported presentation, exact marker restoration, active selection reveal, literal frontmatter and unsupported syntax. | Passing |
-| R3-S5 | `markdownEditorLifecycle.test.ts` - `refreshes decorations when background parsing advances without another editor update` | A background syntax-tree identity advance refreshes visible decorations without document, selection, or viewport input. | Passing |
+| R3-S1 through R3-S4 | `markdownPresentation.test.ts`, `RenderedListsAndTasks`, and browser presentation evidence | Parser-backed supported presentation, exact marker restoration, active selection reveal, literal frontmatter and unsupported syntax including incomplete wiki/embed openers. | Passing |
+| R3-S5 | `markdownEditorLifecycle.test.ts` - `refreshes decorations when background parsing advances without another editor update`; `BackgroundParserProgress` Storybook | The production ViewPlugin observes real background parser advancement and refreshes visible decorations without document, selection, or viewport input. | Passing |
 | R4-S1 | `keeps the same focused editor, draft, selection, scroll, and undo history across modes` | The same CodeMirror DOM retains focus, selection, scroll, draft, and undo history across compartment reconfiguration. | Passing via `pnpm test:e2e` |
-| R4-S2 | `LongSource` Storybook story plus responsive browser suite | Long source remains usable in the centered 800px column without horizontal page overflow. | Passing |
-| R4-S3, R4-S4 | Source/Rendered Storybook and mode-continuity E2E | Named pressed-state controls, mode-specific editor labels, keyboard focus, and local-only mode switching remain accessible. | Passing |
+| R4-S2 | `LongSource` Storybook story, the large fenced-code visible-range helper test, and responsive browser suite | Long source remains usable in the centered 800px column; projection clips syntax-tree nodes to visible line bounds without horizontal page overflow. | Passing |
+| R4-S3, R4-S4 | Source/Rendered Storybook, mode-continuity E2E, and the visual-foundation skip-link/heading tracer | Named pressed-state controls, mode-specific editor labels, keyboard focus, semantic page/editor landmarks, skip navigation, and local-only mode switching remain accessible. | Passing |
 | R4-S5 | `RenderedAndSource` Storybook plus `applies the bundled visual foundation, keyboard focus, and reduced motion` computed-style E2E | Source resolves to the Coordinator-effective `1.4`, Rendered remains `1.68`, and gutter, segmented-control, wrapping, and inclusive 800px metrics remain exact where Dashboard context permits. | Passing; manual comparison pending |
 
 #### Verification Gaps
@@ -547,7 +549,8 @@ The system SHALL debounce eligible note writes approximately 750ms after the lat
 ###### Scenario R2-S4: Successful Autosave Preserves Workbench State
 
 - WHEN the latest dirty generation saves successfully
-- THEN its returned version becomes authoritative, the matching baseline becomes clean, and saved content remains visible after reload
+- THEN the local API returns the exact submitted content paired with its exact-content version
+- AND that returned version becomes authoritative, the matching baseline becomes clean, and saved content remains visible after reload
 - AND selected file, title, YAML properties, Source/Rendered mode, Pi context, caret, focus, and scroll remain coherent.
 
 ###### Scenario R2-S5: Toolbar Uses Restrained Status Without A Save Button
@@ -575,7 +578,9 @@ The system SHALL block unsafe writes, preserve unsaved drafts on failures, and a
 - THEN Dashboard leaves the draft visible
 - AND stops automatic retry and queued timers for that source
 - AND shows a persistent recoverable error with an explicit `Retry` action
-- AND Retry submits the latest eligible draft through the same single-flight versioned operation.
+- AND Retry submits the latest eligible draft through the same single-flight versioned operation
+- AND if a confirmed source reload fails, later draft edits retain the durable reload recovery instead of replacing it with an unsafe save retry
+- AND retrying that reload requires a fresh discard confirmation for the latest draft before canonical source can replace it.
 
 ###### Scenario R3-S3: File Selection Flushes Or Protects The Draft
 
@@ -617,11 +622,13 @@ The system SHALL block unsafe writes, preserve unsaved drafts on failures, and a
 - THEN Dashboard issues no autosave request
 - AND retains any local draft and exposes only the recovery action valid for that state.
 
-###### Scenario R3-S9: Late Save Response Cannot Cross Sources
+###### Scenario R3-S9: Late Async Response Cannot Cross Sources
 
-- WHEN navigation or source replacement completes while an earlier save response is still pending or queued
-- THEN the response is reconciled only to its captured source identity and generation
-- AND cannot replace the new source's draft, version, status, selection, YAML, or Pi context.
+- WHEN navigation or source replacement completes while an earlier note read or save response is still pending or queued
+- THEN each response is reconciled only to its captured source identity and generation
+- AND an obsolete note read is aborted or ignored
+- AND a failed newly selected note read clears the prior source and failed selection so the same note can be retried
+- AND no late response can replace the new source's draft, version, status, selection, YAML, or Pi context.
 
 ##### Requirement R4: Local-Only Editing
 
@@ -654,9 +661,9 @@ The system SHALL keep editing and saving local to the selected Markdown director
 | Requirement / Scenario | Evidence | Proves | Status |
 |---|---|---|---|
 | R1-S1 through R1-S3 | Source/Rendered Storybook and persistent-view E2E | Source/Rendered share one exact draft and history; mode switching alone does not flush. | Passing |
-| R2-S1 through R2-S5 | `autosaveCoordinator.test.ts`, editor Storybook, and isolated write E2E | Approximately 750ms debounce, keyboard flush, one in-flight request, queued newer generation, baseline/version advancement, no normal Save button, restrained status, and button accessibility. | Passing |
-| R3-S1, R3-S2, R3-S8 | Coordinator eligibility/failure tests, ReadOnly Storybook, and read-only/failure E2E | Ineligible sources issue no autosave; failures retain the latest draft and require explicit Retry without a loop. | Passing |
-| R3-S3, R3-S4, R3-S9 | Coordinator transition/source-isolation tests, in-flight navigation E2E, and existing read-only guards | Selection, refresh, and directory transitions flush/wait when safe, retain discard guards when blocked, and reject cross-source late responses. | Passing |
+| R2-S1 through R2-S5 | `autosaveCoordinator.test.ts`, vault-core exact-write tests, editor Storybook, and isolated write E2E | Approximately 750ms debounce, keyboard flush, one in-flight request, queued newer generation, exact submitted content/version pairing, baseline/version advancement, no normal Save button, restrained status, and button accessibility. | Passing |
+| R3-S1, R3-S2, R3-S8 | Coordinator eligibility/failure tests, ReadOnly Storybook, and read-only/failure E2E | Ineligible sources issue no autosave; save or reload failures retain the latest draft and durable valid recovery without an uncontrolled loop. | Passing |
+| R3-S3, R3-S4, R3-S9 | Coordinator transition/source-isolation tests, reordered/failed/retried note-read E2E, in-flight navigation E2E, and existing read-only guards | Selection, refresh, and directory transitions flush/wait when safe, retain discard guards when blocked, abort/ignore obsolete reads, fail closed on a newly selected read failure while permitting same-note retry, and reject cross-source late responses. | Passing |
 | R3-S5, R3-S6 | Existing backend tests plus autosave-triggered conflict/reload E2E | A stale write returns 409 without overwrite/index refresh, stops autosave, retains the draft, and confirmed Reload adopts canonical content/version. | Passing |
 | R3-S7 | `dirty rename flushes first and retains the draft when that save conflicts @write` and successful flush-before-rename E2E | Rename waits for autosave, retains coherent identity/version/path, and external edits still conflict without a rename. | Passing |
 | R4-S1 | Full server/vault-core suites and browser request inspection | Save stays within the local API and confined vault-core boundary; no editor operation sends source externally. | Passing via `pnpm test` and Playwright |
@@ -1359,10 +1366,10 @@ The system SHALL keep the workbench and sidebar layout controls accessible, visu
 | R3-S2 | `apps/server/src/http.test.ts` - `switches the active vault root after validating the path` | Read-only root switching validates and reads the new root without creating `.dashboard`, reconciling the SQLite index, or starting watcher writes. | Passing |
 | R3-S3 | `apps/server/src/http.test.ts` - `DASH-012 R3-S3 returns sanitized sidebar layout values for invalid config` | The API returns safe values from invalid config while the app state remains loadable. | Passing |
 | R1, R2, R4 | `tests/e2e/dashboard-fixture.spec.ts` - `resizes, collapses, expands, and reloads both workbench sidebars` | Pointer-drag resizing changes both sidebars without transition lag, keyboard resizing reaches safe bounds, both sidebars collapse and expand independently, persistent panel-specific toggles retain their viewport coordinates and icon state, the Settings gear stays reachable while the left sidebar is collapsed, saved collapsed states reload, expanded sidebars restore saved widths, and the page has no horizontal overflow while collapsed. | Passing |
-| R4-S1, R4-S2 | `apps/web/src/App.stories.tsx` - `Ready`; Storybook accessibility checks | Named sidebar controls retain accessible purpose and expanded-state semantics in the production workbench. | Passing via `pnpm test:storybook` |
+| R4-S1, R4-S2 | `apps/web/src/App.stories.tsx` - `Ready`; Storybook accessibility checks; visual-foundation skip-link/heading E2E | Named sidebar controls retain accessible purpose and expanded-state semantics, and keyboard users can bypass workbench chrome to the semantic editor landmark. | Passing via `pnpm test:storybook` and `pnpm test:e2e` |
 | R4-S3 | `tests/e2e/dashboard-fixture.spec.ts` - `preserves desktop panes while intermediate and mobile use responsive overlays` | Desktop renders all three docked panes, 900px keeps the editor primary with both supporting overlays initially closed and reachable, and 390px keeps the editor primary while the modal drawer, scrim, dismissal controls, reduced-motion behavior, and overflow bounds remain coherent. | Passing via `pnpm test:e2e` |
 | R4-S6 | `tests/e2e/dashboard-fixture.spec.ts` - `keeps intermediate Files and Context reachable as opposite-edge overlays` | At 900px, Files and Context open from their owning edges one at a time, trap focus while the editor is inert, close through explicit, Escape, and scrim dismissal with focus return, reset at the mobile breakpoint, and issue no sidebar-layout persistence request. | Passing via `pnpm test:e2e` |
-| R4-S3, R4-S4, R4-S5 | `tests/e2e/dashboard-fixture.spec.ts` - `traps focus in the mobile drawer, supports keyboard tabs, and restores its session tab`; `closes the mobile drawer only after accepted note selection and before Settings`; `keeps a Pi response running while the mobile drawer is closed`; `keeps sidebar controls and note title usable on narrow viewports` | The mobile drawer traps and restores focus, supports keyboard tab navigation, resets to Files after reload, closes at the wider breakpoint without persisting layout, protects dirty drafts, layers Settings correctly, closes accepted selection back to the note title, and preserves Pi streaming while hidden. Mobile geometry and controls remain touch-safe and overflow-free. | Passing via `pnpm test:e2e` |
+| R4-S3, R4-S4, R4-S5 | `tests/e2e/dashboard-fixture.spec.ts` - `traps focus in the mobile drawer, supports keyboard tabs, and restores its session tab`; `closes the mobile drawer only after accepted note selection and before Settings`; `keeps a Pi response running while the mobile drawer is closed`; `keeps sidebar controls and note title usable on narrow viewports` | The mobile drawer traps focus within only the active tab, restores focus, supports keyboard tab navigation, resets to Files after reload, closes at the wider breakpoint without persisting layout, protects dirty drafts, layers Settings correctly, closes accepted selection back to the note title after the destination source is ready, and preserves Pi streaming while hidden. Mobile geometry and controls remain touch-safe and overflow-free. | Passing via `pnpm test:e2e` |
 | R4-S5 | `apps/web/src/App.stories.tsx` - `MobileFilesDrawer`, `MobileContextDrawer`, `MobileDrawerClosed`, `MobileContextNoSelection`, `MobileContextInvalidYaml`, `MobilePiUnavailable`, and `MobilePiStreaming` | Production components expose the closed, Files, Context, metadata, invalid-YAML, unavailable, and streaming mobile states through deterministic fixtures. | Passing via `pnpm test:storybook` |
 | R4-S4 | Source and production-build inspection of `apps/web/src/main.tsx`, `apps/web/src/App.tsx`, and `apps/web/src/styles.css` | Fontsource assets are bundled locally, named Lucide imports replace familiar custom action SVGs, raw colors stay in the semantic token layer, compact control geometry is shared, and reduced-motion rules remove nonessential transitions. | Passing via focused source inspection and `pnpm build` |
 | R1-R4 | `pnpm --filter @dashboard/vault-core test -- --runInBand`; `pnpm --filter @dashboard/server test -- --runInBand`; `pnpm typecheck` | Focused unit/API tests and all package TypeScript checks pass for the config, route, and UI contracts. | Passing |

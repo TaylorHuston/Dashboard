@@ -165,8 +165,8 @@ const sidebarWidthLimits = {
 const sidebarRailWidth = 42;
 const minEditorWidth = 420;
 
-async function getJson<T>(url: string): Promise<T> {
-  const response = await fetch(url);
+async function getJson<T>(url: string, init?: RequestInit): Promise<T> {
+  const response = await fetch(url, init);
 
   if (!response.ok) {
     throw new Error(`${response.status} ${response.statusText}`);
@@ -317,7 +317,7 @@ export function App() {
   const [chatPrompt, setChatPrompt] = useState("");
   const [chatState, setChatState] = useState<"idle" | "streaming" | "error">("idle");
   const [chatMessage, setChatMessage] = useState("");
-  const [status, setStatus] = useState("Loading local directory...");
+  const [status, setStatus] = useState("Loading local directory…");
   const [error, setError] = useState<string | null>(null);
   const [vaultRevision, setVaultRevision] = useState(0);
   const [searchRevision, setSearchRevision] = useState(0);
@@ -351,6 +351,8 @@ export function App() {
   const directoryBrowserReturnFocusRef = useRef<HTMLElement | null>(null);
   const directoryDialogRef = useRef<HTMLDivElement | null>(null);
   const directoryBrowseRequestId = useRef(0);
+  const sourceReadControllerRef = useRef<AbortController | null>(null);
+  const reloadRecoveryRequiredRef = useRef(false);
   const autosaveCoordinatorRef = useRef<AutosaveCoordinator | null>(null);
   const pendingSelectedNoteState = useRef<PendingSelectedNoteState | null>(null);
   const titleInputRef = useRef<HTMLTextAreaElement | null>(null);
@@ -397,6 +399,10 @@ export function App() {
       onSnapshot: (snapshot: AutosaveSnapshot) => {
         setDraft(snapshot.draft);
         setSavedContent(snapshot.baseline);
+        if (reloadRecoveryRequiredRef.current && snapshot.status === "blocked") {
+          setSaveState("error");
+          return;
+        }
         setSaveState(
           snapshot.status === "saving"
             ? "saving"
@@ -463,7 +469,7 @@ export function App() {
     () => [
       {
         label: "Active directory",
-        value: summary?.vaultRoot ?? "Loading directory...",
+        value: summary?.vaultRoot ?? "Loading directory…",
       },
       {
         label: "Mode",
@@ -471,11 +477,11 @@ export function App() {
       },
       {
         label: "Notes",
-        value: summary ? `${summary.notes} notes` : "Loading notes...",
+        value: summary ? `${summary.notes} notes` : "Loading notes…",
       },
       {
         label: "Index database",
-        value: summary?.appState.indexDatabasePath ?? "Loading index path...",
+        value: summary?.appState.indexDatabasePath ?? "Loading index path…",
       },
     ],
     [summary],
@@ -763,6 +769,9 @@ export function App() {
   }, [summary?.vaultRoot]);
 
   useEffect(() => {
+    sourceReadControllerRef.current?.abort();
+    sourceReadControllerRef.current = null;
+
     if (!selectedPath) {
       return;
     }
@@ -930,6 +939,8 @@ export function App() {
   useEffect(() => {
     if (
       !focusEditorAfterMobileSelectionRef.current ||
+      isMobileDrawerOpen ||
+      intermediateOverlay !== null ||
       !selectedNote ||
       selectedNote.path !== selectedPath
     ) {
@@ -939,7 +950,7 @@ export function App() {
     focusEditorAfterMobileSelectionRef.current = false;
     const focusTimer = window.setTimeout(() => titleInputRef.current?.focus(), 0);
     return () => window.clearTimeout(focusTimer);
-  }, [selectedNote, selectedPath]);
+  }, [intermediateOverlay, isMobileDrawerOpen, selectedNote, selectedPath]);
 
   useEffect(() => {
     void refresh();
@@ -973,6 +984,7 @@ export function App() {
     if (pendingNoteState?.note.path === selectedPath) {
       pendingSelectedNoteState.current = null;
       setSelectedNote(pendingNoteState.note);
+      reloadRecoveryRequiredRef.current = false;
       const retainedIdentity =
         autosaveCoordinator.getSnapshot().sourceIdentity ?? editorSourceIdentity;
       autosaveCoordinator.open({
@@ -990,10 +1002,27 @@ export function App() {
       return;
     }
 
-    getJson<MarkdownNote>(`/api/notes/read?path=${encodeURIComponent(selectedPath)}`)
+    const controller = new AbortController();
+    sourceReadControllerRef.current = controller;
+    const requestedPath = selectedPath;
+    const requestedRoot = summary?.vaultRoot ?? "vault";
+    reloadRecoveryRequiredRef.current = false;
+    setSelectedNote(null);
+    setEditorSourceIdentity("no-note");
+    autosaveCoordinator.open(null);
+    setTitleDraft("");
+    setRenameState("idle");
+    setRenameMessage("");
+
+    getJson<MarkdownNote>(`/api/notes/read?path=${encodeURIComponent(requestedPath)}`, {
+      signal: controller.signal,
+    })
       .then((note) => {
+        if (controller.signal.aborted) {
+          return;
+        }
         setSelectedNote(note);
-        const sourceIdentity = `${summary?.vaultRoot ?? "vault"}:${note.path}`;
+        const sourceIdentity = `${requestedRoot}:${note.path}`;
         setEditorSourceIdentity(sourceIdentity);
         autosaveCoordinator.open({
           identity: sourceIdentity,
@@ -1008,8 +1037,20 @@ export function App() {
         setError(null);
       })
       .catch((currentError: unknown) => {
+        if (controller.signal.aborted) {
+          return;
+        }
+        autosaveCoordinator.open(null);
+        setSelectedPath(null);
         setError(errorMessage(currentError, "Failed to read note"));
       });
+
+    return () => {
+      controller.abort();
+      if (sourceReadControllerRef.current === controller) {
+        sourceReadControllerRef.current = null;
+      }
+    };
   }, [autosaveCoordinator, selectedPath, summary?.readonly, summary?.vaultRoot, vaultRevision]);
 
   const browseDirectory = useCallback(async (directoryPath: string) => {
@@ -1260,9 +1301,10 @@ export function App() {
       mobileDrawerTab === "files"
         ? fileBrowserRef.current
         : document.querySelector<HTMLElement>(".rightbar");
+    const activeTab =
+      mobileDrawerTab === "files" ? mobileFilesTabRef.current : mobileContextTabRef.current;
     const elements = [
-      mobileFilesTabRef.current,
-      mobileContextTabRef.current,
+      activeTab,
       ...focusableElements(activePanel ?? fileBrowserRef.current),
     ].filter((element, index, values): element is HTMLElement =>
       Boolean(element) && values.indexOf(element) === index,
@@ -1316,12 +1358,6 @@ export function App() {
     focusEditorAfterMobileSelectionRef.current = true;
     if (isMobileViewport) closeMobileDrawer({ restoreFocus: false });
     if (isIntermediateViewport) closeIntermediateOverlay({ restoreFocus: false });
-    window.setTimeout(() => {
-      if (titleInputRef.current) {
-        focusEditorAfterMobileSelectionRef.current = false;
-        titleInputRef.current.focus();
-      }
-    }, 0);
   }
 
   function handleMobileTabKeyDown(event: KeyboardEvent<HTMLButtonElement>) {
@@ -1412,7 +1448,7 @@ export function App() {
     }
 
     setRenameState("renaming");
-    setRenameMessage("Renaming...");
+    setRenameMessage("Renaming…");
 
     try {
       const response = await fetch("/api/notes/rename", {
@@ -1493,11 +1529,15 @@ export function App() {
   }
 
   async function retrySaveRecovery() {
+    if (reloadRecoveryRequiredRef.current) {
+      requestSourceReload();
+      return;
+    }
     if (autosaveCoordinator.getSnapshot().status === "error") {
       await retryAutosave();
       return;
     }
-    await reloadSelectedSource();
+    requestSourceReload();
   }
 
   async function reloadSelectedSource() {
@@ -1505,10 +1545,20 @@ export function App() {
       return;
     }
 
+    sourceReadControllerRef.current?.abort();
+    const controller = new AbortController();
+    sourceReadControllerRef.current = controller;
+    const requestedPath = selectedNote.path;
+
     try {
       const note = await getJson<MarkdownNote>(
-        `/api/notes/read?path=${encodeURIComponent(selectedNote.path)}`,
+        `/api/notes/read?path=${encodeURIComponent(requestedPath)}`,
+        { signal: controller.signal },
       );
+      if (controller.signal.aborted) {
+        return;
+      }
+      reloadRecoveryRequiredRef.current = false;
       setSelectedNote(note);
       autosaveCoordinator.open({
         identity: editorSourceIdentity,
@@ -1521,6 +1571,10 @@ export function App() {
       setError(null);
       setStatus(`Reloaded ${note.path}`);
     } catch (currentError) {
+      if (controller.signal.aborted) {
+        return;
+      }
+      reloadRecoveryRequiredRef.current = true;
       autosaveCoordinator.open({
         identity: editorSourceIdentity,
         path: selectedNote.path,
@@ -1533,6 +1587,10 @@ export function App() {
       }
       setSaveState("error");
       setSaveMessage(errorMessage(currentError, "Failed to reload note"));
+    } finally {
+      if (sourceReadControllerRef.current === controller) {
+        sourceReadControllerRef.current = null;
+      }
     }
   }
 
@@ -1577,7 +1635,7 @@ export function App() {
     chatAbortController.current = abortController;
     setChatPrompt("");
     setChatState("streaming");
-    setChatMessage("Pi is responding...");
+    setChatMessage("Pi is responding…");
     setChatMessages((current) => [
       ...current,
       { role: "user", content: prompt },
@@ -1823,7 +1881,7 @@ export function App() {
 
   function renderSearchResults() {
     if (searchState === "loading") {
-      return <p className="search-empty">Searching...</p>;
+      return <p className="search-empty">Searching…</p>;
     }
 
     if (searchState === "error") {
@@ -1879,6 +1937,9 @@ export function App() {
       data-resizing={isSidebarResizing}
       data-readonly={summary?.readonly ?? false}
     >
+      <a className="skip-link" href="#dashboard-editor">
+        Skip to editor
+      </a>
       <button
         ref={intermediateFilesTriggerRef}
         type="button"
@@ -2102,7 +2163,13 @@ export function App() {
         </div>
       </FileBrowserElement>
 
-      <main className="editor-shell" inert={isResponsiveOverlayOpen ? true : undefined}>
+      <main
+        id="dashboard-editor"
+        className="editor-shell"
+        tabIndex={-1}
+        inert={isResponsiveOverlayOpen ? true : undefined}
+      >
+        <h1 className="sr-only">Dashboard Markdown editor</h1>
         {error ? <div className="error-banner">{error}</div> : null}
 
         <section className="editor-wrap" aria-label="Markdown editor">
@@ -2295,7 +2362,7 @@ export function App() {
                     chatMessages.map((message, index) => (
                       <div className={`chat-message chat-message-${message.role}`} key={`${message.role}-${index}`}>
                         <span>{message.role === "user" ? "You" : "Pi"}</span>
-                        <p>{message.content || (message.role === "assistant" ? "..." : "")}</p>
+                        <p>{message.content || (message.role === "assistant" ? "…" : "")}</p>
                       </div>
                     ))
                   ) : (
@@ -2474,7 +2541,7 @@ export function App() {
             <div className="directory-current">
               <span>Browsing</span>
               <code title={directoryBrowser?.path}>
-                {directoryBrowser?.path ?? summary?.vaultRoot ?? "Loading directory..."}
+                {directoryBrowser?.path ?? summary?.vaultRoot ?? "Loading directory…"}
               </code>
             </div>
 
@@ -2496,7 +2563,7 @@ export function App() {
               </button>
               <span className="directory-browser-counts" aria-live="polite">
                 {isDirectoryBrowserLoading
-                  ? "Loading..."
+                  ? "Loading…"
                   : `${directoryCounts.directories} directories, ${directoryCounts.markdownFiles} Markdown files`}
               </span>
             </div>
@@ -2506,7 +2573,7 @@ export function App() {
                 <p className="directory-empty">No entries found.</p>
               ) : null}
               {!directoryBrowser && isDirectoryBrowserLoading ? (
-                <p className="directory-empty">Loading directory...</p>
+                <p className="directory-empty">Loading directory…</p>
               ) : null}
               {directoryBrowser ? (
                 <ul aria-label="Directory contents">

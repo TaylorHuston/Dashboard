@@ -10,11 +10,19 @@ export const defaultAlternateFixtureVaultPath = path.join(
   "alternate-vault",
 );
 export const readonlyMode = process.env.DASHBOARD_READONLY ?? "true";
-const requestedFixtureSource =
-  process.env.PLAYWRIGHT_FIXTURE_SOURCE_PATH ?? process.env.DASHBOARD_VAULT_PATH;
-export const explicitVaultPath = requestedFixtureSource?.trim()
-  ? path.resolve(requestedFixtureSource)
-  : null;
+
+type FixtureEnvironment = Partial<
+  Record<"PLAYWRIGHT_FIXTURE_SOURCE_PATH" | "DASHBOARD_VAULT_PATH", string | undefined>
+>;
+
+export function resolveExplicitFixtureSource(
+  environment: FixtureEnvironment = process.env,
+) {
+  const requestedFixtureSource = environment.PLAYWRIGHT_FIXTURE_SOURCE_PATH;
+  return requestedFixtureSource?.trim() ? path.resolve(requestedFixtureSource) : null;
+}
+
+export const explicitVaultPath = resolveExplicitFixtureSource();
 export const fixtureSourceVaultPath = explicitVaultPath ?? defaultFixtureVaultPath;
 export const fixtureWorkspacePath = path.join(
   projectRoot,

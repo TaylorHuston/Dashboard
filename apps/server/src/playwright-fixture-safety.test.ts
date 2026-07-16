@@ -3,6 +3,7 @@ import { promises as fs } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { preparePlaywrightFixtureForPaths } from "../../../playwright.global-setup.js";
+import { resolveExplicitFixtureSource } from "../../../playwright.paths.js";
 
 const temporaryRoots: string[] = [];
 
@@ -21,6 +22,16 @@ async function createTemporaryRoot() {
 }
 
 describe("Playwright fixture safety", () => {
+  it("ignores ambient runtime vault configuration unless the explicit fixture override is set", () => {
+    expect(resolveExplicitFixtureSource({
+      DASHBOARD_VAULT_PATH: "/private/ambient-vault",
+    })).toBeNull();
+    expect(resolveExplicitFixtureSource({
+      DASHBOARD_VAULT_PATH: "/private/ambient-vault",
+      PLAYWRIGHT_FIXTURE_SOURCE_PATH: "test-fixtures/explicit-vault",
+    })).toBe(path.resolve("test-fixtures/explicit-vault"));
+  });
+
   it("rejects a symlinked fixture source without mutating the source", async () => {
     const temporaryRoot = await createTemporaryRoot();
     const sourcePath = path.join(temporaryRoot, "source");

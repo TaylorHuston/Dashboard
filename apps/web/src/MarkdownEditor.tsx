@@ -1,6 +1,6 @@
 import { markdown } from "@codemirror/lang-markdown";
 import { syntaxTree } from "@codemirror/language";
-import { Compartment, EditorState } from "@codemirror/state";
+import { Compartment, EditorState, Facet, type Extension } from "@codemirror/state";
 import {
   Decoration,
   EditorView,
@@ -205,6 +205,13 @@ export function shouldRefreshRenderedDecorations(input: {
   );
 }
 
+const renderedDecorationRefreshObservers = Facet.define<() => void>();
+
+/** Browser/component diagnostic hook for observing real background-parser refreshes. */
+export function observeRenderedDecorationRefresh(observer: () => void): Extension {
+  return renderedDecorationRefreshObservers.of(observer);
+}
+
 const readablePresentation = ViewPlugin.fromClass(
   class {
     decorations: DecorationSet;
@@ -214,14 +221,26 @@ const readablePresentation = ViewPlugin.fromClass(
     }
 
     update(update: ViewUpdate) {
+      const startTree = syntaxTree(update.startState);
+      const currentTree = syntaxTree(update.state);
       if (shouldRefreshRenderedDecorations({
         docChanged: update.docChanged,
         selectionSet: update.selectionSet,
         viewportChanged: update.viewportChanged,
-        startTree: syntaxTree(update.startState),
-        currentTree: syntaxTree(update.state),
+        startTree,
+        currentTree,
       })) {
         this.decorations = readableDecorations(update.view);
+        if (
+          !update.docChanged &&
+          !update.selectionSet &&
+          !update.viewportChanged &&
+          startTree !== currentTree
+        ) {
+          for (const observer of update.state.facet(renderedDecorationRefreshObservers)) {
+            observer();
+          }
+        }
       }
     }
   },

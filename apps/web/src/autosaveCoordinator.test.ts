@@ -189,6 +189,27 @@ describe("autosave coordinator", () => {
     });
   });
 
+  it("treats a saved response with different content as an external conflict", async () => {
+    vi.useFakeTimers();
+    const write = vi.fn(async () => ({
+      kind: "saved" as const,
+      saved: { content: "external content", version: "external-version" },
+    }));
+    const coordinator = createAutosaveCoordinator({ write });
+    coordinator.open(source());
+    coordinator.edit("local draft");
+
+    await coordinator.flush();
+
+    expect(coordinator.getSnapshot()).toMatchObject({
+      status: "conflict",
+      message: "Source changed externally. Your draft is retained.",
+      draft: "local draft",
+      baseline: "original",
+      version: "version-1",
+    });
+  });
+
   it.each(["read-only", "unavailable", "invalid"] as const)(
     "blocks writes while the source is %s",
     async (eligibility) => {

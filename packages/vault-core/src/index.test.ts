@@ -11,6 +11,7 @@ import {
   symlink,
   writeFile,
 } from "node:fs/promises";
+import { createHash } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
 import os from "node:os";
 import path from "node:path";
@@ -882,6 +883,10 @@ describe("markdown notes", () => {
       opened.version,
     );
 
+    expect(saved).toMatchObject({
+      content: "# Permission-preserving draft\n",
+      version: createHash("sha256").update("# Permission-preserving draft\n").digest("hex"),
+    });
     expect(saved.version).not.toBe(opened.version);
     expect((await stat(notePath)).mode & 0o777).toBe(0o640);
     expect((await readdir(vaultRoot)).filter((entry) => entry.includes(".tmp"))).toEqual([]);

@@ -110,6 +110,76 @@ test.describe("Dashboard fixture vault", () => {
     await expect(page.getByLabel("Note YAML").getByText("dashboard", { exact: true })).toBeVisible();
   });
 
+  test("ignores an older note read after a newer source is selected", async ({ page }) => {
+    const dashboardResponse = await page.request.get("/api/notes/read?path=Dashboard.md");
+    let markDashboardReadStarted!: () => void;
+    const dashboardReadStarted = new Promise<void>((resolve) => {
+      markDashboardReadStarted = resolve;
+    });
+    let releaseDashboardRead!: () => void;
+    const dashboardReadGate = new Promise<void>((resolve) => {
+      releaseDashboardRead = resolve;
+    });
+
+    await page.route("**/api/notes/read?path=Dashboard.md", async (route) => {
+      markDashboardReadStarted();
+      await dashboardReadGate;
+      await route.fulfill({ response: dashboardResponse }).catch(() => undefined);
+    });
+
+    await page.goto("/");
+    const notesTree = page.getByRole("navigation", { name: "Markdown notes" });
+    await notesTree.getByRole("button", { name: /Dashboard\.md/ }).click();
+    await dashboardReadStarted;
+    await notesTree.getByRole("button", { name: /Today\.md/ }).click();
+    await expect(page.getByLabel("Note title")).toHaveValue("Today");
+
+    await replaceEditorSource(page, "# Newer local source\n");
+    releaseDashboardRead();
+
+    await expect(page.getByLabel("Note title")).toHaveValue("Today");
+    await expect(page.getByLabel("Rendered Markdown source")).toContainText("Newer local source");
+    await expect(notesTree.getByRole("button", { name: /Today\.md/ })).toHaveAttribute(
+      "aria-current",
+      "true",
+    );
+  });
+
+  test("fails closed when a newly selected note cannot be read", async ({ page }) => {
+    await page.goto("/");
+    const notesTree = page.getByRole("navigation", { name: "Markdown notes" });
+    await notesTree.getByRole("button", { name: /Dashboard\.md/ }).click();
+    await expect(page.getByLabel("Note title")).toHaveValue("Dashboard");
+
+    let todayReadAttempts = 0;
+    await page.route("**/api/notes/read?path=Today.md", async (route) => {
+      todayReadAttempts += 1;
+      if (todayReadAttempts === 1) {
+        await route.fulfill({
+          contentType: "application/json",
+          status: 500,
+          body: JSON.stringify({ error: "Simulated source read failure" }),
+        });
+        return;
+      }
+      await route.continue();
+    });
+    await notesTree.getByRole("button", { name: /Today\.md/ }).click();
+
+    await expect(page.getByText("500 Internal Server Error")).toBeVisible();
+    await expect(page.getByRole("textbox", { name: /Markdown source/ })).toHaveCount(0);
+    await expect(page.getByLabel("Markdown editor").getByText("No note selected")).toBeVisible();
+    await expect(notesTree.getByRole("button", { name: /Today\.md/ })).not.toHaveAttribute(
+      "aria-current",
+      "true",
+    );
+
+    await notesTree.getByRole("button", { name: /Today\.md/ }).click();
+    await expect(page.getByLabel("Note title")).toHaveValue("Today");
+    await expect(page.getByLabel("Rendered Markdown source")).toBeVisible();
+    expect(todayReadAttempts).toBe(2);
+  });
+
   test("opens settings with local app state and closes back to the gear", async ({ page }) => {
     await page.goto("/");
 
@@ -441,8 +511,8 @@ test.describe("Dashboard fixture vault", () => {
     const prompt = drawer.getByLabel("Pi chat prompt");
     await prompt.focus();
     await prompt.press("Tab");
-    await expect(filesTab).toBeFocused();
-    await filesTab.press("Shift+Tab");
+    await expect(contextTab).toBeFocused();
+    await contextTab.press("Shift+Tab");
     await expect(prompt).toBeFocused();
 
     await contextTab.focus();
@@ -557,6 +627,12 @@ test.describe("Dashboard fixture vault", () => {
     });
 
     await page.goto("/");
+    await page.keyboard.press("Tab");
+    const skipLink = page.getByRole("link", { name: "Skip to editor" });
+    await expect(skipLink).toBeFocused();
+    await skipLink.press("Enter");
+    await expect(page.locator("main#dashboard-editor")).toBeFocused();
+    await expect(page.getByRole("heading", { name: "Dashboard Markdown editor", level: 1 })).toBeAttached();
     await expect(page.locator(".status-row code")).toBeVisible();
 
     const foundation = await page.evaluate(() => {
@@ -1329,7 +1405,7 @@ test.describe("Dashboard fixture vault", () => {
     ].join("\n");
     await replaceEditorSource(page, savedSource);
 
-    await expect(page.getByText("Saved.")).toBeVisible();
+    await expect(page.getByText("Saved", { exact: true })).toBeVisible();
     await expect(page.getByRole("button", { name: "Save" })).toHaveCount(0);
     await expect(page.getByText(`Saved Dashboard.md`)).toBeVisible();
     await expect(page.getByLabel("Note YAML").getByText("status", { exact: true })).toBeVisible();
@@ -1438,11 +1514,11 @@ test.describe("Dashboard fixture vault", () => {
     await replaceEditorSource(page, "# Keyboard save\n\nExact source.\n");
 
     await page.keyboard.press(process.platform === "darwin" ? "Meta+s" : "Control+s");
-    await expect(page.getByText("Saving...")).toBeVisible();
+    await expect(page.getByText("Saving…")).toBeVisible();
     await page.keyboard.press(process.platform === "darwin" ? "Meta+s" : "Control+s");
     expect(writeRequests).toBe(1);
     releaseWrite();
-    await expect(page.getByText("Saved.")).toBeVisible();
+    await expect(page.getByText("Saved", { exact: true })).toBeVisible();
     expect(writePayload).toMatchObject({
       path: "Dashboard.md",
       content: "# Keyboard save\n\nExact source.\n",
@@ -1474,7 +1550,7 @@ test.describe("Dashboard fixture vault", () => {
       .click();
     await replaceEditorSource(page, "# First autosave generation\n");
     await page.keyboard.press(process.platform === "darwin" ? "Meta+s" : "Control+s");
-    await expect(page.getByText("Saving...")).toBeVisible();
+    await expect(page.getByText("Saving…")).toBeVisible();
 
     await page.locator(".cm-content").click();
     await page.keyboard.press("End");
@@ -1485,7 +1561,7 @@ test.describe("Dashboard fixture vault", () => {
 
     releaseFirstWrite();
     await expect.poll(() => payloads.length).toBe(2);
-    await expect(page.getByText("Saved.")).toBeVisible();
+    await expect(page.getByText("Saved", { exact: true })).toBeVisible();
     expect(payloads[0]?.content).toBe("# First autosave generation\n");
     expect(payloads[1]?.content).toContain("Newer queued generation");
     expect(payloads[1]?.expectedVersion).not.toBe(payloads[0]?.expectedVersion);
@@ -1506,7 +1582,7 @@ test.describe("Dashboard fixture vault", () => {
     await notesTree.getByRole("button", { name: /Dashboard\.md/ }).click();
     await replaceEditorSource(page, "# Delayed save draft\n");
     await page.locator(".cm-content").press(process.platform === "darwin" ? "Meta+s" : "Control+s");
-    await expect(page.getByText("Saving...")).toBeVisible();
+    await expect(page.getByText("Saving…")).toBeVisible();
 
     await notesTree.getByRole("button", { name: /Today\.md/ }).click();
     await expect(notesTree.getByRole("button", { name: /Dashboard\.md/ })).toHaveAttribute(
@@ -1642,10 +1718,27 @@ test.describe("Dashboard fixture vault", () => {
       "Draft retained through reload failure",
     );
 
+    await replaceEditorSource(page, "# Edited while reload remains unavailable\n");
+    await expect(page.getByRole("button", { name: "Retry" })).toBeVisible();
+    await expect(page.getByLabel("Rendered Markdown source")).toContainText(
+      "Edited while reload remains unavailable",
+    );
+
     await page.getByRole("button", { name: "Retry" }).click();
+    const retryDiscardDialog = page.getByRole("dialog", { name: "Unsaved Changes" });
+    await expect(retryDiscardDialog).toContainText("reload the source from disk");
+    await retryDiscardDialog.getByRole("button", { name: "Keep Editing" }).click();
+    await expect(page.getByLabel("Rendered Markdown source")).toContainText(
+      "Edited while reload remains unavailable",
+    );
+    await expect(page.getByRole("button", { name: "Retry" })).toBeVisible();
+    expect(readAttempts).toBe(1);
+
+    await page.getByRole("button", { name: "Retry" }).click();
+    await retryDiscardDialog.getByRole("button", { name: "Discard Changes" }).click();
     await expect(page.getByText("Reloaded Dashboard.md")).toBeVisible();
     await expect(page.getByLabel("Rendered Markdown source")).not.toContainText(
-      "Draft retained through reload failure",
+      "Edited while reload remains unavailable",
     );
     expect(readAttempts).toBe(2);
   });
@@ -1986,7 +2079,7 @@ test.describe("Dashboard fixture vault", () => {
     expect(refreshRequests).toBe(0);
     writeReleases[0]?.();
     await expect.poll(() => refreshRequests).toBeGreaterThan(0);
-    await expect(page.getByText("Saved.")).toBeVisible();
+    await expect(page.getByText("Saved", { exact: true })).toBeVisible();
 
     await replaceEditorSource(page, "# Writable directory draft\n");
     await page.getByRole("button", { name: "Open settings" }).click();
