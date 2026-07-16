@@ -7,6 +7,7 @@ Dashboard works with local Markdown files and app-owned local state. Markdown re
 | Data | Source Of Truth | Notes |
 |---|---|---|
 | Note content | Markdown files under the active root | Preserve source text and Obsidian-oriented syntax. |
+| Opened note version | SHA-256 of the exact UTF-8 Markdown content | Opaque compare-and-save token returned on reads and successful writes; not persisted separately. |
 | Frontmatter properties | Leading YAML frontmatter in Markdown files | Parsed for display; source text stays canonical. |
 | Active root / app config | `.dashboard/config.json` | Dashboard-owned app state under the selected root. |
 | Local index | `.dashboard/index.sqlite` | Disposable derived catalog and search state; rebuild from Markdown. |
@@ -25,6 +26,14 @@ Dashboard works with local Markdown files and app-owned local state. Markdown re
 - Every read, write, rename, browse, and root-switch operation must validate and confine paths to the active root.
 - Symlinks and hard links require explicit handling so note operations cannot escape the selected root.
 - Browser code must not receive unrestricted filesystem authority.
+
+## Note Write Concurrency
+
+- A note read returns the exact source plus its opaque content version.
+- A note write requires the version that was opened. Vault-core serializes same-path save/rename operations, compares the current version again immediately before replacement, and rejects detected stale writes without changing the file or refreshing the derived index.
+- Successful writes use same-directory atomic replacement, preserve the existing file mode, and return the new content version.
+- Conflict recovery is explicit: the browser retains its local draft until the user confirms reloading canonical source.
+- The local filesystem has no cross-process atomic compare-and-swap primitive honored by arbitrary editors. A non-cooperating process that writes in the final interval between Dashboard's last comparison and atomic rename is a residual race; same-process Dashboard operations are serialized, and normal external edits completed before the final comparison are rejected.
 
 ## Change Rules
 

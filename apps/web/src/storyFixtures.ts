@@ -39,6 +39,7 @@ const notes = [
 const selectedNote = {
   ...notes[0],
   content: sampleMarkdown,
+  version: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
   yamlProperties: [
     { name: "status", value: "active" },
     { name: "owner", value: "Taylor" },
@@ -65,6 +66,7 @@ interface DashboardStoryOptions {
   }>;
   searchError?: string;
   saveError?: string;
+  saveConflict?: boolean;
   piAgentStatus?: {
     pluginId: string;
     available: boolean;
@@ -110,6 +112,7 @@ export function dashboardHandlers(options: DashboardStoryOptions = {}) {
         ...selectedNote,
         ...note,
         content: note.path === notes[0].path ? sampleMarkdown : `# ${note.title}\n\nFixture content.`,
+        version: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
         yamlProperties: note.path === notes[0].path ? selectedNote.yamlProperties : [],
         yamlParseError: options.yamlParseError ?? null,
       });
@@ -132,6 +135,18 @@ export function dashboardHandlers(options: DashboardStoryOptions = {}) {
         : HttpResponse.json(options.searchResults ?? []),
     ),
     http.put("/api/notes/write", async ({ request }) => {
+      if (options.saveConflict) {
+        return HttpResponse.json(
+          {
+            error: "Note changed on disk",
+            code: "note_version_conflict",
+            expectedVersion: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            currentVersion: "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          },
+          { status: 409 },
+        );
+      }
+
       if (options.saveError) {
         return HttpResponse.json({ error: options.saveError }, { status: 500 });
       }
@@ -142,6 +157,7 @@ export function dashboardHandlers(options: DashboardStoryOptions = {}) {
         ...selectedNote,
         ...note,
         content: body.content,
+        version: "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
         yamlParseError: null,
       });
     }),

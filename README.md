@@ -7,8 +7,8 @@ Dashboard is a local-first web workbench for Markdown directories, including Obs
 Dashboard currently implements the core Markdown editing workbench:
 
 - Choose an active Markdown directory from Settings and browse its notes in an expandable, directory-first tree.
-- Inspect top-level YAML frontmatter, edit Markdown in CodeMirror, and switch between raw source and a source-preserving rendered edit mode.
-- Save explicit changes and rename the selected note when the server is in read-write mode, with collision handling, failure recovery, and unsaved-draft protection across selection, refresh, and root changes.
+- Inspect top-level YAML frontmatter and edit one exact Markdown draft in CodeMirror's Readable or Raw mode without changing the underlying source.
+- Save explicitly from the editor toolbar or with `Cmd+S` / `Ctrl+S`, with external-edit conflict recovery, read-only enforcement, rename collision handling, and unsaved-draft protection across selection, refresh, and root changes.
 - Search the local SQLite catalog by title, relative path, and body text, with snippets and draft-safe result selection.
 - Keep the catalog current through startup and periodic reconciliation, API write hooks, and filesystem watcher hints for Markdown creates, edits, deletes, moves, and renames.
 - Inspect the active directory, mode, note count, and index location in Settings.
@@ -22,7 +22,7 @@ The current Epics explicitly defer broader file management beyond selected-note 
 - Dashboard is a local application, not a hosted SaaS product. Configured Markdown directories should be treated as private and write-sensitive.
 - Markdown files remain the source of truth. Dashboard preserves raw Markdown, YAML frontmatter, wiki links, embeds, Dataview blocks, and Tasks syntax.
 - The browser does not receive unrestricted filesystem access. Privileged path validation, reads, writes, renames, indexing, and root switching stay in the local API and shared vault package.
-- Read-only mode must fail closed for note and app-configuration writes. Read-write mode keeps note saves and renames explicit.
+- Read-only mode must fail closed for note and app-configuration writes. Read-write mode keeps note saves and renames explicit, and note saves compare the opened source version before replacing a file.
 - Pi chat receives saved-note context and indexed search results only through Dashboard-mediated operations. Its built-in shell, write, edit, and raw filesystem tools are disabled for this surface.
 
 Dedicated task management is not part of the Dashboard surface.
@@ -127,7 +127,7 @@ pnpm dev:web
 
 Playwright supplies fixture configuration automatically. Both read-only and write E2E copy their fixture source into ignored `.playwright-vault/` workspaces and build disposable indexes before the local server starts. If `DASHBOARD_VAULT_PATH` is set, Playwright treats that directory as the source to copy rather than testing it in place. Clear unintended environment overrides and never use a real Markdown directory as an automated-test fixture source.
 
-Manually smoke the local UI when a change affects browsing, editing, saving, directory switching, Markdown rendering, root-level app state, or read-only/read-write behavior. The [testing guide](docs/testing.md) describes the verification strategy in more detail.
+Manually smoke the local UI when a change affects browsing, editing, saving, conflict recovery, directory switching, Markdown presentation, root-level app state, or read-only/read-write behavior. The [testing guide](docs/testing.md) describes the verification strategy in more detail.
 
 ## Storybook
 
@@ -138,6 +138,8 @@ pnpm storybook
 ```
 
 Open `http://127.0.0.1:6006`. Use `pnpm test:storybook` for Chromium interaction and accessibility checks, and `pnpm build-storybook` to verify the static Storybook build.
+
+`pnpm --filter @dashboard/web storybook:compare` serves the same catalog on the stable comparison port. The `Comparison/Workbench` stories expose desktop, mobile, file-browser, empty, and error states for composition and fixed-viewport comparison from UI Foundations.
 
 ## Local Data and Safety
 

@@ -5,12 +5,12 @@ status: in_progress
 
 ## Resume Here
 
-- Last completed action: `DASH-E001/DASH-005 R2-S2/R3-S5` backend tracer landed at `ff009b7`: exact-content versions, required expected-version saves, typed 409 conflicts, serialized atomic replacement, and no index refresh on conflict
-- Next action: complete the `DASH-004` parser-backed persistent editor foundation, then integrate `DASH-005 R2-S4/R3-S5-R3-S7` parent draft/conflict/reload state and deterministic browser proof
+- Last completed action: implemented the persistent parser-backed Raw/Readable editor, integrated parent-command toolbar, versioned conflict/reload flow, second-renderer removal, focused Storybook/E2E evidence, and supporting docs
+- Next action: reconcile apply self-check findings, rerun final broad/scoped gates, commit the completed slice, and return the Change to `in_review` for independent `/sdd-review`
 - Active branch/ref: `change/ui-cleanup-and-reconciliation`; mobile drawer implementation `cd82497`; prior review of `4832e7e` is historical
 - Expected dirty files: prior responsive implementation in `App.tsx`, `styles.css`, E2E and active Change/Epic/style/changelog docs; retained cross-app Storybook comparison work in `README.md`, `apps/web/package.json`, `apps/web/src/comparison/`, and its two `tasks.md` ledger rows
-- Last passing checks: unit/API 105, Storybook 28, read-only E2E 38, write E2E 7, typecheck, production and static Storybook builds, scoped SDD validation (`epics: 4`, 0 errors, 12 expected legacy-ID warnings), and diff hygiene
-- Known blockers: expanded editor/concurrency implementation, fresh representative-Markdown manual comparison, and fresh `/sdd-review` remain; Discovery found no material planning decision or unsafe dirty-file overlap
+- Last passing checks: unit/API/editor 115, Storybook 29, read-only E2E 36 plus both corrected focused cases, write E2E 10, typecheck, production and static Storybook builds, and diff hygiene; final full read-only and scoped SDD reruns remain after self-check
+- Known blockers: fresh representative-Markdown manual comparison and fresh `/sdd-review` remain; implementation has no known product-decision blocker
 
 ## Task Checklist
 
@@ -45,7 +45,7 @@ status: in_progress
 
 ### 4. Verification
 
-- [x] 4.1 Preserve and update Storybook Ready, ReadOnly, ServiceUnavailable, editor, and preview states.
+- [x] 4.1 Preserve and update Storybook Ready, ReadOnly, ServiceUnavailable, Raw/Readable editor, and no-selection states.
 - [x] 4.2 Add or extend representative no-selection, dirty/save-failure, search/no-result/error, invalid-YAML, Pi-unavailable/streaming, and narrow-layout Storybook fixtures where needed for scenario evidence.
 - [x] 4.3 Run `pnpm test:storybook` and confirm interaction, accessibility, and contrast checks for the reconciled states.
 - [x] 4.4 Run fixture-scoped `pnpm test:e2e`; run `pnpm test:e2e:write` only for affected existing save, rename, or persisted-layout regressions.
@@ -101,13 +101,13 @@ status: in_progress
 
 - [x] 10.1 Classify the explicitly approved Dashboard/Coordinator editor convergence as scope expansion; inspect both current implementations without modifying Coordinator or creating a cross-repository package.
 - [x] 10.2 Reconcile `DASH-E001/DASH-004` and `DASH-005` Story truth for Readable-default mode parity, exact source, active-line reveal, persistent view state, keyboard save, optimistic concurrency, reload recovery, unsupported syntax, long documents, read-only, and responsive/accessibility behavior.
-- [ ] 10.3 Add focused RED helper tests comparing parser-backed ranges with the current regex behavior, including nested/escaped standard Markdown, ordered/unordered/task markers, fenced code, active selections, and literal wiki/embed/callout/Dataview/plugin syntax.
-- [ ] 10.4 Implement one CodeMirror instance per selected note identity with mode/editability compartments, Readable-default/Raw controls, visible-range parser-backed decorations, exact active-line/selection reveal, and preserved undo/selection/caret/focus/scroll/draft/status state across mode changes.
-- [ ] 10.5 Consolidate mode, Save, dirty/saving/saved/read-only/conflict/error status, and confirmed Reload into one toolbar with parent-injected commands; route `Cmd+S` / `Ctrl+S` through the same explicit save guard and add no autosave.
-- [ ] 10.6 Add exact-content note versions and same-path compare-and-save behavior in vault-core; require `expectedVersion` at the local HTTP write boundary, return stable 409 conflict details, preserve read-only/root/symlink authority, and avoid index-success handling on conflict.
-- [ ] 10.7 Integrate version/draft/reload state in the Dashboard parent while preserving title rename, dirty navigation guards, YAML/frontmatter context, directory switching, search, Pi context, responsive sidebars, and the approximately 800px document column.
-- [ ] 10.8 Remove `MarkdownPreview`, `react-markdown`, `remark-gfm`, associated stories/styles/tests, and duplicate empty-state paths if production-reference inspection confirms the single CodeMirror surface fully replaces them.
-- [ ] 10.9 Add production-component Storybook interaction/accessibility coverage and deterministic E2E for Readable default, mode/view-state preservation, supported and unsupported syntax, button/keyboard save parity, external-edit conflict, retained draft, canceled/accepted reload, read-only, long documents, title-version safety, and responsive layouts.
+- [x] 10.3 Add focused RED helper tests comparing parser-backed ranges with the current regex behavior, including nested/escaped standard Markdown, ordered/unordered/task markers, fenced code, active selections, and literal wiki/embed/callout/Dataview/plugin syntax.
+- [x] 10.4 Implement one CodeMirror instance per selected note identity with mode/editability compartments, Readable-default/Raw controls, visible-range parser-backed decorations, exact active-line/selection reveal, and preserved undo/selection/caret/focus/scroll/draft/status state across mode changes.
+- [x] 10.5 Consolidate mode, Save, dirty/saving/saved/read-only/conflict/error status, and confirmed Reload into one toolbar with parent-injected commands; route `Cmd+S` / `Ctrl+S` through the same explicit save guard and add no autosave.
+- [x] 10.6 Add exact-content note versions and same-path compare-and-save behavior in vault-core; require `expectedVersion` at the local HTTP write boundary, return stable 409 conflict details, preserve read-only/root/symlink authority, and avoid index-success handling on conflict.
+- [x] 10.7 Integrate version/draft/reload state in the Dashboard parent while preserving title rename, dirty navigation guards, YAML/frontmatter context, directory switching, search, Pi context, responsive sidebars, and the approximately 800px document column.
+- [x] 10.8 Remove `MarkdownPreview`, `react-markdown`, `remark-gfm`, associated stories/styles/tests, and duplicate empty-state paths after production-reference inspection confirmed the single CodeMirror surface fully replaces them.
+- [x] 10.9 Add production-component Storybook interaction/accessibility coverage and deterministic E2E for Readable default, mode/view-state preservation, supported and unsupported syntax, button/keyboard save parity, external-edit conflict, retained draft, canceled/accepted reload, read-only, long documents, title-version safety, and responsive layouts.
 - [ ] 10.10 Run broad gates, manually compare representative Markdown against Coordinator on desktop/900px/390px, reconcile architecture/testing/style/changelog/Epic evidence, complete apply self-check, and return to `in_review` for fresh independent review.
 
 ## Implementation Ledger
@@ -141,6 +141,8 @@ status: in_progress
 | 2026-07-15 | `DASH-E001/DASH-012 R4-S3/R4-S6` intermediate overlay implementation | main agent using TDD | `App.tsx`, `styles.css`, responsive E2E, Epic and Change evidence | Added compact owning-edge triggers and modal Files/Context slideouts with focus/inertness, explicit/Escape/scrim dismissal, breakpoint reset, preserved desktop/mobile behavior, and no persisted-layout mutation | working tree on `change/ui-cleanup-and-reconciliation` |
 | 2026-07-15 | Raw/Readable editor and conflict-safe save replan | main agent using `/sdd-change --replan`; Dashboard and Coordinator live-source comparison | proposal, design, tasks, `DASH-E001/DASH-004`, `DASH-005` | Selected an app-local persistent CodeMirror editor with parser-backed readable presentation, integrated parent-command toolbar, Readable default, explicit keyboard save, and versioned 409/reload recovery while preserving Dashboard product behavior | planning only on `change/ui-cleanup-and-reconciliation`; Coordinator untouched |
 | 2026-07-15 | `DASH-E001/DASH-005 R2-S2/R3-S5` conflict-safe write boundary | delegated public-interface TDD; orchestrator-inspected diff and reran focused gates | vault-core note DTO/write serialization and server note-write API/tests | Added exact-content SHA-256 versions, mandatory expected-version writes, typed content-free 409 conflicts, one-success/one-conflict same-path serialization, mode-preserving atomic replacement, temp cleanup, and conflict-safe index behavior | `ff009b7` |
+| 2026-07-15 | `DASH-E001/DASH-004 R1-R4` persistent Raw/Readable editor | parser-backed TDD, building-components accessibility/composition guidance, orchestrator integration | `MarkdownEditor`, Markdown presentation helper/tests, styles, Storybook | Replaced mode-specific/regex-led surfaces with one compartment-reconfigured CodeMirror view, Readable default, visible-range syntax-tree presentation, active-line reveal, literal frontmatter/unsupported syntax, integrated semantic toolbar, and no second renderer | pending implementation commit |
+| 2026-07-15 | `DASH-E001/DASH-005 R2-R3` parent save/conflict integration | orchestrator integration plus delegated deterministic browser tracer | App draft/version lifecycle, Storybook fixtures, read-only/write E2E | Added non-color-only dirty state, shared button/keyboard save, retained-draft 409 conflict, cancel/confirmed reload, dirty-rename version retention, read-only behavior, and preserved responsive/YAML/Pi/navigation workflows | pending implementation commit |
 
 ## Verification Ledger
 
@@ -214,23 +216,23 @@ status: in_progress
 
 ## Blockers / Open Questions
 
-- Open before closeout: implement and verify section 10, collect Taylor's representative Markdown desktop/900px/390px comparison, and run a fresh `/sdd-review`.
+- Open before closeout: collect Taylor's representative Markdown desktop/900px/390px comparison and run a fresh `/sdd-review`.
 - No planning question remains open. Stop and route to `/sdd-change --replan` if implementation would add autosave, a third mode, cross-repository packaging, automatic conflict merge/overwrite, persisted mode preference, new routes beyond the versioned note write contract, changed breakpoints/pane behavior, or broader product workflows.
 
 ## Closeout
 
-- Change status: `planned`; editor/concurrency Story truth is coherent and scoped validation passes
-- Epic files updated: responsive truth remains current; `DASH-004` and `DASH-005` now carry the expanded Raw/Readable and conflict-safe-save contract with explicit implementation/evidence gaps
+- Change status: `in_progress`; implementation and apply self-check are being reconciled before transition to `in_review`
+- Epic files updated: responsive truth remains current; `DASH-004` and `DASH-005` now map the implemented Raw/Readable and conflict-safe-save contract, evidence, and remaining manual gap
 - Story labels/references and Requirement/Scenario IDs current: yes; no component-shaped Story added
-- Implemented By maps current: current implementation maps remain honest; planned paths and responsibilities are recorded in design/tasks until apply
-- Scenario-mapped Verified By maps current: existing evidence remains current-baseline evidence; new editor/concurrency Scenarios are explicitly unverified pending apply
+- Implemented By maps current: yes; persistent editor, parser helper, parent lifecycle, HTTP, vault-core, Storybook, and E2E responsibilities are current
+- Scenario-mapped Verified By maps current: yes for automated evidence; representative manual comparison remains pending user
 - Superseded earlier Epic truth reconciled: yes
 - ADR status: not required; reconsider if source versions become a public multi-client contract or cross-process write coordination is introduced
-- Release communication current: existing responsive entry remains; apply must extend it with Raw/Readable and conflict recovery after implementation
+- Release communication current: yes; `CHANGELOG.md` covers responsive overlays, Raw/Readable, keyboard save, and conflict recovery
 - `sdd-review` verdict: prior changes-requested review is historical and superseded for integration readiness by this replan; fresh review required
 - Review record: `docs/changes/2026-07-14-ui-cleanup-and-reconciliation/review.md`; it is historical and does not cover the editor/concurrency expansion
 - `review.md` findings resolved: prior findings were resolved through `4832e7e`; the record is explicitly historical and does not cover the implemented mobile drawer
-- Planning updates resolved: yes; replan validated and transitioned to `planned`
+- Planning updates resolved: yes; replan was validated, implementation applied, and fresh independent review remains required
 - Manual UI confirmation status: pending user
 - PR / merge state: local implementation branch `change/ui-cleanup-and-reconciliation`; apply handoff is not ready to merge until manual confirmation and fresh review
 - Deferred scope accepted: yes

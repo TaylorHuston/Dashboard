@@ -2,7 +2,7 @@
 
 ## Strategy
 
-Dashboard should prove filesystem safety and Markdown behavior below the UI when possible, then use Playwright for user-visible workflows such as directory selection, editing, saving, renaming, read-only blocking, rendering, and write-path confirmation.
+Dashboard should prove filesystem safety and Markdown behavior below the UI when possible, then use Playwright for user-visible workflows such as directory selection, source-preserving presentation, editing, saving, conflict recovery, renaming, read-only blocking, and write-path confirmation.
 
 ## Commands
 
@@ -20,13 +20,13 @@ pnpm test:e2e:write
 
 | Command | Use When |
 |---|---|
-| `pnpm test` | Shared vault logic or server behavior changes. |
+| `pnpm test` | Shared vault logic, parser-backed Markdown presentation, or server behavior changes. |
 | `pnpm typecheck` | TypeScript shape changes anywhere in the workspace. |
 | `pnpm build` | Release readiness or changes to app/package build behavior. |
 | `pnpm test:storybook` | Production-component stories, fixture-backed interactions, and automated accessibility checks. |
 | `pnpm build-storybook` | Static Storybook configuration and bundle integrity. |
 | `pnpm test:e2e` | Fixture-backed browser behavior that should avoid writes. |
-| `pnpm test:e2e:write` | Intentional write-path coverage for save, rename, and app-state behavior. |
+| `pnpm test:e2e:write` | Intentional write-path coverage for save, external-edit conflict/reload, rename, and app-state behavior. |
 
 ## Fixtures And Write Safety
 
@@ -38,7 +38,7 @@ pnpm test:e2e:write
 
 ## Manual Verification
 
-Manually smoke the UI when a change affects browsing, editing, saving, directory switching, Markdown rendering, root-level `.dashboard/` state, or read-only/write-mode behavior.
+Manually smoke the UI when a change affects browsing, editing, saving, conflict recovery, directory switching, Markdown presentation, root-level `.dashboard/` state, or read-only/write-mode behavior.
 
 For tracked SDD changes, record manual UI confirmation status in the active `docs/changes/**/tasks.md`.
 

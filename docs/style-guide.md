@@ -22,7 +22,7 @@ The primary note editing layout retains three panes:
 ```
 
 - Left pane: file search and folder tree.
-- Center pane: note title, metadata, mode controls, Markdown editor or preview, and save lifecycle.
+- Center pane: note title, metadata, integrated editor toolbar, one Markdown editor, and save lifecycle.
 - Right pane: properties, note-scoped context, and Pi chat.
 - Both desktop sidebars default to `320px` and resize within a shared `260px` to `480px` range.
 - Existing pane resizing, collapse controls, navigation, state persistence, and interaction placement remain stable.
@@ -30,12 +30,13 @@ The primary note editing layout retains three panes:
 Responsive behavior is part of the product contract:
 
 - Above `1120px`, render the established three-pane workbench.
-- At or below `1120px`, retain the file browser and editor while hiding the right pane.
+- From `761px` through `1120px`, keep the editor primary and expose Files and Context through compact opposite-edge triggers and mutually exclusive slideout overlays.
 - At or below `760px`, keep the editor as the persistent primary surface and move supporting navigation/context into a modal drawer that slides from the left.
 - The mobile drawer uses two tabs: `Files` contains the current Dashboard/Settings, search, refresh, and tree/results content; `Context` contains the current Properties and enabled Pi chat content.
-- Size the drawer to `min(360px, calc(100vw - 48px))`, keep a dismissible scrim visible, and do not resize or shift the editor while it opens.
-- Preserve desktop/intermediate pane order and existing breakpoints. Avoid horizontal overflow and truncate or wrap long paths, titles, and filenames within their active region.
+- Size the drawer to the full viewport width. Keep the scrim as a dismissal layer for transition states, retain the explicit close action and `Escape`, and do not resize or shift the editor while it opens.
+- Preserve desktop pane order and existing breakpoints. Avoid horizontal overflow and truncate or wrap long paths, titles, and filenames within their active region.
 - Mobile drawer state is ephemeral: first open defaults to `Files`, later opens restore the current-session tab, and reload resets to `Files`. It does not belong in `.dashboard/config.json`.
+- Intermediate overlay state is also ephemeral: both overlays begin closed, only one may open, and reload or breakpoint transitions close it without changing saved desktop layout.
 
 ## Color Tokens
 
@@ -84,8 +85,8 @@ Usage:
 
 ## Typography
 
-- Use bundled Geist Sans Variable for application chrome and rendered prose.
-- Use bundled Geist Mono Variable for raw Markdown, code, line-oriented metadata, counts, and status text.
+- Use bundled Geist Sans Variable for application chrome and Readable prose.
+- Use bundled Geist Mono Variable for Raw Markdown, code, line-oriented metadata, counts, and status text.
 - Do not require a runtime font network request.
 - Use tabular numerals for status bars, counts, and line numbers.
 - Keep section labels small and utilitarian; avoid decorative tracking and oversized marketing typography.
@@ -121,18 +122,18 @@ Recommended scale:
 - Keep the CodeMirror editing surface centered within the existing flexible editor region at a readable maximum width of `800px`, including its line-number gutter.
 - Use padding and surface hierarchy rather than a decorative bordered page card.
 - Keep the title directly editable and preserve title validation and long-name behavior.
-- Keep the established raw/rendered mode controls and their selection semantics.
-- Preserve raw Markdown and filesystem semantics even when rendered content is visually polished.
-- Keep CodeMirror 6 as the primary raw editor component.
-- Reconcile no-selection, empty note, dirty, saving, saved, failed, read-only, validation, and service-unavailable states as first-class component states.
+- Keep one persistent CodeMirror 6 editor over the exact Markdown draft, with named `Readable` and `Raw` controls and no third preview surface.
+- Open in Readable, visually interpret supported Markdown away from the caret, and reveal exact syntax on every active or selected line. Unsupported Obsidian and plugin syntax stays literal and editable.
+- Keep mode controls, explicit Save, keyboard-save parity, lifecycle status, and conflict Reload in one coherent toolbar. Mode changes must preserve undo, selection, caret, focus, scroll, dirty state, and error/conflict state.
+- Reconcile no-selection, empty note, dirty, saving, saved, conflict, failed, read-only, validation, and service-unavailable states as first-class component states.
 
 ## Right Pane
 
-The desktop right pane retains its existing note-scoped content, including properties and Pi chat. At or below 760px, the same content appears under the mobile drawer's `Context` tab. Do not turn either container into a new inspector structure.
+The desktop right pane retains its existing note-scoped content, including properties and Pi chat. From 761px through 1120px, it appears in the right-edge Context overlay; at or below 760px, the same content appears under the mobile drawer's `Context` tab. Do not turn any responsive container into a new inspector structure.
 
 - Separate sections with spacing, alignment, and surface contrast rather than nested cards or routine dividers.
 - Preserve current collapse, resize, read-only property inspection, and chat interactions.
-- Closing the mobile drawer hides presentation only; it must not clear Properties, the chat transcript, or an active Pi run.
+- Closing a responsive Context overlay or the mobile drawer hides presentation only; it must not clear Properties, the chat transcript, or an active Pi run.
 - Reconcile empty, loading, streaming, complete, disabled, invalid, and unavailable states with the same token and control system.
 
 ## Controls, Icons, And Accessibility
@@ -178,13 +179,14 @@ Every affected component should define and verify the states it can actually ent
 - Empty, populated, malformed, editing, and validation-failed property states.
 - Empty query, loading, results, no results, and failed search states.
 - Empty, ready, streaming, complete, cancelled, disabled, and unavailable Pi states.
+- Closed, opening, open, dismissing, breakpoint-closed, and reduced-motion-immediate intermediate overlay states.
 - Closed, opening, Files-active, Context-active, dismissing, breakpoint-closed, and reduced-motion-immediate mobile drawer states.
 
 State copy should be brief and direct, for example `Read-only fixture`, `Read-write`, `Saving...`, `Saved`, `Save failed`, and `API unavailable`.
 
 ## Avoid
 
-- Structural adoption of the Stitch workbench, including new pane roles, routes, bottom navigation, prototype-specific drawer anatomy, or unimplemented content. The accepted Dashboard-owned `Files` / `Context` mobile drawer is the sole exception.
+- Structural adoption of the Stitch workbench, including new pane roles, routes, bottom navigation, prototype-specific drawer anatomy, or unimplemented content. The accepted Dashboard-owned responsive `Files` / `Context` overlays are explicit exceptions driven by direct feedback.
 - Rounded card dashboards as the editor shell.
 - Decorative gradients, blobs, glass effects, or heavy persistent shadows.
 - A generic blue/purple AI-product palette.

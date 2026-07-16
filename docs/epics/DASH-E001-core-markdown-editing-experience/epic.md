@@ -37,7 +37,7 @@ Users can complete the foundational Markdown editing loop in Dashboard while pre
 
 ## Current Scope
 
-This Epic covers selecting an active directory from Settings, navigating Markdown files as a tree, adjusting the left navigation and right context sidebars, switching between rendered and raw Markdown views, editing note content, protecting unsaved drafts, renaming the selected note, saving through the local API when write mode is explicitly enabled, storing Dashboard state under the active root, and maintaining the disposable local index that supports current note state.
+This Epic covers selecting an active directory from Settings, navigating Markdown files as a tree, adjusting the left navigation and right context sidebars, switching between Readable and Raw presentation over one exact Markdown document, editing note content, protecting unsaved drafts, renaming the selected note, conflict-safely saving through the local API when write mode is explicitly enabled, storing Dashboard state under the active root, and maintaining the disposable local index that supports current note state.
 
 Typed metadata display and editing belong to `DASH-E002`. Search, relations, and discovery belong to `DASH-E003`. Core Plugin and LLM-assisted workflows belong to `DASH-E004`.
 
@@ -65,8 +65,8 @@ Candidate Stories are planning signals only. They are not accepted Epic/Story tr
 |---|---|---|---|---|
 | DASH-001 | implemented | Choose Markdown Directory in UI | 2026-07-15 | Revised so active-directory visibility and directory changing live in Settings. |
 | DASH-002 | verified | Browse Markdown Files as Directory Tree | 2026-07-15 |  |
-| DASH-004 | in progress | Edit In Readable And Raw Markdown | 2026-07-15 | Expanded by the active UI reconciliation Change; current rendered-mode evidence is baseline only. |
-| DASH-005 | in progress | Edit And Conflict-Safely Save Markdown Notes | 2026-07-15 | Expanded by the active UI reconciliation Change; optimistic concurrency is not implemented yet. |
+| DASH-004 | implemented | Edit In Readable And Raw Markdown | 2026-07-15 | Persistent parser-backed Raw/Readable editor implemented; representative manual comparison remains pending user. |
+| DASH-005 | implemented | Edit And Conflict-Safely Save Markdown Notes | 2026-07-15 | Versioned explicit save, keyboard parity, and conflict/reload recovery implemented; manual acceptance remains pending user. |
 | DASH-006 | implemented | Rename Note From Title | 2026-07-15 |  |
 | DASH-007 | implemented | Store Dashboard App State Under Root |  |  |
 | DASH-008 | implemented | Keep Dashboard Index Current | 2026-06-30 |  |
@@ -336,7 +336,7 @@ The system SHALL expose directory expansion, file selection, focus, and selected
 
 ### Story DASH-004: Edit In Readable And Raw Markdown
 
-Status: in progress
+Status: implemented
 Created: 2026-06-12
 Modified: 2026-07-15
 Last verified: 2026-07-15
@@ -439,34 +439,28 @@ The system SHALL reconfigure presentation without recreating the active editor a
 
 | Path | Role | Recheck Trigger |
 |---|---|---|
-| `apps/web/src/App.tsx` | Current primary / planned parent boundary | Currently owns raw/rendered mode and split save state; the active Change will retain selected-note/draft/status authority while injecting commands and moving presentation state into one editor surface. |
-| `apps/web/src/MarkdownEditor.tsx` | Current partial primary | Currently creates mode-specific CodeMirror views and regex-led decorations. Recheck for the planned persistent compartments, parser-backed helper, active-line reveal, integrated toolbar, and state continuity. |
-| `apps/web/src/MarkdownPreview.tsx` | Current legacy supporting | Currently supplies a second renderer/empty state. Remove during apply if production-reference inspection confirms it has no remaining responsibility. |
-| `apps/web/src/styles.css` | Current supporting | Currently styles raw/rendered presentation. Recheck for Raw/Readable typography, toolbar, active syntax reveal, long documents, and responsive controls. |
-| `apps/web/src/MarkdownEditor.stories.tsx` | Current verification support | Current raw/rendered stories are baseline evidence and must be replaced or reconciled with Raw/Readable interaction/accessibility states. |
-| `apps/web/src/MarkdownPreview.stories.tsx` | Current legacy verification support | Remove with the second renderer when it no longer represents production behavior. |
-| `apps/web/src/App.stories.tsx` | Verification support | Exercises the production workbench against deterministic ready, read-only, and unavailable API fixtures. |
-| `apps/web/package.json` | Supporting | Declares the local editor/rendering dependencies used by the web app. Recheck when editor or renderer package choices change. |
-| `test/fixtures/vault/Dashboard.md` | Fixture support | Provides headings, YAML frontmatter, task syntax, wiki-link syntax, and embed syntax for rendered/raw browser verification. Recheck when fixture-backed rendered/raw scenarios change. |
-| `test/fixtures/vault/Today.md` | Fixture support | Provides Dataview fenced-code syntax for unsupported Obsidian syntax verification. Recheck when fixture-backed unsupported-syntax scenarios change. |
+| `apps/web/src/App.tsx` | Primary parent boundary | Owns selected-note identity, exact draft, save/conflict state, title/YAML/Pi context, and parent-injected save/reload commands. |
+| `apps/web/src/MarkdownEditor.tsx` | Primary editor surface | Owns one persistent CodeMirror view, Raw/Readable and editability compartments, visible-range decorations, active-line reveal, toolbar semantics, and keyboard save dispatch. |
+| `apps/web/src/markdownPresentation.ts` | Primary presentation helper | Projects supported Markdown ranges from CodeMirror's syntax tree while guarding frontmatter and unsupported Obsidian/plugin syntax. |
+| `apps/web/src/styles.css` | Supporting | Provides the integrated toolbar and Raw/Readable typography, markers, focus, long-document, and responsive treatment. |
+| `apps/web/src/markdownPresentation.test.ts` | Verification support | Covers syntax-tree ranges, exact list/task markers, active selections, leading frontmatter, and literal unsupported syntax. |
+| `apps/web/src/MarkdownEditor.stories.tsx` | Verification support | Exercises production Raw/Readable, dirty, read-only, conflict, lists/tasks, and long-document states in Chromium with accessibility checks. |
+| `apps/web/src/App.stories.tsx` and `apps/web/src/storyFixtures.ts` | Verification support | Exercise the integrated production workbench, including conflict/reload and responsive states, against deterministic API fixtures. |
+| `tests/e2e/dashboard-fixture.spec.ts` | Verification support | Proves Readable default, one editor DOM, focus/selection/scroll/undo continuity, exact Raw source, syntax reveal, unsupported syntax, and responsive accessibility. |
 
 #### Verified By
 
 | Requirement / Scenario | Evidence | Proves | Status |
 |---|---|---|---|
-| R2-S1 | `tests/e2e/dashboard-fixture.spec.ts` - `shows a raw and rendered editor mode toggle with raw source active by default` | Current baseline keeps YAML delimiters, wiki-link syntax, and embed syntax available in Raw. | Passing baseline; does not prove Raw/Readable parity |
-| R3-S1 | `tests/e2e/dashboard-fixture.spec.ts` - `renders the selected note as readable Markdown` | Current baseline provides partial heading/task/frontmatter presentation over the editable source. | Passing baseline; expanded supported syntax unverified |
-| R3-S3 | `tests/e2e/dashboard-fixture.spec.ts` - `renders plain dash list items as bullets in rendered mode` | Current baseline can replace one dash-list marker while preserving source access. | Passing baseline; ordered/task/source-restore behavior unverified |
-| R2-S2 | `tests/e2e/dashboard-fixture.spec.ts` - `renders unsaved raw draft changes without writing to disk` | Current baseline preserves draft text and avoids writes during a mode switch. | Passing baseline; exact persistent-view continuity unverified |
-| R4-S3 | `tests/e2e/dashboard-fixture.spec.ts` - `keeps mode switching keyboard accessible and selected note stable` | Current controls expose pressed state and keep selected-note/YAML context stable. | Passing baseline; new toolbar/accessibility contract unverified |
-| R3-S4 | `tests/e2e/dashboard-fixture.spec.ts` - `keeps unsupported Obsidian syntax readable and raw mode available` | Current Dataview source remains available across modes. | Passing baseline; parser partial-match guards unverified |
-| R1-S2 | `tests/e2e/dashboard-fixture.spec.ts` - `shows empty states in both editor modes when no note is selected` | Current no-selection copy is readable. | Passing baseline; single-renderer removal unverified |
-| R1-R4 | Existing `pnpm test:storybook` editor/preview/workbench stories | Current raw/rendered surfaces pass their existing interaction and accessibility assertions. | Passing baseline; replacement Raw/Readable stories required |
+| R1-S1, R1-S2 | `opens one source-preserving editor in Readable mode by default`; `shows one honest editor empty state when no note is selected` | Readable opens by default over one editor, Raw remains available, and no second renderer exists for empty state. | Passing via `pnpm test:e2e` |
+| R2-S1, R2-S2 | `edits Readable Markdown while preserving the exact Raw source` | Editable YAML, wiki/embed/task/Dataview source remains exact across mode round trips without a write. | Passing via `pnpm test:e2e` |
+| R3-S1 through R3-S4 | `markdownPresentation.test.ts`; `Readable interprets supported Markdown away from the caret and reveals exact active-line source`; `keeps unsupported Obsidian and plugin syntax literal in Readable` | Parser-backed supported presentation, exact marker restoration, active selection reveal, literal frontmatter and unsupported syntax. | Passing via `pnpm test` and `pnpm test:e2e` |
+| R4-S1 | `keeps the same focused editor, draft, selection, scroll, and undo history across modes` | The same CodeMirror DOM retains focus, selection, scroll, draft, and undo history across compartment reconfiguration. | Passing via `pnpm test:e2e` |
+| R4-S2 | `LongSource` Storybook story plus responsive browser suite | Long source remains usable in the centered 800px column without horizontal page overflow. | Passing via `pnpm test:storybook` and `pnpm test:e2e` |
+| R4-S3, R4-S4 | `ReadableAndRaw` story; `keeps mode switching keyboard accessible and selected note stable` | Named pressed-state controls, mode-specific editor labels, keyboard focus, and local-only mode switching remain accessible. | Passing via `pnpm test:storybook` and `pnpm test:e2e` |
 
 #### Verification Gaps
 
-- R1-S1 through R4-S4 expanded behavior is not implemented or verified yet. The current editor recreates CodeMirror across mode changes, defaults to Raw, and lacks complete active-line/selection reveal and parser-backed coverage.
-- Current passing raw/rendered E2E and Storybook rows above remain baseline evidence only; they do not prove persistent view identity, undo/selection/focus/scroll continuity, Readable-default behavior, long-document bounds, or the full supported/unsupported syntax contract.
 - Manual representative-Markdown comparison against Coordinator remains `pending user` after implementation.
 
 #### Story Notes
@@ -478,7 +472,7 @@ The system SHALL reconfigure presentation without recreating the active editor a
 
 ### Story DASH-005: Edit And Conflict-Safely Save Markdown Notes
 
-Status: in progress
+Status: implemented
 Created: 2026-06-12
 Modified: 2026-07-15
 Last verified: 2026-07-15
@@ -602,49 +596,41 @@ The system SHALL keep editing and saving local to the selected Markdown director
 
 | Path | Role | Recheck Trigger |
 |---|---|---|
-| `apps/web/src/App.tsx` | Current primary / planned parent boundary | Currently owns selected-note draft, baseline, dirty state, and split save wiring. Recheck for opened-version/conflict state and parent-injected save/reload commands while preserving title, YAML, Pi, navigation, and directory workflows. |
-| `apps/web/src/MarkdownEditor.tsx` | Current partial primary | Currently supports editable raw/rendered source. Recheck for the integrated Raw/Readable toolbar, shared guarded save command, keyboard save, conflict/reload status, and persistent editor continuity. |
-| `apps/web/src/styles.css` | Current supporting | Recheck for coherent toolbar status/action treatment across writable, dirty, saving, saved, read-only, conflict, and error states. |
-| `package.json` | Current supporting | Provides `test:e2e:write` for isolated write-mode browser tests. |
+| `apps/web/src/App.tsx` | Primary parent boundary | Owns selected-note draft/baseline/version, dirty and conflict state, parent save/reload commands, confirmed discard, and dirty-rename version retention. |
+| `apps/web/src/MarkdownEditor.tsx` | Primary editor surface | Presents the integrated Raw/Readable, explicit Save, dirty/saving/saved/read-only/conflict/error, Reload, and shared `Mod-s` command surface. |
+| `apps/web/src/styles.css` | Supporting | Provides coherent toolbar status/action treatment across writable, dirty, saving, saved, read-only, conflict, and error states. |
+| `package.json` | Supporting | Provides `test:e2e:write` for isolated write-mode browser tests. |
 | `playwright.config.ts`, `playwright.server.ts`, `playwright.global-setup.ts`, and `playwright.paths.ts` | Current supporting | Prepare ignored disposable read-only and write fixture workspaces, build their derived indexes before local-server startup, and keep source fixtures untouched. |
-| `apps/web/src/MarkdownPreview.tsx` | Current legacy supporting | Remove during apply if production-reference inspection confirms it has no responsibility beyond the second renderer or empty state. |
-| `apps/web/src/MarkdownEditor.stories.tsx` | Current verification support | Exercises accessible raw and rendered production editor states in Chromium. |
-| `apps/web/src/App.stories.tsx` and `apps/web/src/storyFixtures.ts` | Current verification support | Exercise ready, read-only, dirty draft, and save-failure production states without a live API or real vault. |
-| `apps/server/src/http.ts` | Current partial support | Existing `PUT /api/notes/write` can save Markdown but does not require an opened source version or return a deterministic conflict. Recheck for versioned request/response and `409 note_version_conflict`. |
-| `packages/vault-core/src/index.ts` | Current partial support | Existing `writeMarkdownNote` preserves raw content but writes directly without optimistic concurrency. Recheck for content versions, per-path serialization, compare-before-write, and atomic replacement. |
-| `tests/e2e/dashboard-fixture.spec.ts` | Current verification support | Covers raw edit dirty-state save, explicit local API write, post-save baseline reset, and persistence after reload in write mode. |
-| `README.md` | Current supporting | Documents the implemented edit, save, draft-protection, and write-mode test workflows. |
+| `apps/web/src/MarkdownEditor.stories.tsx`, `App.stories.tsx`, and `storyFixtures.ts` | Verification support | Exercise dirty, saving, saved, read-only, conflict/reload, and error production states without a live API or real vault. |
+| `apps/server/src/http.ts` | Primary HTTP boundary | Requires `expectedVersion`, returns the saved version, maps stale writes to stable content-free `409 note_version_conflict`, and skips index refresh on conflict. |
+| `packages/vault-core/src/index.ts` | Primary filesystem boundary | Derives exact-content versions and performs serialized compare-and-save through same-directory atomic replacement while preserving existing safety checks and file mode. |
+| `tests/e2e/dashboard-fixture.spec.ts` | Verification support | Covers button/keyboard save, conflict draft retention, canceled/accepted reload, read-only, dirty rename, draft guards, and exact persistence. |
+| `README.md` | Supporting | Documents the implemented edit, versioned save, conflict recovery, draft-protection, and write-mode test workflows. |
 
 #### Verified By
 
 | Requirement / Scenario | Evidence | Proves | Status |
 |---|---|---|---|
-| R1-S1, R2-S2 | `tests/e2e/dashboard-fixture.spec.ts` - `raw edit and explicit save persists through the local API @write` | Current baseline proves explicit raw save and persistence. | Passing baseline; opened-version submission and response version unverified |
+| R1-S1 through R2-S3 | `explicit save persists exact Markdown through the local API @write`; Raw/Readable browser tests | Exact draft editing, visible dirty state, versioned button save, returned baseline/version, selected-note/YAML coherence, and persistence after reload. | Passing via `pnpm test:e2e:write`, `pnpm test:e2e`, and `pnpm test:storybook` |
+| R2-S4 | `Cmd or Ctrl S uses the same explicit versioned save operation @write`; `ReadableAndRaw` story | Keyboard save prevents browser behavior and invokes the same guarded parent command; unavailable states issue no write. | Passing via `pnpm test:e2e:write` and `pnpm test:storybook` |
 | R3-S1 | `tests/e2e/dashboard-fixture.spec.ts` - `blocks save in read-only mode without writing`; `apps/web/src/App.stories.tsx` - `ReadOnly` | Read-only mode keeps the local draft visible, disables the Save action, shows a persistent non-color-only unavailable treatment, and makes no write request. | Passing via `pnpm test:e2e` and `pnpm test:storybook` |
 | R3-S2 | `tests/e2e/dashboard-fixture.spec.ts` - `keeps unsaved draft visible after save failure @write`; `apps/web/src/App.stories.tsx` - `DirtySaveFailure` | Failed local API saves keep the draft visible, leave the Save action available, and expose the server error through alert text plus a semantic danger boundary and surface. | Passing via `pnpm test:e2e:write` and `pnpm test:storybook` |
 | R3-S3 | `tests/e2e/dashboard-fixture.spec.ts` - `protects unsaved edits when selecting another file` | File selection prompts before discarding an unsaved draft, supports cancel, and proceeds only after explicit discard. | Passing via `pnpm exec playwright test --grep "protects unsaved"` |
 | R3-S4 | `tests/e2e/dashboard-fixture.spec.ts` - `protects unsaved edits when refreshing or changing directory` | Refresh and active-directory changes prompt before discarding an unsaved draft and preserve the draft when canceled. | Passing via `pnpm exec playwright test --grep "protects unsaved"` |
-| R1-S2, R1-S3 | `tests/e2e/dashboard-fixture.spec.ts` - `edits rendered Markdown presentation while preserving raw source` | Current baseline proves source-preserving editable presentation and no write on mode switch. | Passing baseline; Raw/Readable undo continuity unverified |
-| R3-S1, R2-S2 | `apps/server/src/http.test.ts` - `blocks writes in read-only mode`, `allows writes when read-write mode is explicit` | The local API enforces read-only mode and returns saved note content in write mode. | Passing via `pnpm test` |
-| R1-S1, R4-S1 | `packages/vault-core/src/index.test.ts` - `preserves frontmatter when writing raw content` | Vault-core writes exact raw Markdown content under the active root. | Passing via `pnpm test` |
-| R1-R4 | Full read-only browser suite | Existing directory selection, tree browsing, properties, rendered/raw behavior, read-only blocking, draft protection, and empty states still pass. | Passing via `pnpm test:e2e` |
-| R2, R3 | Full write-mode browser suite | Write-mode save success and save failure recovery pass against an isolated fixture copy. | Passing via `pnpm test:e2e:write` |
-| R1, R3, R4 | `pnpm test:storybook` - raw/rendered editor and workbench stories | Production editors expose accessible names, rendered task controls expose readable state labels, low-contrast editor metadata is rejected by the automated gate, and ready/read-only fixtures pass in Chromium. | Passing |
-| R2-S1, R3-S2 | `apps/web/src/App.stories.tsx` - `DirtySaveFailure` | Current dirty and save-failure states preserve draft and explicit recovery affordances. | Passing baseline; integrated-toolbar treatment unverified |
+| R1-S2, R1-S3 | `edits Readable Markdown while preserving the exact Raw source`; persistent-view browser test | Raw/Readable share one exact draft and undo history and mode switches issue no write. | Passing via `pnpm test:e2e` |
+| R3-S5, R3-S6 | `external edits produce a recoverable conflict without losing the local draft @write`; backend unit/API concurrency tests | A stale write returns 409 without overwrite/index refresh, retains the draft, cancel preserves conflict, and confirmed reload adopts canonical content/version. | Passing via `pnpm test` and `pnpm test:e2e:write` |
+| R3-S7 | `dirty rename retains the opened source version for the subsequent save @write` | Rename cannot silently replace the opened version; a later external edit still conflicts. | Passing via `pnpm test:e2e:write` |
+| R4-S1 | Full server/vault-core suites and browser request inspection | Save stays within the local API and confined vault-core boundary; no editor operation sends source externally. | Passing via `pnpm test` and Playwright |
 
 #### Verification Gaps
 
-- R2-S2, R2-S4, and R3-S5 through R3-S7 are not implemented or verified. Current writes carry no opened source version, so an external edit can be silently overwritten.
-- Current passing save, failure, read-only, and draft-guard evidence remains baseline evidence only; it does not prove one shared toolbar/keyboard command, deterministic conflict retention, confirmed reload/discard, or dirty-rename version continuity.
+- The local filesystem cannot provide a portable atomic compare-and-swap against non-cooperating external editors. Dashboard detects changes present at its final pre-replacement comparison and serializes its own save/rename operations, but an external write landing in the final compare/rename interval remains a residual race.
 - Taylor acceptance and the representative-Markdown manual comparison against Coordinator remain `pending user` after implementation.
 
 #### Story Notes
 
 - This Story extends DASH-004. DASH-004 owns Raw/Readable presentation and editor continuity; DASH-005 owns explicit save, keyboard save, optimistic concurrency, recovery, and draft-loss protection.
-- Implementation started on `feature/dash-005-edit-and-save-markdown`.
-- Raw edit dirty-state and save success are implemented and covered by write-mode Playwright against an isolated fixture copy.
-- Read-only save blocking and failed-save recovery are implemented and covered by Playwright.
-- Unsaved-change protection is implemented for file selection, refresh, and active-directory changes and covered by Playwright.
+- Versioned button/keyboard save, read-only blocking, failed-save recovery, stale-write conflict retention, confirmed reload, dirty rename, and unsaved-change guards are covered against isolated fixture copies.
 - Readable remains CodeMirror presentation over the exact canonical source rather than a second rich-text or rendered document.
 - Autosave, stale overwrite, automatic merge, and external note-content services remain out of scope.
 
@@ -1381,7 +1367,7 @@ This Epic is healthy when:
 - This file replaces the migration-era flat Epic file at `docs/epics/DASH-E001-basic-markdown-file-editing.md`.
 - The embedded Stories replace legacy standalone Story files under `docs/stories/`.
 - `DASH-001` is revised back to `implemented` because its visible entry path moved from the persistent sidebar Active Directory panel into Settings.
-- `DASH-004` and `DASH-005` return to `in progress` under the active editor-convergence replan; their prior automated evidence remains baseline-only until the expanded contracts are implemented and verified.
+- `DASH-004` and `DASH-005` are implemented under the active editor-convergence Change with fresh unit, Storybook, read-only browser, and isolated write-path evidence; representative manual comparison and independent review remain pending.
 - `DASH-006` and `DASH-007` remain `implemented` until Taylor acceptance and normal SDD review/closeout decide whether to mark them verified.
 - On 2026-07-14, capability ownership moved without changing runtime behavior, Story text, status, Requirements, Scenarios, or evidence:
 

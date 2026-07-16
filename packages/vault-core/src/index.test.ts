@@ -887,6 +887,21 @@ describe("markdown notes", () => {
     expect((await readdir(vaultRoot)).filter((entry) => entry.includes(".tmp"))).toEqual([]);
   });
 
+  it("serializes a same-note save and rename without recreating the old path", async () => {
+    const opened = await readMarkdownNote(vaultRoot, "Today.md");
+    const [writeResult, renameResult] = await Promise.allSettled([
+      writeMarkdownNote(vaultRoot, "Today.md", "# Concurrent local draft\n", opened.version),
+      renameMarkdownNote(vaultRoot, "Today.md", "Renamed During Save"),
+    ]);
+
+    expect(renameResult.status).toBe("fulfilled");
+    expect(["fulfilled", "rejected"]).toContain(writeResult.status);
+    await expect(readMarkdownNote(vaultRoot, "Today.md")).rejects.toThrow();
+    await expect(readMarkdownNote(vaultRoot, "Renamed During Save.md")).resolves.toMatchObject({
+      content: expect.stringMatching(/^# (Today|Concurrent local draft)/),
+    });
+  });
+
   it("renames a Markdown note within its current directory", async () => {
     await expect(renameMarkdownNote(vaultRoot, "Today.md", "Renamed Today")).resolves.toMatchObject({
       path: "Renamed Today.md",

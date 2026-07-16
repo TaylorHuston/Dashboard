@@ -4,7 +4,7 @@ Dashboard is a local-first web workbench for Markdown directories, including Obs
 
 ## System Boundaries
 
-- `apps/web`: Vite React UI with CodeMirror, file tree, editor, preview, properties, and local API client calls.
+- `apps/web`: Vite React UI with one source-preserving CodeMirror editor, file tree, properties, and local API client calls.
 - `apps/server`: local Node HTTP API for directory browsing, Markdown note reads/writes, root switching, indexed search, summary data, and Dashboard app state.
 - `packages/vault-core`: path safety, Markdown note access, YAML parsing, file tree helpers, local index/search logic, and shared vault/domain logic.
 - `.dashboard/`: Dashboard-owned legacy app configuration and local SQLite index under the active Markdown root.
@@ -21,7 +21,7 @@ Dashboard is a local-first web workbench for Markdown directories, including Obs
 
 1. The browser UI requests directory, note, summary, or app-state data from the local API.
 2. The server validates and confines requested paths to the active root.
-3. Shared logic in `packages/vault-core` reads, parses, writes, renames, indexes, searches, or summarizes Markdown files.
+3. Shared logic in `packages/vault-core` reads, parses, version-checks, atomically writes, renames, indexes, searches, or summarizes Markdown files.
 4. Dashboard-owned state is stored under `.dashboard/`.
 5. The UI renders local state without receiving unrestricted filesystem access.
 
@@ -30,6 +30,8 @@ Dashboard is a local-first web workbench for Markdown directories, including Obs
 - Keep privileged filesystem operations in `apps/server` or `packages/vault-core`; the browser UI should call local API endpoints.
 - Validate and confine all paths before reading, writing, renaming, indexing, or switching roots.
 - Preserve Markdown, YAML frontmatter, wiki links, embeds, Dataview blocks, and Tasks syntax.
+- Keep Raw and Readable as presentation modes over the same exact CodeMirror document; filesystem and HTTP authority remain outside the editor component.
+- Require the opened source version for note saves, serialize Dashboard save/rename operations by path, and compare again immediately before atomic replacement so ordinary external edits produce a recoverable conflict.
 - Keep read-only mode authoritative for every write path.
 - Do not treat `.dashboard/index.sqlite` as canonical note content.
 

@@ -1,0 +1,155 @@
+import { markdown } from "@codemirror/lang-markdown";
+import { EditorSelection, EditorState } from "@codemirror/state";
+import { describe, expect, it } from "vitest";
+import {
+  readableMarkdownRanges,
+  rangeTouchesActiveLine,
+} from "./markdownPresentation.js";
+
+function stateFor(source: string, anchor = 0, head = anchor) {
+  return EditorState.create({
+    doc: source,
+    selection: EditorSelection.single(anchor, head),
+    extensions: [markdown()],
+  });
+}
+
+describe("DASH-E001/DASH-004 readable Markdown projection", () => {
+  it("R3-S1 projects supported standard Markdown from exact syntax-tree offsets", () => {
+    const source = [
+      "## Heading",
+      "",
+      "*emphasis* and **strong** with `code` and [link](https://example.com)",
+      "> quoted",
+      "",
+      "---",
+      "",
+      "```js",
+      "const answer = 42;",
+      "```",
+    ].join("\n");
+
+    const ranges = readableMarkdownRanges(stateFor(source));
+
+    expect(ranges).toEqual(expect.arrayContaining([
+      expect.objectContaining({ kind: "heading", source: "## Heading", level: 2 }),
+      expect.objectContaining({ kind: "emphasis", source: "emphasis" }),
+      expect.objectContaining({ kind: "strong", source: "strong" }),
+      expect.objectContaining({ kind: "code", source: "code" }),
+      expect.objectContaining({ kind: "link", source: "link" }),
+      expect.objectContaining({ kind: "quote-marker", source: "> " }),
+      expect.objectContaining({ kind: "horizontal-rule", source: "---" }),
+      expect.objectContaining({ kind: "fence-marker", source: "```js" }),
+      expect.objectContaining({ kind: "fence-marker", source: "```" }),
+    ]));
+  });
+
+  it("R3-S3 preserves exact unordered, ordered, and task marker source", () => {
+    const source = "- dash\n* star\n+ plus\n\n3) ordered\n\n- [ ] open\n* [x] done";
+
+    expect(readableMarkdownRanges(stateFor(source))).toEqual(expect.arrayContaining([
+      expect.objectContaining({ kind: "unordered-marker", source: "- " }),
+      expect.objectContaining({ kind: "unordered-marker", source: "* " }),
+      expect.objectContaining({ kind: "unordered-marker", source: "+ " }),
+      expect.objectContaining({ kind: "ordered-marker", source: "3) " }),
+      expect.objectContaining({ kind: "task-marker", source: "- [ ] ", checked: false }),
+      expect.objectContaining({ kind: "task-marker", source: "* [x] ", checked: true }),
+    ]));
+  });
+
+  it("R3-S2 reveals every line touched by a caret or multi-line selection", () => {
+    const source = "# First\n\n**second**\n\n- [ ] third";
+    const state = stateFor(source, source.indexOf("First"), source.indexOf("third") + 2);
+    const projected = readableMarkdownRanges(state);
+
+    expect(projected.filter((range) => rangeTouchesActiveLine(state, range))).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ kind: "heading" }),
+        expect.objectContaining({ kind: "strong" }),
+        expect.objectContaining({ kind: "task-marker" }),
+      ]),
+    );
+  });
+
+  it("R3-S4 leaves escaped, Obsidian, plugin, HTML, and diagram syntax literal", () => {
+    const source = [
+      "\\*literal* [[Wiki]] ![[Embed.png]]",
+      "> [!NOTE] callout",
+      "```dataview",
+      "TABLE file.mtime",
+      "```",
+      "```mermaid",
+      "graph TD",
+      "```",
+      "<section>literal html</section>",
+    ].join("\n");
+    const ranges = readableMarkdownRanges(stateFor(source));
+
+    expect(ranges).not.toEqual(expect.arrayContaining([
+      expect.objectContaining({ kind: "emphasis", source: "literal" }),
+    ]));
+
+    for (const literal of ["[[Wiki]]", "![[Embed.png]]", "[!NOTE]", "```dataview", "```mermaid", "<section>"]) {
+      const from = source.indexOf(literal);
+      const to = from + literal.length;
+      expect(ranges.filter((range) => range.from < to && range.to > from)).toEqual([]);
+    }
+  });
+
+  it("keeps leading YAML frontmatter literal and editable", () => {
+    const source = [
+      "---",
+      "title: Project Atlas",
+      "tags:",
+      "  - dashboard",
+      "---",
+      "",
+      "# Body heading",
+    ].join("\n");
+    const ranges = readableMarkdownRanges(stateFor(source));
+    const frontmatterEnd = source.indexOf("\n---", 3) + 4;
+
+    expect(ranges.filter((range) => range.from < frontmatterEnd)).toEqual([]);
+    expect(ranges).toEqual(expect.arrayContaining([
+      expect.objectContaining({ kind: "heading", source: "# Body heading" }),
+    ]));
+  });
+
+  it("keeps unclosed frontmatter and multiline Obsidian callouts fully literal", () => {
+    const unclosedFrontmatter = "---\ntitle: Project Atlas\n# Still frontmatter";
+    expect(readableMarkdownRanges(stateFor(unclosedFrontmatter))).toEqual([]);
+
+    const callout = "> [!NOTE] Callout\n> **literal continuation**\n> - [ ] literal task";
+    expect(readableMarkdownRanges(stateFor(callout))).toEqual([]);
+
+    const nestedCallout = "> > [!NOTE] Nested\n> > **literal continuation**\n> > - [ ] literal task";
+    expect(readableMarkdownRanges(stateFor(nestedCallout))).toEqual([]);
+
+    const quotedPluginFence = "> ```dataview\n> TABLE file.mtime\n> ```";
+    expect(readableMarkdownRanges(stateFor(quotedPluginFence))).toEqual([]);
+  });
+
+  it("emits non-overlapping replacement ranges", () => {
+    const source = "## **Heading**\n- [x] task\n---\n`code`";
+    const replacements = readableMarkdownRanges(stateFor(source))
+      .filter((range) => ["syntax", "quote-marker", "fence-marker", "horizontal-rule", "unordered-marker", "ordered-marker", "task-marker"].includes(range.kind))
+      .sort((left, right) => left.from - right.from || left.to - right.to);
+
+    for (let index = 1; index < replacements.length; index += 1) {
+      expect(replacements[index].from).toBeGreaterThanOrEqual(replacements[index - 1].to);
+    }
+  });
+
+  it("bounds syntax-tree projection to the requested document window", () => {
+    const source = Array.from({ length: 200 }, (_, index) => `## Section ${index + 1}`).join("\n");
+    const state = stateFor(source);
+    const targetLine = state.doc.line(150);
+    const ranges = readableMarkdownRanges(state, { from: targetLine.from, to: targetLine.to });
+
+    expect(ranges).toEqual(expect.arrayContaining([
+      expect.objectContaining({ kind: "heading", source: "## Section 150" }),
+    ]));
+    expect(ranges.some((range) => range.source.includes("Section 1") && range.source !== "## Section 150")).toBe(false);
+    expect(ranges.some((range) => range.source.includes("Section 200"))).toBe(false);
+  });
+});

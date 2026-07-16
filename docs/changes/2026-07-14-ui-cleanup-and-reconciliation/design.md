@@ -2,7 +2,7 @@
 
 ## Context
 
-Dashboard already implements the reconciled responsive workbench and a CodeMirror-backed exact-source editor. The current editor, however, still destroys and recreates its view when switching modes, calls the richer mode `Rendered`, decorates only a narrow regex-defined subset, splits mode controls from save/recovery status, and writes without an opened-source version. The approved replan expands this Change to converge on Coordinator's stronger single-instance and explicit-conflict interaction model while retaining Dashboard's PKM workflows and surrounding workbench.
+At replan time, Dashboard already implemented the reconciled responsive workbench and a CodeMirror-backed exact-source editor. That editor still destroyed and recreated its view when switching modes, called the richer mode `Rendered`, decorated only a narrow regex-defined subset, split mode controls from save/recovery status, and wrote without an opened-source version. The approved replan expanded this Change to converge on Coordinator's stronger single-instance and explicit-conflict interaction model while retaining Dashboard's PKM workflows and surrounding workbench.
 
 The shared foundation now uses a darker three-level Zinc hierarchy, Geist Sans/Mono, named Lucide icons, semantic radii, a 4px spacing rhythm, explicit focus treatment, restrained motion, and consistent control/state roles. The promoted draft already recorded most of those values but did not define the user outcome, affected Stories, observable acceptance, or the boundary between visual reconciliation and structural redesign.
 
@@ -188,9 +188,9 @@ Reuse the existing file/search/Settings and Properties/Pi render surfaces rather
 
 ## Editor Convergence Replan
 
-### Current Implementation Comparison
+### Replan-Time Implementation Comparison
 
-| Concern | Dashboard current implementation | Coordinator current implementation | Selected Dashboard direction |
+| Concern | Dashboard at replan time | Coordinator reference at replan time | Selected Dashboard direction |
 |---|---|---|---|
 | Canonical draft | One controlled Markdown string, but mode-specific React keys recreate the editor | One controlled Markdown string | Keep one exact controlled draft and one CodeMirror instance per opened note identity. |
 | Mode change | Recreates `EditorView`, losing view-local history, selection, focus, and scroll | Reconfigures mode and editability with CodeMirror `Compartment` | Adopt compartment reconfiguration; never remount for a presentation-only mode change. |
@@ -237,7 +237,7 @@ Reuse the existing file/search/Settings and Properties/Pi render surfaces rather
 
 - Add an opaque `version` to `MarkdownNote`, derived from the exact UTF-8 Markdown content (SHA-256 is the selected app-local representation).
 - `GET /api/notes/read` returns the version that becomes the opened source baseline. `PUT /api/notes/write` requires `{ path, content, expectedVersion }`.
-- Vault-core serializes same-path writes within the process, re-reads the current content under that lock, rejects a mismatched version, and uses a same-directory temporary file plus a second version check before atomic replacement. Existing root confinement, symlink rejection, UTF-8 source fidelity, permissions, and read-only HTTP enforcement remain mandatory.
+- Vault-core serializes same-path save/rename operations within the process, re-reads the current content under that lock, rejects a mismatched version, and uses a same-directory temporary file plus a second version check immediately before atomic replacement. Existing root confinement, symlink rejection, UTF-8 source fidelity, permissions, and read-only HTTP enforcement remain mandatory. Arbitrary external editors do not honor Dashboard's lock, and POSIX filesystems provide no portable cross-process conditional rename; a write landing in the final compare/rename interval remains a documented residual race rather than an overstated atomic-CAS guarantee.
 - A version mismatch maps to HTTP `409` with stable code `note_version_conflict`, the expected version, and current version. It does not return or overwrite canonical content and does not refresh the index as if a save succeeded.
 - A successful save returns the saved note with its new version, updates the browser baseline, and refreshes the derived index through the existing API hook.
 - If title rename occurs while a draft is dirty, preserve the draft's opened source version across the path change so an external edit cannot become silently accepted merely because rename returned a newer note DTO. A clean rename may adopt the returned current content/version.
@@ -245,7 +245,7 @@ Reuse the existing file/search/Settings and Properties/Pi render surfaces rather
 ### Dependency Reassessment
 
 - `@codemirror/lang-markdown`, `codemirror`, `@codemirror/view`, and direct `@codemirror/state` / `@codemirror/language` imports remain app-local editor dependencies as needed for compartments and syntax-tree traversal.
-- Remove `MarkdownPreview.tsx`, its stories/styles, `react-markdown`, and `remark-gfm` when apply confirms no selected-note or other production route consumes them. Replace no-selection and empty-note fallbacks with a lightweight app/editor empty state rather than preserving a second renderer.
+- Applied outcome: production-reference inspection found no remaining responsibility, so `MarkdownPreview.tsx`, its stories/styles, `react-markdown`, and `remark-gfm` were removed; no-selection now uses a lightweight single-editor empty state.
 - Do not create a Dashboard/Coordinator package. Coordinator source is comparison evidence only.
 
 ### Verification Plan
@@ -375,7 +375,7 @@ The current app has the correct feature and desktop product shape. Bounded inter
 ## Verification Strategy
 
 - Focused automated tests:
-  - Storybook interaction/accessibility checks for Ready, ReadOnly, ServiceUnavailable, editor/preview states, and added representative state fixtures.
+  - Storybook interaction/accessibility checks for Ready, ReadOnly, ServiceUnavailable, Raw/Readable editor/no-selection states, and added representative state fixtures.
   - Add production-component mobile states for drawer closed, Files open, Context open, invalid YAML, no selection, Pi unavailable, and Pi streaming.
   - Targeted assertions for dialog/tab semantics, accessible names, selected tab, focus trap/return, hidden-panel inertness, pressed/disabled states, focus visibility hooks, and state copy.
 - Broad supporting gates:

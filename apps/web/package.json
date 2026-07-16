@@ -7,13 +7,17 @@
     "build": "tsc -p tsconfig.json && vite build",
     "dev": "vite",
     "preview": "vite preview --host 127.0.0.1 --port 4173",
+    "test": "vitest run --exclude '**/*.stories.tsx'",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "storybook": "storybook dev -p 6006",
+    "storybook:compare": "storybook dev -p 6006 --no-open",
     "build-storybook": "storybook build",
     "test:storybook": "vitest run --config vitest.storybook.config.ts"
   },
   "dependencies": {
     "@codemirror/lang-markdown": "^6.3.4",
+    "@codemirror/language": "^6.12.3",
+    "@codemirror/state": "^6.6.0",
     "@codemirror/view": "^6.39.4",
     "@dashboard/vault-core": "workspace:*",
     "@fontsource-variable/geist": "5.2.9",
@@ -21,9 +25,7 @@
     "codemirror": "^6.0.2",
     "lucide-react": "1.24.0",
     "react": "^19.2.3",
-    "react-dom": "^19.2.3",
-    "react-markdown": "^10.1.0",
-    "remark-gfm": "^4.0.1"
+    "react-dom": "^19.2.3"
   },
   "devDependencies": {
     "@storybook/addon-a11y": "^10.5.0",

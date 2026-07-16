@@ -612,6 +612,22 @@ async function withNoteWriteLock<T>(notePath: string, operation: () => Promise<T
   }
 }
 
+async function withNoteWriteLocks<T>(
+  notePaths: readonly string[],
+  operation: () => Promise<T>,
+): Promise<T> {
+  const orderedPaths = [...new Set(notePaths)].sort();
+
+  const acquire = (index: number): Promise<T> => {
+    const notePath = orderedPaths[index];
+    return notePath
+      ? withNoteWriteLock(notePath, () => acquire(index + 1))
+      : operation();
+  };
+
+  return acquire(0);
+}
+
 type DashboardIndexedFileWithContent = DashboardIndexedFile & {
   content: string;
 };
@@ -1267,30 +1283,32 @@ export async function renameMarkdownNote(
     return readMarkdownNote(vaultRoot, notePath);
   }
 
-  await fs.stat(currentAbsolutePath);
+  return withNoteWriteLocks([currentAbsolutePath, targetAbsolutePath], async () => {
+    await fs.stat(currentAbsolutePath);
 
-  try {
-    const [currentRealPath, targetRealPath] = await Promise.all([
-      fs.realpath(currentAbsolutePath),
-      fs.realpath(targetAbsolutePath),
-    ]);
+    try {
+      const [currentRealPath, targetRealPath] = await Promise.all([
+        fs.realpath(currentAbsolutePath),
+        fs.realpath(targetAbsolutePath),
+      ]);
 
-    if (currentRealPath !== targetRealPath) {
-      throw new Error(`A note already exists at ${targetRelativePath}`);
+      if (currentRealPath !== targetRealPath) {
+        throw new Error(`A note already exists at ${targetRelativePath}`);
+      }
+    } catch (error) {
+      if (error instanceof Error && error.message.startsWith("A note already exists")) {
+        throw error;
+      }
+
+      const filesystemError = error as NodeJS.ErrnoException;
+      if (filesystemError.code !== "ENOENT") {
+        throw error;
+      }
     }
-  } catch (error) {
-    if (error instanceof Error && error.message.startsWith("A note already exists")) {
-      throw error;
-    }
 
-    const filesystemError = error as NodeJS.ErrnoException;
-    if (filesystemError.code !== "ENOENT") {
-      throw error;
-    }
-  }
-
-  await fs.rename(currentAbsolutePath, targetAbsolutePath);
-  return readMarkdownNote(vaultRoot, targetRelativePath);
+    await fs.rename(currentAbsolutePath, targetAbsolutePath);
+    return readMarkdownNote(vaultRoot, targetRelativePath);
+  });
 }
 
 export async function getVaultSummary(

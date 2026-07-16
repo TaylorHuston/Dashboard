@@ -27,13 +27,11 @@ import {
   PanelRightClose,
   PanelRightOpen,
   RefreshCw,
-  Save,
   SendHorizontal,
   Settings2,
   X,
 } from "lucide-react";
-import { MarkdownEditor } from "./MarkdownEditor.js";
-import { MarkdownPreview } from "./MarkdownPreview.js";
+import { MarkdownEditor, type MarkdownEditorStatus } from "./MarkdownEditor.js";
 
 interface NoteSummary {
   path: string;
@@ -56,6 +54,7 @@ interface MarkdownNoteYamlProperty {
 
 interface MarkdownNote extends NoteSummary {
   content: string;
+  version: string;
   yamlProperties: MarkdownNoteYamlProperty[];
   yamlParseError: string | null;
 }
@@ -118,10 +117,10 @@ interface SidebarLayout {
 }
 
 type SidebarSide = "left" | "right";
-type EditorMode = "raw" | "rendered";
-type SaveState = "idle" | "saving" | "saved" | "error";
+type SaveState = "idle" | "saving" | "saved" | "conflict" | "error";
 type RenameState = "idle" | "renaming" | "renamed" | "error";
 type MobileDrawerTab = "files" | "context";
+type IntermediateOverlay = "files" | "context" | null;
 
 interface PendingDiscardAction {
   actionLabel: string;
@@ -295,7 +294,7 @@ export function App() {
   const [selectedNote, setSelectedNote] = useState<MarkdownNote | null>(null);
   const [draft, setDraft] = useState("");
   const [savedContent, setSavedContent] = useState("");
-  const [editorMode, setEditorMode] = useState<EditorMode>("raw");
+  const [editorSourceIdentity, setEditorSourceIdentity] = useState("no-note");
   const [saveState, setSaveState] = useState<SaveState>("idle");
   const [saveMessage, setSaveMessage] = useState("");
   const [titleDraft, setTitleDraft] = useState("");
@@ -327,10 +326,15 @@ export function App() {
   const [expandedDirectories, setExpandedDirectories] = useState<Set<string>>(() => new Set());
   const [pendingDiscardAction, setPendingDiscardAction] = useState<PendingDiscardAction | null>(null);
   const [isMobileViewport, setIsMobileViewport] = useState(false);
+  const [isIntermediateViewport, setIsIntermediateViewport] = useState(false);
+  const [intermediateOverlay, setIntermediateOverlay] = useState<IntermediateOverlay>(null);
   const [isMobileDrawerOpen, setIsMobileDrawerOpen] = useState(false);
   const [mobileDrawerTab, setMobileDrawerTab] = useState<MobileDrawerTab>("files");
   const fileBrowserRef = useRef<HTMLElement | null>(null);
   const mobileDrawerTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const intermediateFilesTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const intermediateContextTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const contextPanelRef = useRef<HTMLElement | null>(null);
   const mobileFilesTabRef = useRef<HTMLButtonElement | null>(null);
   const mobileContextTabRef = useRef<HTMLButtonElement | null>(null);
   const focusEditorAfterMobileSelectionRef = useRef(false);
@@ -341,6 +345,7 @@ export function App() {
   const directoryBrowserReturnFocusRef = useRef<HTMLElement | null>(null);
   const directoryDialogRef = useRef<HTMLDivElement | null>(null);
   const directoryBrowseRequestId = useRef(0);
+  const saveRequestId = useRef(0);
   const pendingSelectedNoteState = useRef<PendingSelectedNoteState | null>(null);
   const titleInputRef = useRef<HTMLTextAreaElement | null>(null);
   const chatTranscriptRef = useRef<HTMLDivElement | null>(null);
@@ -357,6 +362,18 @@ export function App() {
   const hasUnsavedChanges = Boolean(selectedNote && draft !== savedContent);
   const readonlySaveMessage =
     summary?.readonly && hasUnsavedChanges ? "Read-only mode: saving is unavailable." : "";
+  const editorStatus: MarkdownEditorStatus =
+    saveState === "conflict"
+      ? "conflict"
+      : saveState === "error"
+        ? "error"
+        : saveState === "saving"
+          ? "saving"
+          : saveState === "saved"
+            ? "saved"
+            : readonlySaveMessage
+              ? "read-only"
+              : "idle";
   const normalizedTitleDraft = titleDraft.trim().replace(/\.md$/i, "");
   const hasTitleChanges = Boolean(selectedNote && normalizedTitleDraft !== selectedNote.title);
   const normalizedSearchQuery = searchQuery.trim();
@@ -557,16 +574,23 @@ export function App() {
 
   useEffect(() => {
     const mobileQuery = window.matchMedia("(max-width: 760px)");
+    const intermediateQuery = window.matchMedia("(min-width: 761px) and (max-width: 1120px)");
     const syncMobileViewport = () => {
       setIsMobileViewport(mobileQuery.matches);
+      setIsIntermediateViewport(intermediateQuery.matches);
       if (!mobileQuery.matches) {
         setIsMobileDrawerOpen(false);
       }
+      setIntermediateOverlay(null);
     };
 
     syncMobileViewport();
     mobileQuery.addEventListener("change", syncMobileViewport);
-    return () => mobileQuery.removeEventListener("change", syncMobileViewport);
+    intermediateQuery.addEventListener("change", syncMobileViewport);
+    return () => {
+      mobileQuery.removeEventListener("change", syncMobileViewport);
+      intermediateQuery.removeEventListener("change", syncMobileViewport);
+    };
   }, []);
 
   const closeMobileDrawer = useCallback((options: { restoreFocus?: boolean } = {}) => {
@@ -578,6 +602,24 @@ export function App() {
 
   const openMobileDrawer = useCallback(() => {
     setIsMobileDrawerOpen(true);
+  }, []);
+
+  const closeIntermediateOverlay = useCallback(
+    (options: { restoreFocus?: boolean } = {}) => {
+      const closingOverlay = intermediateOverlay;
+      setIntermediateOverlay(null);
+      if (options.restoreFocus !== false) {
+        window.setTimeout(() => {
+          if (closingOverlay === "files") intermediateFilesTriggerRef.current?.focus();
+          if (closingOverlay === "context") intermediateContextTriggerRef.current?.focus();
+        }, 0);
+      }
+    },
+    [intermediateOverlay],
+  );
+
+  const openIntermediateOverlay = useCallback((overlay: Exclude<IntermediateOverlay, null>) => {
+    setIntermediateOverlay(overlay);
   }, []);
 
   useEffect(() => {
@@ -596,6 +638,20 @@ export function App() {
       document.body.style.overflow = previousOverflow;
     };
   }, [isMobileDrawerOpen, mobileDrawerTab]);
+
+  useEffect(() => {
+    if (!intermediateOverlay) return;
+
+    const panel = intermediateOverlay === "files" ? fileBrowserRef.current : contextPanelRef.current;
+    const focusTimer = window.setTimeout(() => focusableElements(panel ?? document.body)[0]?.focus(), 0);
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    return () => {
+      window.clearTimeout(focusTimer);
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [intermediateOverlay]);
 
   useEffect(() => {
     if (!summary?.vaultRoot) {
@@ -733,6 +789,7 @@ export function App() {
 
       if (options.resetSelection && nextNotes.length === 0) {
         setSelectedNote(null);
+        setEditorSourceIdentity("no-note");
         setDraft("");
         setSavedContent("");
         setSaveState("idle");
@@ -772,6 +829,7 @@ export function App() {
     }
 
     setPendingDiscardAction(null);
+    saveRequestId.current += 1;
     setSaveState("idle");
     setSaveMessage("");
     await pending.run();
@@ -859,6 +917,7 @@ export function App() {
     getJson<MarkdownNote>(`/api/notes/read?path=${encodeURIComponent(selectedPath)}`)
       .then((note) => {
         setSelectedNote(note);
+        setEditorSourceIdentity(`${summary?.vaultRoot ?? "vault"}:${note.path}`);
         setDraft(note.content);
         setSavedContent(note.content);
         setSaveState("idle");
@@ -871,7 +930,7 @@ export function App() {
       .catch((currentError: unknown) => {
         setError(errorMessage(currentError, "Failed to read note"));
       });
-  }, [selectedPath, vaultRevision]);
+  }, [selectedPath, summary?.vaultRoot, vaultRevision]);
 
   const browseDirectory = useCallback(async (directoryPath: string) => {
     const requestId = directoryBrowseRequestId.current + 1;
@@ -900,12 +959,14 @@ export function App() {
     setIsSettingsOpen(false);
     window.setTimeout(() => {
       if (isMobileViewport) mobileDrawerTriggerRef.current?.focus();
+      else if (isIntermediateViewport) intermediateFilesTriggerRef.current?.focus();
       else settingsButtonRef.current?.focus();
     }, 0);
-  }, [isMobileViewport]);
+  }, [isIntermediateViewport, isMobileViewport]);
 
   const openSettings = useCallback(() => {
     setIsMobileDrawerOpen(false);
+    setIntermediateOverlay(null);
     setIsSettingsOpen(true);
   }, []);
 
@@ -1144,6 +1205,29 @@ export function App() {
     }
   }
 
+  function handleIntermediateOverlayKeyDown(event: KeyboardEvent<HTMLElement>) {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      closeIntermediateOverlay();
+      return;
+    }
+
+    if (event.key !== "Tab") return;
+    const panel = intermediateOverlay === "files" ? fileBrowserRef.current : contextPanelRef.current;
+    if (!panel) return;
+    const elements = focusableElements(panel);
+    const first = elements[0];
+    const last = elements[elements.length - 1];
+    if (!first || !last) return;
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  }
+
   function selectMobileDrawerTab(tab: MobileDrawerTab) {
     setMobileDrawerTab(tab);
     window.setTimeout(() => {
@@ -1153,7 +1237,8 @@ export function App() {
 
   function closeMobileDrawerForNoteSelection() {
     focusEditorAfterMobileSelectionRef.current = true;
-    closeMobileDrawer({ restoreFocus: false });
+    if (isMobileViewport) closeMobileDrawer({ restoreFocus: false });
+    if (isIntermediateViewport) closeIntermediateOverlay({ restoreFocus: false });
     window.setTimeout(() => {
       if (titleInputRef.current) {
         focusEditorAfterMobileSelectionRef.current = false;
@@ -1266,6 +1351,7 @@ export function App() {
       const nextSelectedNote = {
         ...renamedNote,
         content: nextDraft,
+        version: hasUnsavedChanges ? selectedNote.version : renamedNote.version,
       };
 
       pendingSelectedNoteState.current = {
@@ -1312,7 +1398,12 @@ export function App() {
   }
 
   async function saveDraft() {
-    if (!selectedNote || saveState === "saving" || !hasUnsavedChanges) {
+    if (
+      !selectedNote ||
+      saveState === "saving" ||
+      saveState === "conflict" ||
+      !hasUnsavedChanges
+    ) {
       return;
     }
 
@@ -1324,13 +1415,30 @@ export function App() {
 
     setSaveState("saving");
     setSaveMessage("Saving...");
+    const requestId = saveRequestId.current + 1;
+    saveRequestId.current = requestId;
 
     try {
       const response = await fetch("/api/notes/write", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ path: selectedNote.path, content: draft }),
+        body: JSON.stringify({
+          path: selectedNote.path,
+          content: draft,
+          expectedVersion: selectedNote.version,
+        }),
       });
+
+      if (requestId !== saveRequestId.current) {
+        return;
+      }
+
+      if (response.status === 409) {
+        setSaveState("conflict");
+        setSaveMessage("Source changed externally. Your draft is retained.");
+        setStatus(`Save conflict for ${selectedNote.path}`);
+        return;
+      }
 
       if (!response.ok) {
         throw new Error(await readApiError(response));
@@ -1346,9 +1454,39 @@ export function App() {
       setSearchRevision((current) => current + 1);
       setError(null);
     } catch (currentError) {
+      if (requestId !== saveRequestId.current) {
+        return;
+      }
       setSaveState("error");
       setSaveMessage(errorMessage(currentError, "Failed to save note"));
     }
+  }
+
+  async function reloadSelectedSource() {
+    if (!selectedNote) {
+      return;
+    }
+
+    try {
+      const note = await getJson<MarkdownNote>(
+        `/api/notes/read?path=${encodeURIComponent(selectedNote.path)}`,
+      );
+      setSelectedNote(note);
+      setDraft(note.content);
+      setSavedContent(note.content);
+      setTitleDraft(note.title);
+      setSaveState("idle");
+      setSaveMessage("");
+      setError(null);
+      setStatus(`Reloaded ${note.path}`);
+    } catch (currentError) {
+      setSaveState("error");
+      setSaveMessage(errorMessage(currentError, "Failed to reload note"));
+    }
+  }
+
+  function requestSourceReload() {
+    requestDraftDiscard("reload the source from disk", reloadSelectedSource);
   }
 
   async function setPiChatEnabled(enabled: boolean) {
@@ -1607,7 +1745,7 @@ export function App() {
             onClick={() =>
               requestDraftDiscard(`open ${node.name}`, () => {
                 setSelectedPath(node.path);
-                if (isMobileViewport) closeMobileDrawerForNoteSelection();
+                if (isMobileViewport || isIntermediateViewport) closeMobileDrawerForNoteSelection();
               })
             }
             aria-current={isSelected ? "true" : undefined}
@@ -1628,7 +1766,7 @@ export function App() {
   function selectSearchResult(result: DashboardSearchResult) {
     requestDraftDiscard(`open ${result.title}`, () => {
       setSelectedPath(result.path);
-      if (isMobileViewport) closeMobileDrawerForNoteSelection();
+      if (isMobileViewport || isIntermediateViewport) closeMobileDrawerForNoteSelection();
     });
   }
 
@@ -1677,8 +1815,9 @@ export function App() {
     );
   }
 
-  const FileBrowserElement = isMobileViewport ? "div" : "aside";
-  const ContextPanelElement = isMobileViewport ? "div" : "aside";
+  const FileBrowserElement = isMobileViewport || isIntermediateViewport ? "div" : "aside";
+  const ContextPanelElement = isMobileViewport || isIntermediateViewport ? "div" : "aside";
+  const isResponsiveOverlayOpen = isMobileDrawerOpen || intermediateOverlay !== null;
 
   return (
     <div
@@ -1689,6 +1828,42 @@ export function App() {
       data-resizing={isSidebarResizing}
       data-readonly={summary?.readonly ?? false}
     >
+      <button
+        ref={intermediateFilesTriggerRef}
+        type="button"
+        className="intermediate-overlay-trigger intermediate-overlay-trigger-files"
+        onClick={() => openIntermediateOverlay("files")}
+        aria-label="Open Files"
+        aria-haspopup="dialog"
+        aria-expanded={intermediateOverlay === "files"}
+        aria-controls="intermediate-files-overlay"
+        disabled={intermediateOverlay !== null}
+        inert={intermediateOverlay !== null ? true : undefined}
+      >
+        <PanelLeftOpen className="ui-icon" aria-hidden="true" focusable="false" />
+      </button>
+      <button
+        ref={intermediateContextTriggerRef}
+        type="button"
+        className="intermediate-overlay-trigger intermediate-overlay-trigger-context"
+        onClick={() => openIntermediateOverlay("context")}
+        aria-label="Open Context"
+        aria-haspopup="dialog"
+        aria-expanded={intermediateOverlay === "context"}
+        aria-controls="intermediate-context-overlay"
+        disabled={intermediateOverlay !== null}
+        inert={intermediateOverlay !== null ? true : undefined}
+      >
+        <PanelRightOpen className="ui-icon" aria-hidden="true" focusable="false" />
+      </button>
+      <button
+        type="button"
+        className="intermediate-overlay-scrim"
+        data-state={intermediateOverlay ? "open" : "closed"}
+        aria-label="Close supporting panel"
+        tabIndex={-1}
+        onClick={() => closeIntermediateOverlay()}
+      />
       <button
         ref={mobileDrawerTriggerRef}
         type="button"
@@ -1713,19 +1888,27 @@ export function App() {
         onClick={() => closeMobileDrawer()}
       />
       <FileBrowserElement
-        id={isMobileViewport ? "mobile-supporting-panels" : undefined}
+        id={isMobileViewport ? "mobile-supporting-panels" : isIntermediateViewport ? "intermediate-files-overlay" : undefined}
         ref={(element) => {
           fileBrowserRef.current = element;
         }}
         className={sidebarLayout.leftCollapsed ? "file-browser sidebar-collapsed" : "file-browser"}
-        aria-label={isMobileViewport ? "Supporting panels" : "File browser"}
-        role={isMobileViewport ? "dialog" : "complementary"}
-        aria-modal={isMobileViewport && !pendingDiscardAction ? true : undefined}
+        aria-label={isMobileViewport ? "Supporting panels" : isIntermediateViewport ? "Files" : "File browser"}
+        role={isMobileViewport || isIntermediateViewport ? "dialog" : "complementary"}
+        aria-modal={((isMobileViewport && isMobileDrawerOpen) || (isIntermediateViewport && intermediateOverlay === "files")) && !pendingDiscardAction ? true : undefined}
+        aria-hidden={isIntermediateViewport && intermediateOverlay !== "files" ? true : undefined}
         data-mobile-open={isMobileDrawerOpen}
         data-mobile-tab={mobileDrawerTab}
-        inert={pendingDiscardAction ? true : undefined}
-        onKeyDown={isMobileViewport ? handleMobileDrawerKeyDown : undefined}
+        data-intermediate-open={intermediateOverlay === "files"}
+        inert={pendingDiscardAction || (isIntermediateViewport && intermediateOverlay !== "files") ? true : undefined}
+        onKeyDown={isMobileViewport ? handleMobileDrawerKeyDown : isIntermediateViewport ? handleIntermediateOverlayKeyDown : undefined}
       >
+        <div className="intermediate-overlay-header">
+          <h2>Files</h2>
+          <button type="button" onClick={() => closeIntermediateOverlay()} aria-label="Close Files">
+            <X className="ui-icon" aria-hidden="true" focusable="false" />
+          </button>
+        </div>
         <div className="mobile-drawer-header">
           <div role="tablist" aria-label="Supporting panel sections">
             <button
@@ -1779,7 +1962,7 @@ export function App() {
         >
           <SidebarToggleIcon side="left" collapsed={sidebarLayout.leftCollapsed} />
         </button>
-        {sidebarLayout.leftCollapsed && !isMobileViewport ? (
+        {sidebarLayout.leftCollapsed && !isMobileViewport && !isIntermediateViewport ? (
           <div className="sidebar-rail sidebar-rail-left" aria-label="Collapsed file browser controls">
             <button
               ref={settingsButtonRef}
@@ -1848,7 +2031,7 @@ export function App() {
             </section>
           </div>
         )}
-        {!sidebarLayout.leftCollapsed && !isMobileViewport ? (
+        {!sidebarLayout.leftCollapsed && !isMobileViewport && !isIntermediateViewport ? (
           <button
             type="button"
             className="sidebar-resize-handle sidebar-resize-handle-left"
@@ -1868,7 +2051,7 @@ export function App() {
         </div>
       </FileBrowserElement>
 
-      <main className="editor-shell" inert={isMobileDrawerOpen ? true : undefined}>
+      <main className="editor-shell" inert={isResponsiveOverlayOpen ? true : undefined}>
         {error ? <div className="error-banner">{error}</div> : null}
 
         <section className="editor-wrap" aria-label="Markdown editor">
@@ -1888,19 +2071,23 @@ export function App() {
                   aria-describedby={renameMessage ? "note-title-message" : undefined}
                   onChange={handleTitleDraftChange}
                   onKeyDown={handleTitleKeyDown}
-                  disabled={renameState === "renaming"}
+                  disabled={renameState === "renaming" || saveState === "saving"}
                 />
                 <div className="title-actions">
                   <button
                     type="submit"
-                    disabled={!hasTitleChanges || renameState === "renaming"}
+                    disabled={
+                      !hasTitleChanges || renameState === "renaming" || saveState === "saving"
+                    }
                   >
                     {renameState === "renaming" ? "Renaming" : "Rename"}
                   </button>
                   <button
                     type="button"
                     onClick={cancelTitleRename}
-                    disabled={!hasTitleChanges || renameState === "renaming"}
+                    disabled={
+                      !hasTitleChanges || renameState === "renaming" || saveState === "saving"
+                    }
                   >
                     Cancel
                   </button>
@@ -1926,78 +2113,30 @@ export function App() {
               <span>{summary?.readonly ? "read-only" : "read-write"}</span>
               <span>{summary ? `${summary.notes} notes` : "no directory"}</span>
             </div>
-            <div className="editor-mode-toggle" role="group" aria-label="Editor view mode">
-              <button
-                type="button"
-                className={editorMode === "raw" ? "active" : undefined}
-                aria-pressed={editorMode === "raw"}
-                onClick={() => setEditorMode("raw")}
-              >
-                Raw
-              </button>
-              <button
-                type="button"
-                className={editorMode === "rendered" ? "active" : undefined}
-                aria-pressed={editorMode === "rendered"}
-                onClick={() => setEditorMode("rendered")}
-              >
-                Rendered
-              </button>
-            </div>
-            <div
-              className="save-toolbar"
-              aria-live="polite"
-              aria-busy={saveState === "saving"}
-              data-dirty={hasUnsavedChanges}
-              data-save-state={saveState}
-            >
-              {selectedNote && hasUnsavedChanges ? (
-                <button
-                  type="button"
-                  className="save-button button-with-icon"
-                  onClick={() => void saveDraft()}
-                  disabled={saveState === "saving" || Boolean(summary?.readonly)}
-                >
-                  <Save className="ui-icon" aria-hidden="true" focusable="false" />
-                  {saveState === "saving" ? "Saving" : "Save"}
-                </button>
-              ) : null}
-              {saveMessage || readonlySaveMessage ? (
-                <span
-                  className={
-                    saveState === "error"
-                      ? "save-message save-message-error"
-                      : saveState === "saved"
-                        ? "save-message save-message-saved"
-                        : readonlySaveMessage
-                          ? "save-message save-message-readonly"
-                          : "save-message"
-                  }
-                  role={saveState === "error" ? "alert" : undefined}
-                >
-                  {saveMessage || readonlySaveMessage}
-                </span>
-              ) : null}
-            </div>
-            {editorMode === "raw" ? (
-              selectedNote ? (
-                <MarkdownEditor key="raw" value={draft} onChange={handleDraftChange} presentationMode="raw" />
-              ) : (
-                <div className="markdown-editor markdown-editor-empty" aria-label="Raw Markdown">
-                  No note selected
-                </div>
-              )
+            {selectedNote ? (
+              <MarkdownEditor
+                value={draft}
+                onChange={handleDraftChange}
+                sourceIdentity={editorSourceIdentity}
+                onSave={() => void saveDraft()}
+                canSave={
+                  hasUnsavedChanges &&
+                  !summary?.readonly &&
+                  saveState !== "saving" &&
+                  saveState !== "conflict"
+                }
+                status={editorStatus}
+                message={saveMessage || readonlySaveMessage}
+                onReload={
+                  saveState === "conflict" || saveState === "error"
+                    ? requestSourceReload
+                    : undefined
+                }
+              />
             ) : (
-              selectedNote ? (
-                <MarkdownEditor
-                  key="rendered"
-                  value={draft}
-                  onChange={handleDraftChange}
-                  presentationMode="rendered"
-                />
-              ) : (
-                <MarkdownPreview content={draft} hasNote={false} />
-              )
+              <div className="markdown-editor markdown-editor-empty" aria-label="Markdown editor">
+                No note selected
+              </div>
             )}
           </div>
         </section>
@@ -2011,15 +2150,28 @@ export function App() {
       {(() => {
         const contextPanel = (
       <ContextPanelElement
-        id={isMobileViewport ? "mobile-context-panel" : undefined}
+        id={isMobileViewport ? "mobile-context-panel" : isIntermediateViewport ? "intermediate-context-overlay" : undefined}
+        ref={(element) => {
+          contextPanelRef.current = element;
+        }}
         className={sidebarLayout.rightCollapsed ? "rightbar sidebar-collapsed" : "rightbar"}
-        aria-label="Note properties"
-        role={isMobileViewport ? "tabpanel" : "complementary"}
+        aria-label={isIntermediateViewport ? "Context" : "Note properties"}
+        role={isMobileViewport ? "tabpanel" : isIntermediateViewport ? "dialog" : "complementary"}
+        aria-modal={isIntermediateViewport && intermediateOverlay === "context" && !pendingDiscardAction ? true : undefined}
         aria-labelledby={isMobileViewport ? "mobile-context-tab" : undefined}
         hidden={isMobileViewport && (!isMobileDrawerOpen || mobileDrawerTab !== "context")}
+        aria-hidden={isIntermediateViewport && intermediateOverlay !== "context" ? true : undefined}
         data-mobile-open={isMobileDrawerOpen}
-        onKeyDown={isMobileViewport ? handleMobileDrawerKeyDown : undefined}
+        data-intermediate-open={intermediateOverlay === "context"}
+        inert={pendingDiscardAction || (isIntermediateViewport && intermediateOverlay !== "context") ? true : undefined}
+        onKeyDown={isMobileViewport ? handleMobileDrawerKeyDown : isIntermediateViewport ? handleIntermediateOverlayKeyDown : undefined}
       >
+        <div className="intermediate-overlay-header">
+          <h2>Context</h2>
+          <button type="button" onClick={() => closeIntermediateOverlay()} aria-label="Close Context">
+            <X className="ui-icon" aria-hidden="true" focusable="false" />
+          </button>
+        </div>
         <button
           type="button"
           className="sidebar-toggle sidebar-toggle-persistent sidebar-toggle-right"
@@ -2031,7 +2183,7 @@ export function App() {
         >
           <SidebarToggleIcon side="right" collapsed={sidebarLayout.rightCollapsed} />
         </button>
-        {!sidebarLayout.rightCollapsed || isMobileViewport ? (
+        {!sidebarLayout.rightCollapsed || isMobileViewport || isIntermediateViewport ? (
           <div className="sidebar-content">
             <div className="rightbar-header">
               <h2>Context</h2>
@@ -2145,7 +2297,7 @@ export function App() {
             ) : null}
           </div>
         ) : null}
-        {!sidebarLayout.rightCollapsed && !isMobileViewport ? (
+        {!sidebarLayout.rightCollapsed && !isMobileViewport && !isIntermediateViewport ? (
           <button
             type="button"
             className="sidebar-resize-handle sidebar-resize-handle-right"

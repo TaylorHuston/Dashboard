@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { http, HttpResponse } from "msw";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import { App } from "./App.js";
 import { dashboardHandlers } from "./storyFixtures.js";
 
@@ -46,7 +46,7 @@ export const ReadOnly: Story = {
     await expect(await canvas.findByDisplayValue("Project Atlas")).toBeVisible();
     await expect(canvas.getByText("read-only")).toBeVisible();
 
-    const editor = await canvas.findByRole("textbox", { name: "Raw Markdown source" });
+    const editor = await canvas.findByRole("textbox", { name: "Readable Markdown source" });
     await userEvent.click(editor);
     await userEvent.keyboard("{End}{Enter}Read-only fixture draft");
 
@@ -139,7 +139,7 @@ export const DirtySaveFailure: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await canvas.findByDisplayValue("Project Atlas");
-    const editor = await canvas.findByRole("textbox", { name: "Raw Markdown source" });
+    const editor = await canvas.findByRole("textbox", { name: "Readable Markdown source" });
     await userEvent.click(editor);
     await userEvent.keyboard("{End}{Enter}Unsaved fixture draft");
 
@@ -154,6 +154,38 @@ export const DirtySaveFailure: Story = {
     await expect(window.getComputedStyle(saveFailure).borderLeftColor).toBe("rgb(143, 70, 82)");
     await expect(window.getComputedStyle(saveFailure).backgroundColor).toBe("rgb(53, 27, 32)");
     await expect(canvas.getByRole("button", { name: "Save" })).toBeVisible();
+  },
+};
+
+export const ConflictRecovery: Story = {
+  parameters: {
+    msw: { handlers: dashboardHandlers({ saveConflict: true }) },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await canvas.findByDisplayValue("Project Atlas");
+    await userEvent.click(canvas.getByRole("button", { name: "Raw" }));
+    const editor = await canvas.findByRole("textbox", { name: "Raw Markdown source" });
+    await userEvent.click(editor);
+    await userEvent.keyboard("{End}{Enter}Retained conflict draft");
+    await userEvent.click(await canvas.findByRole("button", { name: "Save" }));
+
+    await expect(await canvas.findByRole("alert")).toHaveTextContent(
+      "Source changed externally. Your draft is retained.",
+    );
+    await expect(editor).toHaveTextContent("conflict draft");
+    const reload = canvas.getByRole("button", { name: "Reload source" });
+    await expect(canvas.getByRole("button", { name: "Save" })).toBeDisabled();
+
+    await userEvent.click(reload);
+    let dialog = await canvas.findByRole("dialog", { name: "Unsaved Changes" });
+    await userEvent.click(within(dialog).getByRole("button", { name: "Keep Editing" }));
+    await expect(editor).toHaveTextContent("conflict draft");
+
+    await userEvent.click(canvas.getByRole("button", { name: "Reload source" }));
+    dialog = await canvas.findByRole("dialog", { name: "Unsaved Changes" });
+    await userEvent.click(within(dialog).getByRole("button", { name: "Discard Changes" }));
+    await expect(editor).not.toHaveTextContent("conflict draft");
   },
 };
 
@@ -277,9 +309,13 @@ export const MobileContextDrawer: Story = {
     await canvas.findByDisplayValue("Project Atlas");
     await userEvent.click(canvas.getByRole("button", { name: "Open supporting panels" }));
     const drawer = await canvas.findByRole("dialog", { name: "Supporting panels" });
-    await userEvent.click(within(drawer).getByRole("tab", { name: "Context" }));
-    await expect(within(drawer).getByRole("heading", { name: "Properties" })).toBeVisible();
-    await expect(within(drawer).getByRole("heading", { name: "Pi Chat" })).toBeVisible();
+    const contextTab = within(drawer).getByRole("tab", { name: "Context" });
+    await userEvent.click(contextTab);
+    await expect(contextTab).toHaveAttribute("aria-selected", "true");
+    await waitFor(async () => {
+      await expect(within(drawer).getByRole("heading", { name: "Properties" })).toBeVisible();
+      await expect(within(drawer).getByRole("heading", { name: "Pi Chat" })).toBeVisible();
+    });
   },
 };
 
@@ -333,8 +369,12 @@ export const MobileContextInvalidYaml: Story = {
     await canvas.findByDisplayValue("Project Atlas");
     await userEvent.click(canvas.getByRole("button", { name: "Open supporting panels" }));
     const drawer = await canvas.findByRole("dialog", { name: "Supporting panels" });
-    await userEvent.click(within(drawer).getByRole("tab", { name: "Context" }));
-    await expect(within(drawer).getByText("Unexpected sequence indentation")).toBeVisible();
+    const contextTab = within(drawer).getByRole("tab", { name: "Context" });
+    await userEvent.click(contextTab);
+    await expect(contextTab).toHaveAttribute("aria-selected", "true");
+    await waitFor(async () => {
+      await expect(within(drawer).getByText("Unexpected sequence indentation")).toBeVisible();
+    });
   },
 };
 
@@ -365,8 +405,12 @@ export const MobilePiUnavailable: Story = {
     await canvas.findByDisplayValue("Project Atlas");
     await userEvent.click(canvas.getByRole("button", { name: "Open supporting panels" }));
     const drawer = await canvas.findByRole("dialog", { name: "Supporting panels" });
-    await userEvent.click(within(drawer).getByRole("tab", { name: "Context" }));
-    await expect(within(drawer).getByText("Fixture Pi provider unavailable")).toBeVisible();
+    const contextTab = within(drawer).getByRole("tab", { name: "Context" });
+    await userEvent.click(contextTab);
+    await expect(contextTab).toHaveAttribute("aria-selected", "true");
+    await waitFor(async () => {
+      await expect(within(drawer).getByText("Fixture Pi provider unavailable")).toBeVisible();
+    });
     await expect(within(drawer).getByLabelText("Pi chat prompt")).toBeDisabled();
   },
 };
