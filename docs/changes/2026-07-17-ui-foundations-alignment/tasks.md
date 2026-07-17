@@ -6,7 +6,7 @@ status: in_progress
 ## Resume Here
 
 - Last completed action: promoted the Change, reconciled the closed browser-history baseline at `861cb02` and integrated Storybook repair at `c4cb41b`, and reran the clean Storybook, static-build, typecheck, and scoped SDD baselines.
-- Next action: implement the first `DASH-E001/DASH-012 R5-S1` tracer: an app-owned semantic Button with failing-first Storybook interaction coverage, then migrate Rename/Cancel and Retry/Reload without moving their state authority.
+- Next action: continue `DASH-E001/DASH-012 R5-S1` with the app-owned IconButton contract and safe Settings, dialog-close, and Pi-send consumers while preserving specialized pane/scrim controls.
 - Active branch/ref: `change/ui-foundations-alignment` from planning commit `8fb3be2`; Change transitioned to `in_progress`.
 - Expected dirty files: `docs/changes/2026-07-17-ui-foundations-alignment/tasks.md`, `docs/epics/DASH-E001-core-markdown-editing-experience/epic.md`, and the bounded web control/story files for the active slice.
 - Known blockers: none. The former promotion blockers are resolved.
@@ -88,8 +88,8 @@ status: in_progress
 
 | Date | Slice | Agent / Guidance | Files / Areas | Result | Commit / Ref |
 |---|---|---|---|---|---|
-| 2026-07-17 | Discovery and Epic truth for `DASH-E001/DASH-012 R5` | orchestrator plus bounded planning/code/visual discovery; `building-components`, `tdd`, `before-and-after` | promoted Change, all four Epics, Dashboard/Foundation control and Storybook surfaces | Promotion blockers resolved; no design stop; R5/R5-S1-R5-S4 added; first vertical tracer bounded to Button plus real recovery/title consumers. | artifact commit pending |
-| 2026-07-17 | `DASH-E001/DASH-012 R5-S1` Button tracer | delegated implementation with `building-components` and `tdd`; orchestrator diff review | `components/Button`, `Controls.stories.tsx`, title Rename/Cancel, editor Retry/Reload | RED proved the missing app-owned module; GREEN added a native semantic Button and migrated four consumers without moving state authority. | commit pending |
+| 2026-07-17 | Discovery and Epic truth for `DASH-E001/DASH-012 R5` | orchestrator plus bounded planning/code/visual discovery; `building-components`, `tdd`, `before-and-after` | promoted Change, all four Epics, Dashboard/Foundation control and Storybook surfaces | Promotion blockers resolved; no design stop; R5/R5-S1-R5-S4 added; first vertical tracer bounded to Button plus real recovery/title consumers. | `7d0848b` |
+| 2026-07-17 | `DASH-E001/DASH-012 R5-S1` Button tracer | delegated implementation with `building-components` and `tdd`; orchestrator diff review | `components/Button`, `Controls.stories.tsx`, title Rename/Cancel, editor Retry/Reload | RED proved the missing app-owned module; GREEN added a native semantic Button and migrated four consumers without moving state authority. | `6de7b9c` |
 
 ## Verification Ledger
 
