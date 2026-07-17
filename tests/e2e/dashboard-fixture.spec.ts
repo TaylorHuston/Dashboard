@@ -476,6 +476,10 @@ test.describe("Dashboard fixture vault", () => {
     await expect(closeFiles).toHaveClass(/intermediate-overlay-trigger/);
     await expect(closeFiles.locator(".lucide-panel-left-close")).toHaveCount(1);
     await expect(closeFiles.locator(".lucide-x")).toHaveCount(0);
+    const persistentSidebarToggles = page.locator(".sidebar-toggle-persistent");
+    await expect(persistentSidebarToggles).toHaveCount(2);
+    await expect(persistentSidebarToggles.nth(0)).toBeHidden();
+    await expect(persistentSidebarToggles.nth(1)).toBeHidden();
     await expect(page.locator("main")).toHaveAttribute("inert", "");
     await expect.poll(async () => Math.round((await filesOverlay.boundingBox())?.x ?? -1)).toBe(0);
     await expect(filesOverlay.getByRole("navigation", { name: "Markdown notes" })).toBeVisible();
@@ -493,6 +497,8 @@ test.describe("Dashboard fixture vault", () => {
     await expect(closeContext).toHaveClass(/intermediate-overlay-trigger/);
     await expect(closeContext.locator(".lucide-panel-right-close")).toHaveCount(1);
     await expect(closeContext.locator(".lucide-x")).toHaveCount(0);
+    await expect(persistentSidebarToggles.nth(0)).toBeHidden();
+    await expect(persistentSidebarToggles.nth(1)).toBeHidden();
     await expect(page.locator("main")).toHaveAttribute("inert", "");
     await expect.poll(async () => {
       const contextBox = await contextOverlay.boundingBox();
@@ -2198,8 +2204,11 @@ test.describe("Dashboard fixture vault", () => {
       await page.goto("/");
       const notesTree = page.getByRole("navigation", { name: "Markdown notes" });
       await notesTree.getByRole("button", { name: /Line Endings\.md/ }).click();
-      const firstLine = page.locator(".cm-line", { hasText: "First" });
-      await firstLine.click();
+      await page.getByRole("button", { name: "Source" }).click();
+      await page.getByLabel("Source Markdown source").click();
+      await page.keyboard.press(process.platform === "darwin" ? "Meta+Home" : "Control+Home");
+      await page.keyboard.press("ArrowDown");
+      await page.keyboard.press("ArrowDown");
       await page.keyboard.press("End");
       await page.keyboard.type(" edited");
 

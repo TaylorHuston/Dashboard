@@ -20,6 +20,7 @@ During owner validation, the user identified that Markdown pipe tables remained 
 - Avoid exposing absolute local paths or broadening browser filesystem authority.
 - Present valid GFM pipe tables coherently in Rendered without creating a second document or renderer.
 - Preserve exact table source, focus-scoped active-line/selection reveal with blur reprojection, bounded visible-range work, accessibility, and narrow-layout containment.
+- Keep exactly one anchored panel-specific dismissal toggle visible at each intermediate overlay edge while retaining the established responsive pane model and mobile full-drawer X.
 
 **Non-Goals:**
 
@@ -27,7 +28,7 @@ During owner validation, the user identified that Markdown pipe tables remained 
 - Absolute filesystem paths, vault-root identifiers, note content, or credentials in URLs.
 - History entries for Source/Rendered mode, selection, caret, scroll, panes, search text, dialogs, overlays, or sidebar state.
 - Heading/block anchors, same-note anchor navigation, cross-vault links, hosted sharing, or offline navigation without the local Dashboard runtime.
-- Changes to the editor architecture, autosave semantics, responsive panes, YAML, Pi, search, or filesystem authority beyond extending the existing parser-backed Rendered presentation grammar.
+- Changes to the editor architecture, autosave semantics, responsive pane model/breakpoints/content, YAML, Pi, search, or filesystem authority beyond the accepted parser-backed Rendered grammar and narrow intermediate close-control refinement.
 - A WYSIWYG table editor, table toolbar, lossy HTML preview, full Obsidian/plugin table dialect support, or inferred rendering for malformed pipe text.
 
 ## Planning Interview / Story Refinement
@@ -40,6 +41,7 @@ During owner validation, the user identified that Markdown pipe tables remained 
 - Requirements refined: direct URL restoration, push/replace semantics, Back/Forward, invalid URL recovery, guard cancellation/replay, rename, root switch, rapid navigation, and privacy.
 - Scenario gaps considered: no note, same-note selection, URL encoding, deleted/missing note, unsafe traversal input, in-flight autosave, read-only/failed/conflicted draft, late reads, rapid Back/Forward, rename, and directory switch.
 - Scope expansion classification: approved adjacent capability added to the active Change at the user's explicit `--replan` request. It modifies existing `DASH-004 R3` observable truth and does not justify a new Epic or component-shaped Story.
+- Late responsive-control classification: owner feedback refined existing `DASH-012 R4-S6` without changing pane content, breakpoints, persistence, or navigation. The tablet overlay's owning edge trigger becomes its only open/close control, desktop-only persistent controls stay hidden at that breakpoint, and mobile retains its combined-drawer X.
 - Coordinator comparison: adopt its Lezer GFM `Table` extension, parser-owned table validity/alignment, whole-active-row reveal, exact-source assertions, malformed fallback, and editor-local overflow. Preserve Dashboard's bounded logical-cell reconciliation for complete wikilink aliases plus its Rendered default, 800px document measure, typography, YAML/Pi context, autosave, wikilink navigation, and surrounding workbench.
 - Table Scenario gaps considered: leading/trailing pipes, alignment markers, escaped pipes, empty/interior cells, inline supported Markdown, short/excess rows, malformed delimiters, tables inside parser-valid containers, active row/selection, whole-document selection, long tables outside the initial parse viewport, read-only mode, and narrow/wide geometry.
 - Open questions that block implementation: none.
@@ -56,6 +58,7 @@ During owner validation, the user identified that Markdown pipe tables remained 
 - Added: no Story.
 - Modified: `DASH-002`, `DASH-005`, `DASH-006`, and `DASH-001` Requirements/Scenarios, implementation maps, verification maps, and gaps.
 - Modified: `DASH-004` Requirement R3, implementation map, verification map, and gaps for source-preserving GFM table presentation.
+- Modified: `DASH-012` Requirement R4-S6 and verification map for one anchored panel-specific intermediate overlay toggle with no duplicate desktop control or generic X.
 - Removed: no accepted capability.
 
 #### Observable Truth
@@ -226,7 +229,7 @@ Opening a note changes the URL. Back returns to the preceding opened note; Forwa
 
 ### Responsive Composition
 
-Behavior is viewport-independent. Tree, search, and wikilink actions retain their existing desktop, intermediate-overlay, and mobile-drawer close/focus behavior. At intermediate width, each owning edge trigger remains anchored above its open overlay and changes from the panel's open icon to its left/right close icon; the overlay header adds no generic X. The full-width mobile supporting drawer retains its explicit X dismissal because it closes the combined tabbed surface rather than one sidebar.
+Behavior is viewport-independent. Tree, search, and wikilink actions retain their existing desktop, intermediate-overlay, and mobile-drawer close/focus behavior. At intermediate width, each owning edge trigger remains anchored above its open overlay and changes from the panel's open icon to its left/right close icon; desktop-only persistent collapse controls are hidden so only one control occupies each edge, and the overlay header adds no generic X. The full-width mobile supporting drawer retains its explicit X dismissal because it closes the combined tabbed surface rather than one sidebar.
 
 Table rows keep the same column tracks within one table at desktop width. On intermediate/mobile widths, a wide table overflows horizontally inside the editor scroller instead of shrinking text illegibly or widening the page.
 

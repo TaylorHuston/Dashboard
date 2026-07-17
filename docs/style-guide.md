@@ -31,6 +31,7 @@ Responsive behavior is part of the product contract:
 
 - Above `1120px`, render the established three-pane workbench.
 - From `761px` through `1120px`, keep the editor primary and expose Files and Context through compact opposite-edge triggers and mutually exclusive slideout overlays.
+- At intermediate widths, each owning edge trigger remains the only visible sidebar control while its overlay is open; hide desktop-only persistent toggles and do not add a generic header X.
 - At or below `760px`, keep the editor as the persistent primary surface and move supporting navigation/context into a modal drawer that slides from the left.
 - The mobile drawer uses two tabs: `Files` contains the current Dashboard/Settings, search, refresh, and tree/results content; `Context` contains the current Properties and enabled Pi chat content.
 - Size the drawer to the full viewport width. Keep the scrim as a dismissal layer for transition states, retain the explicit close action and `Escape`, and do not resize or shift the editor while it opens.

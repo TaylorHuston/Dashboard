@@ -1757,6 +1757,7 @@ h2 {
 
   .file-browser > .sidebar-toggle,
   .rightbar > .sidebar-toggle,
+  .sidebar-toggle-persistent,
   .file-browser .sidebar-resize-handle,
   .rightbar .sidebar-resize-handle,
   .rightbar-header {
