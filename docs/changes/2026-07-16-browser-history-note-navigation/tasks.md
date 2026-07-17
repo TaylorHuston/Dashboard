@@ -5,11 +5,11 @@ status: in_progress
 
 ## Resume Here
 
-- Last completed action: focused and broad unit, component, read-only/write browser, build, dependency, patch, and scoped SDD gates pass after focus-boundary, wikilink-widget, caret-placement, and delimiter-gutter remediation
-- Next action: run fresh independent `/sdd-review` against the focus-lifecycle remediation, then complete the remaining owner walkthrough
+- Last completed action: selected-note title/actions, metadata, and editor toolbar now share CodeMirror's measured text inset; focused responsive geometry, live screenshot measurement, unit/component/read-only browser, typecheck, production/Storybook build, patch, audit, and scoped SDD gates pass
+- Next action: commit the alignment remediation, record the immutable source hash, then run fresh independent `/sdd-review` and complete the owner walkthrough
 - Active branch/ref: `change/browser-history-note-navigation` from `develop`; latest verified implementation source `d48b983`
-- Expected dirty files: `tasks.md` only for this immutable post-commit implementation watermark, plus unrelated `apps/web/src/App.stories.tsx` that remains unstaged
-- Known blockers: no implementation blocker; the prior review watermark predates this focus-lifecycle remediation, and owner manual confirmation remains pending before merge/closeout
+- Expected dirty files: scoped alignment remediation pending commit, plus unrelated `apps/web/src/App.stories.tsx` that remains unstaged
+- Known blockers: no implementation blocker; fresh review and owner confirmation remain pending after this post-review remediation
 
 ## Task Checklist
 
@@ -159,6 +159,13 @@ status: in_progress
 - [x] 17.5 Add production Playwright proof for ordinary Markdown and the reported table-row path, including delimiter reprojection and collapsed gutter-number suppression after blur.
 - [x] 17.6 Run focused and broad component/browser/build gates, reconcile concrete Epic/Change evidence, commit the remediation, and leave the Change ready for fresh independent review and owner confirmation.
 
+### 18. Editor Header Text-Column Alignment
+
+- [x] 18.1 Classify the owner report as an in-scope `DASH-004 R4-S5` geometry refinement and update Change/design/Epic truth before production code.
+- [x] 18.2 Add a failing production Playwright assertion proving title, metadata, and mode controls start at the outer editor edge instead of the actual CodeMirror text column.
+- [x] 18.3 Report CodeMirror's live gutter/content/line text inset to the parent and apply it to title/actions, metadata, and toolbar without changing the inclusive 800px editor measure.
+- [x] 18.4 Prove exact alignment at desktop, intermediate, and mobile widths, inspect before/after captures, run broad gates, reconcile artifacts, and commit the remediation.
+
 ## Implementation Ledger
 
 | Date | Slice | Agent / Guidance | Files / Areas | Result | Commit / Ref |
@@ -182,6 +189,7 @@ status: in_progress
 | 2026-07-17 | Escaped table-pipe presentation defect | main orchestrator with `sdd-apply`, `tdd`, and production Playwright evidence | table row widget, Storybook/E2E assertions, DASH-E001 and supporting docs | Rendered hides the escape backslash only for escaped table pipes while exact Source, active-row, accessibility, and canonical file source remain unchanged | `8e76d90` |
 | 2026-07-17 | Independent SDD review remediation | independent artifact, code/security, verification, and UI passes; main orchestrator with `sdd-review` and `tdd` guidance | reload root authority, outer-history draft safety, escape parity, delimiter gutters, tests, Epic/Change/supporting docs | Resolved the complete required finding set; retained one low-risk overlapping-pop integration evidence opportunity; technical verdict is ready with owner confirmation separate | `831c67f` |
 | 2026-07-17 | Rendered focus-lifecycle remediation | main orchestrator with `sdd-apply` feedback loop and `tdd` guidance | `MarkdownEditor.tsx`, production-component/E2E coverage, `DASH-E001/DASH-004`, public/supporting docs, active Change | Active-line and table-row source reveal is now focus-scoped; blur refreshes readable decorations and re-collapses delimiter gutter numbers while retaining exact source and selection; interactive editor widgets remain stable through focus transitions | `d48b983` |
+| 2026-07-17 | Editor header text-column alignment | main orchestrator with `sdd-apply`, `tdd`, before/after capture, and changed-surface audit guidance | App/editor geometry callback, selected-note header CSS, responsive E2E, `DASH-E001/DASH-004`, style guide, active Change | Title/actions, metadata, and toolbar follow CodeMirror's live gutter plus content/line inset across note and viewport geometry while retaining the centered inclusive 800px editor | commit pending |
 
 ## Verification Ledger
 
@@ -226,6 +234,9 @@ status: in_progress
 | 2026-07-17 | editor-blur Storybook RED/GREEN | TDD production-component evidence | A focused line reveals exact strong-source markers, then returns to readable strong presentation when an outside control receives focus | RED retained literal `**strong text**`; GREEN passes the new interaction within all 35 Storybook stories |
 | 2026-07-17 | focused ordinary-Markdown and table Playwright | deterministic browser evidence | Search-field focus restores readable Setext and table-row presentation; a blurred delimiter re-collapses and suppresses its gutter number without issuing a write | passing after the delimiter-gutter assertion first reproduced visible line number `6` |
 | 2026-07-17 | final focus-lifecycle gate union | focused, broad, component, browser, dependency, patch, and artifact evidence | Blur reprojection coexists with pointer caret placement, Rendered wikilink pointer/keyboard navigation, source fidelity, autosave, history, responsive geometry, and read-only/write protections | passing; 182 unit/integration tests, 35 Storybook interactions, 52 read-only E2E, 22 write E2E, typecheck, production and Storybook builds, no known production vulnerabilities, clean diff check, and scoped SDD validation with 0 errors plus 9 intentional legacy-ID warnings |
+| 2026-07-17 | selected-note header alignment Playwright RED/GREEN | TDD deterministic browser evidence | Title, metadata, and mode control leading edges must equal the actual CodeMirror text start rather than the gutter edge | RED reproduced a 50px default-note mismatch; GREEN matches within subpixel tolerance at 1440px, 900px, and 390px widths |
+| 2026-07-17 | live Table-Fixtures measure and before/after capture | production browser and visual evidence | The reported long-note path follows its wider line-number gutter instead of relying on a hard-coded default-note offset | passing; title, metadata, mode toggle, and text all measure `376.4375px` with a live `56.4375px` inset; `/tmp/dashboard-header-before.png` and `/tmp/dashboard-header-after.png` inspected |
+| 2026-07-17 | alignment remediation gate union | focused, broad, component, browser, build, patch, reverse-traceability, and artifact evidence | Dynamic inset reporting does not change editor measure, responsive overflow, editor behavior, source fidelity, history, autosave, or component accessibility | passing; 182 unit/integration tests, 35 Storybook interactions, 52 read-only E2E, typecheck, production and Storybook builds, clean diff check, changed surface mapped to DASH-E001, and scoped SDD validation with 0 errors plus 9 intentional legacy-ID warnings |
 
 ## Manual Feedback
 
@@ -237,6 +248,7 @@ status: in_progress
 | 2026-07-17 | Table rows and columns still have unnecessary spacing | visual defect | Production geometry found ~32px visual rows inside ~83px CodeMirror line boxes plus a forced 640px short-table width; implemented `inline-grid` rows with fixed `8rem` tracks and inspected fresh desktop/mobile results | remediated; repeat owner walkthrough pending |
 | 2026-07-17 | Line 8 correctly represents a blank middle cell, but Rendered still shows the escape backslash in `one \| two` | defect | Added Rendered-cell regression and production fixture evidence proving visual `one | two` while row accessibility, Source/active-row reveal, autosave, and canonical fixture retain `one \| two` | remediated; owner walkthrough pending |
 | 2026-07-17 | A line that reveals raw Markdown stays literal after clicking entirely outside the editor until another editor line is clicked | defect | Refined existing `DASH-004 R3-S2/R3-S8`; added production-component and Playwright regressions; refreshed decorations and delimiter-gutter state on editor focus changes while retaining internal wikilink focus/click behavior | remediated and broadly verified; fresh review and owner walkthrough pending |
+| 2026-07-17 | The title, rename controls, metadata, and mode toolbar align with the line-number gutter instead of the actual editor text | requirement refinement | Refined existing `DASH-004 R4-S5`; added production geometry proof and use CodeMirror's measured text inset to align the selected-note header and toolbar without changing the inclusive 800px editor measure | remediated and broadly verified; fresh review and owner walkthrough pending |
 
 ## Planning Updates
 
@@ -252,23 +264,24 @@ status: in_progress
 | 2026-07-16 | Existing visual/interaction conventions already define the workbench and discard dialog | experience refinement | Current Dashboard navigation | Preserved visuals/responsive panes; changed browser URL/history only | design.md, tasks.md, Epic evidence, implementation | owner manual confirmation, then `/sdd-review` |
 | 2026-07-17 | Coordinator already demonstrates source-preserving GFM tables in the same CodeMirror interaction model | approved scope expansion | Coordinator table parser/decorations/Storybook as read-only reference | Preserved Dashboard's Rendered default, 800px measure, typography, lifecycle, YAML/Pi, and panes; added restrained aligned table rows, exact active-row reveal, literal fallback, and editor-local overflow | application, tests, fixtures, public docs, Change, and Epic | owner walkthrough, then `/sdd-review` |
 | 2026-07-17 | Retained selection kept exact source visible after editor blur | in-scope interaction defect | Existing Dashboard Rendered focus lifecycle | Preserved caret/selection and exact source; changed presentation refresh so source reveal is scoped to editor focus and readable presentation returns on blur | application, production-component/E2E tests, supporting docs, Change, and Epic | broad gates, commit, fresh `/sdd-review`, then owner walkthrough |
+| 2026-07-17 | Selected-note header content starts at the outer editor edge rather than the CodeMirror text column | in-scope geometry refinement | Existing Dashboard centered 800px editor geometry | Preserve editor/gutter width and responsive behavior; shift the title, actions, metadata, and editor toolbar to the live text inset so their leading edge follows the edited text | application, E2E geometry, style guide, Change, and Epic | focused RED/GREEN, broad gates, commit, fresh `/sdd-review`, then owner walkthrough |
 
 ## Manual UI Confirmation
 
-- Status: pending user; compact rhythm, escaped-pipe parity, delimiter-gutter separation, and navigation-safety remediation are ready for the repeat walkthrough
+- Status: pending user; compact rhythm, escaped-pipe parity, delimiter-gutter separation, navigation safety, blur reprojection, and selected-note header alignment are ready for the repeat walkthrough
 - App URL / route: `http://127.0.0.1:5175/?note=Table-Fixtures.md`
 - Required setup or test data: running writable disposable fixture vault at `/tmp/dashboard-review-vault.sjZ6U5` so draft guards and rename can be exercised safely; no user-vault test data is used
-- Steps for the user: open notes from tree, search, and wikilink; use Back then Forward; reload the current URL; block a dirty transition and choose Keep Editing then Discard; attempt Back beyond Dashboard with a dirty draft and cancel the native prompt; rename a note; switch roots; repeat one navigation from intermediate/mobile Files UI; then compare representative valid, malformed, long, and wide tables with Coordinator in Rendered and Source, activate different rows, click into Search or another outside control to confirm they re-render immediately, verify the hidden delimiter numbers do not overlap visible rows, and finally move Back beyond Dashboard-owned entries with a clean draft.
-- Expected result: URL and selected source stay aligned; Back/Forward traverse opened notes; reload restores the exact note without rebinding stale prior-root identity; draft guards remain authoritative; dirty outer departure prompts while clean departure remains native; rename/root changes do not leave stale identities; valid tables align readably away from the caret while exact source returns on focused active rows and readable presentation returns as soon as focus leaves the editor; collapsed delimiter gutter numbers do not overlap; malformed syntax stays literal; wide tables scroll only inside the editor; responsive panes and focus remain coherent.
+- Steps for the user: open notes from tree, search, and wikilink; use Back then Forward; reload the current URL; block a dirty transition and choose Keep Editing then Discard; attempt Back beyond Dashboard with a dirty draft and cancel the native prompt; rename a note; switch roots; repeat one navigation from intermediate/mobile Files UI; then compare representative valid, malformed, long, and wide tables with Coordinator in Rendered and Source, confirm the selected-note title/actions, metadata, and mode controls line up with the edited text rather than the gutter, activate different rows, click into Search or another outside control to confirm they re-render immediately, verify the hidden delimiter numbers do not overlap visible rows, and finally move Back beyond Dashboard-owned entries with a clean draft.
+- Expected result: URL and selected source stay aligned; Back/Forward traverse opened notes; reload restores the exact note without rebinding stale prior-root identity; draft guards remain authoritative; dirty outer departure prompts while clean departure remains native; rename/root changes do not leave stale identities; selected-note header content shares the live editor text column at desktop and narrow widths; valid tables align readably away from the caret while exact source returns on focused active rows and readable presentation returns as soon as focus leaves the editor; collapsed delimiter gutter numbers do not overlap; malformed syntax stays literal; wide tables scroll only inside the editor; responsive panes and focus remain coherent.
 - Feedback that would change artifacts: requests for shareable/hosted links, absolute paths, heading/block anchors, cross-vault navigation, mode/pane history, new in-app controls, or a general router require replan.
 
 ## Blockers / Open Questions
 
-- No implementation blocker. Fresh independent review must cover the post-review focus-lifecycle remediation, and owner confirmation of the combined navigation and table walkthrough remains pending before merge/closeout.
+- No implementation blocker. Fresh independent review must cover the post-review focus-lifecycle and header-alignment remediations, and owner confirmation of the combined navigation and table walkthrough remains pending before merge/closeout.
 
 ## Closeout
 
-- Change status: active `in_progress`; implementation resumed for the owner-reported focus-lifecycle defect, so fresh independent review and owner confirmation remain pending
+- Change status: active `in_progress`; implementation resumed for owner-reported focus-lifecycle and header-alignment feedback, so fresh independent review and owner confirmation remain pending
 - Epic files updated: browser-history truth is current; `DASH-004 R3-S7` through `R3-S11` record implemented table behavior and evidence
 - Story labels/references and Requirement/Scenario IDs current: existing IDs are stable; five table Scenarios are implemented under existing `DASH-004 R3`; scoped validation has 0 errors and only 9 intentional legacy-ID warnings
 - Implemented By maps current: yes for history and tables
@@ -276,7 +289,7 @@ status: in_progress
 - Superseded earlier Epic truth reconciled: yes
 - ADR status: not required
 - Release communication current: yes for history and tables
-- `sdd-review` verdict: prior verdict was `ready` for source `831c67f`, but the focus-lifecycle remediation is newer and requires a fresh independent review before closeout
+- `sdd-review` verdict: prior verdict was `ready` for source `831c67f`, but the focus-lifecycle and header-alignment remediations are newer and require a fresh independent review before closeout
 - Review record: prior review covered source `831c67f5791e3bc094dbfb4b0abc5985876a0784`, target `develop` at `b361d0fd60044b1fa6deb9242bc07c4b1fd87b31`, and merge base `b361d0fd60044b1fa6deb9242bc07c4b1fd87b31`; the next review must use remediation source `d48b983`
 - `review.md` findings resolved: not applicable
 - Planning updates resolved: yes; this is an in-scope defect under existing table Scenarios, not a new product decision

@@ -348,6 +348,7 @@ export function App() {
   const [draft, setDraft] = useState("");
   const [savedContent, setSavedContent] = useState("");
   const [editorSourceIdentity, setEditorSourceIdentity] = useState("no-note");
+  const [editorTextInset, setEditorTextInset] = useState(0);
   const [saveState, setSaveState] = useState<SaveState>("idle");
   const [saveMessage, setSaveMessage] = useState("");
   const [titleDraft, setTitleDraft] = useState("");
@@ -2521,7 +2522,10 @@ export function App() {
         {error ? <div className="error-banner">{error}</div> : null}
 
         <section className="editor-wrap" aria-label="Markdown editor">
-          <div className="document">
+          <div
+            className="document"
+            style={{ "--editor-text-inset": `${editorTextInset}px` } as CSSProperties}
+          >
             {selectedNote ? (
               <form className="title-form" onSubmit={handleTitleSubmit}>
                 <label className="sr-only" htmlFor="note-title-input">
@@ -2598,6 +2602,7 @@ export function App() {
                   requestNoteSelection(path, note?.title ?? path);
                 }}
                 wikilinkResolutionKey={wikilinkResolutionKey}
+                onTextInsetChange={setEditorTextInset}
               />
             ) : (
               <div className="markdown-editor markdown-editor-empty" aria-label="Markdown editor">

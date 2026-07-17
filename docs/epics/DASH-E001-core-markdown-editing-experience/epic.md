@@ -555,14 +555,15 @@ The system SHALL reconfigure presentation without recreating the active editor a
 - WHEN Source or Rendered is shown at desktop, intermediate, or mobile width
 - THEN typography, content and line padding, wrapping, gutter treatment, list marker tracks, heading scale, paragraph rhythm, code styling, and the inclusive 800px maximum measure match the Coordinator-derived metric baseline recorded by the active Change where Dashboard context permits
 - AND Source resolves to an effective CodeMirror content line-height of `1.4` while Rendered retains `1.68`
+- AND the selected-note title, rename controls, metadata, and editor toolbar align with the actual CodeMirror text column rather than the line-number/fold gutter
 - AND the editor remains borderless, transparent, non-overflowing, and touch-safe.
 
 #### Implemented By
 
 | Path | Role | Recheck Trigger |
 |---|---|---|
-| `apps/web/src/App.tsx` | Primary parent boundary | Owns selected-note identity, exact draft, autosave/conflict state, title/YAML/Pi context, parent-injected flush/retry/reload commands, note-inventory wikilink resolution, and guarded opening of resolved paths. |
-| `apps/web/src/MarkdownEditor.tsx` | Primary editor surface | Owns one persistent CodeMirror view, Source/Rendered compartment reconfiguration, visible-range decorations, non-atomic source-backed table-row presentation, focus-scoped active-line/table-row reveal, focus/parser-progress refresh, accessible wikilink/table source, toolbar semantics, and keyboard dispatch without transport authority. |
+| `apps/web/src/App.tsx` | Primary parent boundary | Owns selected-note identity, exact draft, autosave/conflict state, title/YAML/Pi context, parent-injected flush/retry/reload commands, note-inventory wikilink resolution, guarded opening of resolved paths, and application of the editor-reported text inset to selected-note header geometry. |
+| `apps/web/src/MarkdownEditor.tsx` | Primary editor surface | Owns one persistent CodeMirror view, Source/Rendered compartment reconfiguration, visible-range decorations, non-atomic source-backed table-row presentation, focus-scoped active-line/table-row reveal, focus/parser-progress refresh, accessible wikilink/table source, toolbar semantics, live text-inset measurement, and keyboard dispatch without transport authority. |
 | `apps/web/src/wikilinks.ts` | Primary pure helper | Parses bounded complete-note tokens and resolves only exact qualified paths or unique case-sensitive filename stems from parent-loaded inventory, treating the optional final `.md` extension case-insensitively. |
 | `apps/web/src/markdownSource.ts` | Primary source-fidelity helper | Applies normalized CodeMirror changes to exact source strings while retaining untouched LF, CRLF, CR, and mixed separators. |
 | `apps/web/package.json` | Supporting | Owns the direct `@lezer/markdown` dependency used by the shared production/test GFM table parser configuration. |
@@ -591,7 +592,7 @@ The system SHALL reconfigure presentation without recreating the active editor a
 | R4-S1 | `keeps the same focused editor, draft, selection, scroll, and undo history across modes` | The same CodeMirror DOM retains focus, selection, scroll, draft, and undo history across compartment reconfiguration. | Passing via `pnpm test:e2e` |
 | R4-S2 | `apps/web/src/MarkdownEditor.stories.tsx` (`LongSource`); `apps/web/src/markdownPresentation.test.ts`; responsive journeys in `tests/e2e/dashboard-fixture.spec.ts` | Long source remains usable in the centered 800px column; projection clips syntax-tree nodes to visible line bounds without horizontal page overflow. | Passing |
 | R4-S3, R4-S4 | `apps/web/src/MarkdownEditor.stories.tsx`; mode-continuity and visual-foundation journeys in `tests/e2e/dashboard-fixture.spec.ts` | Named pressed-state controls, mode-specific editor labels, keyboard focus, semantic page/editor landmarks, skip navigation, and local-only mode switching remain accessible. | Passing |
-| R4-S5 | `apps/web/src/MarkdownEditor.stories.tsx` (`RenderedAndSource`); `tests/e2e/dashboard-fixture.spec.ts` - `applies the bundled visual foundation, keyboard focus, and reduced motion` | Source resolves to the Coordinator-effective `1.4`, Rendered remains `1.68`, and gutter, segmented-control, wrapping, and inclusive 800px metrics remain exact where Dashboard context permits. | Passing; manual comparison pending |
+| R4-S5 | `apps/web/src/MarkdownEditor.stories.tsx` (`RenderedAndSource`); `tests/e2e/dashboard-fixture.spec.ts` - `applies the bundled visual foundation, keyboard focus, and reduced motion` | Source resolves to the Coordinator-effective `1.4`, Rendered remains `1.68`, gutter/segmented-control/wrapping/inclusive 800px metrics remain exact, and title/actions/metadata/toolbar share the live text-column inset across desktop, intermediate, and mobile widths. | Passing; manual comparison pending |
 
 #### Verification Gaps
 

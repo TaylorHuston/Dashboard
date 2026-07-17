@@ -730,6 +730,23 @@ test.describe("Dashboard fixture vault", () => {
     expect(editorGeometry.codeMirror).toBe(800);
     expect(editorGeometry.gutter).toBeGreaterThan(0);
 
+    const headerAlignment = await page.evaluate(() => {
+      const title = document.querySelector<HTMLElement>(".title-input")!;
+      const metadata = document.querySelector<HTMLElement>(".metadata-line > span")!;
+      const modeToggle = document.querySelector<HTMLElement>(".editor-mode-toggle")!;
+      const line = document.querySelector<HTMLElement>(".cm-line")!;
+      const textLeft = line.getBoundingClientRect().left + Number.parseFloat(getComputedStyle(line).paddingLeft);
+      return {
+        textLeft,
+        titleLeft: title.getBoundingClientRect().left,
+        metadataLeft: metadata.getBoundingClientRect().left,
+        modeToggleLeft: modeToggle.getBoundingClientRect().left,
+      };
+    });
+    expect(headerAlignment.titleLeft).toBeCloseTo(headerAlignment.textLeft, 0);
+    expect(headerAlignment.metadataLeft).toBeCloseTo(headerAlignment.textLeft, 0);
+    expect(headerAlignment.modeToggleLeft).toBeCloseTo(headerAlignment.textLeft, 0);
+
     const renderedMetrics = await page.evaluate(() => {
       const editor = document.querySelector(".cm-editor");
       const scroller = document.querySelector(".cm-scroller");
@@ -883,12 +900,23 @@ test.describe("Dashboard fixture vault", () => {
       [390, 354],
     ] as const) {
       await page.setViewportSize({ width, height: 844 });
-      const responsiveGeometry = await page.evaluate(() => ({
-        editorWidth: document.querySelector(".markdown-editor")?.getBoundingClientRect().width ?? 0,
-        pageOverflows: document.documentElement.scrollWidth > document.documentElement.clientWidth,
-      }));
+      const responsiveGeometry = await page.evaluate(() => {
+        const line = document.querySelector<HTMLElement>(".cm-line")!;
+        const textLeft = line.getBoundingClientRect().left + Number.parseFloat(getComputedStyle(line).paddingLeft);
+        return {
+          editorWidth: document.querySelector(".markdown-editor")?.getBoundingClientRect().width ?? 0,
+          pageOverflows: document.documentElement.scrollWidth > document.documentElement.clientWidth,
+          textLeft,
+          titleLeft: document.querySelector<HTMLElement>(".title-input")!.getBoundingClientRect().left,
+          metadataLeft: document.querySelector<HTMLElement>(".metadata-line > span")!.getBoundingClientRect().left,
+          modeToggleLeft: document.querySelector<HTMLElement>(".editor-mode-toggle")!.getBoundingClientRect().left,
+        };
+      });
       expect(Math.round(responsiveGeometry.editorWidth)).toBe(expectedEditorWidth);
       expect(responsiveGeometry.pageOverflows).toBe(false);
+      expect(responsiveGeometry.titleLeft).toBeCloseTo(responsiveGeometry.textLeft, 0);
+      expect(responsiveGeometry.metadataLeft).toBeCloseTo(responsiveGeometry.textLeft, 0);
+      expect(responsiveGeometry.modeToggleLeft).toBeCloseTo(responsiveGeometry.textLeft, 0);
       if (width === 390) {
         for (const mode of ["Source", "Rendered", "Rename", "Cancel"]) {
           const box = await page.getByRole("button", { name: mode, exact: true }).boundingBox();

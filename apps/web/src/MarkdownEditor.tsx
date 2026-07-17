@@ -60,6 +60,8 @@ export interface MarkdownEditorProps {
   onOpenWikilink?: (path: string) => void;
   /** Changes when parent-owned note inventory resolution may have changed. */
   wikilinkResolutionKey?: string;
+  /** Reports the live inset from the editor edge to CodeMirror's text column. */
+  onTextInsetChange?: (inset: number) => void;
 }
 
 interface CurrentRef<T> {
@@ -747,6 +749,7 @@ export function MarkdownEditor({
   }),
   onOpenWikilink,
   wikilinkResolutionKey = "",
+  onTextInsetChange,
 }: MarkdownEditorProps) {
   const [mode, setMode] = useState<MarkdownEditorMode>("rendered");
   const hostRef = useRef<HTMLDivElement | null>(null);
@@ -761,8 +764,10 @@ export function MarkdownEditor({
   const sourceLabelRef = useRef(sourceLabel);
   const resolveWikilinkRef = useRef(resolveWikilink);
   const onOpenWikilinkRef = useRef(onOpenWikilink);
+  const onTextInsetChangeRef = useRef(onTextInsetChange);
   resolveWikilinkRef.current = resolveWikilink;
   onOpenWikilinkRef.current = onOpenWikilink;
+  onTextInsetChangeRef.current = onTextInsetChange;
   const isSaving = status === "saving";
   const showToolbar = Boolean(onFlush || onRetry || onReload);
   const visibleMessage = message || (canFlush && status === "idle" ? "Unsaved changes." : "");
@@ -821,7 +826,45 @@ export function MarkdownEditor({
     });
     viewRef.current = editor;
 
+    let measureFrame = 0;
+    const reportTextInset = () => {
+      measureFrame = 0;
+      const gutters = editor.dom.querySelector<HTMLElement>(".cm-gutters");
+      const content = editor.dom.querySelector<HTMLElement>(".cm-content");
+      const line = editor.dom.querySelector<HTMLElement>(".cm-line");
+      if (!gutters || !content || !line) {
+        return;
+      }
+
+      const contentPadding = Number.parseFloat(getComputedStyle(content).paddingLeft);
+      const linePadding = Number.parseFloat(getComputedStyle(line).paddingLeft);
+      const inset =
+        gutters.getBoundingClientRect().right - editor.dom.getBoundingClientRect().left +
+        contentPadding +
+        linePadding;
+      if (Number.isFinite(inset)) {
+        onTextInsetChangeRef.current?.(inset);
+      }
+    };
+    const scheduleTextInsetReport = () => {
+      if (measureFrame) {
+        window.cancelAnimationFrame(measureFrame);
+      }
+      measureFrame = window.requestAnimationFrame(reportTextInset);
+    };
+    const resizeObserver = new ResizeObserver(scheduleTextInsetReport);
+    resizeObserver.observe(editor.dom);
+    const gutters = editor.dom.querySelector<HTMLElement>(".cm-gutters");
+    if (gutters) {
+      resizeObserver.observe(gutters);
+    }
+    scheduleTextInsetReport();
+
     return () => {
+      resizeObserver.disconnect();
+      if (measureFrame) {
+        window.cancelAnimationFrame(measureFrame);
+      }
       editor.destroy();
       viewRef.current = null;
     };

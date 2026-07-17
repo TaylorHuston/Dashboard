@@ -234,6 +234,8 @@ Table rows keep the same column tracks within one table at desktop width. On int
 
 The parent App owns URL/history synchronization and injects no browser authority into CodeMirror. Existing selected-note loading, autosave, title, YAML, and Pi projections follow the adopted source identity.
 
+The selected-note title/actions, metadata, and editor toolbar share CodeMirror's measured text inset rather than the outer edge of its line-number/fold gutter. The editor component reports that presentation-only geometry to its parent; the centered inclusive 800px editor measure, gutter ownership, document source, and responsive workbench remain unchanged.
+
 ### Accessibility And Interaction
 
 Native browser controls need no duplicate buttons. Back/Forward does not deliberately move focus solely because history changed; existing source-loading behavior and accepted tree/search/wikilink mobile close behavior remain authoritative. The discard dialog retains its focus trap, Escape/Keep Editing cancellation, and explicit Discard action.
@@ -305,7 +307,7 @@ It delivers the requested browser behavior with the smallest architectural surfa
 - Browser safety tests: cover external root replacement across both mounted refresh and full reload, dirty traversal beyond Dashboard-owned history through native leave confirmation, and visible gutter-glyph separation around collapsed delimiter lines.
 - Broad supporting gates: `pnpm test`, `pnpm typecheck`, `pnpm build`, `pnpm test:storybook`, `pnpm build-storybook`, `git diff --check`, and scoped `sdd validate`.
 - Storybook: add production-component Rendered table interaction, editor-blur reprojection, and narrow-overflow stories asserting same-baseline cell bounding boxes, compact row height, shared column starts, declared alignment, supported inline presentation, exact source, focused active-row/whole-selection reveal, readable reprojection after focus leaves, visible caret, accessible source, and no page-level overflow.
-- Deterministic E2E: retain history journeys; add representative table source proving visible alias and trailing cells, row/cell bounding-box geometry, Rendered presentation, Source parity, focused active-row reveal followed by blur reprojection, read-only behavior, autosave round trip, mode preservation, long/background-parsed rows, and desktop/intermediate/mobile editor-local overflow. Browser screenshots are inspected after geometry assertions pass; a green overflow flag alone is not visual evidence.
+- Deterministic E2E: retain history journeys; add representative table source proving visible alias and trailing cells, row/cell bounding-box geometry, Rendered presentation, Source parity, focused active-row reveal followed by blur reprojection, read-only behavior, autosave round trip, mode preservation, long/background-parsed rows, desktop/intermediate/mobile editor-local overflow, and selected-note header alignment to the live CodeMirror text inset. Browser screenshots are inspected after geometry assertions pass; a green overflow flag alone is not visual evidence.
 - Live-provider or external-service playtests: not applicable.
 - Manual UI confirmation: retain the history walkthrough, then compare representative tables side by side with Coordinator for header/body rhythm, column alignment, active-row syntax reveal, escaped/inline content, long/wide behavior, and Source parity at desktop and narrow widths.
 - Debug/log inspection: use request counts and source identities in deterministic tests; do not log private absolute paths or note bodies.
