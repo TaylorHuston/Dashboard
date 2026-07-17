@@ -5,10 +5,10 @@ status: in_review
 
 ## Resume Here
 
-- Last completed action: the source-backed row-widget remediation, wikilink-aware cell segmentation, fresh self-check fixes, 50 read-only plus 22 write E2E journeys, and inspected desktop/mobile Playwright screenshots are green
-- Next action: commit the scoped remediation, keep the fixture dev server running, and request the repeat owner walkthrough plus fresh independent `/sdd-review`
-- Active branch/ref: `change/browser-history-note-navigation` from `develop` at remediation commit `defdc44`
-- Expected dirty files: `tasks.md` only for the post-commit evidence reference; implementation commit is clean and scoped
+- Last completed action: compact `inline-grid` rows and fixed `8rem` tracks pass 34 Storybook interactions, 50 read-only plus 22 write E2E journeys, broad gates, and inspected desktop/mobile Playwright screenshots
+- Next action: commit the compact rhythm remediation and request the repeat owner walkthrough plus fresh independent `/sdd-review`
+- Active branch/ref: `change/browser-history-note-navigation` from `develop` at evidence commit `a762f09`
+- Expected dirty files: table CSS, geometry assertions, table design/testing guidance, Change/Epic evidence, and the guarded status transition
 - Known blockers: no implementation blocker; owner confirmation and fresh independent review remain pending
 
 ## Task Checklist
@@ -133,6 +133,13 @@ status: in_review
 - [x] 14.4 Capture and inspect fresh desktop/mobile Playwright screenshots; do not accept class names, equal computed track strings, or overflow alone as visual proof.
 - [x] 14.5 Rerun focused parser/component/browser checks, broad gates, fresh implementation self-checks, Epic evidence reconciliation, scoped SDD validation, and the fixture-backed owner handoff before restoring `in_review`.
 
+### 15. Compact Table Rhythm Remediation
+
+- [x] 15.1 Measure the owner screenshot in production Playwright and isolate visual-row height, CodeMirror line-box height, inter-row gap, cell padding, and short-table width.
+- [x] 15.2 Confirm with a live CSS probe that `inline-grid` removes the cursor-buffer line boxes and fixed `8rem` tracks remove unnecessary short-table expansion without changing wide-table overflow.
+- [x] 15.3 Implement the compact row/track geometry and add assertions that the widget and CodeMirror line share one height at desktop/mobile widths.
+- [x] 15.4 Rerun focused and broad browser/component gates, inspect fresh screenshots, reconcile evidence, commit, and restore `in_review`.
+
 ## Implementation Ledger
 
 | Date | Slice | Agent / Guidance | Files / Areas | Result | Commit / Ref |
@@ -152,6 +159,7 @@ status: in_review
 | 2026-07-17 | Table geometry and alias RED | main orchestrator with `tdd` guidance | parser projection, Storybook, production Playwright | Reproduced the alias split in a focused test and the 127px row in production E2E before implementation | `defdc44` |
 | 2026-07-17 | Source-backed table remediation | main orchestrator with component and parser guidance | `MarkdownEditor.tsx`, `markdownPresentation.ts`, styles, focused/component/E2E tests | Moved grid ownership out of `.cm-line`, added bounded wikilink-aware logical cells including empty cells, retained exact source/caret reveal, and made wide final columns reachable inside the editor | `defdc44` |
 | 2026-07-17 | Fresh remediation self-check | three independent read-only code/security, coverage, and artifact/docs passes | stale widget positions, empty cells, row budgets, accessibility tree, mobile/final-column geometry, Change/Epic truth | Included absolute positions in widget equality, retained empty-cell targets, applied the row cap after wikilinks, exposed one named accessibility group per row, and strengthened browser evidence | `defdc44` |
+| 2026-07-17 | Compact table rhythm remediation | owner screenshot plus production Playwright measurement/probe | table CSS, Storybook/E2E geometry, design/testing guidance | Replaced block-grid line boxes with `inline-grid`, reduced short tables from 640px to fixed 8rem tracks, and retained wide-table editor-local overflow | commit pending |
 
 ## Verification Ledger
 
@@ -182,6 +190,8 @@ status: in_review
 | 2026-07-17 | final `pnpm test:storybook` / `pnpm test:e2e` / `pnpm test:e2e:write` | component, accessibility-tree, and disposable-fixture browser evidence | Row-widget source reveal, shifted-source clicks, empty-cell activation, exact source, responsive table geometry, history, and versioned write lifecycle remain coherent | passing; 34 Storybook interactions, 50 read-only journeys, and 22 write journeys |
 | 2026-07-17 | final `pnpm test` / `pnpm typecheck` / `pnpm build` / `pnpm build-storybook` / production audit / diff check | broad regression, build, dependency, and patch hygiene | All workspaces and production/component bundles remain coherent after remediation | passing; 181 tests, typecheck, both builds, no known production vulnerabilities, and clean diff check |
 | 2026-07-17 | final scoped `sdd validate` after table remediation | deterministic artifact validation | Active Change, affected Epic evidence, and repository references are coherent for review | passing; 0 errors, 9 intentional legacy Story-ID warnings |
+| 2026-07-17 | compact-rhythm Playwright geometry and inspected screenshots | production browser and visual evidence | Three-column rows are 384px, two-column rows are 256px, visual rows and CodeMirror lines share the same ~32px height with zero inter-row gap, and page overflow remains absent | passing at 1440x900 and 390x844; screenshots inspected |
+| 2026-07-17 | compact-rhythm final gate union | focused, broad, component, and disposable-fixture evidence | Table rhythm changed without regressing source reveal, accessibility, responsive overflow, history, autosave, or write protections | passing; 181 tests, 34 Storybook interactions, 50 read-only E2E, 22 write E2E, typecheck, production build, Storybook build, and diff check |
 
 ## Manual Feedback
 
@@ -190,6 +200,7 @@ status: in_review
 | 2026-07-16 | Browser Back leaves Dashboard instead of opening the previous note; expected Back/Forward behavior likely requires the note's full path in the URL | follow-up change | Implemented URL identity, guarded history, lifecycle reconciliation, and automated verification | implemented; owner confirmation pending |
 | 2026-07-17 | Rendered does not properly present Markdown tables | approved scope expansion | Replanned and implemented existing `DASH-004 R3` with parser-backed valid GFM tables, exact active-row source reveal, literal fallback, bounded parsing, accessibility, and editor-local overflow | implemented; owner confirmation pending |
 | 2026-07-17 | Rendered tables do not look right at all; confirm with Playwright | defect plus verification gap | Playwright reproduced the defect; the implementation now uses source-backed row widgets and fresh geometry/accessibility assertions, and new desktop/mobile screenshots have been inspected | remediated; repeat owner walkthrough pending |
+| 2026-07-17 | Table rows and columns still have unnecessary spacing | visual defect | Production geometry found ~32px visual rows inside ~83px CodeMirror line boxes plus a forced 640px short-table width; implemented `inline-grid` rows with fixed `8rem` tracks and inspected fresh desktop/mobile results | remediated; repeat owner walkthrough pending |
 
 ## Planning Updates
 
@@ -216,11 +227,11 @@ status: in_review
 
 ## Blockers / Open Questions
 
-- No implementation blocker. Owner confirmation of the remediated table visuals and fresh independent `/sdd-review` remain pending.
+- No implementation blocker. Owner confirmation of the compact table rhythm and fresh independent `/sdd-review` remain pending.
 
 ## Closeout
 
-- Change status: active `in_review`; browser history and remediated Rendered tables are implemented, broadly green, and awaiting repeat owner confirmation plus fresh independent review
+- Change status: active `in_review`; browser history and compact Rendered tables are broadly green and awaiting repeat owner confirmation plus fresh independent review
 - Epic files updated: browser-history truth is current; `DASH-004 R3-S7` through `R3-S11` record implemented table behavior and evidence
 - Story labels/references and Requirement/Scenario IDs current: existing IDs are stable; five genuinely new table Scenarios are implemented under existing `DASH-004 R3`; 9 legacy Story-ID warnings remain intentional compatibility evidence
 - Implemented By maps current: yes for history and tables

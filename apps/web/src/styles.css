@@ -1100,14 +1100,12 @@ h2 {
 }
 
 .markdown-editor-rendered .cm-readable-table-row {
-  display: grid;
-  grid-template-columns: repeat(var(--cm-table-columns), minmax(8rem, 1fr));
-  width: max(
-    min(40rem, calc(100vw - 2rem)),
-    calc(var(--cm-table-columns) * 8rem)
-  );
+  display: inline-grid;
+  grid-template-columns: repeat(var(--cm-table-columns), 8rem);
+  width: calc(var(--cm-table-columns) * 8rem);
   max-width: none;
   padding: 0 !important;
+  vertical-align: top;
 }
 
 .markdown-editor-rendered .cm-readable-table-row.is-header {

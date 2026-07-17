@@ -1545,11 +1545,13 @@ test.describe("Dashboard fixture vault", () => {
         .filter((row) => /Item|Alpha/.test(row.textContent ?? ""));
       return rows.map((row) => {
         const rowBox = row.getBoundingClientRect();
+        const lineBox = row.closest<HTMLElement>(".cm-line")!.getBoundingClientRect();
         const cells = Array.from(row.querySelectorAll<HTMLElement>(".cm-readable-table-cell"))
           .map((cell) => cell.getBoundingClientRect());
         return {
           rowHeight: rowBox.height,
           rowWidth: rowBox.width,
+          lineHeight: lineBox.height,
           cellTops: cells.map((cell) => cell.top),
           cellLefts: cells.map((cell) => cell.left),
           cellRights: cells.map((cell) => cell.right),
@@ -1560,7 +1562,8 @@ test.describe("Dashboard fixture vault", () => {
     expect(tableGeometry).toHaveLength(2);
     for (const row of tableGeometry) {
       expect(row.rowHeight).toBeLessThanOrEqual(48);
-      expect(row.rowWidth).toBeLessThanOrEqual(800);
+      expect(row.rowWidth).toBe(384);
+      expect(Math.abs(row.lineHeight - row.rowHeight)).toBeLessThanOrEqual(1);
       expect(Math.max(...row.cellTops) - Math.min(...row.cellTops)).toBeLessThanOrEqual(1);
       expect(row.cellLefts).toHaveLength(3);
       expect(row.cellLefts[0]).toBeGreaterThanOrEqual(row.gutterRight - 1);
@@ -1584,6 +1587,8 @@ test.describe("Dashboard fixture vault", () => {
         .getBoundingClientRect().right;
       return {
         height: row.getBoundingClientRect().height,
+        lineHeight: row.closest<HTMLElement>(".cm-line")!.getBoundingClientRect().height,
+        width: row.getBoundingClientRect().width,
         tops: cells.map((cell) => cell.top),
         lefts: cells.map((cell) => cell.left),
         widths: cells.map((cell) => cell.width),
@@ -1592,6 +1597,8 @@ test.describe("Dashboard fixture vault", () => {
       };
     });
     expect(mobileGeometry.height).toBeLessThanOrEqual(48);
+    expect(mobileGeometry.width).toBe(384);
+    expect(Math.abs(mobileGeometry.lineHeight - mobileGeometry.height)).toBeLessThanOrEqual(1);
     expect(Math.max(...mobileGeometry.tops) - Math.min(...mobileGeometry.tops)).toBeLessThanOrEqual(1);
     expect(mobileGeometry.lefts).toHaveLength(3);
     expect(mobileGeometry.widths.every((width) => width > 0)).toBe(true);
@@ -1721,6 +1728,7 @@ test.describe("Dashboard fixture vault", () => {
             .filter((row) => /C01|V01/.test(row.textContent ?? ""))
             .map((row) => ({
               height: row.getBoundingClientRect().height,
+              lineHeight: row.closest<HTMLElement>(".cm-line")!.getBoundingClientRect().height,
               topSpread: (() => {
                 const tops = Array.from(row.querySelectorAll<HTMLElement>(".cm-readable-table-cell"))
                   .map((cell) => cell.getBoundingClientRect().top);
@@ -1734,7 +1742,11 @@ test.describe("Dashboard fixture vault", () => {
       expect(geometry.pageScrollWidth).toBeLessThanOrEqual(geometry.pageClientWidth + 1);
       expect(geometry.documentWidth).toBeLessThanOrEqual(800);
       expect(geometry.wideRows.length).toBeGreaterThanOrEqual(1);
-      expect(geometry.wideRows.every((row) => row.height <= 48 && row.topSpread <= 1)).toBe(true);
+      expect(geometry.wideRows.every((row) =>
+        row.height <= 48
+        && Math.abs(row.lineHeight - row.height) <= 1
+        && row.topSpread <= 1
+      )).toBe(true);
       const beforePageWidth = await page.evaluate(() => document.documentElement.scrollWidth);
       const scroller = page.locator(".cm-scroller");
       await scroller.evaluate((element) => {

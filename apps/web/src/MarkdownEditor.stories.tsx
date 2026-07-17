@@ -204,9 +204,13 @@ export const RenderedTables: Story = {
     for (const row of rows) {
       const cells = Array.from(row.querySelectorAll<HTMLElement>(".cm-readable-table-cell"));
       const boxes = cells.map((cell) => cell.getBoundingClientRect());
+      const rowBox = row.getBoundingClientRect();
+      const lineBox = row.closest<HTMLElement>(".cm-line")!.getBoundingClientRect();
       await expect(Math.max(...boxes.map((box) => box.top)) - Math.min(...boxes.map((box) => box.top)))
         .toBeLessThanOrEqual(1);
-      await expect(row.getBoundingClientRect().height).toBeLessThanOrEqual(48);
+      await expect(rowBox.height).toBeLessThanOrEqual(48);
+      await expect(Math.abs(lineBox.height - rowBox.height)).toBeLessThanOrEqual(1);
+      await expect(rowBox.width).toBe(384);
       await expect(boxes.every((box, index) => index === 0 || box.left >= boxes[index - 1].right - 1))
         .toBe(true);
     }
