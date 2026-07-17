@@ -90,11 +90,11 @@ status: in_review
 | Date | Slice | Agent / Guidance | Files / Areas | Result | Commit / Ref |
 |---|---|---|---|---|---|
 | 2026-07-16 | Planning only | `sdd-change --plan` | Private proposal/design/tasks | Native History API plan selected; no application or Epic files changed | private planned Change |
-| 2026-07-16 | Discovery and promotion | main orchestrator with `sdd-apply` and `tdd` guidance | Active Change, branch policy, Epic inventory, navigation/autosave surfaces | Promoted, switched to policy-compliant branch, classified 9 legacy-ID warnings as intentional compatibility evidence | uncommitted |
-| 2026-07-16 | DASH-002 R3 RED tracer | main orchestrator with `tdd` guidance | `tests/e2e/dashboard-fixture.spec.ts` | Tree selection still left `note` absent from the URL, proving the current regression before implementation | uncommitted |
-| 2026-07-16 | URL/history helper and parent integration | main orchestrator with `tdd` guidance | `browserHistory.ts`, `browserHistory.test.ts`, `App.tsx`, fixture E2E | Added exact URL resolution, minimal owned state, push/replace/de-duplication, guarded pop restore/replay, deep-link initialization, rename replacement, and root-epoch isolation | uncommitted |
-| 2026-07-16 | Fresh self-check remediation | three read-only coverage, code/safety, and artifact/docs checks | root-epoch traversal, external-root refresh, Story evidence, Change ledgers | Fixed guarded old-root Back and external same-path rebinding; added deterministic regression E2E; reconciled safe findings | uncommitted |
-| 2026-07-16 | Public documentation | main orchestrator | README, architecture, testing, changelog | Documented URL-backed note navigation, framework-free history boundary, deterministic evidence, and user-facing outcome | uncommitted |
+| 2026-07-16 | Discovery and promotion | main orchestrator with `sdd-apply` and `tdd` guidance | Active Change, branch policy, Epic inventory, navigation/autosave surfaces | Promoted, switched to policy-compliant branch, classified 9 legacy-ID warnings as intentional compatibility evidence | `baa9a48` |
+| 2026-07-16 | DASH-002 R3 RED tracer | main orchestrator with `tdd` guidance | `tests/e2e/dashboard-fixture.spec.ts` | Tree selection still left `note` absent from the URL, proving the current regression before implementation | `baa9a48` |
+| 2026-07-16 | URL/history helper and parent integration | main orchestrator with `tdd` guidance | `browserHistory.ts`, `browserHistory.test.ts`, `App.tsx`, fixture E2E | Added exact URL resolution, minimal owned state, push/replace/de-duplication, guarded pop restore/replay, deep-link initialization, rename replacement, and root-epoch isolation | `baa9a48` |
+| 2026-07-16 | Fresh self-check remediation | three read-only coverage, code/safety, and artifact/docs checks | root-epoch traversal, external-root refresh, Story evidence, Change ledgers | Fixed guarded old-root Back and external same-path rebinding; added deterministic regression E2E; reconciled safe findings | `baa9a48` |
+| 2026-07-16 | Public documentation | main orchestrator | README, architecture, testing, changelog | Documented URL-backed note navigation, framework-free history boundary, deterministic evidence, and user-facing outcome | `baa9a48` |
 
 ## Verification Ledger
 
@@ -156,7 +156,7 @@ status: in_review
 - `review.md` findings resolved: not applicable
 - Planning updates resolved: yes
 - Manual UI confirmation status: pending user after implementation
-- PR / merge state: local `change/browser-history-note-navigation` branch from `develop`; no PR, commit, merge, close, or push yet
+- PR / merge state: implementation commit `baa9a48` on local `change/browser-history-note-navigation` from `develop`; no PR, merge, close, or push
 - Deferred scope accepted: recorded in proposal/design
 - Change moved to `docs/changes/closed/`: no
 
