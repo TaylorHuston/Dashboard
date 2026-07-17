@@ -1966,11 +1966,15 @@ test.describe("Dashboard fixture vault", () => {
       "aria-current",
       "true",
     );
-    await expect(notesTree.getByRole("button", { name: /Alpha\.md/ })).toBeHidden();
+    await expect(
+      notesTree.locator("#note-tree-Areas").getByRole("button", { name: "Alpha.md", exact: true }),
+    ).toBeHidden();
 
     await titleInput.fill("Alpha");
     await page.getByRole("button", { name: "Rename", exact: true }).click();
-    await expect(notesTree.getByRole("button", { name: /Alpha\.md/ })).toHaveAttribute("aria-current", "true");
+    await expect(
+      notesTree.getByRole("button", { name: "Alpha.md Selected note", exact: true }),
+    ).toHaveAttribute("aria-current", "true");
   });
 
   test("does not call rename for a title no-op", async ({ page }) => {
@@ -1988,7 +1992,9 @@ test.describe("Dashboard fixture vault", () => {
     await titleInput.press("Enter");
 
     expect(renameRequests).toBe(0);
-    await expect(page.getByRole("navigation", { name: "Markdown notes" }).getByRole("button", { name: /Alpha\.md/ })).toHaveAttribute(
+    await expect(page
+      .getByRole("navigation", { name: "Markdown notes" })
+      .getByRole("button", { name: "Alpha.md Selected note", exact: true })).toHaveAttribute(
       "aria-current",
       "true",
     );
@@ -2009,7 +2015,9 @@ test.describe("Dashboard fixture vault", () => {
     await page.getByRole("button", { name: "Cancel", exact: true }).click();
 
     await expect(titleInput).toHaveValue("Alpha");
-    await expect(page.getByRole("navigation", { name: "Markdown notes" }).getByRole("button", { name: /Alpha\.md/ })).toHaveAttribute(
+    await expect(page
+      .getByRole("navigation", { name: "Markdown notes" })
+      .getByRole("button", { name: "Alpha.md Selected note", exact: true })).toHaveAttribute(
       "aria-current",
       "true",
     );
@@ -2032,7 +2040,9 @@ test.describe("Dashboard fixture vault", () => {
 
     await expect(page.getByText("Note title cannot include path separators.")).toBeVisible();
     await expect(titleInput).toHaveValue("Nested/Name");
-    await expect(page.getByRole("navigation", { name: "Markdown notes" }).getByRole("button", { name: /Alpha\.md/ })).toHaveAttribute(
+    await expect(page
+      .getByRole("navigation", { name: "Markdown notes" })
+      .getByRole("button", { name: "Alpha.md Selected note", exact: true })).toHaveAttribute(
       "aria-current",
       "true",
     );
@@ -2066,7 +2076,9 @@ test.describe("Dashboard fixture vault", () => {
 
     await expect(page.getByText("A note already exists at Areas/beta.md")).toBeVisible();
     await expect(page.getByLabel("Note title")).toHaveValue("beta");
-    await expect(page.getByRole("navigation", { name: "Markdown notes" }).getByRole("button", { name: /Alpha\.md/ })).toHaveAttribute(
+    await expect(page
+      .getByRole("navigation", { name: "Markdown notes" })
+      .getByRole("button", { name: "Alpha.md Selected note", exact: true })).toHaveAttribute(
       "aria-current",
       "true",
     );
