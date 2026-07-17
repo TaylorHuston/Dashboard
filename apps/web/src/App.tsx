@@ -38,6 +38,17 @@ import {
   type AutosaveSnapshot,
   type AutosaveWriteRequest,
 } from "./autosaveCoordinator.js";
+import {
+  acknowledgePopTraversal,
+  planHistoryWrite,
+  planPopTransition,
+  readDashboardHistoryEntry,
+  resolveUrlNote,
+  settlePopTransition,
+  withNotePath,
+  type DashboardHistoryEntry,
+  type PopTransitionController,
+} from "./browserHistory.js";
 import { resolveCompleteNoteWikilink } from "./wikilinks.js";
 
 interface NoteSummary {
@@ -132,6 +143,15 @@ type IntermediateOverlay = "files" | "context" | null;
 interface PendingDiscardAction {
   actionLabel: string;
   run: () => void | Promise<void>;
+  cancel?: () => void;
+}
+
+interface PendingPopWork {
+  intentId: string;
+  controller: PopTransitionController;
+  restored: boolean;
+  transition: "proceed" | "guard" | null;
+  guardPresented: boolean;
 }
 
 interface PendingSelectedNoteState {
@@ -306,6 +326,7 @@ export function App() {
   const [summary, setSummary] = useState<VaultSummary | null>(null);
   const [notes, setNotes] = useState<NoteSummary[]>([]);
   const [selectedPath, setSelectedPath] = useState<string | null>(null);
+  const selectedPathRef = useRef<string | null>(null);
   const [selectedNote, setSelectedNote] = useState<MarkdownNote | null>(null);
   const [draft, setDraft] = useState("");
   const [savedContent, setSavedContent] = useState("");
@@ -345,6 +366,20 @@ export function App() {
   const [intermediateOverlay, setIntermediateOverlay] = useState<IntermediateOverlay>(null);
   const [isMobileDrawerOpen, setIsMobileDrawerOpen] = useState(false);
   const [mobileDrawerTab, setMobileDrawerTab] = useState<MobileDrawerTab>("files");
+  const initialHistoryEntryRef = useRef(readDashboardHistoryEntry(window.history.state));
+  const historySessionIdRef = useRef(
+    initialHistoryEntryRef.current?.sessionId ?? window.crypto.randomUUID(),
+  );
+  const historyRootEpochRef = useRef(
+    initialHistoryEntryRef.current?.rootEpoch ?? window.crypto.randomUUID(),
+  );
+  const currentHistoryEntryRef = useRef<DashboardHistoryEntry | null>(
+    initialHistoryEntryRef.current,
+  );
+  const historyInitializedRef = useRef(false);
+  const pendingPopWorkRef = useRef<PendingPopWork | null>(null);
+  const notesRef = useRef<NoteSummary[]>([]);
+  const inventoryRootRef = useRef<string | null>(null);
   const fileBrowserRef = useRef<HTMLElement | null>(null);
   const mobileDrawerTriggerRef = useRef<HTMLButtonElement | null>(null);
   const intermediateFilesTriggerRef = useRef<HTMLButtonElement | null>(null);
@@ -870,6 +905,36 @@ export function App() {
     input.style.height = `${input.scrollHeight}px`;
   }, [titleDraft]);
 
+  const setActiveSelectedPath = useCallback((path: string | null) => {
+    selectedPathRef.current = path;
+    setSelectedPath(path);
+  }, []);
+
+  const writeNoteHistory = useCallback(
+    (notePath: string | null, kind: "select" | "replace") => {
+      const plan = planHistoryWrite(window.history.state, {
+        kind,
+        sessionId: historySessionIdRef.current,
+        rootEpoch: historyRootEpochRef.current,
+        entryId: window.crypto.randomUUID(),
+        notePath,
+      });
+      if (plan.kind === "none") {
+        currentHistoryEntryRef.current = plan.state.dashboardNote;
+        return plan.state.dashboardNote;
+      }
+      const url = withNotePath(new URL(window.location.href), notePath);
+      if (plan.kind === "push") {
+        window.history.pushState(plan.state, "", url);
+      } else {
+        window.history.replaceState(plan.state, "", url);
+      }
+      currentHistoryEntryRef.current = plan.state.dashboardNote;
+      return plan.state.dashboardNote;
+    },
+    [],
+  );
+
   const refresh = useCallback(async (options: { resetSelection?: boolean } = {}) => {
     try {
       const [nextSummary, nextNotes] = await Promise.all([
@@ -881,9 +946,38 @@ export function App() {
       setSummary(nextSummary);
       autosaveCoordinator.setEligibility(nextSummary.readonly ? "read-only" : "ready");
       setNotes(nextNotes);
-      setSelectedPath((current) =>
-        options.resetSelection ? nextNotes[0]?.path ?? null : current ?? nextNotes[0]?.path ?? null,
-      );
+      notesRef.current = nextNotes;
+      const rootChanged =
+        inventoryRootRef.current !== null && inventoryRootRef.current !== nextSummary.vaultRoot;
+      if (rootChanged) {
+        historyRootEpochRef.current = window.crypto.randomUUID();
+        writeNoteHistory(null, "replace");
+        setActiveSelectedPath(null);
+        setSelectedNote(null);
+        setEditorSourceIdentity("no-note");
+        autosaveCoordinator.open(null);
+        setTitleDraft("");
+        setRenameState("idle");
+        setRenameMessage("");
+      }
+      inventoryRootRef.current = nextSummary.vaultRoot;
+      if (!historyInitializedRef.current) {
+        const resolution = resolveUrlNote(
+          new URL(window.location.href),
+          nextNotes.map((note) => note.path),
+        );
+        writeNoteHistory(resolution.notePath, "replace");
+        setActiveSelectedPath(resolution.notePath);
+        historyInitializedRef.current = true;
+      } else if (options.resetSelection || rootChanged) {
+        const nextPath = nextNotes[0]?.path ?? null;
+        writeNoteHistory(nextPath, "replace");
+        setActiveSelectedPath(nextPath);
+      } else if (selectedPathRef.current === null) {
+        const nextPath = nextNotes[0]?.path ?? null;
+        writeNoteHistory(nextPath, "replace");
+        setActiveSelectedPath(nextPath);
+      }
 
       if (options.resetSelection && nextNotes.length === 0) {
         setSelectedNote(null);
@@ -902,7 +996,7 @@ export function App() {
       setError(errorMessage(currentError, "Failed to load directory"));
       setStatus("Local API unavailable");
     }
-  }, [autosaveCoordinator, refreshPlugins]);
+  }, [autosaveCoordinator, refreshPlugins, setActiveSelectedPath, writeNoteHistory]);
 
   const requestDraftDiscard = useCallback(
     (actionLabel: string, run: () => void | Promise<void>) => {
@@ -933,6 +1027,7 @@ export function App() {
   }
 
   const cancelPendingDiscard = useCallback(() => {
+    pendingDiscardAction?.cancel?.();
     setPendingDiscardAction(null);
     window.setTimeout(() => {
       const returnFocus = pendingDiscardReturnFocusRef.current;
@@ -943,7 +1038,7 @@ export function App() {
 
       titleInputRef.current?.focus();
     }, 0);
-  }, []);
+  }, [pendingDiscardAction]);
 
   useEffect(() => {
     if (!pendingDiscardAction) {
@@ -955,6 +1050,142 @@ export function App() {
     }, 0);
     return () => window.clearTimeout(focusTimer);
   }, [pendingDiscardAction]);
+
+  const replayPendingPop = useCallback((intentId: string) => {
+    const work = pendingPopWorkRef.current;
+    if (!work || work.intentId !== intentId) {
+      return;
+    }
+    const settlement = settlePopTransition(work.controller, intentId, "proceed");
+    if (settlement.kind !== "replay") {
+      return;
+    }
+    work.controller = settlement.controller;
+    window.history.go(settlement.traversalDelta);
+  }, []);
+
+  const finishPendingPopPreparation = useCallback(() => {
+    const work = pendingPopWorkRef.current;
+    if (!work || !work.restored || work.transition === null) {
+      return;
+    }
+    if (work.transition === "proceed") {
+      replayPendingPop(work.intentId);
+      return;
+    }
+    if (work.guardPresented) {
+      return;
+    }
+    work.guardPresented = true;
+    pendingDiscardReturnFocusRef.current = document.activeElement as HTMLElement | null;
+    const intentId = work.intentId;
+    const destinationLabel = work.controller.destination.notePath ?? "the requested history entry";
+    setPendingDiscardAction({
+      actionLabel: `open ${destinationLabel}`,
+      run: () => replayPendingPop(intentId),
+      cancel: () => {
+        if (pendingPopWorkRef.current?.intentId === intentId) {
+          pendingPopWorkRef.current = null;
+        }
+      },
+    });
+  }, [replayPendingPop]);
+
+  useEffect(() => {
+    const handlePopState = (event: PopStateEvent) => {
+      const observed = readDashboardHistoryEntry(event.state);
+      const pending = pendingPopWorkRef.current;
+
+      if (pending && observed) {
+        const acknowledgement = acknowledgePopTraversal(pending.controller, observed);
+        if (acknowledgement.kind === "suppressed") {
+          pending.controller = acknowledgement.controller;
+          pending.restored = true;
+          finishPendingPopPreparation();
+          return;
+        }
+        if (acknowledgement.kind === "adopt") {
+          pendingPopWorkRef.current = null;
+          currentHistoryEntryRef.current = acknowledgement.destination;
+          if (acknowledgement.destination.rootEpoch !== historyRootEpochRef.current) {
+            writeNoteHistory(null, "replace");
+            setActiveSelectedPath(null);
+            setSelectedNote(null);
+            setEditorSourceIdentity("no-note");
+            autosaveCoordinator.open(null);
+            setTitleDraft("");
+            setRenameState("idle");
+            setRenameMessage("");
+            return;
+          }
+          const resolution = resolveUrlNote(
+            new URL(window.location.href),
+            notesRef.current.map((note) => note.path),
+          );
+          if (
+            resolution.kind === "resolved" &&
+            resolution.notePath === acknowledgement.destination.notePath
+          ) {
+            setActiveSelectedPath(resolution.notePath);
+          } else {
+            writeNoteHistory(resolution.notePath, "replace");
+            setActiveSelectedPath(resolution.notePath);
+          }
+          return;
+        }
+      }
+
+      const active = currentHistoryEntryRef.current;
+      if (!active || !observed) {
+        return;
+      }
+      const intentId = window.crypto.randomUUID();
+      const plan = planPopTransition(active, observed, intentId);
+      if (plan.kind === "outside") {
+        pendingPopWorkRef.current = null;
+        setPendingDiscardAction(null);
+        writeNoteHistory(null, "replace");
+        setActiveSelectedPath(null);
+        setSelectedNote(null);
+        setEditorSourceIdentity("no-note");
+        autosaveCoordinator.open(null);
+        setTitleDraft("");
+        setRenameState("idle");
+        setRenameMessage("");
+        return;
+      }
+      if (plan.kind === "none") {
+        currentHistoryEntryRef.current = observed;
+        return;
+      }
+
+      setPendingDiscardAction(null);
+      const work: PendingPopWork = {
+        intentId,
+        controller: plan.controller,
+        restored: false,
+        transition: null,
+        guardPresented: false,
+      };
+      pendingPopWorkRef.current = work;
+      window.history.go(plan.traversalDelta);
+      void autosaveCoordinator.prepareTransition().then((transition) => {
+        if (pendingPopWorkRef.current?.intentId !== intentId) {
+          return;
+        }
+        work.transition = transition;
+        finishPendingPopPreparation();
+      });
+    };
+
+    window.addEventListener("popstate", handlePopState);
+    return () => window.removeEventListener("popstate", handlePopState);
+  }, [
+    autosaveCoordinator,
+    finishPendingPopPreparation,
+    setActiveSelectedPath,
+    writeNoteHistory,
+  ]);
 
   useEffect(() => {
     if (
@@ -1064,7 +1295,8 @@ export function App() {
           return;
         }
         autosaveCoordinator.open(null);
-        setSelectedPath(null);
+        writeNoteHistory(null, "replace");
+        setActiveSelectedPath(null);
         setError(errorMessage(currentError, "Failed to read note"));
       });
 
@@ -1074,7 +1306,15 @@ export function App() {
         sourceReadControllerRef.current = null;
       }
     };
-  }, [autosaveCoordinator, selectedPath, summary?.readonly, summary?.vaultRoot, vaultRevision]);
+  }, [
+    autosaveCoordinator,
+    selectedPath,
+    setActiveSelectedPath,
+    summary?.readonly,
+    summary?.vaultRoot,
+    vaultRevision,
+    writeNoteHistory,
+  ]);
 
   const browseDirectory = useCallback(async (directoryPath: string) => {
     const requestId = directoryBrowseRequestId.current + 1;
@@ -1192,7 +1432,10 @@ export function App() {
       const nextSummary = (await response.json()) as VaultSummary;
       setSummary(nextSummary);
       setStatus(`Loaded ${nextSummary.notes} notes from selected directory`);
-      setSelectedPath(null);
+      historyRootEpochRef.current = window.crypto.randomUUID();
+      inventoryRootRef.current = nextSummary.vaultRoot;
+      writeNoteHistory(null, "replace");
+      setActiveSelectedPath(null);
       setSelectedNote(null);
       autosaveCoordinator.open(null);
       setTitleDraft("");
@@ -1388,7 +1631,8 @@ export function App() {
       return;
     }
     requestDraftDiscard(`open ${label}`, () => {
-      setSelectedPath(path);
+      writeNoteHistory(path, "select");
+      setActiveSelectedPath(path);
       if (isMobileViewport || isIntermediateViewport) {
         closeMobileDrawerForNoteSelection();
       }
@@ -1531,7 +1775,8 @@ export function App() {
       };
       autosaveCoordinator.rebindPath(renamedNote.path);
       setSelectedNote(nextSelectedNote);
-      setSelectedPath(renamedNote.path);
+      writeNoteHistory(renamedNote.path, "replace");
+      setActiveSelectedPath(renamedNote.path);
       setTitleDraft(renamedNote.title);
       setSavedContent(nextSavedContent);
       setSaveState(nextSaveState);

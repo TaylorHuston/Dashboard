@@ -7,6 +7,7 @@ Dashboard is a local-first web workbench for Markdown directories, including Obs
 Dashboard currently implements the core Markdown editing workbench:
 
 - Choose an active Markdown directory from Settings and browse its notes in an expandable, directory-first tree.
+- Keep the selected vault-relative note path in the URL, restore valid note URLs on reload, and use Browser Back/Forward to revisit notes without bypassing draft protection.
 - Inspect top-level YAML frontmatter and edit one exact Markdown draft in CodeMirror's Rendered or Source mode without changing the underlying source; complete note wikilinks in Rendered open exact or uniquely resolved notes through the same guarded navigation lifecycle.
 - Autosave about 750ms after editing stops, or flush immediately with `Cmd+S` / `Ctrl+S`, with single-flight versioned and opened-root-bound writes, explicit Retry or conflict reload recovery, read-only enforcement, rename collision handling, and draft-safe transitions across selection, refresh, rename, and root changes.
 - Search the local SQLite catalog by title, relative path, and body text, with snippets and draft-safe result selection.

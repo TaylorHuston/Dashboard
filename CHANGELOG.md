@@ -8,6 +8,7 @@ The format is based on Keep a Changelog 1.1.0.
 
 ### Added
 
+- Add URL-backed selected-note navigation with reload restoration and native Browser Back/Forward history across tree, search, and Rendered wikilink entry points.
 - Add local note rename from the editor title and improve long note-name handling.
 - Store Dashboard-owned local app configuration and the SQLite index database under `.dashboard/` at the active Markdown directory root.
 - Keep the local `.dashboard/index.sqlite` Markdown file catalog current for creates, edits, deletes, moves, and renames while preserving Markdown files as the source of truth.
@@ -37,6 +38,7 @@ The format is based on Keep a Changelog 1.1.0.
 
 ### Fixed
 
+- Keep Browser Back/Forward behind the same autosave and confirmed-discard protections as other note transitions, and prevent old-root history entries from rebinding same-relative-path notes after a directory switch.
 - Avoid blocking Dashboard startup and search responsiveness on full-vault index reconciliation.
 - Prevent stale tabs from redirecting note autosaves or title renames into a newly active directory, and keep closed responsive scrims out of the accessibility tree.
 - Prevent an externally changed note from being renamed with a stale source version or silently overwritten by a later autosave.

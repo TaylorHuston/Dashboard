@@ -2,7 +2,7 @@
 
 ## Strategy
 
-Dashboard should prove filesystem safety and Markdown behavior below the UI when possible, use pure tests for bounded wikilink parsing and deterministic inventory resolution, use fake-timer unit tests for autosave coordination, then use Playwright for user-visible workflows such as directory selection, source-preserving presentation, accessible wikilink navigation, editing, autosave, Retry/conflict recovery, renaming, read-only blocking, and write-path confirmation.
+Dashboard should prove filesystem safety and Markdown behavior below the UI when possible, use pure tests for bounded wikilink parsing, URL/history state, and deterministic inventory resolution, use fake-timer unit tests for autosave coordination, then use Playwright for user-visible workflows such as directory selection, URL restoration, native Back/Forward, guarded history replay, source-preserving presentation, accessible wikilink navigation, editing, autosave, Retry/conflict recovery, renaming, read-only blocking, and write-path confirmation.
 
 ## Commands
 
@@ -25,8 +25,8 @@ pnpm test:e2e:write
 | `pnpm build` | Release readiness or changes to app/package build behavior. |
 | `pnpm test:storybook` | Production-component stories, fixture-backed interactions, and automated accessibility checks. |
 | `pnpm build-storybook` | Static Storybook configuration and bundle integrity. |
-| `pnpm test:e2e` | Fixture-backed browser behavior that should avoid writes. |
-| `pnpm test:e2e:write` | Intentional write-path coverage for autosave timing/flush, queued generations, Retry, external-edit and cross-root stale-tab conflicts, transitions including wikilink navigation during an in-flight save, version-bound clean/dirty rename, writable search-result navigation, and app-state behavior. |
+| `pnpm test:e2e` | Fixture-backed browser behavior that should avoid writes, including deep-link restoration, unsafe URL recovery, native Back/Forward, read-only discard guards, root-epoch isolation, and responsive note entry points. |
+| `pnpm test:e2e:write` | Intentional write-path coverage for autosave timing/flush, queued generations, Retry, external-edit and cross-root stale-tab conflicts, transitions including wikilink and Browser Back during an in-flight save, version-bound clean/dirty rename plus URL replacement, writable search-result navigation, and app-state behavior. |
 
 ## Fixtures And Write Safety
 
@@ -50,4 +50,5 @@ For tracked SDD changes, record manual UI confirmation status in the active `doc
 - Keep raw private note bodies out of logs, review artifacts, and durable docs unless explicitly requested.
 - Verify read-only mode fails closed for new write paths.
 - Keep complete-note wikilink coverage split across pure target resolution, Storybook pointer/keyboard/unavailable states, and disposable-vault E2E for clean and dirty guarded navigation. Include case-insensitive `.md` extension handling because vault discovery accepts `.md` and `.MD`; missing, ambiguous, embedded, same-note, malformed, external, and unsafe targets must never navigate by guess.
+- Keep browser-history coverage split between pure URL/owned-entry state tests and disposable-vault Playwright. Prove exact inventory validation, nested/Unicode/reserved-character encoding, push/replace/no-op semantics, root-epoch isolation, restore/Keep Editing/one-time Discard replay, deep-link reload, read-failure canonicalization, in-flight autosave waiting, rename replacement, and desktop/mobile entry points without putting absolute fixture roots or note bodies into URL/history state.
 - Keep stale-version rename coverage at vault-core, HTTP, and disposable-vault browser boundaries. A canonical edit before a clean rename or between a dirty flush and rename must reject the move, retain the local title/source state, and leave a later body save version-guarded.

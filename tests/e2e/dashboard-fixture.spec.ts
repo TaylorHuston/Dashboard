@@ -133,6 +133,7 @@ test.describe("Dashboard fixture vault", () => {
     await dashboardReadStarted;
     await notesTree.getByRole("button", { name: /Today\.md/ }).click();
     await expect(page.getByLabel("Note title")).toHaveValue("Today");
+    expect(new URL(page.url()).searchParams.get("note")).toBe("Today.md");
 
     await replaceEditorSource(page, "# Newer local source\n");
     releaseDashboardRead();
@@ -143,6 +144,7 @@ test.describe("Dashboard fixture vault", () => {
       "aria-current",
       "true",
     );
+    expect(new URL(page.url()).searchParams.get("note")).toBe("Today.md");
   });
 
   test("fails closed when a newly selected note cannot be read", async ({ page }) => {
@@ -173,10 +175,12 @@ test.describe("Dashboard fixture vault", () => {
       "aria-current",
       "true",
     );
+    expect(new URL(page.url()).searchParams.get("note")).toBeNull();
 
     await notesTree.getByRole("button", { name: /Today\.md/ }).click();
     await expect(page.getByLabel("Note title")).toHaveValue("Today");
     await expect(page.getByLabel("Rendered Markdown source")).toBeVisible();
+    expect(new URL(page.url()).searchParams.get("note")).toBe("Today.md");
     expect(todayReadAttempts).toBe(2);
   });
 
@@ -596,6 +600,7 @@ test.describe("Dashboard fixture vault", () => {
     await tree.getByRole("button", { name: /Dashboard\.md/ }).click();
     await expect(drawer).toBeHidden();
     await expect(page.getByLabel("Note title")).toBeFocused();
+    expect(new URL(page.url()).searchParams.get("note")).toBe("Dashboard.md");
 
     await replaceEditorSource(page, "# Mobile draft\n");
     await trigger.click();
@@ -623,6 +628,7 @@ test.describe("Dashboard fixture vault", () => {
     await discardDialog.getByRole("button", { name: "Discard Changes" }).click();
     await expect(drawer).toBeHidden();
     await expect(page.getByLabel("Note title")).toBeFocused();
+    expect(new URL(page.url()).searchParams.get("note")).toBe("Areas/Alpha.md");
 
     await trigger.click();
     drawer = page.getByRole("dialog", { name: "Supporting panels" });
@@ -1191,6 +1197,125 @@ test.describe("Dashboard fixture vault", () => {
     await expect(notesTree.getByRole("button", { name: /Roadmap\.md/ })).toHaveAttribute("aria-current", "true");
   });
 
+  test("uses URL-backed browser history to revisit selected notes", async ({ page }) => {
+    await page.goto("/");
+
+    const notesTree = page.getByRole("navigation", { name: "Markdown notes" });
+    const dashboard = notesTree.getByRole("button", { name: /Dashboard\.md/ });
+    const today = notesTree.getByRole("button", { name: /Today\.md/ });
+
+    await dashboard.click();
+    await expect(page.getByLabel("Note title")).toHaveValue("Dashboard");
+    expect(new URL(page.url()).searchParams.get("note")).toBe("Dashboard.md");
+    const historyLengthAfterDashboard = await page.evaluate(() => history.length);
+    await dashboard.click();
+    expect(await page.evaluate(() => history.length)).toBe(historyLengthAfterDashboard);
+
+    await today.click();
+    await expect(page.getByLabel("Note title")).toHaveValue("Today");
+    expect(new URL(page.url()).searchParams.get("note")).toBe("Today.md");
+
+    await page.goBack();
+    await expect(page.getByLabel("Note title")).toHaveValue("Dashboard");
+    await expect(dashboard).toHaveAttribute("aria-current", "true");
+    expect(new URL(page.url()).searchParams.get("note")).toBe("Dashboard.md");
+
+    await page.goForward();
+    await expect(page.getByLabel("Note title")).toHaveValue("Today");
+    await expect(today).toHaveAttribute("aria-current", "true");
+    expect(new URL(page.url()).searchParams.get("note")).toBe("Today.md");
+  });
+
+  test("restores a deep-linked note and canonicalizes unsafe URL input without reading it", async ({ page }) => {
+    await page.goto("/?note=Areas%2FDeep%2FRoadmap.md");
+    await expect(page.getByLabel("Note title")).toHaveValue("Roadmap");
+    expect(new URL(page.url()).searchParams.get("note")).toBe("Areas/Deep/Roadmap.md");
+
+    await page.reload();
+    await expect(page.getByLabel("Note title")).toHaveValue("Roadmap");
+    expect(new URL(page.url()).searchParams.get("note")).toBe("Areas/Deep/Roadmap.md");
+
+    const readPaths: string[] = [];
+    await page.route("**/api/notes/read**", async (route) => {
+      readPaths.push(new URL(route.request().url()).searchParams.get("path") ?? "");
+      await route.continue();
+    });
+    await page.goto("/?note=..%2FPrivate.md");
+    await expect(page.getByLabel("Note title")).not.toHaveValue("");
+    expect(new URL(page.url()).searchParams.get("note")).not.toBe("../Private.md");
+    expect(readPaths).not.toContain("../Private.md");
+
+    const historyState = await page.evaluate(() => history.state);
+    expect(JSON.stringify(historyState)).not.toContain(fixtureVaultPath);
+    expect(JSON.stringify(historyState)).not.toMatch(/content|version|file:\/\//i);
+  });
+
+  test("restores a blocked Back transition and replays it once after explicit discard", async ({ page }) => {
+    await page.goto("/");
+    const notesTree = page.getByRole("navigation", { name: "Markdown notes" });
+    const dashboard = notesTree.getByRole("button", { name: /Dashboard\.md/ });
+    const today = notesTree.getByRole("button", { name: /Today\.md/ });
+
+    await dashboard.click();
+    await today.click();
+    await page.locator(".cm-content").click();
+    await page.keyboard.press("End");
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("History guard draft");
+
+    await page.goBack();
+    const dialog = page.getByRole("dialog", { name: "Unsaved Changes" });
+    await expect(dialog).toContainText("open Dashboard.md");
+    await dialog.getByRole("button", { name: "Keep Editing" }).click();
+    await expect(page.getByLabel("Note title")).toHaveValue("Today");
+    await expect(page.locator(".cm-content")).toContainText("History guard draft");
+    expect(new URL(page.url()).searchParams.get("note")).toBe("Today.md");
+
+    await page.goBack();
+    await expect(dialog).toContainText("open Dashboard.md");
+    await dialog.getByRole("button", { name: "Discard Changes" }).click();
+    await expect(page.getByLabel("Note title")).toHaveValue("Dashboard");
+    await expect(dashboard).toHaveAttribute("aria-current", "true");
+    expect(new URL(page.url()).searchParams.get("note")).toBe("Dashboard.md");
+  });
+
+  test("waits for an in-flight autosave before replaying Browser Back @write", async ({ page }) => {
+    const todayFile = path.join(fixtureVaultPath, "Today.md");
+    const originalSource = fs.readFileSync(todayFile, "utf8");
+    const savedDraft = `# History autosave ${Date.now()}\n`;
+    let releaseWrite: (() => void) | undefined;
+    let writeRequests = 0;
+
+    await page.route("**/api/notes/write", async (route) => {
+      writeRequests += 1;
+      await new Promise<void>((resolve) => {
+        releaseWrite = resolve;
+      });
+      await route.continue();
+    });
+
+    try {
+      await page.goto("/");
+      const notesTree = page.getByRole("navigation", { name: "Markdown notes" });
+      await notesTree.getByRole("button", { name: /Dashboard\.md/ }).click();
+      await notesTree.getByRole("button", { name: /Today\.md/ }).click();
+      await replaceEditorSource(page, savedDraft);
+      await expect.poll(() => writeRequests).toBe(1);
+
+      void page.goBack();
+      await expect(page.getByLabel("Note title")).toHaveValue("Today");
+      await expect.poll(() => new URL(page.url()).searchParams.get("note")).toBe("Today.md");
+
+      releaseWrite?.();
+      await expect(page.getByLabel("Note title")).toHaveValue("Dashboard");
+      expect(new URL(page.url()).searchParams.get("note")).toBe("Dashboard.md");
+      expect(fs.readFileSync(todayFile, "utf8")).toBe(savedDraft);
+    } finally {
+      releaseWrite?.();
+      fs.writeFileSync(todayFile, originalSource, "utf8");
+    }
+  });
+
   test("searches indexed note title, path, and body text then opens a result", async ({ page }) => {
     await page.goto("/");
 
@@ -1255,6 +1380,9 @@ test.describe("Dashboard fixture vault", () => {
 
   test("changes active directory from settings and refreshes settings paths", async ({ page }) => {
     await page.goto("/");
+    const originalTree = page.getByRole("navigation", { name: "Markdown notes" });
+    await originalTree.getByRole("button", { name: /Dashboard\.md/ }).click();
+    await originalTree.getByRole("button", { name: /Today\.md/ }).click();
 
     await page.getByRole("button", { name: "Open settings" }).click();
     await page.getByRole("dialog", { name: "Settings" }).getByRole("button", { name: "Choose Directory" }).click();
@@ -1268,11 +1396,89 @@ test.describe("Dashboard fixture vault", () => {
     await expect(chooser).toBeHidden();
     await expect(page.getByText(/Loaded 1 notes from (selected|local) directory/)).toBeVisible();
     await expect(page.getByRole("navigation", { name: "Markdown notes" }).getByRole("button", { name: /Other\.md/ })).toBeVisible();
+    expect(new URL(page.url()).searchParams.get("note")).toBe("Other.md");
+
+    const readsAfterSwitch: string[] = [];
+    await page.route("**/api/notes/read**", async (route) => {
+      readsAfterSwitch.push(new URL(route.request().url()).searchParams.get("path") ?? "");
+      await route.continue();
+    });
+    await page.goBack();
+    await expect(page.getByLabel("Note title")).toHaveCount(0);
+    expect(new URL(page.url()).searchParams.get("note")).toBeNull();
+    expect(readsAfterSwitch).not.toContain("Dashboard.md");
 
     await page.getByRole("button", { name: "Open settings" }).click();
     const settings = page.getByRole("dialog", { name: "Settings" });
     await expect(settings).toContainText(fixtureAlternateVaultPath);
     await expect(settings.locator(".settings-value").filter({ hasText: "alternate-vault/.dashboard/index.sqlite" })).toBeVisible();
+  });
+
+  test("does not rebind an old relative note path after an external root change", async ({ page }) => {
+    const sharedPath = "Same.md";
+    fs.writeFileSync(path.join(fixtureVaultPath, sharedPath), "# Original root\n", "utf8");
+    fs.writeFileSync(path.join(fixtureAlternateVaultPath, sharedPath), "# Alternate root\n", "utf8");
+
+    try {
+      await page.goto("/");
+      const notesTree = page.getByRole("navigation", { name: "Markdown notes" });
+      await notesTree.getByRole("button", { name: /Same\.md/ }).click();
+      await expect(page.locator(".cm-content")).toContainText("Original root");
+
+      await page.request.put("/api/vault/root", { data: { path: fixtureAlternateVaultPath } });
+      const readsAfterRootChange: string[] = [];
+      await page.route("**/api/notes/read**", async (route) => {
+        readsAfterRootChange.push(new URL(route.request().url()).searchParams.get("path") ?? "");
+        await route.continue();
+      });
+      await page.getByRole("button", { name: "Refresh" }).click();
+
+      await expect(page.getByLabel("Note title")).toHaveValue("Other");
+      expect(new URL(page.url()).searchParams.get("note")).toBe("Other.md");
+      expect(readsAfterRootChange).not.toContain(sharedPath);
+    } finally {
+      fs.rmSync(path.join(fixtureVaultPath, sharedPath), { force: true });
+      fs.rmSync(path.join(fixtureAlternateVaultPath, sharedPath), { force: true });
+    }
+  });
+
+  test("guards a failed new-root draft before traversing into an older root epoch @write", async ({ page }) => {
+    await page.goto("/");
+    const notesTree = page.getByRole("navigation", { name: "Markdown notes" });
+    await notesTree.getByRole("button", { name: /Dashboard\.md/ }).click();
+    await notesTree.getByRole("button", { name: /Today\.md/ }).click();
+
+    await page.getByRole("button", { name: "Open settings" }).click();
+    await page.getByRole("dialog", { name: "Settings" }).getByRole("button", { name: "Choose Directory" }).click();
+    const chooser = page.getByRole("dialog", { name: "Choose Directory" });
+    await chooser.getByRole("button", { name: "Parent Directory" }).click();
+    await chooser.getByRole("button", { name: /alternate-vault/ }).click();
+    await chooser.getByRole("button", { name: "Use Directory" }).click();
+    await expect(page.getByLabel("Note title")).toHaveValue("Other");
+
+    await page.route("**/api/notes/write", async (route) => {
+      await route.fulfill({
+        contentType: "application/json",
+        status: 500,
+        body: JSON.stringify({ error: "Simulated save failure" }),
+      });
+    });
+    await replaceEditorSource(page, "# New-root guarded draft\n");
+    await expect(page.getByRole("button", { name: "Retry" })).toBeVisible();
+
+    await page.goBack();
+    let dialog = page.getByRole("dialog", { name: "Unsaved Changes" });
+    await expect(dialog).toBeVisible();
+    await dialog.getByRole("button", { name: "Keep Editing" }).click();
+    await expect(page.getByLabel("Note title")).toHaveValue("Other");
+    await expect(page.locator(".cm-content")).toContainText("New-root guarded draft");
+    expect(new URL(page.url()).searchParams.get("note")).toBe("Other.md");
+
+    await page.goBack();
+    dialog = page.getByRole("dialog", { name: "Unsaved Changes" });
+    await dialog.getByRole("button", { name: "Discard Changes" }).click();
+    await expect(page.getByLabel("Note title")).toHaveCount(0);
+    expect(new URL(page.url()).searchParams.get("note")).toBeNull();
   });
 
   test("opens one source-preserving editor in Rendered mode by default", async ({ page }) => {
@@ -1299,6 +1505,7 @@ test.describe("Dashboard fixture vault", () => {
     await expect(link).toHaveAttribute("href", "#");
     await link.click();
     await expect(page.getByLabel("Note title")).toHaveValue("Today");
+    expect(new URL(page.url()).searchParams.get("note")).toBe("Today.md");
 
     await dashboard.click();
     const keyboardLink = page.getByRole("link", { name: "Open note Today" });
@@ -2026,6 +2233,7 @@ test.describe("Dashboard fixture vault", () => {
   test("renames the selected note from the title and refreshes the tree @write", async ({ page }) => {
     await page.goto("/");
     await openAreasNote(page, "Alpha\\.md");
+    const historyLengthBeforeRename = await page.evaluate(() => history.length);
 
     const titleInput = page.getByLabel("Note title");
     const renamedTitle = `Alpha Renamed ${Date.now()}`;
@@ -2034,6 +2242,8 @@ test.describe("Dashboard fixture vault", () => {
 
     const notesTree = page.getByRole("navigation", { name: "Markdown notes" });
     await expect(page.getByText("Renamed.")).toBeVisible();
+    expect(new URL(page.url()).searchParams.get("note")).toBe(`Areas/${renamedTitle}.md`);
+    expect(await page.evaluate(() => history.length)).toBe(historyLengthBeforeRename);
     await expect(page.getByText(new RegExp(`Renamed Areas/Alpha\\.md to Areas/${renamedTitle}\\.md`))).toBeVisible();
     await expect(notesTree.getByRole("button", { name: new RegExp(`${renamedTitle}\\.md`) })).toHaveAttribute(
       "aria-current",
@@ -2048,6 +2258,8 @@ test.describe("Dashboard fixture vault", () => {
     await expect(
       notesTree.getByRole("button", { name: "Alpha.md Selected note", exact: true }),
     ).toHaveAttribute("aria-current", "true");
+    expect(new URL(page.url()).searchParams.get("note")).toBe("Areas/Alpha.md");
+    expect(await page.evaluate(() => history.length)).toBe(historyLengthBeforeRename);
   });
 
   test("does not call rename for a title no-op", async ({ page }) => {
@@ -2289,6 +2501,7 @@ test.describe("Dashboard fixture vault", () => {
     await page.getByRole("dialog", { name: "Unsaved Changes" }).getByRole("button", { name: "Discard Changes" }).click();
     await expect(page.locator(".cm-content")).not.toContainText("Search guard draft");
     await expect(page.getByLabel("Note title")).toHaveValue("Today");
+    expect(new URL(page.url()).searchParams.get("note")).toBe("Today.md");
   });
 
   test("flushes a writable draft before selecting a search result @write", async ({ page }) => {

@@ -29,7 +29,7 @@ Naming note: historical Story IDs, test names, implementation identifiers, envir
 
 Description:
 
-A user chooses a local Markdown directory, browses its Markdown files, opens a note, switches between Source and source-preserving Rendered Live Preview over one exact Markdown document, edits and renames notes safely, relies on guarded versioned autosave with explicit keyboard flush and recovery, and adjusts the workbench without losing Markdown source fidelity.
+A user chooses a local Markdown directory, browses its Markdown files, opens and revisits notes through URL-backed browser history, switches between Source and source-preserving Rendered Live Preview over one exact Markdown document, edits and renames notes safely, relies on guarded versioned autosave with explicit keyboard flush and recovery, and adjusts the workbench without losing Markdown source fidelity.
 
 ## Outcome
 
@@ -37,7 +37,7 @@ Users can complete the foundational Markdown editing loop in Dashboard while pre
 
 ## Current Scope
 
-This Epic covers selecting an active directory from Settings, navigating Markdown files through the tree, search, and deterministic complete-note wikilinks, adjusting the left navigation and right context sidebars, switching between Source and source-preserving Rendered presentation over one exact Markdown document, editing note content, protecting dirty drafts, renaming the selected note, conflict-safely autosaving through the versioned local API when write mode is enabled, storing Dashboard state under the active root, and maintaining the disposable local index that supports current note state.
+This Epic covers selecting an active directory from Settings, navigating Markdown files through the tree, search, deterministic complete-note wikilinks, URL restoration, and browser Back/Forward, adjusting the left navigation and right context sidebars, switching between Source and source-preserving Rendered presentation over one exact Markdown document, editing note content, protecting dirty drafts, renaming the selected note, conflict-safely autosaving through the versioned local API when write mode is enabled, storing Dashboard state under the active root, and maintaining the disposable local index that supports current note state.
 
 Typed metadata display and editing belong to `DASH-E002`. Search, relations, and discovery belong to `DASH-E003`. Core Plugin and LLM-assisted workflows belong to `DASH-E004`.
 
@@ -64,7 +64,7 @@ Candidate Stories are planning signals only. They are not accepted Epic/Story tr
 | Story | Status | Capability | Last Verified | Notes |
 |---|---|---|---|---|
 | DASH-001 | implemented | Choose Markdown Directory in UI | 2026-07-15 | Revised so active-directory visibility and directory changing live in Settings. |
-| DASH-002 | verified | Browse Markdown Files as Directory Tree | 2026-07-15 |  |
+| DASH-002 | implemented | Browse Markdown Files as Directory Tree | 2026-07-16 | URL-backed selection, deep-link restoration, and guarded Browser Back/Forward are implemented; owner manual confirmation remains pending. |
 | DASH-004 | implemented | Edit In Source And Rendered Markdown | 2026-07-16 | Persistent parser-backed Source/Rendered editor, background-parser refresh, and source-preserving deterministic complete-note wikilinks are implemented. |
 | DASH-005 | implemented | Edit With Conflict-Safe Autosave | 2026-07-16 | Versioned authority, guarded single-flight autosave, keyboard flush, semantic Retry/Reload recovery, and tree/search/wikilink transition coordination are implemented. |
 | DASH-006 | implemented | Rename Note From Title | 2026-07-16 | Rename is a primary action and Cancel is a secondary action under the accepted button grammar. |
@@ -79,7 +79,7 @@ Candidate Stories are planning signals only. They are not accepted Epic/Story tr
 
 Status: implemented
 Created: 2026-06-11
-Modified: 2026-07-15
+Modified: 2026-07-16
 Last verified: 2026-07-15
 
 As a user, I want to browse for and choose a local directory from the UI, so that Dashboard can surface the Markdown files in that directory without requiring a command-line restart or environment variable edit.
@@ -123,6 +123,7 @@ The system SHALL let the user open an in-app directory browser, inspect local di
 
 - WHEN the user confirms a readable local directory
 - THEN Dashboard reloads the Markdown file list, selected editor state, and summary from the confirmed directory
+- AND replaces any selected-note URL identity from the previous root before resolving the new root's inventory
 - AND read-only/read-write mode remains available in Settings and unchanged.
 
 ##### Requirement R3: Invalid Directory Recovery
@@ -135,13 +136,15 @@ The system SHALL reject invalid, missing, unreadable, or non-directory selection
 - THEN the modal shows a visible filesystem error
 - AND the error remains identifiable through text and boundary treatment rather than color alone
 - AND the previously active directory remains active
+- AND the previously selected note URL remains unchanged
 - AND the previously loaded Markdown content remains visible.
 
 ###### Scenario R3-S2: Server Rejects Invalid Root
 
 - WHEN the local API receives an invalid active-root request
 - THEN it returns an error
-- AND it keeps the previous active root.
+- AND it keeps the previous active root
+- AND the previously selected note URL remains unchanged.
 
 ##### Requirement R4: Root-Scoped File Access
 
@@ -173,7 +176,8 @@ The system SHALL validate selected directories before use and keep Markdown read
 | `packages/vault-core/src/index.ts` | Primary support | Recheck when directory browsing, local directory validation, path normalization, Markdown listing, or root-scoped read/write behavior changes. |
 | `apps/server/src/http.test.ts` | Verification support | Recheck when API tests for directory listing, invalid directory handling, or active root switching change. |
 | `packages/vault-core/src/index.test.ts` | Verification support | Recheck when directory validation, one-level browsing, Markdown eligibility, or Markdown-only file surfacing tests change. |
-| `apps/web/src/App.tsx` | Primary | Recheck when Settings, the modal directory browser, confirm/cancel behavior, active directory state, or reload behavior changes. |
+| `apps/web/src/App.tsx` | Primary | Recheck when Settings, the modal directory browser, confirm/cancel behavior, active directory state, opaque history root epochs, URL canonicalization, or reload behavior changes. |
+| `apps/web/src/browserHistory.ts` | Supporting | Preserves a session-global owned-entry index across root-epoch replacement so old-root Back/Forward can be guarded without rebinding its relative path. |
 | `apps/web/src/styles.css` | Supporting | Recheck when Settings layout, modal layout, directory rows, path breadcrumbs, focus states, or validation states change. |
 | `apps/web/src/App.stories.tsx` and `apps/web/src/storyFixtures.ts` | Verification support | Exercise ready, no-selection, read-only, and unavailable Settings/control states through fixture-only public APIs. |
 
@@ -191,6 +195,7 @@ The system SHALL validate selected directories before use and keep Markdown read
 | R1-S1 | `tests/e2e/dashboard-fixture.spec.ts` - `opens settings with local app state and closes back to the gear` | Settings shows the active directory path and read-only mode before selecting a note. | Passing via `pnpm exec playwright test --grep "settings\|directory chooser\|refreshing or changing directory"` |
 | R2-S1 | `tests/e2e/dashboard-fixture.spec.ts` - `opens and closes the directory chooser safely` | The user can open the `Choose Directory` modal from Settings, inspect the current directory and counts, cancel safely, and return focus to the Settings gear. | Passing via `pnpm exec playwright test --grep "settings\|directory chooser\|refreshing or changing directory"` |
 | R2-S3, R4-S1 | `tests/e2e/dashboard-fixture.spec.ts` - `changes active directory from settings and refreshes settings paths` | A confirmed directory switch from Settings reloads note state and summary from the new root. | Passing via `pnpm exec playwright test --grep "settings\|directory chooser\|refreshing or changing directory"` |
+| R2-S3, R3-S1, R3-S2 | Root-switch, external-root-change, and old-root draft-guard E2E in `tests/e2e/dashboard-fixture.spec.ts` | Successful root changes replace the URL, prior-root entries cannot read or rebind a same-relative path under the new root, and a failed new-root draft is guarded before old-root traversal. | Passing via read-only and write Playwright suites |
 | R2-S3 | `tests/e2e/dashboard-fixture.spec.ts` - `protects unsaved edits when refreshing or changing directory` | A directory change request is guarded when unsaved edits exist, and keeping edits preserves the current draft. | Passing via `pnpm exec playwright test --grep "settings\|directory chooser\|refreshing or changing directory"` |
 | R2-S3 | Manual `/` - choose a sibling temp directory through the modal browser | The user can confirm a sibling local directory and see active directory, Markdown list, note counter, selected editor state, and read-only mode reload from that directory. | Passing |
 | R2-S1, R2-S2 | Manual `/` - cancel after browsing away from the active directory | Cancel closes the modal, restores focus to Choose, keeps the active directory unchanged, and keeps loaded Markdown content visible. | Passing |
@@ -210,9 +215,9 @@ The system SHALL validate selected directories before use and keep Markdown read
 
 ### Story DASH-002: Browse Markdown Files as Directory Tree
 
-Status: verified
+Status: implemented
 Created: 2026-06-11
-Modified: 2026-07-15
+Modified: 2026-07-16
 Last verified: 2026-07-15
 
 As a user, I want the file browser to show Markdown files in a directory tree, so that I can understand which directory each file belongs to and expand or collapse directories as I navigate.
@@ -257,29 +262,64 @@ The system SHALL sort directory nodes before files and preserve useful expansion
 - THEN the collapsed directory hides its children
 - AND Dashboard does not force the directory open again until another file selection requires it.
 
-##### Requirement R3: File Selection And Root Changes
+##### Requirement R3: URL-Backed File Selection And Root Changes
 
-The system SHALL update selected-note state from tree file selection and clear stale tree state when the active directory changes.
+The system SHALL represent the selected Markdown note with an encoded vault-relative URL path, create browser history for successful transitions to different notes, restore valid URL selection, and clear stale selection identity when the active directory changes.
 
 ###### Scenario R3-S1: Selecting A Nested File Loads The Note
 
 - WHEN the user expands nested directories and selects a Markdown file
 - THEN the editor loads that note's content
+- AND the URL identifies the note by its encoded vault-relative Markdown path
+- AND one browser-history entry is created when the note differs from the current selection
 - AND the selected file row is marked current.
 - AND on mobile the drawer closes so the editor becomes the active surface.
 
-###### Scenario R3-S2: Dirty Draft Transition Flushes Or Guards File Switches
+###### Scenario R3-S2: Every Note Entry Point Uses The Same URL History
 
-- WHEN the user selects another file while the current draft has pending autosave work
-- THEN Dashboard flushes and waits when the draft is writable and valid
-- AND otherwise asks before discarding the draft
-- AND preserves the active file when the user keeps editing.
+- WHEN the user opens a different note from the file tree, search results, or a resolved Rendered wikilink
+- THEN Dashboard uses the same vault-relative URL and browser-history behavior for every entry point.
 
-###### Scenario R3-S3: Active Directory Change Resets Stale Tree State
+###### Scenario R3-S3: Browser Back And Forward Restore Notes
+
+- WHEN Dashboard-owned history contains previously opened notes and the user activates Browser Back or Forward
+- THEN the corresponding note and encoded URL are restored
+- AND the selected tree state, editor source identity, title, YAML, and Pi context follow that note
+- AND navigation beyond Dashboard-owned entries retains the browser's normal history behavior.
+
+###### Scenario R3-S4: Valid Note URL Restores After Reload
+
+- WHEN Dashboard loads or reloads with a URL containing a valid note path from the active root's loaded inventory
+- THEN the exact inventory note is selected after root and note-list initialization
+- AND no duplicate history entry is added for that restoration.
+
+###### Scenario R3-S5: Invalid URL Note Fails Closed
+
+- WHEN a URL note value is absent, malformed, unsafe, missing, deleted, or not an exact member of the active root's loaded Markdown inventory
+- THEN Dashboard does not issue an arbitrary note read for that value
+- AND selects and canonicalizes the first inventory note when one exists
+- AND otherwise replaces the URL with the canonical no-note state.
+
+###### Scenario R3-S6: Same Note And Outer History Stay Conventional
+
+- WHEN the user activates the already selected note
+- THEN Dashboard does not create a duplicate history entry
+- AND Browser Back beyond the current root epoch's Dashboard-owned entries retains normal browser behavior.
+
+###### Scenario R3-S7: Active Directory Change Resets Stale Navigation State
 
 - WHEN the active local directory changes
 - THEN Dashboard rebuilds the tree from the new root
-- AND stale expansion or selection state from the previous root is cleared.
+- AND stale expansion or selection state from the previous root is cleared
+- AND the previous root's note URL is cleared or replaced before resolving the new inventory
+- AND a same-relative-path note in the new root is not selected merely because it matched the old URL
+- AND an older history entry from the previous opaque root epoch is canonicalized without reading its path under the new root.
+
+###### Scenario R3-S8: Note URL Preserves Local Privacy
+
+- WHEN Dashboard represents a selected note in the browser URL or `history.state`
+- THEN it stores only the encoded vault-relative Markdown path and minimal Dashboard-owned entry metadata
+- AND does not expose the absolute active root, note content, source version, credentials, or a `file://` URL.
 
 ##### Requirement R4: Accessible Tree Controls
 
@@ -302,7 +342,9 @@ The system SHALL expose directory expansion, file selection, focus, and selected
 
 | Path | Role | Recheck Trigger |
 |---|---|---|
-| `apps/web/src/App.tsx` | Primary | Renders the expandable/collapsible Markdown directory tree, desktop/sidebar and mobile `Files` placement, selected-file visibility, selection-triggered ancestor expansion, mobile selection close, manual collapse behavior, and active-directory reset behavior. |
+| `apps/web/src/App.tsx` | Primary | Renders the tree and responsive Files placement, routes tree/search/wikilink selection through URL-backed history, initializes from inventory-validated URL state, guards pop transitions, and isolates active-directory epochs. |
+| `apps/web/src/browserHistory.ts` | Primary navigation policy | Parses and canonicalizes `note`, validates exact inventory membership, creates minimal Dashboard-owned history state, and plans push/replace/restore/replay behavior. |
+| `apps/web/src/browserHistory.test.ts` | Verification support | Covers encoded nested paths, invalid input, exact membership, private-state exclusions, push/replace/de-duplication, owned deltas, restore/replay/cancel, stale intents, and root epochs. |
 | `apps/web/src/styles.css` | Supporting | Styles tree indentation, selected/focused file rows, directory toggle states, compact sidebar layout, and touch-safe mobile drawer rows. |
 | `apps/web/src/App.stories.tsx` and `apps/web/src/storyFixtures.ts` | Verification support | Exercise ready, no-selection, and search-adjacent production tree states with accessibility checks. |
 | `apps/web/package.json` | Supporting | Declares the web app dependency on the browser-safe vault-core tree helper subpath. |
@@ -322,10 +364,13 @@ The system SHALL expose directory expansion, file selection, focus, and selected
 | R1, R2 | `packages/vault-core/src/index.test.ts` - `markdown note tree` cases | Flat Markdown note paths group into directory/file nodes, sibling nodes sort directories first and then files case-insensitively by displayed name, and directories only appear when they contain Markdown note paths. | Passing |
 | R1-S2 | `packages/vault-core/src/index.test.ts` - `markdown notes` skip-directory cases | Markdown note scans ignore dependency/generated directories such as `node_modules` and `dist`, keeping full-vault file browser loads responsive. | Passing |
 | R1-S1, R3-S1, R4 | `tests/e2e/dashboard-fixture.spec.ts` - `browses nested Markdown files from the directory tree` | Real fixture files render as a nested tree; directory nodes expose expansion state, nested files become visible after expansion, selecting `Roadmap.md` loads the note, and the selected file row is marked current. | Passing |
-| R3-S2 | Autosave coordinator transition/source-isolation tests and `waits for an in-flight autosave before navigating @write` | Selection flushes/waits when eligible or retains the guard when blocked, without a late response crossing sources. | Passing |
-| R3-S2, R3-S3 | Autosave coordinator transition tests plus existing read-only refresh/directory guard E2E | Refresh and active-directory changes flush when safe or preserve tree/editor state behind the existing guard. | Passing |
+| R3-S1, R3-S3, R3-S6 | `uses URL-backed browser history to revisit selected notes` plus `browserHistory.test.ts` | Different-note selection pushes, same-note activation does not duplicate, and native Back/Forward restores exact selected note/tree state. | Passing |
+| R3-S2 | Tree, search, resolved-wikilink, intermediate, and mobile selection E2E | Every supported entry point selects an exact inventory note and writes the full vault-relative note identity without changing responsive pane behavior. | Passing |
+| R3-S4, R3-S5 | `restores a deep-linked note and canonicalizes unsafe URL input without reading it` plus URL helper tests | Valid nested deep links survive reload; malformed, unsafe, missing, and empty-inventory candidates canonicalize without arbitrary reads. | Passing |
+| R3-S7 | Root-switch, external-root-change, and old-root draft-guard E2E plus root-epoch helper tests | Root changes replace stale URL identity, preserve a session-global traversal index, reject same-path rebinding, and canonicalize old-root entries without reading them under the new root. | Passing |
+| R3-S8 | URL helper tests and deep-link E2E history-state inspection | URL/history contain only vault-relative note identity and minimal opaque metadata, not the absolute root, source content, version, credentials, or `file://`. | Passing |
 | R1, R2, R3, R4 | Browser smoke `/` with mocked nested Markdown API responses | Directory rows expand/collapse with `aria-expanded`, nested file selection loads the editor, selected ancestors remain expanded after refresh, and sibling files display alphabetically. | Passing |
-| R2-S1, R2-S2, R3-S3 | Browser smoke `/` with `test/fixtures/vault` and `test/fixtures/alternate-vault` | Real local API fixture files render as a tree, `Roadmap.md` loads from a nested directory, `Alpha.md` sorts before `beta.md`, Refresh preserves selected ancestor expansion, and switching roots through `Choose` clears stale directory expansion/selection. | Passing |
+| R2-S1, R2-S2, R3-S7 | Browser smoke `/` with `test/fixtures/vault` and `test/fixtures/alternate-vault` | Real fixture files render and sort correctly; Refresh preserves useful expansion; switching roots clears stale directory expansion, selection, URL identity, and root-epoch authority. | Passing |
 | R2-S3 | Browser smoke `/` after selecting `Areas/Deep/Roadmap.md` | A selected file's parent directory can still be collapsed manually; collapsed `Deep` hides `Roadmap.md`, and collapsed `Areas` hides its child files. | Passing |
 | R1-S2 | Manual API smoke `PUT /api/vault/root` to a representative `<vault-root>`, then `GET /api/notes` by count only | Full-vault scans skip high-churn generated/dependency directories and return note metadata without dumping the response body. | Passing |
 | R1, R4 | `apps/web/src/App.stories.tsx` - `Ready` and `NoSelection` | Production file navigation and its no-notes state remain readable and accessible under the reconciled compact visual foundation. | Passing via `pnpm test:storybook` |
@@ -333,6 +378,7 @@ The system SHALL expose directory expansion, file selection, focus, and selected
 #### Verification Gaps
 
 - Taylor manual confirmation is pending for reconciled tree density, long-name wrapping, quiet markers, and selected-versus-focused distinction; accepted browse behavior remains automated and previously verified.
+- Owner confirmation remains pending for mixed-entry Back/Forward feel, outer browser-history departure, and focus behavior across desktop, intermediate, and mobile layouts.
 
 #### Story Notes
 
@@ -607,9 +653,9 @@ The system SHALL block unsafe writes, preserve unsaved drafts on failures, and a
 - AND if a confirmed source reload fails, later draft edits retain the durable reload recovery instead of replacing it with an unsafe save retry
 - AND retrying that reload requires a fresh discard confirmation for the latest draft before canonical source can replace it.
 
-###### Scenario R3-S3: Note Selection Flushes Or Protects The Draft
+###### Scenario R3-S3: Note Selection And Browser History Flush Or Protect The Draft
 
-- WHEN the user selects another note from the file tree, search results, or a Rendered wikilink while the current source has dirty autosave work
+- WHEN the user selects another note from the file tree, search results, a Rendered wikilink, or Browser Back/Forward while the current source has dirty autosave work
 - THEN Dashboard flushes and waits when the draft is writable and valid, then proceeds after success
 - AND conflict, failure, read-only, unavailable, or invalid state retains the existing confirmed-discard guard
 - AND cancel preserves the original source and draft.
@@ -652,6 +698,7 @@ The system SHALL block unsafe writes, preserve unsaved drafts on failures, and a
 - WHEN navigation or source replacement completes while an earlier note read or save response is still pending or queued
 - THEN each response is reconciled only to its captured source identity and generation
 - AND an obsolete note read is aborted or ignored
+- AND rapid or superseded Back/Forward requests cannot project a stale URL or history entry
 - AND a failed newly selected note read clears the prior source and failed selection so the same note can be retried
 - AND no late response can replace the new source's draft, version, status, selection, YAML, or Pi context.
 
@@ -662,6 +709,14 @@ The system SHALL block unsafe writes, preserve unsaved drafts on failures, and a
 - THEN the request carries the opened root alongside the captured source identity, path, generation, and version
 - AND the local API returns a content-free `vault_root_conflict` instead of applying the operation to a same-path note in the newly active root
 - AND Dashboard retains the local draft and shows a persistent active-directory conflict message.
+
+###### Scenario R3-S11: Blocked Browser Navigation Restores And Replays Safely
+
+- WHEN Browser Back or Forward requests a different note while autosave cannot safely complete the source transition
+- THEN Dashboard restores the currently active Dashboard-owned history entry while the discard dialog is open
+- AND Keep Editing preserves the source plus Back/Forward stacks without adding an entry
+- AND confirmed discard replays the original history direction exactly once and adopts its destination
+- AND Dashboard does not loop on its own restore or replay events.
 
 ##### Requirement R4: Local-Only Editing
 
@@ -678,7 +733,8 @@ The system SHALL keep editing and saving local to the selected Markdown director
 | Path | Role | Recheck Trigger |
 |---|---|---|
 | `apps/web/src/autosaveCoordinator.ts` | Primary lifecycle policy | Owns the approximately 750ms timer, captured opened-root/source/path/version/generations, per-source single-flight/queued writes, eligibility, failure/conflict pause, Retry, transition preparation, and source-response isolation. |
-| `apps/web/src/App.tsx` | Primary parent boundary | Owns selected-note draft/baseline/version projection, opened-root-bound HTTP adapter, shared tree/search/wikilink source-transition coordination, confirmed discard, rename/path retention, and editor-injected flush/retry/reload commands. |
+| `apps/web/src/App.tsx` | Primary parent boundary | Owns selected-note projection, opened-root-bound HTTP, shared tree/search/wikilink/history transitions, restore-before-guard pop handling, confirmed one-time replay, rename/path retention, and editor-injected recovery commands. |
+| `apps/web/src/browserHistory.ts` and `apps/web/src/browserHistory.test.ts` | Supporting policy and verification | Model owned pop restoration, cancel/replay, stale intent suppression, session-global indices, and opaque root epochs without transport or source authority. |
 | `apps/web/src/MarkdownEditor.tsx` | Primary editor surface | Presents Source/Rendered controls, restrained autosave state, contextual Retry/Reload, and shared `Mod-s` flush dispatch without transport authority or a normal Save button. |
 | `apps/web/src/styles.css` | Supporting | Provides Coordinator-derived segmented, primary/secondary, status, touch-target, typography, gutter, and responsive editor treatment. |
 | `package.json` | Supporting | Provides `test:e2e:write` for isolated write-mode browser tests. |
@@ -700,6 +756,7 @@ The system SHALL keep editing and saving local to the selected Markdown director
 | R3-S5, R3-S6 | Existing backend tests plus autosave-triggered conflict/reload E2E | A stale write returns 409 without overwrite/index refresh, stops autosave, retains the draft, and confirmed Reload adopts canonical content/version. | Passing |
 | R3-S10, R4-S1 | `apps/server/src/http.test.ts` - `DASH-005 R3-S10 binds stale-client reads, writes, and renames to the opened vault root`; `rejects a stale-tab autosave after another tab switches the active vault root @write` | Source reads, autosaves, and renames remain bound to their opened root; identical path/content in another active root produces a content-free conflict and retains the draft without mutating either file. | Passing via `pnpm test` and `pnpm test:e2e:write` |
 | R3-S7 | Dirty/conflict rename E2E plus clean-stale and post-flush external-edit rename E2E | Rename waits for autosave, submits the current opened version, retains coherent identity/version/path, and rejects external edits without moving the file or enabling a later stale overwrite. | Passing |
+| R3-S3, R3-S9, R3-S11 | Blocked Back Keep Editing/Discard E2E, in-flight autosave Back E2E, failed new-root draft guard E2E, and history controller tests | Browser traversal restores the active entry before waiting, flushes eligible drafts, retains blocked drafts, cancels without stack mutation, replays once after discard, and ignores stale settlements. | Passing |
 | R4-S1 | Full server/vault-core suites and browser request inspection | Save stays within the local API and confined vault-core boundary; no editor operation sends source externally. | Passing via `pnpm test` and Playwright |
 
 #### Verification Gaps
@@ -707,6 +764,7 @@ The system SHALL keep editing and saving local to the selected Markdown director
 - The local filesystem cannot provide a portable atomic compare-and-swap against non-cooperating external editors. Dashboard detects changes present at its final pre-replacement comparison and serializes its own save/rename operations, but an external write landing in the final compare/rename interval remains a residual race.
 - Browser-tab close cannot reliably await an asynchronous autosave; internal Dashboard transitions are covered, while browser-level unload remains a documented manual/runtime limitation.
 - Taylor acceptance and the representative-Markdown manual comparison against Coordinator remain `pending user` after implementation.
+- Owner confirmation remains pending for the feel and focus behavior of guarded Back/Forward on representative desktop and responsive layouts.
 
 #### Story Notes
 
@@ -807,6 +865,13 @@ The system SHALL keep selected-note, file-tree, draft, metadata, and save-state 
 - THEN Dashboard waits for eligible in-flight autosave, preserves the draft across the rename, or requires an explicit user choice before discarding it
 - AND does not silently lose unsaved content.
 
+###### Scenario R3-S3: Successful Rename Replaces The Current Note URL
+
+- WHEN the selected note is renamed successfully
+- THEN Dashboard replaces the current browser-history entry with the renamed note's encoded vault-relative path
+- AND does not append an entry that points back to the stale pre-rename path
+- AND a canceled, failed, colliding, or conflicted rename leaves the current URL and history entry unchanged.
+
 ##### Requirement R4: Long Note Name Readability
 
 The system SHALL present long note names without incoherent clipping, overlap, or horizontal page overflow in the editor header and file browser.
@@ -829,7 +894,8 @@ The system SHALL present long note names without incoherent clipping, overlap, o
 |---|---|---|
 | `packages/vault-core/src/index.ts` | Primary | Owns root-scoped Markdown note rename validation, opened-version comparison under the source-path lock, title normalization, collision checks, case-only rename handling, and filesystem rename. |
 | `apps/server/src/http.ts` | Primary | Exposes `PUT /api/notes/rename`, requires opened-version and opened-root authority, captures the accepted root before asynchronous mutation, maps version/root conflicts, and enforces read-only mode. |
-| `apps/web/src/App.tsx` | Primary | Owns editable title state, submit/cancel/no-op behavior, opened-version/root propagation, read-only client blocking, recoverable errors, selected-path refresh, and unsaved draft preservation after rename. |
+| `apps/web/src/App.tsx` | Primary | Owns editable title state, submit/cancel/no-op behavior, opened-version/root propagation, read-only blocking, recoverable errors, selected-path refresh, unsaved draft preservation, and successful URL replacement without a stale history entry. |
+| `apps/web/src/browserHistory.ts` | Supporting | Supplies replace semantics that retain the current entry identity/index while changing the canonical note path. |
 | `apps/web/src/styles.css` | Supporting | Styles the editable title control, title status messages, and long-name overflow treatment. |
 | `apps/web/src/App.stories.tsx` and `apps/web/src/storyFixtures.ts` | Verification support | Exercise ready and read-only production title controls under the reconciled visual foundation. |
 | `packages/vault-core/src/index.test.ts` | Verification support | Covers rename success, opened-version conflicts, same-path save/rename serialization, collisions, invalid titles, path separators, non-Markdown paths, and preservation of the original note on failure. |
@@ -850,6 +916,7 @@ The system SHALL present long note names without incoherent clipping, overlap, o
 | R2-S4 | `apps/server/src/http.test.ts` - `DASH-005 R3-S10 binds stale-client reads, writes, and renames to the opened vault root` | A stale client cannot rename an identical same-path note after another client switches the server to a different root. | Passing via `pnpm test` |
 | R2-S5 | Vault-core/server stale-rename tests plus `rejects a clean rename after an external edit without enabling a later overwrite @write` and `rejects an external edit that lands between a dirty flush and rename @write` | Clean and just-flushed renames carry the opened version, reject canonical changes without moving the note, preserve the external content, and keep later autosave conflict-safe. | Passing via `pnpm test` and `pnpm test:e2e:write` |
 | R3-S2 | `flushes draft content before renaming the selected note @write` and conflict-before-rename E2E | Body draft content is saved before rename when eligible; conflict blocks rename and retains source/version identity plus the local draft. | Passing |
+| R3-S3 | `renames the selected note from the title and refreshes the tree @write`, cancel/no-op, collision, and conflict E2E | Success replaces the current URL without growing history; canceled or rejected rename paths retain the current note identity. | Passing via read-only and write Playwright suites |
 | R4 | `tests/e2e/dashboard-fixture.spec.ts` - `keeps long note names identifiable without horizontal overflow @write` | A long renamed title remains visible without textarea clipping, the tree row wraps without label clipping while exposing the full filename through `title`, and the page does not horizontally overflow at a narrow viewport. | Passing via `pnpm test:e2e:write` |
 | R1, R2 | `packages/vault-core/src/index.test.ts` - rename cases | Vault-core renames only the opened source version under the active root and rejects stale versions, collisions, empty titles, path separators, and non-Markdown source paths before unsafe mutation. | Passing via `pnpm test` |
 | R2, R3 | `apps/server/src/http.test.ts` - rename API cases | The local API requires the opened version/root, blocks rename in read-only mode, permits read-write rename, updates note listing after rename, and returns recoverable version/collision errors. | Passing via `pnpm test` |
@@ -859,6 +926,7 @@ The system SHALL present long note names without incoherent clipping, overlap, o
 
 - Taylor manual UI confirmation is pending for reconciled title, validation, read-only, and long-name presentation before this Story can move from `implemented` to `verified`.
 - Autosave/rename serialization and source-identity retention pass focused coordinator tests and deterministic write-mode E2E; manual title and long-name presentation confirmation remains pending.
+- Owner confirmation of the browser Back/Forward feel after rename remains pending with the Change-level manual walkthrough.
 
 #### Story Notes
 
