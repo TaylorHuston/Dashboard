@@ -28,8 +28,24 @@ function ButtonContractFixture() {
       >
         Start work
       </Button>
-      <output aria-label="Form submissions">{formSubmissions}</output>
-      <output aria-label="Pending activations">{pendingActivations}</output>
+      <div
+        style={{
+          display: "flex",
+          gap: 12,
+          marginInlineStart: 4,
+          color: "var(--color-text-secondary)",
+          fontSize: "0.75rem",
+        }}
+      >
+        <span style={{ display: "inline-flex", gap: 4 }}>
+          <span>Form submissions:</span>
+          <output aria-label="Form submissions">{formSubmissions}</output>
+        </span>
+        <span style={{ display: "inline-flex", gap: 4 }}>
+          <span>Pending activations:</span>
+          <output aria-label="Pending activations">{pendingActivations}</output>
+        </span>
+      </div>
     </form>
   );
 }
@@ -61,6 +77,8 @@ export const ButtonContract: Story = {
     await userEvent.click(pending);
     await userEvent.click(pending);
     await expect(canvas.getByLabelText("Pending activations")).toHaveTextContent("0");
+    await expect(canvas.getByText("Form submissions:")).toBeVisible();
+    await expect(canvas.getByText("Pending activations:")).toBeVisible();
 
     const primaryStyle = window.getComputedStyle(primary);
     const secondaryStyle = window.getComputedStyle(secondary);
