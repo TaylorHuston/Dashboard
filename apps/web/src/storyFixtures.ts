@@ -1,4 +1,4 @@
-import { http, HttpResponse } from "msw";
+import { delay, http, HttpResponse } from "msw";
 
 export const sampleMarkdown = `---
 status: active
@@ -65,6 +65,7 @@ interface DashboardStoryOptions {
     mtimeIso: string;
   }>;
   searchError?: string;
+  searchDelay?: number | "infinite";
   saveError?: string;
   saveConflict?: boolean;
   piAgentStatus?: {
@@ -74,6 +75,7 @@ interface DashboardStoryOptions {
     message: string;
   };
   streamPiResponse?: boolean;
+  piPromptError?: string;
 }
 
 export function dashboardHandlers(options: DashboardStoryOptions = {}) {
@@ -129,11 +131,15 @@ export function dashboardHandlers(options: DashboardStoryOptions = {}) {
     http.put("/api/layout/sidebars", async ({ request }) =>
       HttpResponse.json(await request.json()),
     ),
-    http.get("/api/search", () =>
-      options.searchError
+    http.get("/api/search", async () => {
+      if (options.searchDelay !== undefined) {
+        await delay(options.searchDelay);
+      }
+
+      return options.searchError
         ? HttpResponse.json({ error: options.searchError }, { status: 503 })
-        : HttpResponse.json(options.searchResults ?? []),
-    ),
+        : HttpResponse.json(options.searchResults ?? []);
+    }),
     http.put("/api/notes/write", async ({ request }) => {
       if (options.saveConflict) {
         return HttpResponse.json(
@@ -172,6 +178,10 @@ export function dashboardHandlers(options: DashboardStoryOptions = {}) {
       ),
     ),
     http.post("/api/agent/prompt", () => {
+      if (options.piPromptError) {
+        return HttpResponse.json({ error: options.piPromptError }, { status: 503 });
+      }
+
       if (!options.streamPiResponse) {
         return HttpResponse.text("Fixture Pi response");
       }

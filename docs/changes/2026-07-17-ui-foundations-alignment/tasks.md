@@ -91,6 +91,7 @@ status: in_progress
 | 2026-07-17 | Discovery and Epic truth for `DASH-E001/DASH-012 R5` | orchestrator plus bounded planning/code/visual discovery; `building-components`, `tdd`, `before-and-after` | promoted Change, all four Epics, Dashboard/Foundation control and Storybook surfaces | Promotion blockers resolved; no design stop; R5/R5-S1-R5-S4 added; first vertical tracer bounded to Button plus real recovery/title consumers. | `7d0848b` |
 | 2026-07-17 | `DASH-E001/DASH-012 R5-S1` Button tracer | delegated implementation with `building-components` and `tdd`; orchestrator diff review | `components/Button`, `Controls.stories.tsx`, title Rename/Cancel, editor Retry/Reload | RED proved the missing app-owned module; GREEN added a native semantic Button and migrated four consumers without moving state authority. | `6de7b9c` |
 | 2026-07-17 | `DASH-E001/DASH-012 R5-S1` IconButton tracer | delegated implementation with `building-components` and `tdd`; orchestrator diff review | `components/IconButton`, `Controls.stories.tsx`, Settings gears, dialog close actions, Pi Send | RED proved the missing module; GREEN added mandatory labels, default non-submit behavior, focus-return refs, and exact toolbar/touch geometry while specialized pane controls stayed app-owned. | commit pending |
+| 2026-07-17 | `DASH-012 R5-S2/R5-S4`, `DASH-009`, and `DASH-011` Storybook state evidence | delegated Storybook-only implementation with `building-components`, `tdd`, and existing fixture seams | `App.stories.tsx`, `storyFixtures.ts` | Added deterministic search-loading, Pi-ready/failure, and both 900px intermediate overlay states without changing production behavior or the five comparison IDs. | commit pending |
 
 ## Verification Ledger
 
@@ -106,6 +107,7 @@ status: in_progress
 | 2026-07-17 | `pnpm --filter @dashboard/web typecheck`; `git diff --check` | broad supporting gates | New control API and consumers compile cleanly with no whitespace defects. | passed |
 | 2026-07-17 | focused `Controls.stories.tsx` IconButton RED then GREEN | focused automated test | `R5-S1` accessible label/title, default non-submit, disabled, and exact 32px/44px icon-action geometry. | RED failed on missing IconButton module; GREEN passed with both control stories |
 | 2026-07-17 | `pnpm test:storybook`; web typecheck | focused production-component regression plus broad supporting gate | Settings, dialogs, Pi, editor, comparison stories, and axe checks remain green after icon-action migration. | passed; 4 files, 38 tests at slice completion |
+| 2026-07-17 | focused `App.stories.tsx`; full Storybook; web typecheck | focused production-component and accessibility evidence | Search loading, Pi ready/failure recovery, and intermediate Files/Context overlay ownership and overflow behavior. | passed; focused 24 tests, full 42 tests |
 
 ## Manual Feedback
 

@@ -15,6 +15,17 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+const intermediateViewport = {
+  defaultViewport: "intermediate",
+  options: {
+    intermediate: {
+      name: "Intermediate workbench",
+      styles: { width: "900px", height: "800px" },
+      type: "tablet",
+    },
+  },
+};
+
 function contrastRatio(foreground: string, background: string) {
   const luminance = (color: string) => {
     const channels = color.match(/\d+/g)?.slice(0, 3).map(Number) ?? [];
@@ -128,6 +139,18 @@ export const SearchResults: Story = {
     await userEvent.type(search, "reference");
     await expect(await canvas.findByRole("navigation", { name: "Search results" })).toBeVisible();
     await expect(await canvas.findByRole("button", { name: /Reference Notes/ })).toBeVisible();
+  },
+};
+
+export const SearchLoading: Story = {
+  parameters: {
+    msw: { handlers: dashboardHandlers({ searchDelay: "infinite" }) },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const search = await canvas.findByRole("searchbox", { name: "Search Files" });
+    await userEvent.type(search, "reference");
+    await expect(await canvas.findByText("Searching…")).toBeVisible();
   },
 };
 
@@ -245,6 +268,34 @@ export const PiUnavailable: Story = {
   },
 };
 
+export const PiReady: Story = {
+  parameters: {
+    msw: {
+      handlers: dashboardHandlers({
+        plugins: [
+          {
+            id: "core.pi-chat",
+            name: "Pi Chat",
+            enabled: true,
+            capabilities: ["saved-note-read", "vault-search"],
+          },
+        ],
+      }),
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await canvas.findByDisplayValue("Project Atlas");
+    await expect(await canvas.findByRole("heading", { name: "Pi Chat" })).toBeVisible();
+    const contextStatus = await canvas.findByText("Context: saved file Projects/Project Atlas.md");
+    await expect(contextStatus).toHaveAttribute("role", "status");
+    await expect(canvas.getByText("Ask about the current note or local Markdown workspace.")).toBeVisible();
+    await expect(canvas.getByLabelText("Pi chat prompt")).toBeEnabled();
+    await expect(canvas.getByRole("button", { name: "Send" })).toBeDisabled();
+    await expect(canvas.getByRole("main")).toBeVisible();
+  },
+};
+
 export const PiStreaming: Story = {
   parameters: {
     msw: {
@@ -275,6 +326,35 @@ export const PiStreaming: Story = {
   },
 };
 
+export const PiFailure: Story = {
+  parameters: {
+    msw: {
+      handlers: dashboardHandlers({
+        plugins: [
+          {
+            id: "core.pi-chat",
+            name: "Pi Chat",
+            enabled: true,
+            capabilities: ["saved-note-read", "vault-search"],
+          },
+        ],
+        piPromptError: "Fixture Pi request failed",
+      }),
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const prompt = await canvas.findByLabelText("Pi chat prompt");
+    await userEvent.type(prompt, "Summarize this fixture");
+    await userEvent.click(canvas.getByRole("button", { name: "Send" }));
+
+    await expect(await canvas.findByText("Fixture Pi request failed")).toBeVisible();
+    await expect(prompt).toBeEnabled();
+    await expect(canvas.getByRole("button", { name: "Send" })).toBeDisabled();
+    await expect(canvas.getByRole("main")).toBeVisible();
+  },
+};
+
 export const ServiceUnavailable: Story = {
   parameters: {
     msw: {
@@ -294,6 +374,80 @@ export const ServiceUnavailable: Story = {
     await userEvent.click(canvas.getByRole("button", { name: "Open settings" }));
     const settings = await canvas.findByRole("dialog", { name: "Settings" });
     await expect(within(settings).getByRole("button", { name: "Choose Directory" })).toBeDisabled();
+  },
+};
+
+export const IntermediateFilesOverlay: Story = {
+  parameters: {
+    viewport: intermediateViewport,
+    msw: { handlers: dashboardHandlers() },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await canvas.findByDisplayValue("Project Atlas");
+    const filesTrigger = canvas.getByRole("button", { name: "Open Files" });
+    const contextTrigger = canvas.getByRole("button", { name: "Open Context" });
+    await expect(filesTrigger).toHaveAttribute("aria-expanded", "false");
+    await expect(contextTrigger).toHaveAttribute("aria-expanded", "false");
+
+    await userEvent.click(filesTrigger);
+
+    const overlay = await canvas.findByRole("dialog", { name: "Files" });
+    await expect(within(overlay).getByRole("navigation", { name: "Markdown notes" })).toBeVisible();
+    await expect(canvas.getAllByRole("button", { name: "Close Files" })).toHaveLength(1);
+    await expect(canvas.getByRole("button", { name: "Close Files" })).toHaveAttribute(
+      "aria-expanded",
+      "true",
+    );
+    await expect(contextTrigger).toBeDisabled();
+    await expect(canvas.getByRole("main")).toBeVisible();
+    await expect(canvas.getByRole("textbox", { name: "Rendered Markdown source" })).toBeVisible();
+    await expect(canvasElement.ownerDocument.documentElement.scrollWidth).toBeLessThanOrEqual(
+      canvasElement.ownerDocument.documentElement.clientWidth,
+    );
+  },
+};
+
+export const IntermediateContextOverlay: Story = {
+  parameters: {
+    viewport: intermediateViewport,
+    msw: {
+      handlers: dashboardHandlers({
+        plugins: [
+          {
+            id: "core.pi-chat",
+            name: "Pi Chat",
+            enabled: true,
+            capabilities: ["saved-note-read", "vault-search"],
+          },
+        ],
+      }),
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await canvas.findByDisplayValue("Project Atlas");
+    const filesTrigger = canvas.getByRole("button", { name: "Open Files" });
+    const contextTrigger = canvas.getByRole("button", { name: "Open Context" });
+    await expect(filesTrigger).toHaveAttribute("aria-expanded", "false");
+    await expect(contextTrigger).toHaveAttribute("aria-expanded", "false");
+
+    await userEvent.click(contextTrigger);
+
+    const overlay = await canvas.findByRole("dialog", { name: "Context" });
+    await expect(within(overlay).getByRole("heading", { name: "Properties" })).toBeVisible();
+    await expect(within(overlay).getByRole("heading", { name: "Pi Chat" })).toBeVisible();
+    await expect(canvas.getAllByRole("button", { name: "Close Context" })).toHaveLength(1);
+    await expect(canvas.getByRole("button", { name: "Close Context" })).toHaveAttribute(
+      "aria-expanded",
+      "true",
+    );
+    await expect(filesTrigger).toBeDisabled();
+    await expect(canvas.getByRole("main")).toBeVisible();
+    await expect(canvas.getByRole("textbox", { name: "Rendered Markdown source" })).toBeVisible();
+    await expect(canvasElement.ownerDocument.documentElement.scrollWidth).toBeLessThanOrEqual(
+      canvasElement.ownerDocument.documentElement.clientWidth,
+    );
   },
 };
 

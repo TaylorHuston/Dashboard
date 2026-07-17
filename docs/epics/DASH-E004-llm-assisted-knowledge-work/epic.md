@@ -2,7 +2,7 @@
 id: DASH-E004
 status: active
 created: 2026-07-14
-modified: 2026-07-15
+modified: 2026-07-17
 last_verified: 2026-07-15
 stories:
   - DASH-011
@@ -215,7 +215,7 @@ The system SHALL preserve Dashboard's local-first safety model while the chat fe
 | `apps/server/src/http.ts` | Primary | Recheck when plugin status routes, enablement routes, agent status/prompt/abort routes, route disabled behavior, or agent tool wiring changes. |
 | `apps/web/src/App.tsx` | Primary | Recheck when Settings plugin enablement, desktop/mobile Context Pi chat UI, prompt streaming, abort behavior, selected-note context display, drawer visibility independence, or unavailable state changes. |
 | `apps/web/src/styles.css` | Supporting | Recheck when desktop/mobile Context chat layout, settings plugin controls, transcript sizing, or responsive drawer behavior changes. |
-| `apps/web/src/App.stories.tsx` and `apps/web/src/storyFixtures.ts` | Verification support | Provide deterministic disabled, unavailable, streaming, Abort, and recovery presentation states through public API fixtures. |
+| `apps/web/src/App.stories.tsx` and `apps/web/src/storyFixtures.ts` | Verification support | Provide deterministic disabled, ready, unavailable, streaming, Abort, failed-prompt, and recovery presentation states through public API fixtures. |
 | `tests/e2e/dashboard-fixture.spec.ts` | Verification support | Covers enabling Pi chat from Settings, fake-agent prompt/response, transcript auto-scroll, no-selected-note state, saved-file context disclosure for unsaved drafts, and narrow viewport layout. |
 | `apps/server/src/http.test.ts` | Verification support | Covers plugin registry, config-backed enablement, disabled routes, unavailable state, live SDK status selection, fake-agent streaming, abort, queue blocking, root rebinding, and Dashboard-mediated tools. |
 | `packages/vault-core/src/index.test.ts` | Verification support | Covers plugin enablement defaults and `.dashboard/config.json` persistence. |
@@ -245,7 +245,7 @@ The system SHALL preserve Dashboard's local-first safety model while the chat fe
 | R5-S3 | `apps/server/src/http.test.ts` - `DASH-011 R5-S3 requires opened-root authority before starting a Pi prompt`; `DASH-011 R5-S3 rejects stale-root prompts and binds later context to the active root` | Missing authority and stale two-root same-path prompts fail before the agent runs or note bodies are returned; an accepted later prompt binds selected-note context to the captured active root. | Passing |
 | R5-S4 | `tests/e2e/dashboard-fixture.spec.ts` - `shows saved-file context for unsaved drafts in Pi chat` | Pi chat discloses that saved file context is used and unsaved draft edits are not sent. | Passing |
 | R5-S5 | `apps/server/src/http.test.ts` - `DASH-011 R5-S5 exposes an opt-in Pi SDK agent status without prompting a provider` | Live Pi SDK mode is opt-in and reports the no-raw-tool policy without making a model call. | Passing |
-| R1-S3, R2-S2, R2-S3, R3-S2, R5-S2 | `apps/web/src/App.stories.tsx` - `NoSelection`, `PiUnavailable`, `PiStreaming`, `MobileContextDrawer`, `MobileContextNoSelection`, `MobilePiUnavailable`, and `MobilePiStreaming` | Production UI shows selected/no-selected context, concise provider unavailability, and a visible streaming/Abort lifecycle in both desktop and mobile Context presentation. | Passing via `pnpm test:storybook` |
+| R1-S3, R2-S1, R2-S2, R2-S3, R3-S1, R3-S2, R5-S2 | `apps/web/src/App.stories.tsx` - `NoSelection`, `PiReady`, `PiUnavailable`, `PiStreaming`, `PiFailure`, `MobileContextDrawer`, `MobileContextNoSelection`, `MobilePiUnavailable`, and `MobilePiStreaming` | Production UI keeps the editor primary while showing selected/no-selected context, ready prompt state, concise provider unavailability, visible streaming/Abort lifecycle, and a failed prompt that retains the draft and returns controls to a retryable state. | Passing via `pnpm test:storybook` |
 | R1-R5 | `pnpm --filter @dashboard/server typecheck`; `pnpm --filter @dashboard/web typecheck` | Server and web implementation types compile across plugin imports, route contracts, and UI state. | Passing |
 
 #### Verification Gaps
