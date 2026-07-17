@@ -6,9 +6,9 @@ status: in_review
 ## Resume Here
 
 - Last completed action: escaped table pipes visually render without their escape backslash while exact Source, active-row, accessibility, canonical-file, and autosave evidence remains escaped and green
-- Next action: commit the scoped remediation, record the commit hash, then repeat owner confirmation and fresh independent `/sdd-review`
-- Active branch/ref: `change/browser-history-note-navigation` from `develop`; escaped-pipe remediation is a verified commit candidate
-- Expected dirty files: scoped implementation, Storybook/E2E, Change/Epic, supporting docs, and changelog files listed in the implementation ledger
+- Next action: repeat owner confirmation at the running fixture URL, then invoke fresh independent `/sdd-review`
+- Active branch/ref: `change/browser-history-note-navigation` from `develop` at escaped-pipe remediation commit `8e76d90`
+- Expected dirty files: `tasks.md` only for this post-commit evidence/hash reconciliation
 - Known blockers: no implementation blocker; owner confirmation and fresh independent review remain pending
 
 ## Task Checklist
@@ -160,7 +160,7 @@ status: in_review
 | 2026-07-17 | Source-backed table remediation | main orchestrator with component and parser guidance | `MarkdownEditor.tsx`, `markdownPresentation.ts`, styles, focused/component/E2E tests | Moved grid ownership out of `.cm-line`, added bounded wikilink-aware logical cells including empty cells, retained exact source/caret reveal, and made wide final columns reachable inside the editor | `defdc44` |
 | 2026-07-17 | Fresh remediation self-check | three independent read-only code/security, coverage, and artifact/docs passes | stale widget positions, empty cells, row budgets, accessibility tree, mobile/final-column geometry, Change/Epic truth | Included absolute positions in widget equality, retained empty-cell targets, applied the row cap after wikilinks, exposed one named accessibility group per row, and strengthened browser evidence | `defdc44` |
 | 2026-07-17 | Compact table rhythm remediation | owner screenshot plus production Playwright measurement/probe | table CSS, Storybook/E2E geometry, design/testing guidance | Replaced block-grid line boxes with `inline-grid`, reduced short tables from 640px to fixed 8rem tracks, and retained wide-table editor-local overflow | `58fb772` |
-| 2026-07-17 | Escaped table-pipe presentation defect | main orchestrator with `sdd-apply`, `tdd`, and production Playwright evidence | table row widget, Storybook/E2E assertions, DASH-E001 and supporting docs | Rendered hides the escape backslash only for escaped table pipes while exact Source, active-row, accessibility, and canonical file source remain unchanged | commit pending |
+| 2026-07-17 | Escaped table-pipe presentation defect | main orchestrator with `sdd-apply`, `tdd`, and production Playwright evidence | table row widget, Storybook/E2E assertions, DASH-E001 and supporting docs | Rendered hides the escape backslash only for escaped table pipes while exact Source, active-row, accessibility, and canonical file source remain unchanged | `8e76d90` |
 
 ## Verification Ledger
 
@@ -197,6 +197,7 @@ status: in_review
 | 2026-07-17 | table fixture Playwright plus live-server probe | deterministic E2E and browser visual evidence | Line 8 visually reads `one | two`, retains a blank middle cell and `7`, keeps exact escaped row/accessibility/canonical source, and issues no read-only write | passing; focused fixture test, 50 read-only journeys, live probe, and inspected screenshot |
 | 2026-07-17 | `DASHBOARD_READONLY=false` exact-table autosave tracer | deterministic write E2E | The presentation-only unescape does not alter the exact versioned table source saved through the writable lifecycle | passing; initial direct run without the required write profile stayed read-only as expected, then the documented write-profile rerun passed |
 | 2026-07-17 | `pnpm test` / `pnpm typecheck` / `pnpm build` | broad regression gates | Unit/integration behavior, TypeScript, and the production bundle remain coherent after the escaped-pipe fix | passing; 181 tests, typecheck, and production build |
+| 2026-07-17 | final scoped `sdd validate` after escaped-pipe reconciliation | deterministic artifact validation | Active Change and affected Epic remain structurally coherent; all touched table evidence rows use concrete repository-relative paths | passing with 0 errors; 9 intentional legacy Story-ID warnings plus 28 pre-existing generic/missing evidence-path warnings outside the touched table rows |
 
 ## Manual Feedback
 
@@ -239,7 +240,7 @@ status: in_review
 
 - Change status: active `in_review`; escaped-pipe remediation is green and awaiting owner confirmation plus fresh independent review
 - Epic files updated: browser-history truth is current; `DASH-004 R3-S7` through `R3-S11` record implemented table behavior and evidence
-- Story labels/references and Requirement/Scenario IDs current: existing IDs are stable; five genuinely new table Scenarios are implemented under existing `DASH-004 R3`; 9 legacy Story-ID warnings remain intentional compatibility evidence
+- Story labels/references and Requirement/Scenario IDs current: existing IDs are stable; five table Scenarios are implemented under existing `DASH-004 R3`; scoped validation has 0 errors, 9 intentional legacy-ID warnings, and 28 pre-existing evidence-path warnings outside the touched table rows
 - Implemented By maps current: yes for history and tables
 - Scenario-mapped Verified By maps current: yes; table evidence now includes visible-cell geometry, accessibility-tree source, stale-offset/empty-cell activation, and editor-local final-column reachability
 - Superseded earlier Epic truth reconciled: yes
@@ -250,7 +251,7 @@ status: in_review
 - `review.md` findings resolved: not applicable
 - Planning updates resolved: yes; this is an in-scope defect under existing table Scenarios, not a new product decision
 - Manual UI confirmation status: pending user
-- PR / merge state: current local branch is `change/browser-history-note-navigation` from `develop`; browser-history implementation is `baa9a48`, table expansion is `d53ada2`, table-layout remediation is `defdc44`, and escaped-pipe remediation is commit pending; no PR, merge, close, or push
+- PR / merge state: current local branch is `change/browser-history-note-navigation` from `develop`; browser-history implementation is `baa9a48`, table expansion is `d53ada2`, table-layout remediation is `defdc44`, and escaped-pipe remediation is `8e76d90`; no PR, merge, close, or push
 - Deferred scope accepted: recorded in proposal/design
 - Change moved to `docs/changes/closed/`: no
 
