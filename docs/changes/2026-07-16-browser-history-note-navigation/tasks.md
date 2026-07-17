@@ -7,8 +7,8 @@ status: in_review
 
 - Last completed action: the source-backed row-widget remediation, wikilink-aware cell segmentation, fresh self-check fixes, 50 read-only plus 22 write E2E journeys, and inspected desktop/mobile Playwright screenshots are green
 - Next action: commit the scoped remediation, keep the fixture dev server running, and request the repeat owner walkthrough plus fresh independent `/sdd-review`
-- Active branch/ref: `change/browser-history-note-navigation` from `develop` at pre-remediation `75f4d713e906`; remediation commit pending
-- Expected dirty files: table presentation/parser/tests, Storybook/E2E evidence, architecture/testing/style guidance, active Change artifacts, and `DASH-E001` evidence
+- Active branch/ref: `change/browser-history-note-navigation` from `develop` at remediation commit `defdc44`
+- Expected dirty files: `tasks.md` only for the post-commit evidence reference; implementation commit is clean and scoped
 - Known blockers: no implementation blocker; owner confirmation and fresh independent review remain pending
 
 ## Task Checklist
@@ -148,10 +148,10 @@ status: in_review
 | 2026-07-17 | Parser-backed table implementation | main orchestrator with delegated parser/component and E2E slices | shared parser configuration, presentation ranges/widgets/styles, fixture Markdown, Storybook and Playwright | Implemented aligned source-preserving GFM tables, exact active-row reveal, literal over-budget fallback, background-parser refresh, and editor-local responsive overflow | `d53ada2` |
 | 2026-07-17 | Public and product documentation | main orchestrator with delegated artifact/docs slice | README, architecture, testing, style guide, changelog, active Change, `DASH-E001/DASH-004` | Reconciled user-facing support, concrete table metrics, scenario evidence, and remaining owner-manual gap | `d53ada2` |
 | 2026-07-17 | Fresh self-check remediation | three independent read-only code/security, coverage, and artifact/docs passes | pathological parser limits, decoration budget, table parser lifecycle, container/plugin proof, Storybook source/accessibility, artifacts | Resolved the complete safe finding set and reran affected plus broad regression gates | `d53ada2` |
-| 2026-07-17 | Owner-reported table visual defect | owner manual review plus Playwright diagnosis | live `Table-Fixtures.md` Rendered page, DOM, bounding boxes, screenshots, existing table assertions | Confirmed rows 94-127px tall, a 1536px table inside the 800px editor, cells auto-placed on separate rows, alias-pipe cell loss, and overlapping line numbers; returned Change to `in_progress` | remediation commit pending |
-| 2026-07-17 | Table geometry and alias RED | main orchestrator with `tdd` guidance | parser projection, Storybook, production Playwright | Reproduced the alias split in a focused test and the 127px row in production E2E before implementation | remediation commit pending |
-| 2026-07-17 | Source-backed table remediation | main orchestrator with component and parser guidance | `MarkdownEditor.tsx`, `markdownPresentation.ts`, styles, focused/component/E2E tests | Moved grid ownership out of `.cm-line`, added bounded wikilink-aware logical cells including empty cells, retained exact source/caret reveal, and made wide final columns reachable inside the editor | remediation commit pending |
-| 2026-07-17 | Fresh remediation self-check | three independent read-only code/security, coverage, and artifact/docs passes | stale widget positions, empty cells, row budgets, accessibility tree, mobile/final-column geometry, Change/Epic truth | Included absolute positions in widget equality, retained empty-cell targets, applied the row cap after wikilinks, exposed one named accessibility group per row, and strengthened browser evidence | remediation commit pending |
+| 2026-07-17 | Owner-reported table visual defect | owner manual review plus Playwright diagnosis | live `Table-Fixtures.md` Rendered page, DOM, bounding boxes, screenshots, existing table assertions | Confirmed rows 94-127px tall, a 1536px table inside the 800px editor, cells auto-placed on separate rows, alias-pipe cell loss, and overlapping line numbers; returned Change to `in_progress` | `defdc44` |
+| 2026-07-17 | Table geometry and alias RED | main orchestrator with `tdd` guidance | parser projection, Storybook, production Playwright | Reproduced the alias split in a focused test and the 127px row in production E2E before implementation | `defdc44` |
+| 2026-07-17 | Source-backed table remediation | main orchestrator with component and parser guidance | `MarkdownEditor.tsx`, `markdownPresentation.ts`, styles, focused/component/E2E tests | Moved grid ownership out of `.cm-line`, added bounded wikilink-aware logical cells including empty cells, retained exact source/caret reveal, and made wide final columns reachable inside the editor | `defdc44` |
+| 2026-07-17 | Fresh remediation self-check | three independent read-only code/security, coverage, and artifact/docs passes | stale widget positions, empty cells, row budgets, accessibility tree, mobile/final-column geometry, Change/Epic truth | Included absolute positions in widget equality, retained empty-cell targets, applied the row cap after wikilinks, exposed one named accessibility group per row, and strengthened browser evidence | `defdc44` |
 
 ## Verification Ledger
 
@@ -233,7 +233,7 @@ status: in_review
 - `review.md` findings resolved: not applicable
 - Planning updates resolved: yes; this is an in-scope defect under existing table Scenarios, not a new product decision
 - Manual UI confirmation status: pending user
-- PR / merge state: current `HEAD` on local `change/browser-history-note-navigation` from `develop`; browser-history implementation is `baa9a48`, table expansion is `d53ada2`, and the only later commit is evidence/status reconciliation; no PR, merge, close, or push
+- PR / merge state: current local branch is `change/browser-history-note-navigation` from `develop`; browser-history implementation is `baa9a48`, table expansion is `d53ada2`, and table-layout remediation is `defdc44`; no PR, merge, close, or push
 - Deferred scope accepted: recorded in proposal/design
 - Change moved to `docs/changes/closed/`: no
 
