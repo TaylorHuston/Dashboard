@@ -7,7 +7,7 @@ status: in_review
 
 - Last completed action: implemented the bounded app-owned control layer, expanded integrated Storybook state coverage, passed all broad and browser gates, ran a fresh matched comparison, and fixed the comparison-discovered intermediate error-banner overlap.
 - Next action: run fresh independent `/sdd-review`, then obtain Taylor's manual UI confirmation before any close or merge workflow.
-- Active branch/ref: `change/ui-foundations-alignment` from planning commit `8fb3be2`; implementation is complete and the Change is `in_review`.
+- Active branch/ref: `change/ui-foundations-alignment` at implementation commit `13b0524`; implementation is complete and the Change is `in_review`.
 - Expected dirty files: none after the implementation and ledger commits.
 - Known blockers: none. The former promotion blockers are resolved.
 
@@ -92,8 +92,8 @@ status: in_review
 | 2026-07-17 | `DASH-E001/DASH-012 R5-S1` Button tracer | delegated implementation with `building-components` and `tdd`; orchestrator diff review | `components/Button`, `Controls.stories.tsx`, title Rename/Cancel, editor Retry/Reload | RED proved the missing app-owned module; GREEN added a native semantic Button and migrated four consumers without moving state authority. | `6de7b9c` |
 | 2026-07-17 | `DASH-E001/DASH-012 R5-S1` IconButton tracer | delegated implementation with `building-components` and `tdd`; orchestrator diff review | `components/IconButton`, `Controls.stories.tsx`, Settings gears, dialog close actions, Pi Send | RED proved the missing module; GREEN added mandatory labels, default non-submit behavior, focus-return refs, and exact toolbar/touch geometry while specialized pane controls stayed app-owned. | `fb214ba` |
 | 2026-07-17 | `DASH-012 R5-S2/R5-S4`, `DASH-009`, and `DASH-011` Storybook state evidence | delegated Storybook-only implementation with `building-components`, `tdd`, and existing fixture seams | `App.stories.tsx`, `storyFixtures.ts` | Added deterministic search-loading, Pi-ready/failure, and both 900px intermediate overlay states without changing production behavior or the five comparison IDs. | `fa8cf34` |
-| 2026-07-17 | `DASH-012 R5-S1/R5-S3` field and ordinary-action completion | orchestrator after bounded delegated RED; `building-components` and `tdd` | TextField/Textarea, remaining ordinary actions, search/Pi announcements, empty-YAML story | GREEN completed app-owned fields and ordinary semantic actions, preserved specialized controls, and repaired concrete loading/failure announcement gaps. | commit pending |
-| 2026-07-17 | `DASH-012 R5-S2/R5-S4` matched comparison remediation | orchestrator visual inspection; `before-and-after` comparison workflow | `comparison/Workbench.stories.tsx`, service error alert, responsive inset | Fresh capture exposed one clipped intermediate error banner; RED failed on the missing alert contract, GREEN added the semantic alert and 60px trigger-safe inset, and recapture confirmed the repair. | commit pending |
+| 2026-07-17 | `DASH-012 R5-S1/R5-S3` field and ordinary-action completion | orchestrator after bounded delegated RED; `building-components` and `tdd` | TextField/Textarea, remaining ordinary actions, search/Pi announcements, empty-YAML story | GREEN completed app-owned fields and ordinary semantic actions, preserved specialized controls, and repaired concrete loading/failure announcement gaps. | `13b0524` |
+| 2026-07-17 | `DASH-012 R5-S2/R5-S4` matched comparison remediation | orchestrator visual inspection; `before-and-after` comparison workflow | `comparison/Workbench.stories.tsx`, service error alert, responsive inset | Fresh capture exposed one clipped intermediate error banner; RED failed on the missing alert contract, GREEN added the semantic alert and 60px trigger-safe inset, and recapture confirmed the repair. | `13b0524` |
 
 ## Verification Ledger
 
