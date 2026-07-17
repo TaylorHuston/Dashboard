@@ -1621,6 +1621,8 @@ test.describe("Dashboard fixture vault", () => {
     const emptyBody = page.locator(".cm-readable-table-row").filter({ hasText: "one \\| two" });
     const emptyCells = emptyBody.locator(".cm-readable-table-cell");
     await expect(emptyCells).toHaveCount(3);
+    await expect(emptyCells.nth(0)).toHaveText("one | two");
+    await expect(emptyBody).toHaveAttribute("aria-label", "| one \\| two |  | 7 |");
     await expect(emptyCells.nth(1)).toHaveText("");
     expect((await emptyCells.nth(1).boundingBox())?.width).toBeGreaterThan(0);
     await emptyCells.nth(1).click();

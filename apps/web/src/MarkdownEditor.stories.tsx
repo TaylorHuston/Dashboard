@@ -218,6 +218,7 @@ export const RenderedTables: Story = {
     const bodyCells = Array.from(rows[1].querySelectorAll<HTMLElement>(".cm-readable-table-cell"));
     const bodyBoxes = bodyCells.map((cell) => cell.getBoundingClientRect());
     await expect(bodyBoxes).toHaveLength(3);
+    await expect(bodyCells[0]).toHaveTextContent(/^Alpha \| Beta$/);
     await expect(bodyBoxes.every((box, index) => Math.abs(box.left - headerBoxes[index].left) <= 1))
       .toBe(true);
     await expect(rendered.querySelector(".cm-readable-strong")).toHaveTextContent("Ready");

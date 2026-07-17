@@ -231,7 +231,9 @@ function appendReadableTableCellContent(
       continue;
     }
 
-    const text = model.range.source.slice(from - model.range.from, to - model.range.from);
+    const text = visuallyUnescapeTablePipes(
+      model.range.source.slice(from - model.range.from, to - model.range.from),
+    );
     const classes = model.inline.flatMap((range) => {
       if (range.from > from || range.to < to || range.kind === "syntax" || range.kind === "wikilink") {
         return [];
@@ -247,6 +249,32 @@ function appendReadableTableCellContent(
       cell.append(span);
     }
   }
+}
+
+function visuallyUnescapeTablePipes(source: string): string {
+  let result = "";
+
+  for (let index = 0; index < source.length;) {
+    if (source[index] !== "\\") {
+      result += source[index];
+      index += 1;
+      continue;
+    }
+
+    const slashFrom = index;
+    while (source[index] === "\\") index += 1;
+    const slashCount = index - slashFrom;
+    if (source[index] === "|" && slashCount % 2 === 1) {
+      result += "\\".repeat(slashCount - 1);
+      result += "|";
+      index += 1;
+      continue;
+    }
+
+    result += "\\".repeat(slashCount);
+  }
+
+  return result;
 }
 
 class ReadableTableRowWidget extends WidgetType {

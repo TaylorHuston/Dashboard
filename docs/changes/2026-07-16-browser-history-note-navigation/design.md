@@ -92,7 +92,7 @@ The system SHALL keep the selected Markdown note represented by an encoded vault
 
 - Add `R3-S7`: in Source, valid and invalid table syntax remains exact literal Markdown; in Rendered, a valid GFM pipe table away from the active line or selection presents its header and body rows as a consistent aligned grid using delimiter-declared left, center, and right alignment.
 - Add `R3-S8`: when the caret or any selection intersects a table row, that whole logical row reveals its exact source including pipes, escapes, emphasis markers, and delimiter/alignment syntax; switching modes, selecting the document, editing, autosaving, reloading, or resolving a conflict never creates a second representation or changes the canonical draft.
-- Add `R3-S9`: escaped pipes, empty cells, supported inline Markdown, omitted trailing cells, and parser-valid container tables retain parser-owned column placement; malformed/incomplete/column-invalid tables and unsupported table-like/plugin syntax remain literal and editable.
+- Add `R3-S9`: escaped pipes read visually as literal pipes while their escape source remains exact, and escaped pipes, empty cells, supported inline Markdown, omitted trailing cells, and parser-valid container tables retain parser-owned column placement; malformed/incomplete/column-invalid tables and unsupported table-like/plugin syntax remain literal and editable.
 - Add `R3-S10`: table projection remains bounded to visible parser-backed ranges and refreshes as the background parser advances; long tables become readable as parsed, and wide tables scroll within the editor without causing page-level horizontal overflow or changing Dashboard's centered approximately 800px measure.
 - Add `R3-S11`: Rendered table presentation preserves the editor's accessible exact-source contract and visible caret/focus behavior in writable and read-only desktop, intermediate-overlay, and mobile layouts.
 
@@ -102,7 +102,7 @@ History is implemented by `apps/web/src/browserHistory.ts` for URL resolution an
 
 #### Verified By
 
-History remains verified by `apps/web/src/browserHistory.test.ts` and `tests/e2e/dashboard-fixture.spec.ts`. Table evidence includes 21 focused parser/source-range tests plus two editor-lifecycle tests, the `RenderedTables` and `RenderedTableNarrowOverflow` production-component Storybook interactions within the 34-test accessibility suite, 50 read-only Playwright journeys, and 22 write-enabled journeys covering presentation, exact source/reveal, fallback, background parsing, autosave continuity, and responsive overflow.
+History remains verified by `apps/web/src/browserHistory.test.ts` and `tests/e2e/dashboard-fixture.spec.ts`. Table evidence includes 21 focused parser/source-range tests plus two editor-lifecycle tests, the `RenderedTables` and `RenderedTableNarrowOverflow` production-component Storybook interactions within the 34-test accessibility suite, and disposable-fixture Playwright covering presentation, escaped-pipe visual text with exact source retained, active-row reveal, fallback, background parsing, autosave continuity, and responsive overflow.
 
 #### Verification Gaps
 

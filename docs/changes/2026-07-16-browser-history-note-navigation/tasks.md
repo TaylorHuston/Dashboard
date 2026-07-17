@@ -5,10 +5,10 @@ status: in_review
 
 ## Resume Here
 
-- Last completed action: compact `inline-grid` rows and fixed `8rem` tracks pass 34 Storybook interactions, 50 read-only plus 22 write E2E journeys, broad gates, and inspected desktop/mobile Playwright screenshots
-- Next action: commit the compact rhythm remediation and request the repeat owner walkthrough plus fresh independent `/sdd-review`
-- Active branch/ref: `change/browser-history-note-navigation` from `develop` at compact-rhythm commit `58fb772`
-- Expected dirty files: `tasks.md` only for this post-commit evidence reference; implementation commit is clean and scoped
+- Last completed action: escaped table pipes visually render without their escape backslash while exact Source, active-row, accessibility, canonical-file, and autosave evidence remains escaped and green
+- Next action: commit the scoped remediation, record the commit hash, then repeat owner confirmation and fresh independent `/sdd-review`
+- Active branch/ref: `change/browser-history-note-navigation` from `develop`; escaped-pipe remediation is a verified commit candidate
+- Expected dirty files: scoped implementation, Storybook/E2E, Change/Epic, supporting docs, and changelog files listed in the implementation ledger
 - Known blockers: no implementation blocker; owner confirmation and fresh independent review remain pending
 
 ## Task Checklist
@@ -160,6 +160,7 @@ status: in_review
 | 2026-07-17 | Source-backed table remediation | main orchestrator with component and parser guidance | `MarkdownEditor.tsx`, `markdownPresentation.ts`, styles, focused/component/E2E tests | Moved grid ownership out of `.cm-line`, added bounded wikilink-aware logical cells including empty cells, retained exact source/caret reveal, and made wide final columns reachable inside the editor | `defdc44` |
 | 2026-07-17 | Fresh remediation self-check | three independent read-only code/security, coverage, and artifact/docs passes | stale widget positions, empty cells, row budgets, accessibility tree, mobile/final-column geometry, Change/Epic truth | Included absolute positions in widget equality, retained empty-cell targets, applied the row cap after wikilinks, exposed one named accessibility group per row, and strengthened browser evidence | `defdc44` |
 | 2026-07-17 | Compact table rhythm remediation | owner screenshot plus production Playwright measurement/probe | table CSS, Storybook/E2E geometry, design/testing guidance | Replaced block-grid line boxes with `inline-grid`, reduced short tables from 640px to fixed 8rem tracks, and retained wide-table editor-local overflow | `58fb772` |
+| 2026-07-17 | Escaped table-pipe presentation defect | main orchestrator with `sdd-apply`, `tdd`, and production Playwright evidence | table row widget, Storybook/E2E assertions, DASH-E001 and supporting docs | Rendered hides the escape backslash only for escaped table pipes while exact Source, active-row, accessibility, and canonical file source remain unchanged | commit pending |
 
 ## Verification Ledger
 
@@ -192,6 +193,10 @@ status: in_review
 | 2026-07-17 | final scoped `sdd validate` after table remediation | deterministic artifact validation | Active Change, affected Epic evidence, and repository references are coherent for review | passing; 0 errors, 9 intentional legacy Story-ID warnings |
 | 2026-07-17 | compact-rhythm Playwright geometry and inspected screenshots | production browser and visual evidence | Three-column rows are 384px, two-column rows are 256px, visual rows and CodeMirror lines share the same ~32px height with zero inter-row gap, and page overflow remains absent | passing at 1440x900 and 390x844; screenshots inspected |
 | 2026-07-17 | compact-rhythm final gate union | focused, broad, component, and disposable-fixture evidence | Table rhythm changed without regressing source reveal, accessibility, responsive overflow, history, autosave, or write protections | passing; 181 tests, 34 Storybook interactions, 50 read-only E2E, 22 write E2E, typecheck, production build, Storybook build, and diff check |
+| 2026-07-17 | escaped-pipe Storybook RED then GREEN | TDD production-component evidence | The first table cell must visually read `Alpha | Beta` while the exact row source remains `Alpha \| Beta` | RED reproduced the visible backslash; GREEN passes all 34 Storybook interactions |
+| 2026-07-17 | table fixture Playwright plus live-server probe | deterministic E2E and browser visual evidence | Line 8 visually reads `one | two`, retains a blank middle cell and `7`, keeps exact escaped row/accessibility/canonical source, and issues no read-only write | passing; focused fixture test, 50 read-only journeys, live probe, and inspected screenshot |
+| 2026-07-17 | `DASHBOARD_READONLY=false` exact-table autosave tracer | deterministic write E2E | The presentation-only unescape does not alter the exact versioned table source saved through the writable lifecycle | passing; initial direct run without the required write profile stayed read-only as expected, then the documented write-profile rerun passed |
+| 2026-07-17 | `pnpm test` / `pnpm typecheck` / `pnpm build` | broad regression gates | Unit/integration behavior, TypeScript, and the production bundle remain coherent after the escaped-pipe fix | passing; 181 tests, typecheck, and production build |
 
 ## Manual Feedback
 
@@ -201,6 +206,7 @@ status: in_review
 | 2026-07-17 | Rendered does not properly present Markdown tables | approved scope expansion | Replanned and implemented existing `DASH-004 R3` with parser-backed valid GFM tables, exact active-row source reveal, literal fallback, bounded parsing, accessibility, and editor-local overflow | implemented; owner confirmation pending |
 | 2026-07-17 | Rendered tables do not look right at all; confirm with Playwright | defect plus verification gap | Playwright reproduced the defect; the implementation now uses source-backed row widgets and fresh geometry/accessibility assertions, and new desktop/mobile screenshots have been inspected | remediated; repeat owner walkthrough pending |
 | 2026-07-17 | Table rows and columns still have unnecessary spacing | visual defect | Production geometry found ~32px visual rows inside ~83px CodeMirror line boxes plus a forced 640px short-table width; implemented `inline-grid` rows with fixed `8rem` tracks and inspected fresh desktop/mobile results | remediated; repeat owner walkthrough pending |
+| 2026-07-17 | Line 8 correctly represents a blank middle cell, but Rendered still shows the escape backslash in `one \| two` | defect | Added Rendered-cell regression and production fixture evidence proving visual `one | two` while row accessibility, Source/active-row reveal, autosave, and canonical fixture retain `one \| two` | remediated; owner walkthrough pending |
 
 ## Planning Updates
 
@@ -218,7 +224,7 @@ status: in_review
 
 ## Manual UI Confirmation
 
-- Status: pending user; remediation is ready and the previously rejected table walkthrough must now be repeated
+- Status: pending user; compact rhythm and escaped-pipe presentation are ready for the repeat table walkthrough
 - App URL / route: `http://127.0.0.1:5175/?note=Table-Fixtures.md`
 - Required setup or test data: running writable disposable fixture vault at `/tmp/dashboard-review-vault.sjZ6U5` so draft guards and rename can be exercised safely; no user-vault test data is used
 - Steps for the user: open notes from tree, search, and wikilink; use Back then Forward; reload the current URL; block a dirty transition and choose Keep Editing then Discard; rename a note; switch roots; repeat one navigation from intermediate/mobile Files UI; then compare representative valid, malformed, long, and wide tables with Coordinator in Rendered and Source, activate different rows, and finally move Back beyond Dashboard-owned entries.
@@ -227,11 +233,11 @@ status: in_review
 
 ## Blockers / Open Questions
 
-- No implementation blocker. Owner confirmation of the compact table rhythm and fresh independent `/sdd-review` remain pending.
+- No implementation blocker. Owner confirmation of the compact table rhythm and escaped-pipe presentation plus fresh independent `/sdd-review` remain pending.
 
 ## Closeout
 
-- Change status: active `in_review`; browser history and compact Rendered tables are broadly green and awaiting repeat owner confirmation plus fresh independent review
+- Change status: active `in_review`; escaped-pipe remediation is green and awaiting owner confirmation plus fresh independent review
 - Epic files updated: browser-history truth is current; `DASH-004 R3-S7` through `R3-S11` record implemented table behavior and evidence
 - Story labels/references and Requirement/Scenario IDs current: existing IDs are stable; five genuinely new table Scenarios are implemented under existing `DASH-004 R3`; 9 legacy Story-ID warnings remain intentional compatibility evidence
 - Implemented By maps current: yes for history and tables
@@ -244,7 +250,7 @@ status: in_review
 - `review.md` findings resolved: not applicable
 - Planning updates resolved: yes; this is an in-scope defect under existing table Scenarios, not a new product decision
 - Manual UI confirmation status: pending user
-- PR / merge state: current local branch is `change/browser-history-note-navigation` from `develop`; browser-history implementation is `baa9a48`, table expansion is `d53ada2`, and table-layout remediation is `defdc44`; no PR, merge, close, or push
+- PR / merge state: current local branch is `change/browser-history-note-navigation` from `develop`; browser-history implementation is `baa9a48`, table expansion is `d53ada2`, table-layout remediation is `defdc44`, and escaped-pipe remediation is commit pending; no PR, merge, close, or push
 - Deferred scope accepted: recorded in proposal/design
 - Change moved to `docs/changes/closed/`: no
 
