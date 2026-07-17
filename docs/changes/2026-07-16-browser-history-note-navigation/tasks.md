@@ -1,14 +1,14 @@
 ---
-status: in_review
+status: in_progress
 ---
-# Tasks: Browser History Note Navigation
+# Tasks: Browser History Note Navigation And Rendered Tables
 
 ## Resume Here
 
-- Last completed action: Implementation, fresh self-check remediation, Epic evidence reconciliation, and broad automated gates passed
-- Next action: owner manual confirmation on the running app, then `/sdd-review`
+- Last completed action: parser-backed Rendered tables, exact-source reveal, bounded fallback, responsive overflow, documentation, and broad automated verification are complete
+- Next action: fresh delegated self-check reconciliation, commit, fixture-backed owner walkthrough, then independent `/sdd-review`
 - Active branch/ref: `change/browser-history-note-navigation` from `develop` at `b361d0fd60044b1fa6deb9242bc07c4b1fd87b31`
-- Expected dirty files: none after the scoped implementation commit; manual/review evidence may update Change and Epic artifacts later
+- Expected dirty files: scoped Change/Epic/public documentation, editor/parser/styles, focused tests, Storybook/E2E fixtures, and dependency metadata listed in the implementation ledger
 - Known blockers: none
 
 ## Task Checklist
@@ -85,6 +85,46 @@ status: in_review
 - [ ] 8.4 Confirm artifacts, Epic truth, review commit, release communication, branch state, manual status, and deferred scope agree.
 - [ ] 8.5 Merge/close/push only after the app policy and explicit user authorization allow those mutations.
 
+### 9. Table Scope Reconciliation And RED Evidence
+
+- [x] 9.1 Reconcile `DASH-E001/DASH-004 R3` with new stable Scenarios `R3-S7` through `R3-S11` for valid GFM tables, Source parity, active-row reveal, literal fallback, bounded/background parsing, responsive overflow, and accessibility/read-only behavior before production code changes.
+- [x] 9.2 Add a direct `@lezer/markdown` dependency and define one Dashboard Markdown parser-extension configuration shared by the production editor and focused tests.
+- [x] 9.3 Add a failing desired-behavior parser-range test using the shared GFM `Table` parser state: parsing succeeds but `markdownPresentation.ts` initially emits no row/cell/alignment ranges; retain exact-source unchanged as a simultaneous passing invariant.
+- [x] 9.4 Characterize pre-implementation Rendered behavior with failing valid/malformed and wide Storybook evidence; add the long-table fixture and proof during the implementation slice rather than mislabeling it as RED evidence.
+
+### 10. Parser-Backed Table Presentation
+
+- [x] 10.1 Enable Lezer's GFM `Table` extension in the persistent CodeMirror instance without changing Rendered default, sourceIdentity, history, selection, focus, scroll, dirty/error state, autosave, or parent-owned commands.
+- [x] 10.2 Extend `markdownPresentation.ts` with parser-owned table row, cell, syntax, and delimiter ranges plus cached delimiter alignment metadata; preserve exact source slices and visible-range bounds.
+- [x] 10.3 Project header/body rows on consistent grid tracks, declared left/center/right cell alignment, supported inline Markdown, hidden accessible pipe/delimiter syntax, and restrained borderless table styling in `MarkdownEditor.tsx` and `styles.css`.
+- [x] 10.4 Reveal the entire exact source row whenever the caret or selection intersects it, including pipes, escapes, inline markers, delimiter/alignment markers, and whole-document selection.
+- [x] 10.5 Keep malformed, incomplete, column-invalid, plugin-owned, unsupported, and over-budget table-like syntax literal; enforce explicit per-row source-length, column-count, and decoration-count budgets and do not guess tables from pipe-character regular expressions.
+- [x] 10.6 Preserve background-parser advancement refresh and ensure long-table projection remains bounded to visible line intervals while late-parsed visible rows become readable.
+- [x] 10.7 Keep wide-table overflow inside the CodeMirror scroller at the existing approximately 800px measure with no page/workbench horizontal overflow across desktop, intermediate, and mobile layouts.
+
+### 11. Focused And Component Table Verification
+
+- [x] 11.1 Cover leading/trailing pipes, alignment markers, escaped-pipe backslash parity, empty/interior cells, supported inline Markdown and wikilinks, short/excess rows, parser-valid blockquote/list containers, malformed delimiters, over-budget literal fallback, exact slices, active rows/selections, and visible-range bounds in focused tests.
+- [x] 11.2 Add a production `MarkdownEditor` Storybook interaction for Rendered tables asserting shared grid tracks, declared alignment, inline marks, exact source, Source parity, active-row and whole-selection reveal, visible caret, and zero save requests for presentation-only mode changes.
+- [x] 11.3 Add a narrow Storybook interaction proving editor-local horizontal overflow, stable approximately 800px measure, 44px mode targets where required, accessible source retention, and no document-level overflow.
+- [x] 11.4 Rerun the complete Storybook interaction/accessibility suite and static build, recording any reproducible regression rather than treating a one-off failure as passed.
+
+### 12. Deterministic Browser And Lifecycle Verification
+
+- [x] 12.1 Extend disposable fixture Markdown with representative valid, malformed, long, and wide tables without using the user's real vault as test data.
+- [x] 12.2 In read-only E2E, prove Rendered table presentation, Source parity, active-row reveal, malformed literal fallback, long/background-parsed rows, visible caret, and desktop/intermediate/mobile editor-local overflow.
+- [x] 12.3 In write E2E, edit a table in Rendered, let guarded autosave persist it, switch modes/navigate/reload, and prove the exact Markdown source and versioned lifecycle remain unchanged.
+- [x] 12.4 Retain and rerun browser-history Back/Forward, deep-link, guard/replay, rename, root-switch, wikilink, and responsive journeys to prove the table grammar did not regress the implemented scope.
+
+### 13. Documentation, Broad Verification, And Handoff
+
+- [x] 13.1 Update README, architecture, testing, and style guidance with parser-backed GFM table support and concrete editor-local overflow behavior; add only the user-facing table outcome to `CHANGELOG.md`.
+- [x] 13.2 Replace planned `DASH-004` implementation/verification maps and gaps with actual scenario-mapped evidence while preserving existing DASH-001/002/005/006 browser-history truth.
+- [x] 13.3 Run `pnpm test`, `pnpm typecheck`, `pnpm build`, `pnpm test:storybook`, `pnpm build-storybook`, `pnpm test:e2e`, `pnpm test:e2e:write`, `pnpm audit --prod --audit-level=high`, and `git diff --check`.
+- [x] 13.4 Run scoped `sdd validate dashboard --repo spaces/code/dashboard-spike --change 2026-07-16-browser-history-note-navigation --workspace <workspace-root> --json` and resolve deterministic errors.
+- [ ] 13.5 Keep the fixture-scoped dev server running and request one combined owner walkthrough for history plus representative table rendering/source reveal side by side with Coordinator.
+- [ ] 13.6 Run fresh independent `/sdd-review`; do not merge, close, push, or claim owner acceptance until review and manual confirmation are actually complete.
+
 ## Implementation Ledger
 
 | Date | Slice | Agent / Guidance | Files / Areas | Result | Commit / Ref |
@@ -95,6 +135,10 @@ status: in_review
 | 2026-07-16 | URL/history helper and parent integration | main orchestrator with `tdd` guidance | `browserHistory.ts`, `browserHistory.test.ts`, `App.tsx`, fixture E2E | Added exact URL resolution, minimal owned state, push/replace/de-duplication, guarded pop restore/replay, deep-link initialization, rename replacement, and root-epoch isolation | `baa9a48` |
 | 2026-07-16 | Fresh self-check remediation | three read-only coverage, code/safety, and artifact/docs checks | root-epoch traversal, external-root refresh, Story evidence, Change ledgers | Fixed guarded old-root Back and external same-path rebinding; added deterministic regression E2E; reconciled safe findings | `baa9a48` |
 | 2026-07-16 | Public documentation | main orchestrator | README, architecture, testing, changelog | Documented URL-backed note navigation, framework-free history boundary, deterministic evidence, and user-facing outcome | `baa9a48` |
+| 2026-07-17 | Planning-only table reconciliation | `sdd-change --replan`; Coordinator read-only comparison | proposal/design/tasks only | Classified explicit table request as scope expansion; selected Lezer GFM `Table` nodes in Dashboard's existing bounded source-preserving projection; no application, Epic, or Coordinator files changed | current working tree; uncommitted planning handoff |
+| 2026-07-17 | Apply Discovery and Epic truth | main orchestrator with delegated artifact, TDD, and architecture checks | active Change, `DASH-E001/DASH-004`, current Dashboard/Coordinator editor surfaces | Validation and focused baseline pass; R3-S7 through R3-S11 added before code; defensive per-row budgets and wikilink/table composition added to design after fresh risk review | commit pending |
+| 2026-07-17 | Parser-backed table implementation | main orchestrator with delegated parser/component and E2E slices | shared parser configuration, presentation ranges/widgets/styles, fixture Markdown, Storybook and Playwright | Implemented aligned source-preserving GFM tables, exact active-row reveal, literal over-budget fallback, background-parser refresh, and editor-local responsive overflow | commit pending |
+| 2026-07-17 | Public and product documentation | main orchestrator with delegated artifact/docs slice | README, architecture, testing, style guide, changelog, active Change, `DASH-E001/DASH-004` | Reconciled user-facing support, concrete table metrics, scenario evidence, and remaining owner-manual gap | commit pending |
 
 ## Verification Ledger
 
@@ -109,32 +153,45 @@ status: in_review
 | 2026-07-16 | `pnpm audit --prod --audit-level=high` / `git diff --check` | dependency and patch hygiene | No known production dependency vulnerabilities at the selected threshold and no whitespace errors | passing |
 | 2026-07-16 | focused root-epoch and external-root Playwright | fresh-finding regression evidence | Failed new-root drafts are guarded; external root changes cannot rebind a same-relative path | passing in read-only and write modes |
 | 2026-07-16 | final scoped `sdd validate` | deterministic artifact validation | Active Change, affected Epic, and repository references remain coherent after evidence reconciliation | passing; 0 errors, 9 intentional legacy Story-ID warnings |
+| 2026-07-17 | scoped `sdd validate` after table replan | deterministic artifact validation | Expanded proposal/design/tasks remain coherent with the active Dashboard Change and existing DASH-E001 story inventory | passing; 0 errors, 9 intentional legacy Story-ID warnings |
+| 2026-07-17 | `pnpm --filter @dashboard/web test -- apps/web/src/markdownPresentation.test.ts apps/web/src/markdownEditorLifecycle.test.ts` | focused automated baseline | Existing parser projection and background-parser lifecycle are green before table RED work | passing; 55 tests |
+| 2026-07-17 | desired table parser/source-fidelity and Storybook characterization | TDD RED evidence | GFM parsing existed but no table projection/grid behavior existed before implementation | expected failures: 1 focused parser test and 2 Storybook interactions |
+| 2026-07-17 | focused `markdownPresentation.test.ts` plus `markdownEditorLifecycle.test.ts` | parser/source-fidelity and parser-lifecycle evidence | Valid, container/plugin, malformed, pathological/decorated over-budget, visible-range, and late background-parsed tables preserve exact source and refresh without editor input | passing; 21 parser tests and 2 lifecycle tests |
+| 2026-07-17 | `pnpm test:storybook` / `pnpm build-storybook` | production-component interaction/accessibility evidence | Table alignment, active reveal, Source parity, narrow overflow, focusability, and all existing stories remain coherent | passing; 34 interactions and static build |
+| 2026-07-17 | `pnpm test` / `pnpm typecheck` / `pnpm build` | broad regression gates | All workspaces, TypeScript, and production bundle remain coherent | passing after self-check remediation; 179 tests, typecheck, and build green |
+| 2026-07-17 | `pnpm test:e2e` / `pnpm test:e2e:write` | disposable-fixture browser evidence | Read-only table presentation and responsive overflow plus exact versioned autosave coexist with browser-history and lifecycle protections | passing; 50 read-only and 22 write tests |
+| 2026-07-17 | `pnpm audit --prod --audit-level=high` / `git diff --check` | dependency and patch hygiene | No known production dependency vulnerabilities at the selected threshold and no whitespace errors | passing |
+| 2026-07-17 | final scoped `sdd validate` | deterministic artifact validation | Expanded Change, affected Epic, and repository references remain coherent | passing; 0 errors, 9 intentional legacy Story-ID warnings |
+| 2026-07-17 | fresh delegated self-check and focused remediation reruns | code/security, coverage, artifact/docs | Moved pathological limits ahead of cell work, made decoration caps enforceable, added table-specific parser-lifecycle and container/plugin evidence, and reconciled stale artifact wording | focused tests, Storybook, full read-only E2E, focused write E2E, typecheck, builds, audit, diff check, and SDD validation passing; one benign CodeMirror measure-loop warning remains reproducible only in the pathological 65-column E2E fixture |
 
 ## Manual Feedback
 
 | Date | Feedback | Classification | Action / Artifact Updates | Status |
 |---|---|---|---|---|
 | 2026-07-16 | Browser Back leaves Dashboard instead of opening the previous note; expected Back/Forward behavior likely requires the note's full path in the URL | follow-up change | Implemented URL identity, guarded history, lifecycle reconciliation, and automated verification | implemented; owner confirmation pending |
+| 2026-07-17 | Rendered does not properly present Markdown tables | approved scope expansion | Replanned and implemented existing `DASH-004 R3` with parser-backed valid GFM tables, exact active-row source reveal, literal fallback, bounded parsing, accessibility, and editor-local overflow | implemented; owner confirmation pending |
 
 ## Planning Updates
 
 | Date | Discovery | Classification | Planning Updates | Next Apply Starting Point |
 |---|---|---|---|---|
 | 2026-07-16 | Closed reconciliation correctly deferred browser history as separate navigation scope | follow-up change | Updated existing Story truth; selected and implemented encoded vault-relative query parameter plus native owned history | owner manual confirmation, then `/sdd-review` |
+| 2026-07-17 | User explicitly invoked `--replan` to add proper Markdown table rendering while the active Change awaited owner review | scope expansion | Kept the active Change; added and implemented `DASH-004 R3-S7` through `R3-S11`; selected Coordinator-informed Lezer GFM `Table` projection rather than regex or a second renderer | owner walkthrough, then `/sdd-review` |
 
 ## Design Updates
 
 | Date | Feedback / Discovery | Classification | Reference / Target | Preserve / Change / Non-Goals | Artifact Updates | Next Apply Starting Point |
 |---|---|---|---|---|---|---|
 | 2026-07-16 | Existing visual/interaction conventions already define the workbench and discard dialog | experience refinement | Current Dashboard navigation | Preserved visuals/responsive panes; changed browser URL/history only | design.md, tasks.md, Epic evidence, implementation | owner manual confirmation, then `/sdd-review` |
+| 2026-07-17 | Coordinator already demonstrates source-preserving GFM tables in the same CodeMirror interaction model | approved scope expansion | Coordinator table parser/decorations/Storybook as read-only reference | Preserved Dashboard's Rendered default, 800px measure, typography, lifecycle, YAML/Pi, and panes; added restrained aligned table rows, exact active-row reveal, literal fallback, and editor-local overflow | application, tests, fixtures, public docs, Change, and Epic | owner walkthrough, then `/sdd-review` |
 
 ## Manual UI Confirmation
 
 - Status: pending user
 - App URL / route: `http://127.0.0.1:5175/?note=<encoded-vault-relative-path>`
 - Required setup or test data: the running local vault for representative notes; automated encoding cases use public-safe helper data and disposable Playwright workspaces
-- Steps for the user: open notes from tree, search, and wikilink; use Back then Forward; reload the current URL; block a dirty transition and choose Keep Editing then Discard; rename a note; switch roots; repeat one navigation from intermediate/mobile Files UI; finally move Back beyond Dashboard-owned entries.
-- Expected result: URL and selected source stay aligned; Back/Forward traverse opened notes; reload restores the exact note; draft guards remain authoritative; rename/root changes do not leave stale identities; responsive panes and focus remain coherent; ordinary browser departure remains possible.
+- Steps for the user: open notes from tree, search, and wikilink; use Back then Forward; reload the current URL; block a dirty transition and choose Keep Editing then Discard; rename a note; switch roots; repeat one navigation from intermediate/mobile Files UI; then compare representative valid, malformed, long, and wide tables with Coordinator in Rendered and Source, activate different rows, and finally move Back beyond Dashboard-owned entries.
+- Expected result: URL and selected source stay aligned; Back/Forward traverse opened notes; reload restores the exact note; draft guards remain authoritative; rename/root changes do not leave stale identities; valid tables align readably away from the caret while exact source returns on active rows; malformed syntax stays literal; wide tables scroll only inside the editor; responsive panes and focus remain coherent; ordinary browser departure remains possible.
 - Feedback that would change artifacts: requests for shareable/hosted links, absolute paths, heading/block anchors, cross-vault navigation, mode/pane history, new in-app controls, or a general router require replan.
 
 ## Blockers / Open Questions
@@ -143,24 +200,24 @@ status: in_review
 
 ## Closeout
 
-- Change status: active `in_review`; implementation, fresh self-check remediation, and final automated gates complete; owner confirmation pending
-- Epic files updated: yes; `DASH-001`, `DASH-002`, `DASH-005`, and `DASH-006` map current implementation/evidence
-- Story labels/references and Requirement/Scenario IDs current: yes; 9 legacy Story-ID warnings remain intentional compatibility evidence
-- Implemented By maps current: yes
-- Scenario-mapped Verified By maps current: yes; owner-manual gaps remain explicit
+- Change status: active `in_progress`; browser-history and table implementation/evidence are complete, with final self-check, commit, combined owner confirmation, and independent review pending
+- Epic files updated: browser-history truth is current; `DASH-004 R3-S7` through `R3-S11` record implemented table behavior and evidence
+- Story labels/references and Requirement/Scenario IDs current: existing IDs are stable; five genuinely new table Scenarios are implemented under existing `DASH-004 R3`; 9 legacy Story-ID warnings remain intentional compatibility evidence
+- Implemented By maps current: yes for history and tables
+- Scenario-mapped Verified By maps current: automated history/table evidence is current; owner-manual gaps remain explicit
 - Superseded earlier Epic truth reconciled: yes
 - ADR status: not required
-- Release communication current: yes; README/architecture/testing and user-facing changelog updated
-- `sdd-review` verdict: not run; pending owner confirmation and fresh independent review
+- Release communication current: yes for history and tables
+- `sdd-review` verdict: prior review has not run for the expanded scope; fresh review follows table implementation and combined owner confirmation
 - Review record: none
 - `review.md` findings resolved: not applicable
 - Planning updates resolved: yes
-- Manual UI confirmation status: pending user after implementation
-- PR / merge state: implementation commit `baa9a48` on local `change/browser-history-note-navigation` from `develop`; no PR, merge, close, or push
+- Manual UI confirmation status: pending user
+- PR / merge state: current HEAD `35f4427` on local `change/browser-history-note-navigation` from `develop`; browser-history implementation is `baa9a48`; no PR, merge, close, or push
 - Deferred scope accepted: recorded in proposal/design
 - Change moved to `docs/changes/closed/`: no
 
 ## Promotion And Apply Handoff
 
-- Promotion and implementation completed on 2026-07-16.
-- Current restart point: owner manual confirmation on the running app, then `/sdd-review` on `change/browser-history-note-navigation`.
+- Browser-history implementation completed on 2026-07-16; the approved table expansion was implemented and broadly verified on 2026-07-17 without modifying Coordinator.
+- Exact restart point: complete fresh self-check reconciliation and commits, keep the fixture-backed dev server available for combined owner confirmation, then invoke `/sdd-review`.

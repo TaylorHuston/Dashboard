@@ -1,7 +1,9 @@
 import { markdown } from "@codemirror/lang-markdown";
+import { ensureSyntaxTree, syntaxTreeAvailable } from "@codemirror/language";
 import { EditorSelection, EditorState } from "@codemirror/state";
 import { describe, expect, it } from "vitest";
 import {
+  dashboardMarkdownExtensions,
   readableMarkdownRanges,
   rangeTouchesActiveLine,
 } from "./markdownPresentation.js";
@@ -10,11 +12,178 @@ function stateFor(source: string, anchor = 0, head = anchor) {
   return EditorState.create({
     doc: source,
     selection: EditorSelection.single(anchor, head),
-    extensions: [markdown()],
+    extensions: [markdown({ extensions: dashboardMarkdownExtensions })],
   });
 }
 
 describe("DASH-E001/DASH-004 readable Markdown projection", () => {
+  it("R3-S7 projects valid GFM table rows, cells, and declared alignment from exact source offsets", () => {
+    const source = [
+      "| Name | Status | Score |",
+      "| :--- | :---: | ---: |",
+      "| Alpha | Ready | 42 |",
+    ].join("\n");
+
+    const ranges = readableMarkdownRanges(stateFor(source));
+
+    expect(ranges).toEqual(expect.arrayContaining([
+      expect.objectContaining({ kind: "table-row", source: "| Name | Status | Score |", header: true, columns: 3 }),
+      expect.objectContaining({ kind: "table-cell", source: "Name", header: true, column: 0, alignment: "left" }),
+      expect.objectContaining({ kind: "table-cell", source: "Status", header: true, column: 1, alignment: "center" }),
+      expect.objectContaining({ kind: "table-cell", source: "Score", header: true, column: 2, alignment: "right" }),
+      expect.objectContaining({ kind: "table-cell", source: "Alpha", header: false, column: 0, alignment: "left" }),
+      expect.objectContaining({ kind: "table-cell", source: "Ready", header: false, column: 1, alignment: "center" }),
+      expect.objectContaining({ kind: "table-cell", source: "42", header: false, column: 2, alignment: "right" }),
+    ]));
+    for (const range of ranges) {
+      expect(range.source).toBe(source.slice(range.from, range.to));
+    }
+  });
+
+  it("R3-S8 identifies every table range on an active or selected logical row", () => {
+    const source = [
+      "| Name | Status |",
+      "| :--- | ---: |",
+      "| Alpha \\| Beta | **Ready** |",
+    ].join("\n");
+    const bodyFrom = source.indexOf("Alpha");
+    const state = stateFor(source, bodyFrom, source.indexOf("Ready") + 3);
+    const bodyLine = state.doc.lineAt(bodyFrom);
+    const bodyRanges = readableMarkdownRanges(state).filter((range) =>
+      range.kind.startsWith("table-") && range.from >= bodyLine.from && range.to <= bodyLine.to
+    );
+
+    expect(bodyRanges.length).toBeGreaterThan(0);
+    expect(bodyRanges.every((range) => rangeTouchesActiveLine(state, range))).toBe(true);
+  });
+
+  it("R3-S9 preserves parser-owned sparse, escaped, inline, wikilink, short, excess, and container cells", () => {
+    const source = [
+      "| First | Second | Third |",
+      "| :--- | :---: | ---: |",
+      "| one \\| two | **ready** [[Today]] | 42 |",
+      "| alpha || omega |",
+      "| short | row |",
+      "| one | two | three | excess |",
+      "",
+      "> | Left | Right |",
+      "> | :--- | ---: |",
+      "> | Alpha | 42 |",
+      "",
+      "- | Left | Right |",
+      "  | :--- | ---: |",
+      "  | Alpha | 42 |",
+    ].join("\n");
+    const ranges = readableMarkdownRanges(stateFor(source));
+
+    expect(ranges).toEqual(expect.arrayContaining([
+      expect.objectContaining({ kind: "table-cell", source: "one \\| two", column: 0 }),
+      expect.objectContaining({ kind: "table-cell", source: "**ready** [[Today]]", column: 1, alignment: "center" }),
+      expect.objectContaining({ kind: "strong", source: "ready" }),
+      expect.objectContaining({ kind: "wikilink", source: "[[Today]]" }),
+      expect.objectContaining({ kind: "table-cell", source: "omega", column: 2, alignment: "right" }),
+      expect.objectContaining({ kind: "table-row", source: "| short | row |", columns: 3 }),
+      expect.objectContaining({ kind: "table-cell", source: "three", column: 2, alignment: "right" }),
+      expect.objectContaining({ kind: "table-cell", source: "Alpha", column: 0, alignment: "left" }),
+      expect.objectContaining({ kind: "table-cell", source: "42", column: 1, alignment: "right" }),
+    ]));
+    expect(ranges).not.toEqual(expect.arrayContaining([
+      expect.objectContaining({ kind: "table-cell", source: "excess" }),
+    ]));
+  });
+
+  it("R3-S9 keeps malformed and over-budget table-like rows literal", () => {
+    const malformed = "| First | Second |\n| --- |\n| one | two |";
+    expect(readableMarkdownRanges(stateFor(malformed)).filter((range) => range.kind.startsWith("table-")))
+      .toEqual([]);
+
+    const hugeCell = `${"x".repeat(16_400)} [[Today]] **strong**`;
+    const source = `| First | Second |\n| --- | --- |\n| ${hugeCell} | value |`;
+    const bodyFrom = source.indexOf(hugeCell);
+    const ranges = readableMarkdownRanges(stateFor(source));
+    expect(ranges.filter((range) => range.from >= bodyFrom)).toEqual([]);
+
+    const decoratedCells = Array.from({ length: 64 }, (_, index) => `**cell ${index}**`);
+    const decorationHeavy = [
+      `| ${decoratedCells.map((_, index) => `H${index}`).join(" | ")} |`,
+      `| ${decoratedCells.map(() => "---").join(" | ")} |`,
+      `| ${decoratedCells.join(" | ")} |`,
+    ].join("\n");
+    const decoratedBodyFrom = decorationHeavy.lastIndexOf("| **cell 0**");
+    expect(readableMarkdownRanges(stateFor(decorationHeavy)).filter((range) =>
+      range.from >= decoratedBodyFrom
+    )).toEqual([]);
+
+    const pathologicalCells = "|".repeat(4_000);
+    const pathological = `| A | B |\n| --- | --- |\n${pathologicalCells}`;
+    const startedAt = performance.now();
+    expect(readableMarkdownRanges(stateFor(pathological)).filter((range) =>
+      range.from >= pathological.indexOf(pathologicalCells)
+    )).toEqual([]);
+    expect(performance.now() - startedAt).toBeLessThan(500);
+  });
+
+  it("R3-S9 distinguishes parser-valid table containers and plugin-owned literal syntax", () => {
+    const source = [
+      "> | Quote left | Quote right |",
+      "> | --- | ---: |",
+      "> | Quote alpha | 42 |",
+      "",
+      "- | List left | List right |",
+      "  | --- | ---: |",
+      "  | List alpha | 84 |",
+      "",
+      "> [!note] Plugin-owned callout",
+      "> | Literal left | Literal right |",
+      "> | --- | --- |",
+      "> | Literal alpha | 126 |",
+    ].join("\n");
+    const ranges = readableMarkdownRanges(stateFor(source));
+
+    expect(ranges).toEqual(expect.arrayContaining([
+      expect.objectContaining({ kind: "table-cell", source: "Quote alpha" }),
+      expect.objectContaining({ kind: "table-cell", source: "List alpha" }),
+    ]));
+    const literalFrom = source.indexOf("| Literal left");
+    expect(ranges.filter((range) => range.from >= literalFrom && range.kind.startsWith("table-")))
+      .toEqual([]);
+  });
+
+  it("R3-S10 bounds table projection to requested visible rows", () => {
+    const source = [
+      "| Name | Status |",
+      "| --- | --- |",
+      ...Array.from({ length: 500 }, (_, index) => `| row ${index + 1} | ready |`),
+    ].join("\n");
+    const state = stateFor(source);
+    const target = state.doc.line(402);
+    const ranges = readableMarkdownRanges(state, { from: target.from, to: target.to });
+
+    expect(ranges).toEqual(expect.arrayContaining([
+      expect.objectContaining({ kind: "table-row", source: target.text }),
+    ]));
+    expect(ranges.every((range) => range.from >= target.from && range.to <= target.to)).toBe(true);
+  });
+
+  it("R3-S10 projects late visible rows after the background parser advances without rescanning the table", () => {
+    const rows = Array.from({ length: 20_000 }, (_, index) => `| row ${index} | ready |`).join("\n");
+    const source = `| Name | Status |\n| --- | --- |\n${rows}`;
+    const state = stateFor(source);
+
+    expect(syntaxTreeAvailable(state, state.doc.length)).toBe(false);
+    expect(ensureSyntaxTree(state, state.doc.length, 10_000)).not.toBeNull();
+    expect(syntaxTreeAvailable(state, state.doc.length)).toBe(true);
+    const firstVisible = source.indexOf("| row 19900");
+    const startedAt = performance.now();
+    const ranges = readableMarkdownRanges(state, { from: firstVisible, to: source.length });
+
+    expect(ranges).toContainEqual(expect.objectContaining({
+      kind: "table-row",
+      source: "| row 19999 | ready |",
+    }));
+    expect(performance.now() - startedAt).toBeLessThan(500);
+  });
+
   it("R3-S1 projects supported standard Markdown from exact syntax-tree offsets", () => {
     const source = [
       "## Heading",

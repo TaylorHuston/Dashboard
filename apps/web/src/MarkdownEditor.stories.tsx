@@ -150,6 +150,119 @@ export const RenderedListsAndTasks: Story = {
   },
 };
 
+const tableMarkdown = [
+  "caret line",
+  "",
+  "| Name | Status | Score |",
+  "| :--- | :---: | ---: |",
+  "| Alpha \\| Beta | **Ready** [[Today]] | 42 |",
+  "| Gamma | Waiting | 7 |",
+  "",
+  "| malformed | table |",
+  "| --- |",
+].join("\n");
+
+function exactEditorSource(canvasElement: HTMLElement): string {
+  const editor = canvasElement.querySelector<HTMLElement>(".cm-editor");
+  return EditorView.findFromDOM(editor!)?.state.doc.toString() ?? "";
+}
+
+export const RenderedTables: Story = {
+  args: {
+    value: tableMarkdown,
+    resolveWikilink: (wikilink) => ({
+      status: "resolved",
+      path: "Today.md",
+      displayText: wikilink.displayText,
+      fragment: wikilink.fragment,
+    }),
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const rendered = await canvas.findByRole("textbox", { name: "Rendered Markdown source" });
+    await waitFor(() => expect(rendered.querySelectorAll(".cm-readable-table-row")).toHaveLength(3));
+    const rows = Array.from(rendered.querySelectorAll<HTMLElement>(".cm-readable-table-row"));
+    const tracks = rows.map((row) => window.getComputedStyle(row).gridTemplateColumns);
+    await expect(new Set(tracks).size).toBe(1);
+    const headerCells = Array.from(rows[0].querySelectorAll<HTMLElement>(".cm-readable-table-cell"));
+    await expect(headerCells).toHaveLength(3);
+    await expect(headerCells[0]).toHaveClass("is-left");
+    await expect(headerCells[1]).toHaveClass("is-center");
+    await expect(headerCells[2]).toHaveClass("is-right");
+    await expect(window.getComputedStyle(headerCells[1]).textAlign).toBe("center");
+    await expect(window.getComputedStyle(headerCells[2]).textAlign).toBe("right");
+    await expect(rendered.querySelector(".cm-readable-strong")).toHaveTextContent("Ready");
+    await expect(canvas.getByRole("link", { name: "Open note Today" })).toBeVisible();
+    await expect(exactEditorSource(canvasElement)).toBe(tableMarkdown);
+    const syntaxSource = rendered.querySelector<HTMLElement>(".cm-readable-table-syntax-source");
+    await expect(syntaxSource).not.toBeNull();
+    await expect(syntaxSource).not.toHaveAttribute("aria-hidden", "true");
+
+    const view = EditorView.findFromDOM(rendered.closest(".cm-editor") as HTMLElement)!;
+    const alphaFrom = tableMarkdown.indexOf("Alpha");
+    view.dispatch({ selection: { anchor: alphaFrom }, scrollIntoView: true });
+    view.focus();
+    const alphaLine = Array.from(rendered.querySelectorAll<HTMLElement>(".cm-line"))
+      .find((line) => line.textContent?.includes("Alpha"))!;
+    await waitFor(() => expect(alphaLine).not.toHaveClass("cm-readable-table-row"));
+    await expect(alphaLine).toHaveTextContent("| Alpha \\| Beta | **Ready** [[Today]] | 42 |");
+    await expect(rendered).toHaveFocus();
+    const editorElement = rendered.closest(".cm-editor") as HTMLElement;
+    await waitFor(() => expect(editorElement.querySelector(".cm-cursor-primary")).not.toBeNull());
+    await expect(window.getComputedStyle(editorElement.querySelector(".cm-cursor-primary")!).borderLeftWidth)
+      .not.toBe("0px");
+
+    view.dispatch({ selection: { anchor: 0, head: view.state.doc.length } });
+    await waitFor(() => expect(rendered.querySelectorAll(".cm-readable-table-row")).toHaveLength(0));
+    await expect(exactEditorSource(canvasElement)).toBe(tableMarkdown);
+    await userEvent.click(canvas.getByRole("button", { name: "Source" }));
+    await expect(await canvas.findByRole("textbox", { name: "Source Markdown source" }))
+      .toHaveTextContent("| :--- | :---: | ---: |");
+    await expect(exactEditorSource(canvasElement)).toBe(tableMarkdown);
+    await expect(canvas.getByLabelText("Flush requests")).toHaveTextContent("0");
+  },
+};
+
+export const RenderedTableNarrowOverflow: Story = {
+  args: {
+    value: [
+      "caret line",
+      "",
+      "| One | Two | Three | Four | Five | Six | Seven | Eight |",
+      "| --- | --- | --- | --- | --- | --- | --- | --- |",
+      "| alpha | beta | gamma | delta | epsilon | zeta | eta | theta |",
+    ].join("\n"),
+  },
+  parameters: { viewport: { defaultViewport: "mobile1" } },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const rendered = await canvas.findByRole("textbox", { name: "Rendered Markdown source" });
+    const scroller = rendered.closest(".cm-scroller") as HTMLElement;
+    await waitFor(() => expect(scroller.scrollWidth).toBeGreaterThan(scroller.clientWidth));
+    await expect(canvasElement.ownerDocument.documentElement.scrollWidth)
+      .toBeLessThanOrEqual(canvasElement.ownerDocument.documentElement.clientWidth);
+    await expect(window.getComputedStyle(canvas.getByRole("button", { name: "Source" })).minHeight)
+      .toBe("44px");
+    await expect(window.getComputedStyle(canvas.getByRole("button", { name: "Rendered" })).minHeight)
+      .toBe("44px");
+    await expect(window.getComputedStyle(canvasElement.querySelector(".document")!).maxWidth)
+      .toBe("800px");
+    const syntaxSource = rendered.querySelector<HTMLElement>(".cm-readable-table-syntax-source");
+    await expect(syntaxSource).not.toBeNull();
+    await expect(syntaxSource).not.toHaveAttribute("aria-hidden", "true");
+    rendered.focus();
+    await expect(rendered).toHaveFocus();
+    await expect(exactEditorSource(canvasElement)).toBe([
+      "caret line",
+      "",
+      "| One | Two | Three | Four | Five | Six | Seven | Eight |",
+      "| --- | --- | --- | --- | --- | --- | --- | --- |",
+      "| alpha | beta | gamma | delta | epsilon | zeta | eta | theta |",
+    ].join("\n"));
+    await expect(canvas.getByLabelText("Flush requests")).toHaveTextContent("0");
+  },
+};
+
 const openWikilink = fn();
 const wikilinkNotes = [
   { path: "Today.md", title: "Today" },

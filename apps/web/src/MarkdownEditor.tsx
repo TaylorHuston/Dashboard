@@ -13,6 +13,7 @@ import {
 import { basicSetup } from "codemirror";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
+  dashboardMarkdownExtensions,
   readableMarkdownRanges,
   rangeTouchesActiveLine,
   type ReadableMarkdownRange,
@@ -159,6 +160,27 @@ class ReadableWikilinkWidget extends WidgetType {
   }
 }
 
+class AccessibleTableSyntaxWidget extends WidgetType {
+  constructor(private readonly source: string) {
+    super();
+  }
+
+  eq(other: AccessibleTableSyntaxWidget): boolean {
+    return other.source === this.source;
+  }
+
+  toDOM(): HTMLElement {
+    const syntax = document.createElement("span");
+    syntax.className = "cm-readable-table-syntax-source";
+    syntax.textContent = this.source;
+    return syntax;
+  }
+
+  ignoreEvent(): boolean {
+    return true;
+  }
+}
+
 function rangeTouchesVisibleLine(
   view: EditorView,
   range: Pick<ReadableMarkdownRange, "from" | "to">,
@@ -191,6 +213,41 @@ function readableDecorations(
 
       const line = view.state.doc.lineAt(range.from);
       switch (range.kind) {
+        case "table-row":
+          decorations.push(
+            Decoration.line({
+              class: `cm-readable-table-row${range.header ? " is-header" : ""}`,
+              attributes: { style: `--cm-table-columns: ${range.columns}` },
+            }).range(line.from),
+          );
+          break;
+        case "table-cell":
+          decorations.push(
+            Decoration.mark({
+              class: `cm-readable-table-cell${range.header ? " is-header" : ""} is-${range.alignment}`,
+              attributes: { style: `grid-column: ${range.column + 1}` },
+            }).range(range.from, range.to),
+          );
+          break;
+        case "table-syntax":
+          decorations.push(
+            Decoration.replace({
+              class: "cm-readable-table-syntax",
+              widget: new AccessibleTableSyntaxWidget(range.source),
+            }).range(range.from, range.to),
+          );
+          break;
+        case "table-delimiter":
+          decorations.push(
+            Decoration.line({ class: "cm-readable-table-delimiter" }).range(line.from),
+          );
+          decorations.push(
+            Decoration.replace({
+              class: "cm-readable-table-syntax",
+              widget: new AccessibleTableSyntaxWidget(range.source),
+            }).range(range.from, range.to),
+          );
+          break;
         case "heading":
           decorations.push(
             Decoration.line({ class: `cm-readable-heading cm-readable-h${range.level}` }).range(
@@ -388,8 +445,9 @@ export function MarkdownEditor({
       doc,
       extensions: [
         basicSetup,
-        markdown(),
+        markdown({ extensions: dashboardMarkdownExtensions }),
         EditorView.lineWrapping,
+        EditorView.contentAttributes.of({ tabindex: "0" }),
         modeCompartment.current.of(modeExtensions(
           modeRef.current,
           sourceLabelRef.current,

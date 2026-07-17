@@ -64,6 +64,17 @@ async function replaceEditorSource(page: Page, content: string) {
   await page.keyboard.insertText(content);
 }
 
+async function exactSourceFromEditor(page: Page) {
+  return page.locator(".cm-line").evaluateAll((lines) =>
+    lines.map((line) => line.textContent ?? "").join("\n"),
+  );
+}
+
+const tableFixtureSource = fs.readFileSync(
+  path.join(defaultFixtureVaultPath, "Table-Fixtures.md"),
+  "utf8",
+);
+
 async function openAreasNote(page: Page, fileName: string) {
   await expect(page.getByText(/Loaded \d+ notes from local directory/)).toBeVisible();
 
@@ -1495,6 +1506,130 @@ test.describe("Dashboard fixture vault", () => {
     await expect(page.getByLabel("Rendered Markdown source")).toContainText("![[Example.png]]");
   });
 
+  test("renders valid GFM tables without changing read-only source or issuing writes", async ({ page }) => {
+    let writeRequests = 0;
+    await page.route("**/api/notes/write", async (route) => {
+      writeRequests += 1;
+      await route.fulfill({ status: 500, body: "Unexpected table presentation write" });
+    });
+
+    await page.goto("/?note=Table-Fixtures.md");
+    await expect(page.getByLabel("Note title")).toHaveValue("Table-Fixtures");
+
+    const validHeader = page.locator(".cm-readable-table-row").filter({ hasText: "Item" });
+    const validBody = page.locator(".cm-readable-table-row").filter({ hasText: "Alpha" });
+    await expect(validHeader).toBeVisible();
+    await expect(validBody).toBeVisible();
+    const headerCells = validHeader.locator(".cm-readable-table-cell");
+    await expect(headerCells).toHaveCount(3);
+    await expect(headerCells.nth(0)).toHaveClass(/is-left/);
+    await expect(headerCells.nth(1)).toHaveClass(/is-center/);
+    await expect(headerCells.nth(2)).toHaveClass(/is-right/);
+    expect(await headerCells.nth(1).evaluate((cell) => getComputedStyle(cell).textAlign)).toBe("center");
+    expect(await headerCells.nth(2).evaluate((cell) => getComputedStyle(cell).textAlign)).toBe("right");
+    await expect(validBody.locator(".cm-readable-strong")).toHaveText("Alpha");
+    await expect(validBody.getByRole("link", { name: "Open note Ready" })).toBeVisible();
+
+    const malformedHeader = page.locator(".cm-line").filter({ hasText: "| Broken | Row |" });
+    await expect(malformedHeader).toBeVisible();
+    await expect(malformedHeader).not.toHaveClass(/cm-readable-table-row/);
+
+    await page.getByLabel("Rendered Markdown source").focus();
+    await page.getByRole("button", { name: "Source" }).click();
+    await expect(page.getByLabel("Source Markdown source")).toBeFocused();
+    await expect(page.getByLabel("Source Markdown source")).toContainText(
+      "| **Alpha** | [[Today|Ready]] | 42 |",
+    );
+    const canonicalResponse = await page.request.get(
+      "/api/notes/read?path=Table-Fixtures.md",
+    );
+    expect(canonicalResponse.ok()).toBe(true);
+    expect((await canonicalResponse.json()).content).toBe(tableFixtureSource);
+    await page.getByRole("button", { name: "Rendered" }).click();
+
+    await page.locator(".cm-readable-table-row").filter({ hasText: "Item" })
+      .locator(".cm-readable-table-cell").first().click();
+    const literalHeader = page.locator(".cm-line").filter({ hasText: "| Item | State | Score |" });
+    await expect(literalHeader).toBeVisible();
+    await expect(literalHeader).not.toHaveClass(/cm-readable-table-row/);
+
+    await page.getByRole("button", { name: "Source" }).click();
+    const literalDelimiter = page.locator(".cm-line").filter({ hasText: "| :--- | :---: | ---: |" });
+    await literalDelimiter.click();
+    await page.getByRole("button", { name: "Rendered" }).click();
+    await expect(literalDelimiter).toBeVisible();
+    await expect(literalDelimiter).not.toHaveClass(/cm-readable-table-delimiter/);
+
+    await page.getByRole("button", { name: "Source" }).click();
+    const literalBody = page.locator(".cm-line").filter({
+      hasText: "| **Alpha** | [[Today|Ready]] | 42 |",
+    });
+    await literalBody.click();
+    await page.getByRole("button", { name: "Rendered" }).click();
+    await expect(literalBody).toBeVisible();
+    await expect(literalBody).not.toHaveClass(/cm-readable-table-row/);
+    await expect(page.locator(".cm-content")).toBeFocused();
+    await expect(page.locator(".cm-cursor-primary")).toBeVisible();
+    expect(writeRequests).toBe(0);
+  });
+
+  test("keeps late and pathological GFM table projection bounded", async ({ page }) => {
+    await page.goto("/?note=Table-Fixtures.md");
+    const rendered = page.getByLabel("Rendered Markdown source");
+    await rendered.press(process.platform === "darwin" ? "Meta+End" : "Control+End");
+    await expect(page.locator(".cm-readable-table-row").filter({ hasText: "row 039" })).toBeVisible();
+
+    const columns = Array.from({ length: 65 }, (_, index) => `C${index + 1}`);
+    const overBudgetSource = [
+      `| ${columns.join(" | ")} |`,
+      `| ${columns.map(() => "---").join(" | ")} |`,
+      `| ${columns.map((_, index) => String(index + 1)).join(" | ")} |`,
+    ].join("\n");
+    await replaceEditorSource(page, overBudgetSource);
+
+    await expect(page.locator(".cm-line").first()).toContainText("| C1 | C2 | C3 |");
+    await expect(page.locator(".cm-readable-table-row")).toHaveCount(0);
+    await expect(page.locator(".cm-readable-table-cell")).toHaveCount(0);
+    expect(await exactSourceFromEditor(page)).toBe(overBudgetSource);
+  });
+
+  for (const viewport of [
+    { name: "desktop", width: 1440, height: 900 },
+    { name: "intermediate", width: 900, height: 900 },
+    { name: "mobile", width: 390, height: 844 },
+  ]) {
+    test(`contains wide GFM table overflow inside the editor at ${viewport.name} width`, async ({ page }) => {
+      await page.setViewportSize({ width: viewport.width, height: viewport.height });
+      await page.goto("/?note=Table-Fixtures.md");
+      const rendered = page.getByLabel("Rendered Markdown source");
+      const longTableLabel = page.locator(".cm-line").filter({ hasText: "Long table:" });
+      await longTableLabel.click();
+      await expect(page.locator(".cm-readable-table-row").filter({ hasText: "C01" })).toBeVisible();
+
+      const geometry = await page.evaluate(() => {
+        const scroller = document.querySelector<HTMLElement>(".cm-scroller")!;
+        const editorWrap = document.querySelector<HTMLElement>(".editor-wrap")!;
+        const documentColumn = document.querySelector<HTMLElement>(".document")!;
+        return {
+          scrollerClientWidth: scroller.clientWidth,
+          scrollerScrollWidth: scroller.scrollWidth,
+          editorWrapClientWidth: editorWrap.clientWidth,
+          editorWrapScrollWidth: editorWrap.scrollWidth,
+          documentWidth: documentColumn.getBoundingClientRect().width,
+          pageClientWidth: document.documentElement.clientWidth,
+          pageScrollWidth: document.documentElement.scrollWidth,
+        };
+      });
+      expect(geometry.scrollerScrollWidth).toBeGreaterThan(geometry.scrollerClientWidth);
+      expect(geometry.editorWrapScrollWidth).toBeLessThanOrEqual(geometry.editorWrapClientWidth + 1);
+      expect(geometry.pageScrollWidth).toBeLessThanOrEqual(geometry.pageClientWidth + 1);
+      expect(geometry.documentWidth).toBeLessThanOrEqual(800);
+      if (viewport.width >= 900) expect(geometry.documentWidth).toBeGreaterThanOrEqual(790);
+      await expect(page.locator(".cm-content")).toBeFocused();
+      await expect(page.locator(".cm-cursor-primary")).toBeVisible();
+    });
+  }
+
   test("opens a resolved Rendered wikilink by pointer and keyboard without guessing", async ({ page }) => {
     await page.goto("/");
     const notesTree = page.getByRole("navigation", { name: "Markdown notes" });
@@ -1674,6 +1809,65 @@ test.describe("Dashboard fixture vault", () => {
     await firstLine.click();
     await expect(firstLine).toContainText("# Heading");
     await expect(firstLine).not.toHaveClass(/cm-readable-heading/);
+  });
+
+  test("autosaves an exact GFM table draft through the versioned source lifecycle @write", async ({ page }) => {
+    const notePath = path.join(fixtureVaultPath, "Table-Fixtures.md");
+    const originalSource = fs.readFileSync(notePath, "utf8");
+    const exactTableDraft = [
+      "# Persisted Table",
+      "",
+      "| Name | State | Score |",
+      "| :--- | :---: | ---: |",
+      "| one \\| two | **ready** | 42 |",
+      "| short | row |",
+      "",
+      "No syntax normalization.",
+      "",
+    ].join("\n");
+    const writes: Array<{
+      path?: string;
+      content?: string;
+      expectedVersion?: string;
+      expectedVaultRoot?: string;
+    }> = [];
+    await page.route("**/api/notes/write", async (route) => {
+      writes.push(route.request().postDataJSON() as (typeof writes)[number]);
+      await route.continue();
+    });
+
+    try {
+      await page.goto("/?note=Table-Fixtures.md");
+      await replaceEditorSource(page, exactTableDraft);
+      await expect(page.getByText("Saved", { exact: true })).toBeVisible();
+      await expect.poll(() => fs.readFileSync(notePath, "utf8")).toBe(exactTableDraft);
+      expect(writes).toHaveLength(1);
+      expect(writes[0]).toMatchObject({
+        path: "Table-Fixtures.md",
+        content: exactTableDraft,
+        expectedVaultRoot: fixtureVaultPath,
+      });
+      expect(writes[0]?.expectedVersion).toMatch(/^[a-f0-9]{64}$/);
+
+      await page.getByRole("button", { name: "Source" }).click();
+      expect(await exactSourceFromEditor(page)).toBe(exactTableDraft);
+      await page.getByRole("button", { name: "Rendered" }).click();
+      await expect(page.locator(".cm-readable-table-row").filter({ hasText: "ready" })).toBeVisible();
+
+      await page.getByRole("navigation", { name: "Markdown notes" })
+        .getByRole("button", { name: /Today\.md/ }).click();
+      await expect(page.getByLabel("Note title")).toHaveValue("Today");
+      await page.goBack();
+      await expect(page.getByLabel("Note title")).toHaveValue("Table-Fixtures");
+      await page.reload();
+      await expect(page.getByLabel("Note title")).toHaveValue("Table-Fixtures");
+      await page.getByRole("button", { name: "Source" }).click();
+      expect(await exactSourceFromEditor(page)).toBe(exactTableDraft);
+      expect(fs.readFileSync(notePath, "utf8")).toBe(exactTableDraft);
+      expect(writes).toHaveLength(1);
+    } finally {
+      fs.writeFileSync(notePath, originalSource, "utf8");
+    }
   });
 
   test("autosave persists exact Markdown through the local API @write", async ({ page }) => {

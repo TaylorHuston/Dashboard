@@ -1,10 +1,14 @@
 import { syntaxTree } from "@codemirror/language";
 import type { EditorState } from "@codemirror/state";
+import { Table } from "@lezer/markdown";
 import {
   MAX_WIKILINK_LINE_LENGTH,
   parseCompleteNoteWikilinks,
   type CompleteNoteWikilink,
 } from "./wikilinks.js";
+
+/** The Markdown parser extensions shared by production and focused behavior tests. */
+export const dashboardMarkdownExtensions = [Table];
 
 type ReadableMarkdownRangeValue =
   | { from: number; to: number; kind: "syntax" | "strong" | "emphasis" | "code" | "link"; source: string }
@@ -12,6 +16,9 @@ type ReadableMarkdownRangeValue =
   | { from: number; to: number; kind: "quote-marker" | "fence-marker" | "horizontal-rule"; source: string }
   | { from: number; to: number; kind: "unordered-marker" | "ordered-marker"; source: string }
   | { from: number; to: number; kind: "task-marker"; source: string; checked: boolean }
+  | { from: number; to: number; kind: "table-row"; source: string; header: boolean; columns: number }
+  | { from: number; to: number; kind: "table-cell"; source: string; header: boolean; column: number; alignment: TableAlignment }
+  | { from: number; to: number; kind: "table-syntax" | "table-delimiter"; source: string }
   | { from: number; to: number; kind: "wikilink"; source: string; wikilink: CompleteNoteWikilink };
 
 export type ReadableMarkdownRange = ReadableMarkdownRangeValue & {
@@ -23,6 +30,13 @@ interface SourceInterval {
   from: number;
   to: number;
 }
+
+type MarkdownSyntaxNode = ReturnType<typeof syntaxTree>["topNode"];
+type TableAlignment = "left" | "center" | "right";
+
+const MAX_TABLE_ROW_SOURCE_LENGTH = 16_384;
+const MAX_TABLE_COLUMNS = 64;
+const MAX_TABLE_DECORATIONS_PER_ROW = 192;
 
 const unsupportedFenceNames = new Set([
   "dataview",
@@ -206,6 +220,126 @@ function ancestorNamed(node: { name: string; parent: typeof node | null }, name:
   return false;
 }
 
+function ancestor(node: MarkdownSyntaxNode, name: string): MarkdownSyntaxNode | null {
+  let current: MarkdownSyntaxNode | null = node;
+  while (current) {
+    if (current.name === name) return current;
+    current = current.parent;
+  }
+  return null;
+}
+
+function directChildren(
+  node: MarkdownSyntaxNode,
+  name: string,
+  limit = Number.POSITIVE_INFINITY,
+): MarkdownSyntaxNode[] {
+  const children: MarkdownSyntaxNode[] = [];
+  const cursor = node.cursor();
+  if (!cursor.firstChild()) return children;
+  do {
+    if (cursor.name === name) {
+      children.push(cursor.node as MarkdownSyntaxNode);
+      if (children.length >= limit) break;
+    }
+  } while (cursor.nextSibling());
+  return children;
+}
+
+function firstDirectChild(node: MarkdownSyntaxNode, name: string): MarkdownSyntaxNode | null {
+  const cursor = node.cursor();
+  if (!cursor.firstChild()) return null;
+  do {
+    if (cursor.name === name) return cursor.node as MarkdownSyntaxNode;
+  } while (cursor.nextSibling());
+  return null;
+}
+
+interface TableMetadata {
+  alignments: TableAlignment[];
+}
+
+function tableMetadata(
+  state: EditorState,
+  row: MarkdownSyntaxNode,
+  cache: Map<string, TableMetadata>,
+): TableMetadata {
+  const table = ancestor(row, "Table");
+  if (!table) return { alignments: [] };
+  const key = `${table.from}:${table.to}`;
+  const cached = cache.get(key);
+  if (cached) return cached;
+  const delimiter = firstDirectChild(table, "TableDelimiter");
+  if (!delimiter || delimiter.to - delimiter.from > MAX_TABLE_ROW_SOURCE_LENGTH) {
+    const metadata = { alignments: [] };
+    cache.set(key, metadata);
+    return metadata;
+  }
+  let source = state.sliceDoc(delimiter.from, delimiter.to).trim();
+  if (source.startsWith("|")) source = source.slice(1);
+  if (source.endsWith("|")) source = source.slice(0, -1);
+  const alignments = source.split("|").map((cell): TableAlignment => {
+    const marker = cell.trim();
+    if (marker.startsWith(":") && marker.endsWith(":")) return "center";
+    if (marker.endsWith(":")) return "right";
+    return "left";
+  });
+  const metadata = {
+    alignments: alignments.length <= MAX_TABLE_COLUMNS ? alignments : [],
+  };
+  cache.set(key, metadata);
+  return metadata;
+}
+
+function tableCellsWithColumns(
+  state: EditorState,
+  row: MarkdownSyntaxNode,
+  cells: MarkdownSyntaxNode[],
+): Array<{ cell: MarkdownSyntaxNode; column: number }> {
+  const hasLeadingDelimiter = /^\s*\|/.test(state.sliceDoc(row.from, row.to));
+  const result: Array<{ cell: MarkdownSyntaxNode; column: number }> = [];
+  let scannedTo = row.from;
+  let delimiters = 0;
+  let precedingBackslashes = 0;
+  for (const cell of cells) {
+    for (const character of state.sliceDoc(scannedTo, cell.from)) {
+      if (character === "\\") {
+        precedingBackslashes += 1;
+        continue;
+      }
+      if (character === "|" && precedingBackslashes % 2 === 0) delimiters += 1;
+      precedingBackslashes = 0;
+    }
+    result.push({
+      cell,
+      column: Math.max(0, delimiters - (hasLeadingDelimiter ? 1 : 0)),
+    });
+    scannedTo = cell.from;
+  }
+  return result;
+}
+
+function hasExcessiveTableDelimiters(source: string): boolean {
+  let delimiters = 0;
+  let precedingBackslashes = 0;
+  for (const character of source) {
+    if (character === "\\") {
+      precedingBackslashes += 1;
+      continue;
+    }
+    if (character === "|" && precedingBackslashes % 2 === 0) {
+      delimiters += 1;
+      if (delimiters > MAX_TABLE_COLUMNS + 2) return true;
+    }
+    precedingBackslashes = 0;
+  }
+  return false;
+}
+
+function isTableRange(range: Omit<ReadableMarkdownRange, "source">): boolean {
+  return range.kind.startsWith("table-");
+}
+
 function wikilinkHasLiteralTreeContext(
   tree: ReturnType<typeof syntaxTree>,
   from: number,
@@ -246,6 +380,9 @@ export function readableMarkdownRanges(
 ): ReadableMarkdownRange[] {
   const ranges: ReadableMarkdownRange[] = [];
   const tree = syntaxTree(state);
+  const tableMetadataCache = new Map<string, TableMetadata>();
+  const overBudgetTableRows: SourceInterval[] = [];
+  const projectedTableRows: SourceInterval[] = [];
   const projectionBounds = {
     from: state.doc.lineAt(bounds.from).from,
     to: state.doc.lineAt(Math.max(bounds.from, bounds.to - 1)).to,
@@ -259,7 +396,8 @@ export function readableMarkdownRanges(
       const add = <T extends Omit<ReadableMarkdownRange, "source">>(range: T) => {
         const from = Math.max(range.from, projectionBounds.from);
         const to = Math.min(range.to, projectionBounds.to);
-        if (to <= from || overlaps(unsupported.all, from, to)) {
+        const excludedIntervals = isTableRange(range) ? unsupported.literalContexts : unsupported.all;
+        if (to <= from || overlaps(excludedIntervals, from, to)) {
           return;
         }
         ranges.push({
@@ -269,6 +407,70 @@ export function readableMarkdownRanges(
           source: state.sliceDoc(from, to),
         } as ReadableMarkdownRange);
       };
+
+      if (node.name === "TableHeader" || node.name === "TableRow") {
+        const line = state.doc.lineAt(node.from);
+        const rowInterval = { from: line.from, to: line.to };
+        const { alignments } = tableMetadata(state, node.node, tableMetadataCache);
+        if (
+          line.length > MAX_TABLE_ROW_SOURCE_LENGTH ||
+          alignments.length === 0 ||
+          alignments.length > MAX_TABLE_COLUMNS ||
+          hasExcessiveTableDelimiters(line.text)
+        ) {
+          overBudgetTableRows.push(rowInterval);
+          return false;
+        }
+        const directCells = directChildren(node.node, "TableCell", MAX_TABLE_COLUMNS + 1);
+        if (directCells.length > MAX_TABLE_COLUMNS) {
+          overBudgetTableRows.push(rowInterval);
+          return false;
+        }
+        const cells = tableCellsWithColumns(state, node.node, directCells)
+          .filter(({ column }) => column < alignments.length);
+        const header = node.name === "TableHeader";
+        projectedTableRows.push(rowInterval);
+        add({
+          ...rowInterval,
+          kind: "table-row",
+          header,
+          columns: alignments.length,
+        });
+        let gapFrom = line.from;
+        for (const { cell, column } of cells) {
+          add({ from: gapFrom, to: cell.from, kind: "table-syntax" });
+          add({
+            from: cell.from,
+            to: cell.to,
+            kind: "table-cell",
+            header,
+            column,
+            alignment: alignments[column] ?? "left",
+          });
+          gapFrom = cell.to;
+        }
+        add({ from: gapFrom, to: line.to, kind: "table-syntax" });
+        return;
+      }
+
+      if (node.name === "TableDelimiter" && node.node.parent?.name === "Table") {
+        const line = state.doc.lineAt(node.from);
+        const table = node.node.parent;
+        const header = table ? firstDirectChild(table, "TableHeader") : null;
+        const metadata = header
+          ? tableMetadata(state, header, tableMetadataCache)
+          : { alignments: [] };
+        if (
+          line.length > MAX_TABLE_ROW_SOURCE_LENGTH ||
+          metadata.alignments.length === 0 ||
+          metadata.alignments.length > MAX_TABLE_COLUMNS
+        ) {
+          overBudgetTableRows.push({ from: line.from, to: line.to });
+          return false;
+        }
+        add({ from: line.from, to: line.to, kind: "table-delimiter" });
+        return false;
+      }
 
       if (/^(?:ATXHeading[1-6]|SetextHeading[12])$/.test(node.name)) {
         add({
@@ -398,6 +600,27 @@ export function readableMarkdownRanges(
     },
   });
 
+  const projectedRowsByFrom = new Map(projectedTableRows.map((row) => [row.from, row]));
+  const rangeIndexesByRow = new Map<number, number[]>();
+  ranges.forEach((range, index) => {
+    const row = projectedRowsByFrom.get(state.doc.lineAt(range.from).from);
+    if (!row || range.to > row.to) return;
+    const indexes = rangeIndexesByRow.get(row.from) ?? [];
+    indexes.push(index);
+    rangeIndexesByRow.set(row.from, indexes);
+  });
+  const removedIndexes = new Set<number>();
+  for (const [rowFrom, indexes] of rangeIndexesByRow) {
+    if (indexes.length <= MAX_TABLE_DECORATIONS_PER_ROW) continue;
+    overBudgetTableRows.push(projectedRowsByFrom.get(rowFrom)!);
+    indexes.forEach((index) => removedIndexes.add(index));
+  }
+  if (removedIndexes.size > 0) {
+    for (let index = ranges.length - 1; index >= 0; index -= 1) {
+      if (removedIndexes.has(index)) ranges.splice(index, 1);
+    }
+  }
+
   const firstLine = state.doc.lineAt(projectionBounds.from).number;
   const lastLine = state.doc.lineAt(Math.max(projectionBounds.from, projectionBounds.to - 1)).number;
   for (let number = firstLine; number <= lastLine; number += 1) {
@@ -407,6 +630,7 @@ export function readableMarkdownRanges(
       const to = line.from + wikilink.to;
       if (
         overlaps(unsupported.literalContexts, from, to)
+        || overlaps(overBudgetTableRows, from, to)
         || wikilinkHasLiteralTreeContext(tree, from)
         || wikilinkIsInsideMarkdownLink(line.text, wikilink.from, wikilink.to)
       ) {

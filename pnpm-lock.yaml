@@ -61,6 +61,9 @@ importers:
       '@fontsource-variable/geist-mono':
         specifier: 5.2.8
         version: 5.2.8
+      '@lezer/markdown':
+        specifier: ^1.6.4
+        version: 1.6.4
       codemirror:
         specifier: ^6.0.2
         version: 6.0.2

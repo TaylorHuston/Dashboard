@@ -8,7 +8,7 @@ Dashboard currently implements the core Markdown editing workbench:
 
 - Choose an active Markdown directory from Settings and browse its notes in an expandable, directory-first tree.
 - Keep the selected vault-relative note path in the URL, restore valid note URLs on reload, and use Browser Back/Forward to revisit notes without bypassing draft protection.
-- Inspect top-level YAML frontmatter and edit one exact Markdown draft in CodeMirror's Rendered or Source mode without changing the underlying source; complete note wikilinks in Rendered open exact or uniquely resolved notes through the same guarded navigation lifecycle.
+- Inspect top-level YAML frontmatter and edit one exact Markdown draft in CodeMirror's Rendered or Source mode without changing the underlying source. Rendered presents valid GFM pipe tables as aligned, source-preserving rows, while active rows and malformed, unsupported, or over-budget table-like source remain literal and editable; complete note wikilinks open exact or uniquely resolved notes through the same guarded navigation lifecycle.
 - Autosave about 750ms after editing stops, or flush immediately with `Cmd+S` / `Ctrl+S`, with single-flight versioned and opened-root-bound writes, explicit Retry or conflict reload recovery, read-only enforcement, rename collision handling, and draft-safe transitions across selection, refresh, rename, and root changes.
 - Search the local SQLite catalog by title, relative path, and body text, with snippets and draft-safe result selection.
 - Keep the catalog current through startup and periodic reconciliation, API write hooks, and filesystem watcher hints for Markdown creates, edits, deletes, moves, and renames.

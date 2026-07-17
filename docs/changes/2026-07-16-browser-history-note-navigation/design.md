@@ -1,10 +1,12 @@
-# Design: Browser History Note Navigation
+# Design: Browser History Note Navigation And Rendered Tables
 
 ## Context
 
-`apps/web/src/App.tsx` currently owns `selectedPath` as React state. Tree, search, and complete-wikilink activation converge on `requestNoteSelection`, which first invokes the autosave coordinator's transition preparation and confirmed-discard fallback. The selected-path effect then reads the note through the opened-root-bound local API and rejects obsolete responses. No code currently calls `pushState`, `replaceState`, or listens for `popstate`, so all notes share `/` and Browser Back returns to the prior page outside Dashboard.
+Before the history implementation in this Change, `apps/web/src/App.tsx` owned `selectedPath` only as React state. Tree, search, and complete-wikilink activation converged on `requestNoteSelection`, but no code called `pushState`, `replaceState`, or listened for `popstate`, so all notes shared `/` and Browser Back returned to the prior page outside Dashboard. Commits `baa9a48` and `35f4427` now implement and record the approved browser-history behavior; that evidence remains current while the table expansion is applied.
 
 The just-closed UI reconciliation explicitly classified URL-backed Back/Forward behavior as a separate Change. Before this Change, Dashboard had no URL-backed note identity or owned History API adapter. This Change extends the existing navigation and source-lifecycle Stories without reopening that historical Change.
+
+During owner validation, the user identified that Markdown pipe tables remained literal in Dashboard's Rendered mode. Before the table expansion, Dashboard initialized CodeMirror with the default Markdown language but did not enable Lezer's GFM `Table` extension or produce table row/cell presentation ranges. Coordinator's current editor established the bounded parser-backed reference now implemented here: valid GFM tables are projected from parser-owned `Table`, `TableHeader`, `TableRow`, `TableCell`, and `TableDelimiter` nodes; exact source remains canonical; active rows reveal literal syntax; malformed tables stay literal; and wide tables overflow only inside the editor.
 
 ## Goals / Non-Goals
 
@@ -16,6 +18,8 @@ The just-closed UI reconciliation explicitly classified URL-backed Back/Forward 
 - Apply existing autosave/discard protections to browser-driven source changes.
 - Keep rename, root switching, rapid navigation, and async source reads coherent.
 - Avoid exposing absolute local paths or broadening browser filesystem authority.
+- Present valid GFM pipe tables coherently in Rendered without creating a second document or renderer.
+- Preserve exact table source, active-line/selection reveal, bounded visible-range work, accessibility, and narrow-layout containment.
 
 **Non-Goals:**
 
@@ -23,17 +27,21 @@ The just-closed UI reconciliation explicitly classified URL-backed Back/Forward 
 - Absolute filesystem paths, vault-root identifiers, note content, or credentials in URLs.
 - History entries for Source/Rendered mode, selection, caret, scroll, panes, search text, dialogs, overlays, or sidebar state.
 - Heading/block anchors, same-note anchor navigation, cross-vault links, hosted sharing, or offline navigation without the local Dashboard runtime.
-- Changes to the editor architecture, autosave semantics, responsive panes, YAML, Pi, search, or filesystem authority.
+- Changes to the editor architecture, autosave semantics, responsive panes, YAML, Pi, search, or filesystem authority beyond extending the existing parser-backed Rendered presentation grammar.
+- A WYSIWYG table editor, table toolbar, lossy HTML preview, full Obsidian/plugin table dialect support, or inferred rendering for malformed pipe text.
 
 ## Planning Interview / Story Refinement
 
-- Scope boundary reviewed: URL-backed selected-note navigation only; other workbench state remains ephemeral or governed by existing persistence.
+- Scope boundary reviewed: the original URL-backed selected-note navigation scope remains intact, and the user explicitly approved the adjacent source-preserving Rendered-table expansion; other workbench state remains ephemeral or governed by existing persistence.
 - User decisions: Browser Back and Forward should work as expected, probably by including the full note link in the URL.
 - Assumptions: "full link" means the complete vault-relative Markdown path, encoded in a query parameter; exposing a machine-local absolute path would be unnecessary and privacy-sensitive.
 - Deferred scope: anchors, cross-vault identity, shareable hosted URLs, and general routing.
 - Story boundaries challenged: a new routing Story would describe an implementation mechanism. `DASH-002` already owns selecting and navigating notes, while `DASH-005`, `DASH-006`, and `DASH-001` own the affected lifecycle edges.
 - Requirements refined: direct URL restoration, push/replace semantics, Back/Forward, invalid URL recovery, guard cancellation/replay, rename, root switch, rapid navigation, and privacy.
 - Scenario gaps considered: no note, same-note selection, URL encoding, deleted/missing note, unsafe traversal input, in-flight autosave, read-only/failed/conflicted draft, late reads, rapid Back/Forward, rename, and directory switch.
+- Scope expansion classification: approved adjacent capability added to the active Change at the user's explicit `--replan` request. It modifies existing `DASH-004 R3` observable truth and does not justify a new Epic or component-shaped Story.
+- Coordinator comparison: adopt its Lezer GFM `Table` extension, parser-owned row/cell/alignment ranges, whole-active-row reveal, exact-source assertions, malformed fallback, and editor-local overflow. Preserve Dashboard's Rendered default, 800px document measure, typography, YAML/Pi context, autosave, wikilink navigation, and surrounding workbench.
+- Table Scenario gaps considered: leading/trailing pipes, alignment markers, escaped pipes, empty/interior cells, inline supported Markdown, short/excess rows, malformed delimiters, tables inside parser-valid containers, active row/selection, whole-document selection, long tables outside the initial parse viewport, read-only mode, and narrow/wide geometry.
 - Open questions that block implementation: none.
 
 ## Epic Changes
@@ -47,9 +55,10 @@ The just-closed UI reconciliation explicitly classified URL-backed Back/Forward 
 
 - Added: no Story.
 - Modified: `DASH-002`, `DASH-005`, `DASH-006`, and `DASH-001` Requirements/Scenarios, implementation maps, verification maps, and gaps.
+- Modified: `DASH-004` Requirement R3, implementation map, verification map, and gaps for source-preserving GFM table presentation.
 - Removed: no accepted capability.
 
-#### Planned Observable Truth
+#### Observable Truth
 
 ##### DASH-002 Requirement R3: URL-Backed File Selection And Root Changes
 
@@ -79,24 +88,32 @@ The system SHALL keep the selected Markdown note represented by an encoded vault
 
 - Extend successful root switching and failure recovery so a confirmed switch canonicalizes note URL identity for the new root, while cancel/failure preserves the original root, note, and URL.
 
+##### DASH-004 Requirement R3: Source-Preserving Rendered Presentation
+
+- Add `R3-S7`: in Source, valid and invalid table syntax remains exact literal Markdown; in Rendered, a valid GFM pipe table away from the active line or selection presents its header and body rows as a consistent aligned grid using delimiter-declared left, center, and right alignment.
+- Add `R3-S8`: when the caret or any selection intersects a table row, that whole logical row reveals its exact source including pipes, escapes, emphasis markers, and delimiter/alignment syntax; switching modes, selecting the document, editing, autosaving, reloading, or resolving a conflict never creates a second representation or changes the canonical draft.
+- Add `R3-S9`: escaped pipes, empty cells, supported inline Markdown, omitted trailing cells, and parser-valid container tables retain parser-owned column placement; malformed/incomplete/column-invalid tables and unsupported table-like/plugin syntax remain literal and editable.
+- Add `R3-S10`: table projection remains bounded to visible parser-backed ranges and refreshes as the background parser advances; long tables become readable as parsed, and wide tables scroll within the editor without causing page-level horizontal overflow or changing Dashboard's centered approximately 800px measure.
+- Add `R3-S11`: Rendered table presentation preserves the editor's accessible exact-source contract and visible caret/focus behavior in writable and read-only desktop, intermediate-overlay, and mobile layouts.
+
 #### Implemented By
 
-Implemented by `apps/web/src/browserHistory.ts` for URL resolution and the owned-entry state machine, and by `apps/web/src/App.tsx` for inventory-bound initialization, shared selection commands, guarded pop restoration/replay, rename replacement, and opaque root-epoch isolation.
+History is implemented by `apps/web/src/browserHistory.ts` for URL resolution and the owned-entry state machine, and by `apps/web/src/App.tsx` for inventory-bound initialization, shared selection commands, guarded pop restoration/replay, rename replacement, and opaque root-epoch isolation. Table presentation is implemented by the direct `@lezer/markdown` dependency in `apps/web/package.json` plus `apps/web/src/MarkdownEditor.tsx`, `apps/web/src/markdownPresentation.ts`, and `apps/web/src/styles.css` with one shared GFM parser configuration, bounded parser-owned row/cell ranges, exact active-row reveal, accessible presentation widgets, and editor-local overflow while retaining parent-owned source lifecycle and one exact CodeMirror document.
 
 #### Verified By
 
-Verified by `apps/web/src/browserHistory.test.ts` for URL/state/controller invariants and `tests/e2e/dashboard-fixture.spec.ts` for native Back/Forward, deep-link/reload, unsafe-input recovery, same-note de-duplication, entry-point URL parity, guarded replay, in-flight autosave, root isolation, and rename replacement. Broad unit, typecheck, build, Storybook, read-only/write browser, audit, diff, and scoped SDD gates pass; owner manual confirmation remains pending.
+History remains verified by `apps/web/src/browserHistory.test.ts` and `tests/e2e/dashboard-fixture.spec.ts`. Table evidence includes 21 focused parser/source-range tests plus two editor-lifecycle tests, the `RenderedTables` and `RenderedTableNarrowOverflow` production-component Storybook interactions within the 34-test accessibility suite, 50 read-only Playwright journeys, and 22 write-enabled journeys covering presentation, exact source/reveal, fallback, background parsing, autosave continuity, and responsive overflow.
 
 #### Verification Gaps
 
-- Implementation and verification are pending.
-- Owner manual confirmation is pending for real Back/Forward feel, deep-link reload, discard cancellation/replay, and desktop/intermediate/mobile entry points.
+- Owner manual confirmation is pending for real Back/Forward feel, deep-link reload, discard cancellation/replay, desktop/intermediate/mobile entry points, and representative table presentation/source reveal.
 
 #### Supersedes / Reconciles
 
 - Earlier wording that selected-note state comes only from tree/search/wikilink selection is broadened to include URL initialization and browser history.
-- `DASH-005 R3-S3/R3-S9` evidence must be rewritten to distinguish browser-history guard and race proof from existing source-transition proof.
-- `DASH-006 R3` and `DASH-001 R2/R3` must explicitly describe URL replacement behavior.
+- `DASH-005 R3-S3/R3-S9` evidence now distinguishes browser-history guard and race proof from existing source-transition proof.
+- `DASH-006 R3` and `DASH-001 R2/R3` explicitly describe URL replacement behavior.
+- Existing `DASH-004 R3-S4` literal fallback remains authoritative for unsupported Obsidian/plugin syntax; new table Scenarios narrowly move parser-valid GFM pipe tables into the supported grammar without weakening that fallback.
 - The closed `2026-07-14-ui-cleanup-and-reconciliation` record remains historical and unchanged; its deferred browser-history note becomes the provenance for this Change rather than stale implementation truth.
 - Manual confirmation status updates expected: new Change remains `pending user` until the implemented browser workflow is confirmed.
 
@@ -147,6 +164,36 @@ Verified by `apps/web/src/browserHistory.test.ts` for URL/state/controller invar
 - Operational risk: unnecessary structural churn.
 - Fit with project conventions: weak for the current single-route need.
 
+### Table Option A: Enable Lezer GFM Table Nodes In The Existing Projection
+
+- Summary: add a direct `@lezer/markdown` dependency, initialize CodeMirror Markdown with the GFM `Table` extension, and project parser-owned rows, cells, delimiters, and alignment through the existing bounded Rendered decorations.
+- User impact: valid tables become readable while the exact draft, caret, selection, history, autosave, and Source mode remain unchanged.
+- Implementation complexity: moderate; row-level grid treatment and exact-source widgets must compose with current inline decorations and active-line exclusion.
+- Reversibility: high; confined to parser configuration, presentation ranges/decorations, and CSS.
+- Testability: strong through pure range tests, Storybook computed styles/source checks, and deterministic E2E.
+- Risk: sparse/container tables and background parser progress require explicit evidence; wide rows must not create page overflow.
+- Fit: strongest; it matches Dashboard's current syntax-tree architecture and Coordinator's proven implementation.
+
+### Table Option B: Infer Tables With Regular Expressions
+
+- Summary: detect pipe-delimited lines in the current document independently of the Markdown parser.
+- User impact: simple examples could render, but escaped pipes, containers, malformed delimiters, inline syntax, and column validity become heuristic.
+- Implementation complexity: initially low but correctness and maintenance cost grow quickly.
+- Reversibility: high.
+- Testability: possible but would duplicate Markdown grammar.
+- Risk: false positives can hide editable source and violate literal fallback.
+- Fit: weak; the editor already prefers parser-owned ranges over fragile regular expressions.
+
+### Table Option C: Separate Rendered HTML Table Preview
+
+- Summary: use a second Markdown renderer to produce semantic HTML tables outside CodeMirror.
+- User impact: strong static rendering but breaks the accepted source-preserving Live Preview editing model and mode continuity.
+- Implementation complexity: high because draft, selection, scroll, editing, focus, autosave, and conflict state would have two surfaces.
+- Reversibility: lower.
+- Testability: broad and duplicated.
+- Risk: source drift and a second renderer with different syntax behavior.
+- Fit: rejected by DASH-004 product truth.
+
 ## Selected Approach
 
 Use Option 1. Introduce a small framework-free browser-history adapter that parses and serializes one `note` query parameter, validates decoded candidates through exact membership in the loaded Markdown inventory, and records Dashboard-owned history metadata with a stable entry key, monotonic index, session identifier, and opaque root epoch. The epoch contains no root path and rotates only after a successful root switch.
@@ -157,12 +204,19 @@ User-requested transitions to a different note first pass the existing draft-tra
 
 The browser URL never includes `summary.vaultRoot`, an absolute path, note content, or source version. Existing server-side root/path confinement remains authoritative.
 
+For tables, use Table Option A. Export one Dashboard Markdown parser-extension configuration shared by the production editor and focused tests. Add Lezer's GFM `Table` extension without importing Coordinator code or creating a cross-repository package. Extend the current `ReadableMarkdownRange` union with table row, cell, syntax, and delimiter ranges derived from syntax-tree nodes. Cache delimiter alignment metadata per parsed table, use parser-owned cells and source slices for column placement, and continue to exclude active/selected whole-line intervals before decorations are built.
+
+Rendered table rows use a consistent CSS grid track definition across header/body lines, hide only parser-owned table syntax through accessible source-preserving widgets, retain supported inline marks and complete-note wikilinks inside cells, and remove the delimiter row visually away from the caret. The Coordinator comparison baseline is `repeat(columns, minmax(8rem, 1fr))`, row width `max(100%, columns * 8rem)`, cell padding `3px 10px`, header weight `700`, no outer or per-cell grid, at most one quiet header separator, and a collapsed delimiter row. The CodeMirror scroller owns horizontal overflow for tables wider than the centered 800px document column; the page/workbench must not acquire horizontal overflow. The existing background-parser advancement observer remains the refresh trigger, and projection traversal stays bounded to visible line intervals.
+
+Treat a pathological single visible table row as literal rather than generating unbounded grid DOM. Table validity remains parser-owned, but presentation applies fixed defensive budgets for per-row source length, declared columns, and emitted cell/syntax decorations. The implementation records and tests the selected limits, avoids source-derived HTML or CSS, and uses only numeric bounded grid metadata. A long table with ordinary bounded rows remains eligible because projection work is still limited to visible lines.
+
 ## Experience Design
 
 - Applicability: existing product conventions are sufficient; no separate `/sdd-design` pass is required.
 - Confirmed direction: use native browser controls and the existing discard dialog/status behavior; add no new in-app navigation chrome.
 - User confirmation: the user explicitly requested expected Back/Forward behavior and URL-backed file identity.
 - Reference artifacts: current Dashboard workbench and its existing tree/search/wikilink source transitions.
+- Table reference: Coordinator's current `MarkdownEditor`, parser-range helper, table Storybook interactions, and narrow-overflow behavior are comparison evidence only; Dashboard keeps its own component, default Rendered mode, product geometry, and lifecycle.
 
 ### User Flow And Information Architecture
 
@@ -172,6 +226,8 @@ Opening a note changes the URL. Back returns to the preceding opened note; Forwa
 
 Behavior is viewport-independent. Tree, search, and wikilink actions retain their existing desktop, intermediate-overlay, and mobile-drawer close/focus behavior.
 
+Table rows keep the same column tracks within one table at desktop width. On intermediate/mobile widths, a wide table overflows horizontally inside the editor scroller instead of shrinking text illegibly or widening the page.
+
 ### Component And State Contract
 
 The parent App owns URL/history synchronization and injects no browser authority into CodeMirror. Existing selected-note loading, autosave, title, YAML, and Pi projections follow the adopted source identity.
@@ -180,9 +236,11 @@ The parent App owns URL/history synchronization and injects no browser authority
 
 Native browser controls need no duplicate buttons. Back/Forward does not deliberately move focus solely because history changed; existing source-loading behavior and accepted tree/search/wikilink mobile close behavior remain authoritative. The discard dialog retains its focus trap, Escape/Keep Editing cancellation, and explicit Discard action.
 
+Rendered tables remain one editable textbox over exact Markdown, not a nested interactive table widget. Replaced pipe/delimiter syntax must remain represented in the editor accessibility source contract; moving the caret or selection into a row restores the literal source and visible caret without a focus jump.
+
 ### Visual Direction
 
-No visual redesign or new controls.
+No visual redesign or new controls. Table presentation uses restrained header emphasis, consistent cell gaps/alignment, no unnecessary outer grid border, and the existing Rendered typography.
 
 ### Open Design Questions
 
@@ -218,8 +276,8 @@ It delivers the requested browser behavior with the smallest architectural surfa
 
 - Required: no.
 - ADR path: not applicable.
-- Decision summary: use a browser-local query parameter and native History API adapter for selected-note state.
-- Reconsider when: Dashboard gains multiple true routes, hosted/shareable URLs, cross-vault identities, or same-note anchor navigation.
+- Decision summary: use a browser-local query parameter and native History API adapter for selected-note state, plus the direct Lezer GFM `Table` extension in Dashboard's existing bounded source-preserving projection.
+- Reconsider when: Dashboard gains multiple true routes, hosted/shareable URLs, cross-vault identities, same-note anchor navigation, a broader Markdown dialect, or a product requirement for shared cross-surface parser architecture.
 
 ## Implementation Constraints
 
@@ -231,23 +289,32 @@ It delivers the requested browser behavior with the smallest architectural surfa
 - Successful rename uses replace semantics; successful active-root replacement rotates an opaque root epoch and clears stale note identity before new-root resolution. Failed or canceled root changes preserve the existing epoch and URL.
 - Keep history and pending-intent objects free of note bodies, versions, absolute roots, and other sensitive state.
 - Do not add a routing dependency unless implementation evidence invalidates the selected option and triggers replan.
+- Add the GFM `Table` parser extension as a direct dependency and share the same parser configuration between production and focused tests.
+- Derive valid table structure from CodeMirror/Lezer syntax nodes; do not infer it from independent line regular expressions.
+- Keep all table decorations source-exact, active-line/selection aware, background-parser aware, and bounded to visible ranges.
+- Apply explicit per-row source-length, column-count, and decoration-count budgets; over-budget parser-valid rows remain literal and editable.
+- Preserve supported inline Markdown within table cells and keep malformed, incomplete, column-invalid, plugin-owned, and unsupported table syntax literal.
+- Structural rows/cells are excluded only by true literal contexts; supported complete-note wikilink intervals inside eligible cells must not suppress table structure.
+- Keep table overflow inside `.cm-scroller`; do not change the centered approximately 800px editor measure or page-level responsive pane behavior.
 
 ## Verification Strategy
 
-- Focused automated tests: parse/serialize/canonicalize helpers; safe inventory resolution; push/replace decisions; owned index deltas; restore/replay suppression; same-note and malformed input; rapid/superseded intent handling.
+- Focused automated tests: retain history helper coverage; add parser-range cases for valid headers/body/alignment, escaped pipes and backslash parity, inline Markdown/wikilinks, sparse/empty/excess cells, parser-valid containers, malformed/column-invalid fallback, active-row exclusion, exact source slices, visible-range bounds, late background parsing, a long ordinary table, and an over-budget wide row that remains literal without excessive ranges.
 - Broad supporting gates: `pnpm test`, `pnpm typecheck`, `pnpm build`, `pnpm test:storybook`, `pnpm build-storybook`, `git diff --check`, and scoped `sdd validate`.
-- Deterministic E2E: tree/search/wikilink URL updates; Back then Forward; reload/deep link; Unicode/reserved-character nested path; invalid/missing/traversal URL; same-note de-duplication; dirty writable flush; blocked Keep Editing; confirmed discard replay; late/rapid history reads; successful/failed rename; successful/canceled/failed root switch; read-only mode; and one intermediate/mobile entry-point case.
+- Storybook: add production-component Rendered table interaction and narrow-overflow stories asserting shared column tracks, declared alignment, supported inline presentation, exact source, active-row/whole-selection reveal, visible caret, accessible source, and no page-level overflow.
+- Deterministic E2E: retain history journeys; add representative table source proving Rendered presentation, Source parity, active-row reveal, read-only behavior, autosave round trip, mode preservation, long/background-parsed rows, and desktop/intermediate/mobile editor-local overflow.
 - Live-provider or external-service playtests: not applicable.
-- Manual UI confirmation: open three notes through mixed entry points, traverse Back/Forward, reload a note URL, exercise Keep Editing and Discard with a blocked draft, rename the active note, and verify normal browser departure at the outer history boundary.
+- Manual UI confirmation: retain the history walkthrough, then compare representative tables side by side with Coordinator for header/body rhythm, column alignment, active-row syntax reveal, escaped/inline content, long/wide behavior, and Source parity at desktop and narrow widths.
 - Debug/log inspection: use request counts and source identities in deterministic tests; do not log private absolute paths or note bodies.
 
 ## Decisions
 
-- Use `?note=<encoded-vault-relative-path>` as the planned canonical URL shape.
+- Use `?note=<encoded-vault-relative-path>` as the canonical URL shape.
 - Use native History API, not a router or hash route.
 - Validate candidates through exact current-inventory membership.
 - Push only successful transitions to a different note; replace for initialization, canonicalization, rename, and root changes.
 - Restore/replay blocked pop transitions with owned indices rather than push-on-cancel.
+- Use Lezer's GFM `Table` extension in Dashboard's existing bounded parser-backed projection; do not add regex inference, a separate renderer, or a shared Coordinator package.
 
 ## Risks / Trade-Offs
 
@@ -255,3 +322,5 @@ It delivers the requested browser behavior with the smallest architectural surfa
 - A copied local URL is meaningful only when Dashboard is running against a compatible active root; it is not a portable share link.
 - A note deleted after its history entry was created may be revisited later; the invalid/missing recovery path must canonicalize safely without arbitrary reads.
 - Browser unload still cannot reliably await asynchronous autosave; this Change improves in-app history transitions but does not remove the existing unload limitation.
+- CodeMirror line decorations cannot create a native HTML `<table>` across independent editor lines; preserve the editable textbox/accessibility-source contract and prove readable aligned grid semantics rather than introducing nested interactive table semantics.
+- Very wide tables require local horizontal scrolling; this is preferable to lossy wrapping or page-level overflow but needs explicit narrow-layout evidence.

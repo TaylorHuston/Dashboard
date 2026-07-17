@@ -2,8 +2,8 @@
 id: DASH-E001
 status: active
 created: 2026-06-12
-modified: 2026-07-16
-last_verified: 2026-07-16
+modified: 2026-07-17
+last_verified: 2026-07-17
 stories:
   - DASH-001
   - DASH-002
@@ -65,7 +65,7 @@ Candidate Stories are planning signals only. They are not accepted Epic/Story tr
 |---|---|---|---|---|
 | DASH-001 | implemented | Choose Markdown Directory in UI | 2026-07-15 | Revised so active-directory visibility and directory changing live in Settings. |
 | DASH-002 | implemented | Browse Markdown Files as Directory Tree | 2026-07-16 | URL-backed selection, deep-link restoration, and guarded Browser Back/Forward are implemented; owner manual confirmation remains pending. |
-| DASH-004 | implemented | Edit In Source And Rendered Markdown | 2026-07-16 | Persistent parser-backed Source/Rendered editor, background-parser refresh, and source-preserving deterministic complete-note wikilinks are implemented. |
+| DASH-004 | implemented | Edit In Source And Rendered Markdown | 2026-07-17 | Persistent parser-backed Source/Rendered editor, background-parser refresh, deterministic complete-note wikilinks, and source-preserving GFM table presentation are implemented; owner comparison remains pending. |
 | DASH-005 | implemented | Edit With Conflict-Safe Autosave | 2026-07-16 | Versioned authority, guarded single-flight autosave, keyboard flush, semantic Retry/Reload recovery, and tree/search/wikilink transition coordination are implemented. |
 | DASH-006 | implemented | Rename Note From Title | 2026-07-16 | Rename is a primary action and Cancel is a secondary action under the accepted button grammar. |
 | DASH-007 | implemented | Store Dashboard App State Under Root |  |  |
@@ -392,8 +392,8 @@ The system SHALL expose directory expansion, file selection, focus, and selected
 
 Status: implemented
 Created: 2026-06-12
-Modified: 2026-07-16
-Last verified: 2026-07-16
+Modified: 2026-07-17
+Last verified: 2026-07-17
 
 As a user, I want one source-preserving Markdown editor with Source and Rendered modes, so that I can write comfortably in Live Preview without losing access to or fidelity of the exact Markdown document.
 
@@ -481,6 +481,40 @@ The system SHALL visually interpret supported Markdown syntax-tree constructs an
 - AND missing or ambiguous targets remain unavailable and never navigate by guess
 - AND activation does not itself mutate source, history, dirty state, or autosave state.
 
+###### Scenario R3-S7: Valid GFM Tables Render Readably In Place
+
+- WHEN Source or Rendered displays a valid GFM pipe table
+- THEN Source keeps the complete literal table syntax
+- AND Rendered presents header and body rows away from the caret as a consistent aligned grid
+- AND delimiter-declared left, center, and right alignment is reflected in the corresponding cells
+- AND the exact table source remains in the same CodeMirror document.
+
+###### Scenario R3-S8: Active Table Rows Reveal Exact Source
+
+- WHEN the caret or any selection intersects a table header, delimiter, or body row in Rendered
+- THEN the whole intersected logical row reveals its exact pipes, escapes, inline markers, delimiter text, and alignment markers
+- AND switching modes, selecting the document, editing, autosaving, reloading, or resolving a conflict does not create a second representation or change the canonical draft.
+
+###### Scenario R3-S9: Table Edges Preserve Parser-Owned Meaning
+
+- WHEN a valid table contains escaped pipes, empty cells, supported inline Markdown, omitted trailing cells, excess cells, or parser-valid blockquote or list containers
+- THEN Rendered retains the parser-owned column placement and supported inline treatment for the valid cells
+- AND malformed, incomplete, column-invalid, plugin-owned, or otherwise unsupported table-like syntax remains literal and editable rather than being guessed from pipe characters.
+
+###### Scenario R3-S10: Long And Wide Tables Stay Bounded
+
+- WHEN a long table becomes available as CodeMirror's background parser advances
+- THEN newly parsed visible rows become readable without changing exact source, history, selection, focus, or scroll
+- AND table projection remains bounded to visible parser-backed ranges
+- AND a table wider than the approximately 800px document column scrolls inside the editor without causing page-level horizontal overflow.
+
+###### Scenario R3-S11: Table Presentation Remains Accessible And Read-Only Safe
+
+- WHEN a keyboard or assistive-technology user reads or edits a table in writable or read-only Dashboard at desktop, intermediate, or mobile width
+- THEN the editor retains its mode-specific accessible exact-source contract, visible caret, and focus behavior
+- AND presentation-only table decorations do not issue a document change or save request
+- AND read-only enforcement and responsive pane behavior remain unchanged.
+
 ##### Requirement R4: Mode Continuity, Performance, And Accessibility
 
 The system SHALL reconfigure presentation without recreating the active editor and SHALL keep long-document editing responsive and keyboard/screen-reader understandable.
@@ -524,16 +558,17 @@ The system SHALL reconfigure presentation without recreating the active editor a
 | Path | Role | Recheck Trigger |
 |---|---|---|
 | `apps/web/src/App.tsx` | Primary parent boundary | Owns selected-note identity, exact draft, autosave/conflict state, title/YAML/Pi context, parent-injected flush/retry/reload commands, note-inventory wikilink resolution, and guarded opening of resolved paths. |
-| `apps/web/src/MarkdownEditor.tsx` | Primary editor surface | Owns one persistent CodeMirror view, Source/Rendered compartment reconfiguration, visible-range decorations, active-line reveal, parser-progress refresh, accessible wikilink widgets, toolbar semantics, and keyboard dispatch without transport authority. |
+| `apps/web/src/MarkdownEditor.tsx` | Primary editor surface | Owns one persistent CodeMirror view, Source/Rendered compartment reconfiguration, visible-range decorations, active-line/table-row reveal, parser-progress refresh, accessible wikilink and table-syntax widgets, toolbar semantics, and keyboard dispatch without transport authority. |
 | `apps/web/src/wikilinks.ts` | Primary pure helper | Parses bounded complete-note tokens and resolves only exact qualified paths or unique case-sensitive filename stems from parent-loaded inventory, treating the optional final `.md` extension case-insensitively. |
 | `apps/web/src/markdownSource.ts` | Primary source-fidelity helper | Applies normalized CodeMirror changes to exact source strings while retaining untouched LF, CRLF, CR, and mixed separators. |
-| `apps/web/src/markdownPresentation.ts` | Primary presentation helper | Projects supported Markdown and complete-note wikilink ranges from bounded visible lines while using the syntax tree and defensive intervals to guard frontmatter, code, HTML, and unsupported Obsidian/plugin syntax. |
-| `apps/web/src/styles.css` | Supporting | Provides the integrated toolbar and Coordinator-derived editor typography, markers, focus, long-document, responsive treatment, and button grammar. |
+| `apps/web/package.json` | Supporting | Owns the direct `@lezer/markdown` dependency used by the shared production/test GFM table parser configuration. |
+| `apps/web/src/markdownPresentation.ts` | Primary presentation helper | Defines the shared GFM parser extension and projects supported Markdown, complete-note wikilinks, and parser-owned table row/cell/alignment ranges from bounded visible lines while guarding frontmatter, code, HTML, over-budget rows, and unsupported Obsidian/plugin syntax. |
+| `apps/web/src/styles.css` | Supporting | Provides the integrated toolbar and Coordinator-derived editor typography, markers, focus, aligned borderless table tracks, editor-local wide-table overflow, long-document/responsive treatment, and button grammar. |
 | `apps/web/src/markdownSource.test.ts` | Verification support | Covers small edits and inserted lines across CRLF, CR, LF, and mixed source separators. |
-| `apps/web/src/wikilinks.test.ts` and `apps/web/src/markdownPresentation.test.ts` | Verification support | Cover bounded token parsing, exact/unique/ambiguous/missing resolution, syntax-tree ranges, complete-token projection, active reveal, literal exclusions, and non-overlap. |
-| `apps/web/src/MarkdownEditor.stories.tsx` | Verification support | Exercises Source/Rendered, flush dispatch, recovery buttons, read-only, Setext headings, nested emphasis/strong, lists/tasks, literal inline HTML, long documents, and resolved/unavailable wikilink pointer/keyboard/focus behavior in Chromium with accessibility checks. |
+| `apps/web/src/wikilinks.test.ts` and `apps/web/src/markdownPresentation.test.ts` | Verification support | Cover bounded token parsing, exact/unique/ambiguous/missing resolution, syntax-tree ranges, complete-token projection, table alignment and edge cases, active reveal, literal/over-budget exclusions, background-parser advancement, and non-overlap. |
+| `apps/web/src/MarkdownEditor.stories.tsx` | Verification support | Exercises Source/Rendered, flush dispatch, recovery buttons, read-only, Setext headings, nested emphasis/strong, lists/tasks, literal inline HTML, long documents, resolved/unavailable wikilinks, and valid/narrow table presentation, Source parity, focus, and overflow in Chromium with accessibility checks. |
 | `apps/web/src/App.stories.tsx` and `apps/web/src/storyFixtures.ts` | Verification support | Exercise the integrated production workbench, including conflict/reload and responsive states, against deterministic API fixtures. |
-| `tests/e2e/dashboard-fixture.spec.ts` | Verification support | Proves Rendered default, Source exactness, CRLF autosave fidelity, one editor DOM, focus/selection/scroll/undo continuity, Setext/nested/list/HTML presentation, resolved/unavailable wikilinks, guarded clean/dirty navigation, exact metrics, and responsive accessibility. |
+| `test/fixtures/vault/Table-Fixtures.md` and `tests/e2e/dashboard-fixture.spec.ts` | Verification support | Prove Rendered default, Source exactness, CRLF and table autosave fidelity, one editor DOM, focus/selection/scroll/undo continuity, Setext/nested/list/HTML/table presentation, resolved/unavailable wikilinks, guarded clean/dirty navigation, exact metrics, malformed/over-budget fallback, and responsive editor-local overflow/accessibility. |
 
 #### Verified By
 
@@ -544,6 +579,10 @@ The system SHALL reconfigure presentation without recreating the active editor a
 | R3-S1 through R3-S4 | `markdownPresentation.test.ts`, `RenderedListsAndTasks`, and browser presentation evidence | Parser-backed ATX/Setext presentation, nested emphasis/strong computed styling, exact text and empty task markers, two-line active Setext reveal, and literal frontmatter/inline HTML/unsupported syntax including incomplete wiki/embed openers. | Passing |
 | R3-S5 | `markdownEditorLifecycle.test.ts` - `refreshes decorations when background parsing advances without another editor update`; `BackgroundParserProgress` Storybook | The production ViewPlugin observes real background parser advancement and refreshes visible decorations without document, selection, or viewport input. | Passing |
 | R3-S6 | `wikilinks.test.ts`, `markdownPresentation.test.ts`, `WikilinkNavigation` Storybook, and clean/dirty/in-flight wikilink E2E including `Upper.MD` exact-path and unique-stem activation | Exact and unique targets resolve without guessing across case-insensitive `.md` extension forms; alias, focus, pointer, Enter, missing/ambiguous state, active-line source reveal, responsive geometry, and guarded transitions preserve the canonical draft. | Passing |
+| R3-S7, R3-S8 | `markdownPresentation.test.ts`, `RenderedTables` Storybook, and read-only/write table E2E | Valid tables share parser-owned grid tracks/alignment while Source and active header, delimiter, body, or selected rows expose exact canonical Markdown; mode changes issue no save, and guarded autosave persists exact table source. | Passing |
+| R3-S9 | focused table parser tests plus valid/malformed E2E fixture evidence | Escaped and empty cells, inline Markdown and wikilinks, short/excess rows, distinct blockquote/list containers, and plugin-owned literals retain parser meaning; malformed, pathological, unsupported, and structurally or decoration-over-budget table-like syntax remains literal without regex guessing or unbounded prefix rescans. | Passing |
+| R3-S10 | 20,000-row background-parser projection and lifecycle tests, long/wide read-only E2E, and `RenderedTableNarrowOverflow` Storybook | Late visible rows project after a parser-only tree advance within bounded work, while wide tables scroll inside the CodeMirror scroller at desktop, intermediate, and mobile widths without page overflow. | Passing |
+| R3-S11 | complete 34-story interaction/accessibility suite and 50 read-only plus 22 write E2E journeys | Table presentation retains source accessibility, focusable scrolling, visible caret, read-only zero-write behavior, 44px controls, responsive panes, and versioned write protections. | Passing |
 | R4-S1 | `keeps the same focused editor, draft, selection, scroll, and undo history across modes` | The same CodeMirror DOM retains focus, selection, scroll, draft, and undo history across compartment reconfiguration. | Passing via `pnpm test:e2e` |
 | R4-S2 | `LongSource` Storybook story, the large fenced-code visible-range helper test, and responsive browser suite | Long source remains usable in the centered 800px column; projection clips syntax-tree nodes to visible line bounds without horizontal page overflow. | Passing |
 | R4-S3, R4-S4 | Source/Rendered Storybook, mode-continuity E2E, and the visual-foundation skip-link/heading tracer | Named pressed-state controls, mode-specific editor labels, keyboard focus, semantic page/editor landmarks, skip navigation, and local-only mode switching remain accessible. | Passing |
@@ -551,13 +590,12 @@ The system SHALL reconfigure presentation without recreating the active editor a
 
 #### Verification Gaps
 
-- Representative manual comparison against Coordinator remains pending; include Setext headings, nested emphasis/strong, empty task markers, inline HTML, and a CRLF note alongside the existing representative source.
-- Manual representative-Markdown comparison against Coordinator remains `pending user` after implementation.
+- Representative manual comparison against Coordinator remains pending; include valid, malformed, long, and wide GFM tables alongside Setext headings, nested emphasis/strong, empty task markers, inline HTML, and a CRLF note.
 
 #### Story Notes
 
 - This Story does not add a third preview, WYSIWYG conversion, click-to-toggle tasks, or full Obsidian semantic rendering.
-- Rendered will be Dashboard's default writing surface; Source remains polished and first-class. Both are presentation modes over one canonical document.
+- Rendered is Dashboard's default writing surface; Source remains polished and first-class. Both are presentation modes over one canonical document.
 - The active Change selects CodeMirror's Markdown syntax tree for supported constructs plus bounded lexical helpers for task markers, complete-note wikilink tokens, and unsupported-syntax guards, not a growing general regex renderer.
 - `DASH-005` owns autosave, keyboard flush, conflict/retry/reload recovery, and write authority; this Story owns presentation and editor-state continuity.
 
