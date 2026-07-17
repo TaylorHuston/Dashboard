@@ -7,7 +7,7 @@ status: in_review
 
 - Last completed action: reconciled review-watermark and component-path artifact drift, retained the reviewed implementation unchanged, and reran the complete repository handoff gates.
 - Next action: obtain Taylor's manual UI confirmation before any close or merge workflow.
-- Active branch/ref: `change/ui-foundations-alignment`; reviewed implementation `331f3364e7498ab412e44ba1f08451a0c135a271`, documentation SHA entering this reconciliation `c5264b7d1772046f9ff50f8a53b58c8ca4543678`, and final post-reconciliation integration watermark reported in the apply handoff. Any later commit invalidates that watermark.
+- Active branch/ref: `change/ui-foundations-alignment`; reviewed implementation `331f3364e7498ab412e44ba1f08451a0c135a271`, documentation SHA entering reconciliation `c5264b7d1772046f9ff50f8a53b58c8ca4543678`, and exact branch/documentation SHA independently reviewed before this safe documentation batch `5f8ca96a38c082667c1005780da8063386bca7a4`. Any later implementation commit invalidates the implementation review; any later documentation commit must be classified in `review.md` and the handoff.
 - Expected dirty files: none after the implementation and ledger commits.
 - Known blockers: none. The former promotion blockers are resolved.
 
@@ -95,7 +95,7 @@ status: in_review
 | 2026-07-17 | `DASH-012 R5-S1/R5-S3` field and ordinary-action completion | orchestrator after bounded delegated RED; `building-components` and `tdd` | TextField/Textarea, remaining ordinary actions, search/Pi announcements, empty-YAML story | GREEN completed app-owned fields and ordinary semantic actions, preserved specialized controls, and repaired concrete loading/failure announcement gaps. | `13b0524` |
 | 2026-07-17 | `DASH-012 R5-S2/R5-S4` matched comparison remediation | orchestrator visual inspection; `before-and-after` comparison workflow | `comparison/Workbench.stories.tsx`, service error alert, responsive inset | Fresh capture exposed one clipped intermediate error banner; RED failed on the missing alert contract, GREEN added the semantic alert and 60px trigger-safe inset, and recapture confirmed the repair. | `13b0524` |
 | 2026-07-17 | Independent review remediation | `/sdd-review`; bounded artifact, code/security, and UI verification review | production-context button styles, Pi prompt metadata, E2-E004 evidence dates, Change design truth | Removed legacy container paint overrides, restored the intended primary/secondary control grammar, added production-context assertions, reconciled stale evidence, and retained all product authority boundaries. | `331f336` |
-| 2026-07-17 | Review evidence reconciliation | `/sdd-apply`; artifact-drift remediation only | Change design and task ledger | Distinguished the reviewed implementation from later evidence-only documentation, corrected the TextField source path, and bound integration readiness to the final clean branch HEAD reported by this handoff. No application, test, Epic, or product behavior changed. | final handoff commit |
+| 2026-07-17 | Review evidence reconciliation | `/sdd-apply`; artifact-drift remediation only | Change design and task ledger | Distinguished the reviewed implementation from later evidence-only documentation, corrected the TextField source path, and bound integration readiness to the exact branch/documentation SHA independently reviewed before this safe documentation batch. No application, test, Epic, or product behavior changed. | `5f8ca96` |
 
 ## Verification Ledger
 
@@ -154,7 +154,7 @@ status: in_review
 
 - Reviewed implementation SHA: `331f3364e7498ab412e44ba1f08451a0c135a271` (`fix ui foundation review findings`). This is the latest commit that changes application code, tests, Epic evidence, or implemented behavior in the review-remediation sequence.
 - Documentation SHA entering this reconciliation: `c5264b7d1772046f9ff50f8a53b58c8ca4543678` (`record ui foundations review`). It changes only this task ledger and does not supersede the reviewed implementation.
-- Final integration watermark: the clean `change/ui-foundations-alignment` HEAD reported by this `/sdd-apply` handoff after the complete gate suite and final merge-tree check. The exact commit is reported externally because a Git commit cannot embed its own immutable SHA; any later commit requires classification and a refreshed watermark before integration.
+- Branch/documentation SHA independently reviewed before the current safe documentation batch: `5f8ca96a38c082667c1005780da8063386bca7a4` (`record ui foundations review watermark`). It changes documentation only relative to the reviewed implementation, and the review handoff classifies the later review-record commit separately.
 - Manual visual confirmation: `pending user`; the review watermark does not convert that acceptance gate into an automated pass.
 
 ## Blockers / Open Questions
@@ -173,9 +173,9 @@ status: in_review
 - Superseded earlier Epic truth reconciled: yes; no current product behavior was superseded.
 - ADR status: not applicable; existing UI Foundations copy-owned ADR is the reference decision.
 - Release communication current: yes; one user-facing alignment outcome is recorded under `Unreleased / Changed`.
-- `sdd-review` verdict: ready; the only remaining gate is Taylor's manual UI confirmation, so no changes-requested state remains.
-- Review record: this task ledger distinguishes initial reviewed source `2ce5d468`, reviewed implementation/remediation `331f3364e7498ab412e44ba1f08451a0c135a271`, documentation input `c5264b7d1772046f9ff50f8a53b58c8ca4543678`, and the final integration watermark reported by the current apply handoff.
-- `review.md` findings resolved: not applicable.
+- `sdd-review` verdict: blocked by the unrelated invalid shared workspace SDD configuration; implementation review found no required code, security, or UI remediation, and Taylor's manual UI confirmation remains pending.
+- Review record: this task ledger distinguishes initial reviewed source `2ce5d468`, reviewed implementation/remediation `331f3364e7498ab412e44ba1f08451a0c135a271`, documentation input `c5264b7d1772046f9ff50f8a53b58c8ca4543678`, and exact pre-review-record branch/documentation SHA `5f8ca96a38c082667c1005780da8063386bca7a4`.
+- `review.md` findings resolved: safe documentation-truth repairs are recorded; the external SDD configuration blocker remains open.
 - Planning updates resolved: none required.
 - Manual UI confirmation status: pending user after implementation.
 - PR / merge state: not started.
