@@ -32,6 +32,7 @@ import {
   X,
 } from "lucide-react";
 import { Button } from "./components/Button/Button.js";
+import { IconButton } from "./components/IconButton/IconButton.js";
 import { MarkdownEditor, type MarkdownEditorStatus } from "./MarkdownEditor.js";
 import {
   createAutosaveCoordinator,
@@ -2443,35 +2444,35 @@ export function App() {
         </button>
         {sidebarLayout.leftCollapsed && !isMobileViewport && !isIntermediateViewport ? (
           <div className="sidebar-rail sidebar-rail-left" aria-label="Collapsed file browser controls">
-            <button
+            <IconButton
               ref={settingsButtonRef}
-              type="button"
               className="settings-trigger"
               onClick={openSettings}
-              aria-label="Open settings"
+              label="Open settings"
+              size={isMobileViewport ? "touch" : "toolbar"}
               aria-haspopup="dialog"
               aria-expanded={isSettingsOpen}
               aria-controls="settings-dialog"
             >
               <Settings2 className="ui-icon" aria-hidden="true" focusable="false" />
-            </button>
+            </IconButton>
           </div>
         ) : (
           <div className="sidebar-content">
             <div className="brand">
               <strong>Dashboard</strong>
-              <button
+              <IconButton
                 ref={settingsButtonRef}
-                type="button"
                 className="settings-trigger"
                 onClick={openSettings}
-                aria-label="Open settings"
+                label="Open settings"
+                size={isMobileViewport ? "touch" : "toolbar"}
                 aria-haspopup="dialog"
                 aria-expanded={isSettingsOpen}
                 aria-controls="settings-dialog"
               >
                 <Settings2 className="ui-icon" aria-hidden="true" focusable="false" />
-              </button>
+              </IconButton>
             </div>
 
             <label htmlFor="file-search">Search Files</label>
@@ -2767,15 +2768,15 @@ export function App() {
                     placeholder={piAgentStatus?.available === false ? "Pi unavailable" : "Ask Pi"}
                     disabled={chatState === "streaming" || piAgentStatus?.available === false}
                   />
-                  <button
+                  <IconButton
                     type="submit"
                     className="pi-chat-send"
-                    aria-label="Send"
-                    title="Send"
+                    label="Send"
+                    size={isMobileViewport ? "touch" : "toolbar"}
                     disabled={!chatPrompt.trim() || chatState === "streaming" || piAgentStatus?.available === false}
                   >
                     <SendHorizontal className="ui-icon" aria-hidden="true" focusable="false" />
-                  </button>
+                  </IconButton>
                 </form>
                 {chatMessage ? (
                   <p className={chatState === "error" ? "pi-chat-message pi-chat-error" : "pi-chat-message"}>
@@ -2833,14 +2834,14 @@ export function App() {
                   View local Dashboard settings and change the active directory.
                 </p>
               </div>
-              <button
-                className="dialog-close button-with-icon"
-                type="button"
+              <IconButton
+                className="dialog-close"
                 onClick={closeSettings}
-                aria-label="Close settings"
+                label="Close settings"
+                size={isMobileViewport ? "touch" : "toolbar"}
               >
                 <X className="ui-icon" aria-hidden="true" focusable="false" />
-              </button>
+              </IconButton>
             </div>
 
             <div className="settings-list">
@@ -2904,15 +2905,15 @@ export function App() {
                   Browse local directories and confirm the directory that should become active.
                 </p>
               </div>
-              <button
-                className="dialog-close button-with-icon"
-                type="button"
+              <IconButton
+                className="dialog-close"
                 onClick={() => closeDirectoryBrowser()}
                 disabled={isConfirmingDirectory}
-                aria-label="Close directory browser"
+                label="Close directory browser"
+                size={isMobileViewport ? "touch" : "toolbar"}
               >
                 <X className="ui-icon" aria-hidden="true" focusable="false" />
-              </button>
+              </IconButton>
             </div>
 
             <div className="directory-current">

@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { expect, userEvent, within } from "storybook/test";
 import { Button } from "./Button/Button.js";
+import { IconButton } from "./IconButton/IconButton.js";
 
 function ButtonContractFixture() {
   const [formSubmissions, setFormSubmissions] = useState(0);
@@ -67,5 +68,50 @@ export const ButtonContract: Story = {
     await expect(secondaryStyle.backgroundColor).toBe("rgb(24, 24, 27)");
     await expect(secondaryStyle.color).toBe("rgb(244, 244, 245)");
     await expect(secondaryStyle.borderTopWidth).toBe("0px");
+  },
+};
+
+function IconButtonContractFixture() {
+  const [formSubmissions, setFormSubmissions] = useState(0);
+
+  return (
+    <form
+      aria-label="Icon button contract"
+      onSubmit={(event) => {
+        event.preventDefault();
+        setFormSubmissions((count) => count + 1);
+      }}
+      style={{ display: "flex", alignItems: "center", gap: 8, padding: 16 }}
+    >
+      <IconButton label="Open settings">
+        <span aria-hidden="true">S</span>
+      </IconButton>
+      <IconButton disabled label="Send message">
+        <span aria-hidden="true">→</span>
+      </IconButton>
+      <IconButton label="Open menu" size="touch">
+        <span aria-hidden="true">M</span>
+      </IconButton>
+      <output aria-label="Icon form submissions">{formSubmissions}</output>
+    </form>
+  );
+}
+
+export const IconButtonContract: Story = {
+  render: () => <IconButtonContractFixture />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const toolbar = canvas.getByRole("button", { name: "Open settings" });
+    const disabled = canvas.getByRole("button", { name: "Send message" });
+    const touch = canvas.getByRole("button", { name: "Open menu" });
+
+    await expect(toolbar).toHaveAttribute("title", "Open settings");
+    await userEvent.click(toolbar);
+    await expect(canvas.getByLabelText("Icon form submissions")).toHaveTextContent("0");
+    await expect(disabled).toBeDisabled();
+    await expect(toolbar.getBoundingClientRect().width).toBe(32);
+    await expect(toolbar.getBoundingClientRect().height).toBe(32);
+    await expect(touch.getBoundingClientRect().width).toBe(44);
+    await expect(touch.getBoundingClientRect().height).toBe(44);
   },
 };
