@@ -6,9 +6,9 @@ status: in_review
 ## Resume Here
 
 - Last completed action: independent `/sdd-review` remediated the complete required finding set and reran focused, broad, component, browser, security, visual, and SDD gates
-- Next action: record the review-remediation commit/ref, then obtain the remaining owner walkthrough confirmation
-- Active branch/ref: `change/browser-history-note-navigation` from `develop`; review-remediation commit pending
-- Expected dirty files: scoped review remediation in application, tests, supporting docs, Epic truth, and this Change ledger
+- Next action: obtain the remaining owner walkthrough confirmation at the running fixture URL
+- Active branch/ref: `change/browser-history-note-navigation` from `develop`; reviewed remediation source `831c67f5791e3bc094dbfb4b0abc5985876a0784`
+- Expected dirty files: `tasks.md` only for this immutable post-commit review watermark
 - Known blockers: no implementation or technical-review blocker; owner manual confirmation remains pending before merge/closeout
 
 ## Task Checklist
@@ -171,7 +171,7 @@ status: in_review
 | 2026-07-17 | Fresh remediation self-check | three independent read-only code/security, coverage, and artifact/docs passes | stale widget positions, empty cells, row budgets, accessibility tree, mobile/final-column geometry, Change/Epic truth | Included absolute positions in widget equality, retained empty-cell targets, applied the row cap after wikilinks, exposed one named accessibility group per row, and strengthened browser evidence | `defdc44` |
 | 2026-07-17 | Compact table rhythm remediation | owner screenshot plus production Playwright measurement/probe | table CSS, Storybook/E2E geometry, design/testing guidance | Replaced block-grid line boxes with `inline-grid`, reduced short tables from 640px to fixed 8rem tracks, and retained wide-table editor-local overflow | `58fb772` |
 | 2026-07-17 | Escaped table-pipe presentation defect | main orchestrator with `sdd-apply`, `tdd`, and production Playwright evidence | table row widget, Storybook/E2E assertions, DASH-E001 and supporting docs | Rendered hides the escape backslash only for escaped table pipes while exact Source, active-row, accessibility, and canonical file source remain unchanged | `8e76d90` |
-| 2026-07-17 | Independent SDD review remediation | independent artifact, code/security, verification, and UI passes; main orchestrator with `sdd-review` and `tdd` guidance | reload root authority, outer-history draft safety, escape parity, delimiter gutters, tests, Epic/Change/supporting docs | Resolved the complete required finding set; retained one low-risk overlapping-pop integration evidence opportunity; technical verdict is ready with owner confirmation separate | pending review-remediation commit |
+| 2026-07-17 | Independent SDD review remediation | independent artifact, code/security, verification, and UI passes; main orchestrator with `sdd-review` and `tdd` guidance | reload root authority, outer-history draft safety, escape parity, delimiter gutters, tests, Epic/Change/supporting docs | Resolved the complete required finding set; retained one low-risk overlapping-pop integration evidence opportunity; technical verdict is ready with owner confirmation separate | `831c67f` |
 
 ## Verification Ledger
 
@@ -262,15 +262,15 @@ status: in_review
 - ADR status: not required
 - Release communication current: yes for history and tables
 - `sdd-review` verdict: `ready`; all required technical findings were remediated, and pending owner confirmation is tracked separately rather than reported as changes requested
-- Review record: this tasks ledger; no `review.md` is required because no blocking or required finding remains unresolved
+- Review record: this tasks ledger covers reviewed source `831c67f5791e3bc094dbfb4b0abc5985876a0784`, target `develop` at `b361d0fd60044b1fa6deb9242bc07c4b1fd87b31`, and merge base `b361d0fd60044b1fa6deb9242bc07c4b1fd87b31`; no `review.md` is required because no blocking or required finding remains unresolved
 - `review.md` findings resolved: not applicable
 - Planning updates resolved: yes; this is an in-scope defect under existing table Scenarios, not a new product decision
 - Manual UI confirmation status: pending user
-- PR / merge state: current local branch is `change/browser-history-note-navigation` from `develop`; review-remediation commit pending; no PR, merge, close, or push
+- PR / merge state: current local branch is `change/browser-history-note-navigation` from `develop`; reviewed remediation source is `831c67f`; no PR, merge, close, or push
 - Deferred scope accepted: recorded in proposal/design
 - Change moved to `docs/changes/closed/`: no
 
 ## Promotion And Apply Handoff
 
 - Browser-history implementation completed on 2026-07-16; the approved table expansion was implemented and broadly verified on 2026-07-17 without modifying Coordinator.
-- Exact restart point: commit the scoped independent-review remediation, record its immutable ref, then repeat the fixture-backed owner walkthrough at `http://127.0.0.1:5175/?note=Table-Fixtures.md`; after owner confirmation, merge/close only with explicit authorization.
+- Exact restart point: repeat the fixture-backed owner walkthrough at `http://127.0.0.1:5175/?note=Table-Fixtures.md`; after owner confirmation, merge/close only with explicit authorization.
