@@ -6,9 +6,9 @@ status: in_progress
 ## Resume Here
 
 - Last completed action: focused and broad unit, component, read-only/write browser, build, dependency, patch, and scoped SDD gates pass after focus-boundary, wikilink-widget, caret-placement, and delimiter-gutter remediation
-- Next action: commit the focused remediation, then request fresh independent review plus the remaining owner walkthrough
-- Active branch/ref: `change/browser-history-note-navigation` from `develop`; implementation resumed after reviewed source `831c67f5791e3bc094dbfb4b0abc5985876a0784`
-- Expected dirty files: editor focus lifecycle, production-component and E2E tests, public/supporting docs, affected Epic truth, and this Change ledger
+- Next action: run fresh independent `/sdd-review` against the focus-lifecycle remediation, then complete the remaining owner walkthrough
+- Active branch/ref: `change/browser-history-note-navigation` from `develop`; latest verified implementation source `d48b983`
+- Expected dirty files: `tasks.md` only for this immutable post-commit implementation watermark, plus unrelated `apps/web/src/App.stories.tsx` that remains unstaged
 - Known blockers: no implementation blocker; the prior review watermark predates this focus-lifecycle remediation, and owner manual confirmation remains pending before merge/closeout
 
 ## Task Checklist
@@ -157,7 +157,7 @@ status: in_progress
 - [x] 17.3 Add a failing production-component interaction proving a focused strong-text line remains literal after focus moves outside the editor.
 - [x] 17.4 Refresh Rendered decorations on CodeMirror focus changes and gate active-line exclusion on editor focus without moving the retained selection or changing source.
 - [x] 17.5 Add production Playwright proof for ordinary Markdown and the reported table-row path, including delimiter reprojection and collapsed gutter-number suppression after blur.
-- [ ] 17.6 Run focused and broad component/browser/build gates, reconcile concrete Epic/Change evidence, commit the remediation, and leave the Change ready for fresh independent review and owner confirmation.
+- [x] 17.6 Run focused and broad component/browser/build gates, reconcile concrete Epic/Change evidence, commit the remediation, and leave the Change ready for fresh independent review and owner confirmation.
 
 ## Implementation Ledger
 
@@ -181,7 +181,7 @@ status: in_progress
 | 2026-07-17 | Compact table rhythm remediation | owner screenshot plus production Playwright measurement/probe | table CSS, Storybook/E2E geometry, design/testing guidance | Replaced block-grid line boxes with `inline-grid`, reduced short tables from 640px to fixed 8rem tracks, and retained wide-table editor-local overflow | `58fb772` |
 | 2026-07-17 | Escaped table-pipe presentation defect | main orchestrator with `sdd-apply`, `tdd`, and production Playwright evidence | table row widget, Storybook/E2E assertions, DASH-E001 and supporting docs | Rendered hides the escape backslash only for escaped table pipes while exact Source, active-row, accessibility, and canonical file source remain unchanged | `8e76d90` |
 | 2026-07-17 | Independent SDD review remediation | independent artifact, code/security, verification, and UI passes; main orchestrator with `sdd-review` and `tdd` guidance | reload root authority, outer-history draft safety, escape parity, delimiter gutters, tests, Epic/Change/supporting docs | Resolved the complete required finding set; retained one low-risk overlapping-pop integration evidence opportunity; technical verdict is ready with owner confirmation separate | `831c67f` |
-| 2026-07-17 | Rendered focus-lifecycle remediation | main orchestrator with `sdd-apply` feedback loop and `tdd` guidance | `MarkdownEditor.tsx`, production-component/E2E coverage, `DASH-E001/DASH-004`, public/supporting docs, active Change | Active-line and table-row source reveal is now focus-scoped; blur refreshes readable decorations and re-collapses delimiter gutter numbers while retaining exact source and selection; interactive editor widgets remain stable through focus transitions | pending verified commit |
+| 2026-07-17 | Rendered focus-lifecycle remediation | main orchestrator with `sdd-apply` feedback loop and `tdd` guidance | `MarkdownEditor.tsx`, production-component/E2E coverage, `DASH-E001/DASH-004`, public/supporting docs, active Change | Active-line and table-row source reveal is now focus-scoped; blur refreshes readable decorations and re-collapses delimiter gutter numbers while retaining exact source and selection; interactive editor widgets remain stable through focus transitions | `d48b983` |
 
 ## Verification Ledger
 
@@ -277,15 +277,15 @@ status: in_progress
 - ADR status: not required
 - Release communication current: yes for history and tables
 - `sdd-review` verdict: prior verdict was `ready` for source `831c67f`, but the focus-lifecycle remediation is newer and requires a fresh independent review before closeout
-- Review record: prior review covered source `831c67f5791e3bc094dbfb4b0abc5985876a0784`, target `develop` at `b361d0fd60044b1fa6deb9242bc07c4b1fd87b31`, and merge base `b361d0fd60044b1fa6deb9242bc07c4b1fd87b31`; the next review must use the new remediation commit as its source
+- Review record: prior review covered source `831c67f5791e3bc094dbfb4b0abc5985876a0784`, target `develop` at `b361d0fd60044b1fa6deb9242bc07c4b1fd87b31`, and merge base `b361d0fd60044b1fa6deb9242bc07c4b1fd87b31`; the next review must use remediation source `d48b983`
 - `review.md` findings resolved: not applicable
 - Planning updates resolved: yes; this is an in-scope defect under existing table Scenarios, not a new product decision
 - Manual UI confirmation status: pending user
-- PR / merge state: current local branch is `change/browser-history-note-navigation` from `develop`; reviewed remediation source is `831c67f`; no PR, merge, close, or push
+- PR / merge state: current local branch is `change/browser-history-note-navigation` from `develop`; latest verified remediation source is `d48b983` and awaits fresh review; no PR, merge, close, or push
 - Deferred scope accepted: recorded in proposal/design
 - Change moved to `docs/changes/closed/`: no
 
 ## Promotion And Apply Handoff
 
 - Browser-history implementation completed on 2026-07-16; the approved table expansion was implemented and broadly verified on 2026-07-17 without modifying Coordinator.
-- Exact restart point: repeat the fixture-backed owner walkthrough at `http://127.0.0.1:5175/?note=Table-Fixtures.md`; after owner confirmation, merge/close only with explicit authorization.
+- Exact restart point: run `/sdd-review` against `d48b983`, then repeat the fixture-backed owner walkthrough at `http://127.0.0.1:5175/?note=Table-Fixtures.md`; after review and owner confirmation, merge/close only with explicit authorization.
