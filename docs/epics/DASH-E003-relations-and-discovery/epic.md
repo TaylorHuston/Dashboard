@@ -3,7 +3,7 @@ id: DASH-E003
 status: active
 created: 2026-07-14
 modified: 2026-07-17
-last_verified: 2026-07-15
+last_verified: 2026-07-17
 stories:
   - DASH-009
 ---
@@ -46,7 +46,7 @@ Candidate Stories are planning signals only. They are not accepted Epic/Story tr
 
 | Story | Status | Capability | Last Verified | Notes |
 |---|---|---|---|---|
-| DASH-009 | implemented | Search Indexed Markdown Files | 2026-07-15 | Basic local title/path/body search; Taylor UI acceptance and advanced discovery remain gaps. |
+| DASH-009 | implemented | Search Indexed Markdown Files | 2026-07-17 | Basic local title/path/body search; Taylor UI acceptance and advanced discovery remain gaps. |
 
 ## Stories
 
@@ -54,8 +54,8 @@ Candidate Stories are planning signals only. They are not accepted Epic/Story tr
 
 Status: implemented
 Created: 2026-07-01
-Modified: 2026-07-15
-Last verified: 2026-07-15
+Modified: 2026-07-17
+Last verified: 2026-07-17
 
 As a local Dashboard user, I want to search my indexed Markdown notes from the UI, so that I can quickly open the note I need without manually navigating the directory tree.
 

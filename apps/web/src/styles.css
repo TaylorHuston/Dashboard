@@ -468,28 +468,6 @@ label {
   color: var(--danger);
 }
 
-.settings-trigger,
-.dialog-close,
-.settings-actions button,
-.settings-plugin-list button,
-.directory-toolbar button {
-  min-height: 32px;
-  border: 1px solid var(--color-control-boundary);
-  border-radius: var(--radius-control);
-  background: var(--surface);
-  color: var(--text);
-  padding: 6px 9px;
-  font-size: 0.78rem;
-}
-
-.settings-trigger:hover:not(:disabled),
-.dialog-close:hover:not(:disabled),
-.settings-actions button:hover:not(:disabled),
-.settings-plugin-list button:hover:not(:disabled),
-.directory-toolbar button:hover:not(:disabled) {
-  background: var(--color-control-hover);
-}
-
 .settings-trigger {
   display: inline-grid;
   flex-shrink: 0;
@@ -537,17 +515,6 @@ h2 {
   margin-left: 6px;
 }
 
-.section-heading button {
-  min-height: 32px;
-  border: 1px solid var(--color-control-boundary);
-  border-radius: var(--radius-control);
-  background: var(--surface);
-  color: var(--text);
-  padding: 6px 10px;
-  font-size: 0.82rem;
-}
-
-.section-heading button:hover,
 .tree-row:hover,
 .file-row:hover,
 .directory-entry:hover {
@@ -1234,27 +1201,6 @@ h2 {
   gap: 8px;
 }
 
-.pi-chat-header button,
-.pi-chat-form button {
-  min-height: 32px;
-  border: 1px solid var(--color-control-boundary);
-  border-radius: var(--radius-control);
-  background: var(--surface);
-  color: var(--text);
-  padding: 5px 9px;
-  font-size: 0.76rem;
-}
-
-.pi-chat-header button:hover:not(:disabled),
-.pi-chat-form button:hover:not(:disabled) {
-  background: var(--color-control-hover);
-}
-
-.pi-chat-header button:active:not(:disabled),
-.pi-chat-form button:active:not(:disabled) {
-  background: var(--color-selected-surface);
-}
-
 .pi-chat-status,
 .pi-chat-empty,
 .pi-chat-message {
@@ -1305,15 +1251,8 @@ h2 {
   gap: 7px;
 }
 
-.pi-chat-form textarea {
-  width: 100%;
-  min-width: 0;
-  border: 1px solid var(--color-control-boundary);
+.pi-chat-prompt-field textarea {
   min-height: 36px;
-  border-radius: var(--radius-control);
-  background: var(--color-canvas);
-  color: var(--text);
-  padding: 8px;
   resize: none;
 }
 

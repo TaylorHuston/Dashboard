@@ -70,7 +70,7 @@ Candidate Stories are planning signals only. They are not accepted Epic/Story tr
 | DASH-006 | implemented | Rename Note From Title | 2026-07-17 | Rename is a primary action and Cancel is a secondary action; successful URL replacement is independently reviewed. |
 | DASH-007 | implemented | Store Dashboard App State Under Root |  |  |
 | DASH-008 | implemented | Keep Dashboard Index Current | 2026-06-30 |  |
-| DASH-010 | implemented | Open Settings Panel | 2026-07-15 |  |
+| DASH-010 | implemented | Open Settings Panel | 2026-07-17 |  |
 | DASH-012 | implemented | Adjustable Workbench Sidebars | 2026-07-17 | Left/right resize, collapse/expand, root-scoped persistence, responsive overlays, and single anchored tablet dismissal controls. |
 
 ## Stories
@@ -1244,7 +1244,7 @@ The system SHALL make index freshness failures recoverable without treating SQLi
 Status: implemented
 Created: 2026-07-02
 Modified: 2026-07-17
-Last verified: 2026-07-15
+Last verified: 2026-07-17
 
 As a local Dashboard user, I want a settings panel for app-level local state and controls, so that browsing and editing stay focused while configuration details remain discoverable.
 
@@ -1364,8 +1364,8 @@ The system SHALL keep Settings local and preserve autosave plus existing dirty-d
 
 Status: implemented
 Created: 2026-07-07
-Modified: 2026-07-15
-Last verified: 2026-07-15
+Modified: 2026-07-17
+Last verified: 2026-07-17
 
 As a Markdown knowledge-base maintainer, I want to resize and collapse the navigation and context sidebars, so that I can balance browsing, editing, and note context space for the task I am doing.
 

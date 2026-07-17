@@ -51,6 +51,11 @@ export const Ready: Story = {
     await expect(canvas.getByRole("navigation", { name: "Markdown notes" })).toBeVisible();
     await expect(canvas.getByText("Loaded 3 notes from local directory")).toBeVisible();
 
+    const refresh = canvas.getByRole("button", { name: "Refresh" });
+    const refreshStyle = window.getComputedStyle(refresh);
+    await expect(refreshStyle.backgroundColor).toBe("rgb(24, 24, 27)");
+    await expect(refreshStyle.borderTopWidth).toBe("0px");
+
     const storyDocument = canvasElement.ownerDocument;
     await expect(window.getComputedStyle(storyDocument.body).fontFamily).toContain("Geist Variable");
     const loadedFontFamilies = Array.from(storyDocument.fonts).map((font) => font.family);
@@ -75,8 +80,14 @@ export const Ready: Story = {
     await userEvent.click(cancel);
 
     await userEvent.click(canvas.getByRole("button", { name: "Open settings" }));
-    await expect(await canvas.findByRole("dialog", { name: "Settings" })).toBeVisible();
+    const settings = await canvas.findByRole("dialog", { name: "Settings" });
+    await expect(settings).toBeVisible();
     await expect(canvas.getAllByText("/fixtures/storybook-vault")[0]).toBeVisible();
+    const chooseDirectory = within(settings).getByRole("button", { name: "Choose Directory" });
+    const chooseDirectoryStyle = window.getComputedStyle(chooseDirectory);
+    await expect(chooseDirectoryStyle.backgroundColor).toBe("rgb(63, 111, 153)");
+    await expect(chooseDirectoryStyle.color).toBe("rgb(255, 255, 255)");
+    await expect(chooseDirectoryStyle.borderTopWidth).toBe("0px");
   },
 };
 
@@ -310,6 +321,8 @@ export const PiReady: Story = {
     await expect(contextStatus).toHaveAttribute("role", "status");
     await expect(canvas.getByText("Ask about the current note or local Markdown workspace.")).toBeVisible();
     await expect(canvas.getByLabelText("Pi chat prompt")).toBeEnabled();
+    await expect(canvas.getByLabelText("Pi chat prompt")).toHaveAttribute("name", "pi-chat-prompt");
+    await expect(canvas.getByLabelText("Pi chat prompt")).toHaveAttribute("autocomplete", "off");
     await expect(canvas.getByRole("button", { name: "Send" })).toBeDisabled();
     await expect(canvas.getByRole("main")).toBeVisible();
   },
@@ -339,6 +352,9 @@ export const PiStreaming: Story = {
 
     const abort = await canvas.findByRole("button", { name: "Abort" });
     await expect(abort).toBeVisible();
+    const abortStyle = window.getComputedStyle(abort);
+    await expect(abortStyle.backgroundColor).toBe("rgb(24, 24, 27)");
+    await expect(abortStyle.borderTopWidth).toBe("0px");
     await expect(prompt).toBeDisabled();
     await userEvent.click(abort);
     await expect(await canvas.findByText("Response aborted.")).toBeVisible();

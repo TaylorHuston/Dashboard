@@ -279,14 +279,14 @@ test.describe("Dashboard fixture vault", () => {
     await send.hover();
     await expect
       .poll(() => send.evaluate((element) => getComputedStyle(element).backgroundColor))
-      .toBe("rgb(63, 63, 70)");
+      .toBe("rgb(39, 39, 42)");
     const sendBox = await send.boundingBox();
     expect(sendBox).not.toBeNull();
     await page.mouse.move(sendBox!.x + sendBox!.width / 2, sendBox!.y + sendBox!.height / 2);
     await page.mouse.down();
     await expect
       .poll(() => send.evaluate((element) => getComputedStyle(element).backgroundColor))
-      .toBe("rgb(35, 48, 61)");
+      .toBe("rgb(63, 63, 70)");
     await page.mouse.up();
 
     const abort = rightbar.getByRole("button", { name: "Abort" });
@@ -294,14 +294,14 @@ test.describe("Dashboard fixture vault", () => {
     await abort.hover();
     await expect
       .poll(() => abort.evaluate((element) => getComputedStyle(element).backgroundColor))
-      .toBe("rgb(63, 63, 70)");
+      .toBe("rgb(39, 39, 42)");
     const abortBox = await abort.boundingBox();
     expect(abortBox).not.toBeNull();
     await page.mouse.move(abortBox!.x + abortBox!.width / 2, abortBox!.y + abortBox!.height / 2);
     await page.mouse.down();
     await expect
       .poll(() => abort.evaluate((element) => getComputedStyle(element).backgroundColor))
-      .toBe("rgb(35, 48, 61)");
+      .toBe("rgb(63, 63, 70)");
     await page.mouse.up();
     await expect(page.getByText("Response aborted.")).toBeVisible();
   });

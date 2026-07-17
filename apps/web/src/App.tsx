@@ -2486,7 +2486,7 @@ export function App() {
               autoComplete="off"
               value={searchQuery}
               onChange={(event) => setSearchQuery(event.target.value)}
-              placeholder="Search notes"
+              placeholder="Search notes…"
               aria-invalid={searchState === "error" || undefined}
               aria-describedby={searchMessage ? "file-search-status" : undefined}
             />
@@ -2575,7 +2575,7 @@ export function App() {
                     variant="primary"
                     size="toolbar"
                     pending={renameState === "renaming"}
-                    pendingLabel="Renaming"
+                    pendingLabel="Renaming…"
                     disabled={
                       !hasTitleChanges || renameState === "renaming" || saveState === "saving"
                     }
@@ -2758,6 +2758,8 @@ export function App() {
                 <form className="pi-chat-form" onSubmit={submitChatPrompt}>
                   <Textarea
                     id="pi-chat-prompt"
+                    name="pi-chat-prompt"
+                    autoComplete="off"
                     label="Pi chat prompt"
                     visuallyHiddenLabel
                     fieldClassName="pi-chat-prompt-field"
@@ -2772,7 +2774,7 @@ export function App() {
                       event.preventDefault();
                       event.currentTarget.form?.requestSubmit();
                     }}
-                    placeholder={piAgentStatus?.available === false ? "Pi unavailable" : "Ask Pi"}
+                    placeholder={piAgentStatus?.available === false ? "Pi unavailable…" : "Ask Pi…"}
                     disabled={chatState === "streaming" || piAgentStatus?.available === false}
                   />
                   <IconButton
@@ -2874,7 +2876,7 @@ export function App() {
                   onClick={() => void setPiChatEnabled(!isPiChatEnabled)}
                   disabled={isUpdatingPlugin || !piChatPlugin}
                   pending={isUpdatingPlugin}
-                  pendingLabel="Updating"
+                  pendingLabel="Updating…"
                   aria-pressed={isPiChatEnabled}
                 >
                   {isPiChatEnabled ? "Enabled" : "Disabled"}
@@ -3029,7 +3031,7 @@ export function App() {
                 onClick={confirmBrowsedDirectory}
                 disabled={!directoryBrowser || isDirectoryBrowserLoading || isConfirmingDirectory}
                 pending={isConfirmingDirectory}
-                pendingLabel="Confirming"
+                pendingLabel="Confirming…"
               >
                 Use Directory
               </Button>

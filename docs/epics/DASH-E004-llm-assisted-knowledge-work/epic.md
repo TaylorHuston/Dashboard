@@ -3,7 +3,7 @@ id: DASH-E004
 status: active
 created: 2026-07-14
 modified: 2026-07-17
-last_verified: 2026-07-15
+last_verified: 2026-07-17
 stories:
   - DASH-011
 ---
@@ -48,7 +48,7 @@ Candidate Stories are planning signals only. They are not accepted Epic/Story tr
 
 | Story | Status | Capability | Last Verified | Notes |
 |---|---|---|---|---|
-| DASH-011 | implemented | Core Plugin Pi Chat Agent | 2026-07-15 | Optional read-only Pi chat baseline; Taylor UI acceptance and live-provider testing remain gaps. |
+| DASH-011 | implemented | Core Plugin Pi Chat Agent | 2026-07-17 | Optional read-only Pi chat baseline; Taylor UI acceptance and live-provider testing remain gaps. |
 
 ## Stories
 
@@ -56,8 +56,8 @@ Candidate Stories are planning signals only. They are not accepted Epic/Story tr
 
 Status: implemented
 Created: 2026-07-05
-Modified: 2026-07-15
-Last verified: 2026-07-15
+Modified: 2026-07-17
+Last verified: 2026-07-17
 
 As a Dashboard user, I want an optional built-in Pi chat plugin beside my note, so that I can ask a local agent about my Markdown workspace without leaving the editor or bypassing Dashboard's safety boundaries.
 

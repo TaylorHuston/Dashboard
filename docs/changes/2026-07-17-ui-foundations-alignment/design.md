@@ -79,16 +79,17 @@ The system SHALL present Dashboard's workbench through app-owned semantic contro
 
 ##### Implemented By
 
-Not implemented yet.
+- `apps/web/src/components/{Button,IconButton,TextField,Textarea}` and `apps/web/src/styles.css` own the semantic control grammar and workbench integration.
+- `apps/web/src/App.tsx` and `apps/web/src/MarkdownEditor.tsx` preserve Dashboard's product-specific workflows and editor boundary.
 
 ##### Verified By
 
-Not verified yet.
+- `apps/web/src/components/Controls.stories.tsx`, `apps/web/src/App.stories.tsx`, and `apps/web/src/MarkdownEditor.stories.tsx` cover component and integrated states.
+- `apps/web/src/comparison/Workbench.stories.tsx` and `tests/e2e/dashboard-fixture.spec.ts` cover comparison, responsive, and workflow behavior.
 
 ##### Verification Gaps
 
-- The app-owned component boundary and fresh scenario-mapped evidence will be recorded during implementation.
-- Baseline Storybook health is verified by 35 passing Storybook tests, static compilation, and typecheck on `develop` at `c4cb41b`.
+- Taylor's final side-by-side visual confirmation remains pending.
 
 #### Existing Scenario Reconciliation
 
@@ -124,15 +125,15 @@ Not verified yet.
 
 ##### Implemented By
 
-Not implemented yet.
+- `apps/web/src/App.tsx`, `apps/web/src/styles.css`, and the app-owned controls render the Context surface without changing YAML ownership.
 
 ##### Verified By
 
-Not verified yet.
+- `apps/web/src/App.stories.tsx` covers populated, empty, invalid-YAML, no-selection, and responsive Context states.
 
 ##### Verification Gaps
 
-- Fresh populated, no-selection, empty, invalid-YAML, desktop, and mobile Context evidence is pending.
+- Taylor's final visual confirmation of Context density and hierarchy remains pending.
 
 #### Supersedes / Reconciles
 
@@ -160,15 +161,15 @@ Not verified yet.
 
 ##### Implemented By
 
-Not implemented yet.
+- `apps/web/src/App.tsx`, `apps/web/src/components/TextField.tsx`, and `apps/web/src/styles.css` apply the app-owned search grammar while preserving indexed-search behavior.
 
 ##### Verified By
 
-Not verified yet.
+- `apps/web/src/App.stories.tsx` covers loading, results, no-results, and error states; `tests/e2e/dashboard-fixture.spec.ts` covers navigation and responsive continuity.
 
 ##### Verification Gaps
 
-- Fresh search-state, keyboard, narrow-layout, and Storybook evidence is pending.
+- Taylor's final visual confirmation of search hierarchy remains pending.
 
 #### Supersedes / Reconciles
 
@@ -196,15 +197,15 @@ Not verified yet.
 
 ##### Implemented By
 
-Not implemented yet.
+- `apps/web/src/App.tsx`, `apps/web/src/components/{Button,IconButton,Textarea}`, and `apps/web/src/styles.css` apply the app-owned Pi control grammar without changing provider authority.
 
 ##### Verified By
 
-Not verified yet.
+- `apps/web/src/App.stories.tsx` covers disabled, unavailable, ready, streaming, failure, and responsive Pi states; `tests/e2e/dashboard-fixture.spec.ts` covers preserved workflow behavior.
 
 ##### Verification Gaps
 
-- Fresh disabled, unavailable, streaming, abort, desktop, mobile, and manual hierarchy evidence is pending.
+- Taylor's final visual confirmation of Pi hierarchy remains pending.
 
 #### Supersedes / Reconciles
 
