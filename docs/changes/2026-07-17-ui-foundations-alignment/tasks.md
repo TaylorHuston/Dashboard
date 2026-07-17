@@ -5,9 +5,9 @@ status: in_review
 
 ## Resume Here
 
-- Last completed action: completed independent `/sdd-review`, remediated the complete safe finding set at `331f336`, and passed the focused, broad, browser, security, accessibility, and SDD gates.
+- Last completed action: reconciled review-watermark and component-path artifact drift, retained the reviewed implementation unchanged, and reran the complete repository handoff gates.
 - Next action: obtain Taylor's manual UI confirmation before any close or merge workflow.
-- Active branch/ref: `change/ui-foundations-alignment` at reviewed remediation commit `331f336`; implementation and independent review are complete and the Change remains `in_review`.
+- Active branch/ref: `change/ui-foundations-alignment`; reviewed implementation `331f3364e7498ab412e44ba1f08451a0c135a271`, documentation SHA entering this reconciliation `c5264b7d1772046f9ff50f8a53b58c8ca4543678`, and final post-reconciliation integration watermark reported in the apply handoff. Any later commit invalidates that watermark.
 - Expected dirty files: none after the implementation and ledger commits.
 - Known blockers: none. The former promotion blockers are resolved.
 
@@ -95,6 +95,7 @@ status: in_review
 | 2026-07-17 | `DASH-012 R5-S1/R5-S3` field and ordinary-action completion | orchestrator after bounded delegated RED; `building-components` and `tdd` | TextField/Textarea, remaining ordinary actions, search/Pi announcements, empty-YAML story | GREEN completed app-owned fields and ordinary semantic actions, preserved specialized controls, and repaired concrete loading/failure announcement gaps. | `13b0524` |
 | 2026-07-17 | `DASH-012 R5-S2/R5-S4` matched comparison remediation | orchestrator visual inspection; `before-and-after` comparison workflow | `comparison/Workbench.stories.tsx`, service error alert, responsive inset | Fresh capture exposed one clipped intermediate error banner; RED failed on the missing alert contract, GREEN added the semantic alert and 60px trigger-safe inset, and recapture confirmed the repair. | `13b0524` |
 | 2026-07-17 | Independent review remediation | `/sdd-review`; bounded artifact, code/security, and UI verification review | production-context button styles, Pi prompt metadata, E2-E004 evidence dates, Change design truth | Removed legacy container paint overrides, restored the intended primary/secondary control grammar, added production-context assertions, reconciled stale evidence, and retained all product authority boundaries. | `331f336` |
+| 2026-07-17 | Review evidence reconciliation | `/sdd-apply`; artifact-drift remediation only | Change design and task ledger | Distinguished the reviewed implementation from later evidence-only documentation, corrected the TextField source path, and bound integration readiness to the final clean branch HEAD reported by this handoff. No application, test, Epic, or product behavior changed. | final handoff commit |
 
 ## Verification Ledger
 
@@ -122,11 +123,13 @@ status: in_review
 | 2026-07-17 | `pnpm test`; `pnpm typecheck`; `pnpm build`; `pnpm build-storybook`; affected Playwright slice | post-review broad and affected regression gates | Remediation preserves package behavior, types, production output, static stories, Settings, Pi, directory chooser, and responsive pane behavior. | passed; 182 tests, typecheck, build, static Storybook, and 7 affected browser journeys; one stale Pi style expectation was reconciled and passed on rerun |
 | 2026-07-17 | `pnpm test:e2e`; `pnpm test:e2e:write` | full pre-remediation review browser gates | The reviewed implementation's complete read-only and write-mode workflows were healthy before the CSS/evidence-only remediation. | passed; 52 read-only and 22 write-mode journeys |
 | 2026-07-17 | scoped `sdd validate` after review remediation | deterministic artifact validation | Change and four-Epic truth remain structurally coherent after evidence reconciliation. | passed; 0 errors and 12 intentionally preserved legacy-ID warnings |
+| 2026-07-17 | complete post-reconciliation repository, Storybook, E2E, build, SDD, reverse-traceability, and merge-tree gates | full integration handoff | The documentation-only reconciliation leaves the reviewed implementation and all four Epic behavior/evidence maps intact on the exact branch proposed for integration. | passed: 182 repository tests, typecheck, production build, 44 Storybook interactions, static Storybook build, 52 read-only and 22 write E2E journeys, scoped SDD validation with 0 errors and 12 intentional legacy-ID warnings, no changed test without Verified By ownership, and clean final merge-tree reported in the apply handoff |
 
 ## Manual Feedback
 
 | Date | Feedback | Classification | Action / Artifact Updates | Status |
 |---|---|---|---|---|
+| 2026-07-17 | Distinguish the implementation review SHA from later documentation commits, cover the actual integration branch with the final watermark, and correct the stale TextField path. | artifact drift / verification gap | Updated `design.md` and this ledger only; preserved implementation and Epic behavior truth. | resolved; manual visual confirmation remains pending user |
 
 ## Planning Updates
 
@@ -147,6 +150,13 @@ status: in_review
 - Expected result: Dashboard feels like the same dense, file-native PKM workbench, with clearer and more consistent controls, states, focus, accessibility, and responsive behavior; comparison similarities are deliberate and product-specific differences remain visible.
 - Feedback that would change artifacts: the app feels homogenized, editor or file-browser primacy weakens, action/state hierarchy is unclear, responsive navigation regresses, the retained palette no longer fits Dashboard, or light mode becomes required now.
 
+## Review Watermark
+
+- Reviewed implementation SHA: `331f3364e7498ab412e44ba1f08451a0c135a271` (`fix ui foundation review findings`). This is the latest commit that changes application code, tests, Epic evidence, or implemented behavior in the review-remediation sequence.
+- Documentation SHA entering this reconciliation: `c5264b7d1772046f9ff50f8a53b58c8ca4543678` (`record ui foundations review`). It changes only this task ledger and does not supersede the reviewed implementation.
+- Final integration watermark: the clean `change/ui-foundations-alignment` HEAD reported by this `/sdd-apply` handoff after the complete gate suite and final merge-tree check. The exact commit is reported externally because a Git commit cannot embed its own immutable SHA; any later commit requires classification and a refreshed watermark before integration.
+- Manual visual confirmation: `pending user`; the review watermark does not convert that acceptance gate into an automated pass.
+
 ## Blockers / Open Questions
 
 - Former blocker resolved: browser-history/editor work closed at `861cb02`.
@@ -164,7 +174,7 @@ status: in_review
 - ADR status: not applicable; existing UI Foundations copy-owned ADR is the reference decision.
 - Release communication current: yes; one user-facing alignment outcome is recorded under `Unreleased / Changed`.
 - `sdd-review` verdict: ready; the only remaining gate is Taylor's manual UI confirmation, so no changes-requested state remains.
-- Review record: this task ledger; implementation source `2ce5d468`, reviewed remediation `331f336`, and the complete safe finding set are recorded above.
+- Review record: this task ledger distinguishes initial reviewed source `2ce5d468`, reviewed implementation/remediation `331f3364e7498ab412e44ba1f08451a0c135a271`, documentation input `c5264b7d1772046f9ff50f8a53b58c8ca4543678`, and the final integration watermark reported by the current apply handoff.
 - `review.md` findings resolved: not applicable.
 - Planning updates resolved: none required.
 - Manual UI confirmation status: pending user after implementation.

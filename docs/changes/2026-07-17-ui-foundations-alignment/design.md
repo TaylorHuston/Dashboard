@@ -161,7 +161,7 @@ The system SHALL present Dashboard's workbench through app-owned semantic contro
 
 ##### Implemented By
 
-- `apps/web/src/App.tsx`, `apps/web/src/components/TextField.tsx`, and `apps/web/src/styles.css` apply the app-owned search grammar while preserving indexed-search behavior.
+- `apps/web/src/App.tsx`, `apps/web/src/components/TextField/TextField.tsx`, and `apps/web/src/styles.css` apply the app-owned search grammar while preserving indexed-search behavior.
 
 ##### Verified By
 
