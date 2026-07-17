@@ -1669,6 +1669,11 @@ h2 {
     right: 8px;
   }
 
+  .intermediate-overlay-trigger[aria-expanded="true"] {
+    z-index: 41;
+    background: transparent;
+  }
+
   .intermediate-overlay-scrim {
     position: fixed;
     z-index: 39;
@@ -1742,10 +1747,12 @@ h2 {
     margin: 0;
   }
 
-  .intermediate-overlay-header button {
-    width: 44px;
-    height: 44px;
-    border: 0;
+  .file-browser .intermediate-overlay-header {
+    padding-left: 60px;
+  }
+
+  .rightbar .intermediate-overlay-header {
+    padding-right: 60px;
   }
 
   .file-browser > .sidebar-toggle,

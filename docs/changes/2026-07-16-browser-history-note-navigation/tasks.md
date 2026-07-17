@@ -5,11 +5,11 @@ status: in_progress
 
 ## Resume Here
 
-- Last completed action: selected-note title/actions, metadata, and editor toolbar now share CodeMirror's measured text inset; focused responsive geometry, live screenshot measurement, unit/component/read-only browser, typecheck, production/Storybook build, patch, audit, and scoped SDD gates pass
-- Next action: run fresh independent `/sdd-review` against `fab610a`, then complete the owner walkthrough
+- Last completed action: intermediate Files and Context overlays now close through their anchored panel-specific sidebar toggles; focused, visual, component, build, and all 52 read-only browser journeys pass
+- Next action: commit the scoped remediation, then run fresh independent `/sdd-review` and repeat the owner walkthrough
 - Active branch/ref: `change/browser-history-note-navigation` from `develop`; latest verified implementation source `fab610a`
-- Expected dirty files: `tasks.md` only for this immutable post-commit watermark, plus unrelated `apps/web/src/App.stories.tsx` that remains unstaged
-- Known blockers: no implementation blocker; fresh review and owner confirmation remain pending after this post-review remediation
+- Expected dirty files: scoped responsive-control remediation until committed, plus unrelated `apps/web/src/App.stories.tsx` that remains unstaged
+- Known blockers: no implementation blocker; fresh review and owner confirmation remain pending
 
 ## Task Checklist
 
@@ -166,6 +166,13 @@ status: in_progress
 - [x] 18.3 Report CodeMirror's live gutter/content/line text inset to the parent and apply it to title/actions, metadata, and toolbar without changing the inclusive 800px editor measure.
 - [x] 18.4 Prove exact alignment at desktop, intermediate, and mobile widths, inspect before/after captures, run broad gates, reconcile artifacts, and commit the remediation.
 
+### 19. Intermediate Overlay Close Toggles
+
+- [x] 19.1 Classify the owner report as an in-scope `DASH-012 R4-S6` responsive-control refinement and reconcile Change/design/Epic truth before code.
+- [x] 19.2 Add failing production Playwright evidence that intermediate Files and Context close through their panel-specific sidebar toggle icons rather than generic X icons.
+- [x] 19.3 Reuse the existing animated left/right sidebar toggle component for intermediate close controls while retaining mobile's full-drawer X dismissal.
+- [x] 19.4 Run focused and broad responsive/component/build gates, reconcile evidence, commit, and leave the Change ready for fresh review and owner confirmation.
+
 ## Implementation Ledger
 
 | Date | Slice | Agent / Guidance | Files / Areas | Result | Commit / Ref |
@@ -190,6 +197,7 @@ status: in_progress
 | 2026-07-17 | Independent SDD review remediation | independent artifact, code/security, verification, and UI passes; main orchestrator with `sdd-review` and `tdd` guidance | reload root authority, outer-history draft safety, escape parity, delimiter gutters, tests, Epic/Change/supporting docs | Resolved the complete required finding set; retained one low-risk overlapping-pop integration evidence opportunity; technical verdict is ready with owner confirmation separate | `831c67f` |
 | 2026-07-17 | Rendered focus-lifecycle remediation | main orchestrator with `sdd-apply` feedback loop and `tdd` guidance | `MarkdownEditor.tsx`, production-component/E2E coverage, `DASH-E001/DASH-004`, public/supporting docs, active Change | Active-line and table-row source reveal is now focus-scoped; blur refreshes readable decorations and re-collapses delimiter gutter numbers while retaining exact source and selection; interactive editor widgets remain stable through focus transitions | `d48b983` |
 | 2026-07-17 | Editor header text-column alignment | main orchestrator with `sdd-apply`, `tdd`, before/after capture, and changed-surface audit guidance | App/editor geometry callback, selected-note header CSS, responsive E2E, `DASH-E001/DASH-004`, style guide, active Change | Title/actions, metadata, and toolbar follow CodeMirror's live gutter plus content/line inset across note and viewport geometry while retaining the centered inclusive 800px editor | `fab610a` |
+| 2026-07-17 | Intermediate overlay close-toggle remediation | main orchestrator with `sdd-apply`, `tdd`, production Playwright, and visual inspection | tablet overlay triggers, focus trap, responsive CSS, focused E2E, `DASH-012`, active Change | Files and Context retain their anchored edge triggers while open, switch those triggers to the matching close icon, omit generic tablet X controls, and preserve the mobile full-drawer X | pending scoped commit |
 
 ## Verification Ledger
 
@@ -220,6 +228,9 @@ status: in_progress
 | 2026-07-17 | final `pnpm test:storybook` / `pnpm test:e2e` / `pnpm test:e2e:write` | component, accessibility-tree, and disposable-fixture browser evidence | Row-widget source reveal, shifted-source clicks, empty-cell activation, exact source, responsive table geometry, history, and versioned write lifecycle remain coherent | passing; 34 Storybook interactions, 50 read-only journeys, and 22 write journeys |
 | 2026-07-17 | final `pnpm test` / `pnpm typecheck` / `pnpm build` / `pnpm build-storybook` / production audit / diff check | broad regression, build, dependency, and patch hygiene | All workspaces and production/component bundles remain coherent after remediation | passing; 181 tests, typecheck, both builds, no known production vulnerabilities, and clean diff check |
 | 2026-07-17 | final scoped `sdd validate` after table remediation | deterministic artifact validation | Active Change, affected Epic evidence, and repository references are coherent for review | passing; 0 errors, 9 intentional legacy Story-ID warnings |
+| 2026-07-17 | intermediate-overlay toggle RED/GREEN plus inspected production capture | TDD, browser interaction, and visual evidence | At 900px the owning Files/Context trigger remains anchored, receives focus, changes to the correct left/right close icon, and replaces the former generic X without changing mobile dismissal | passing; focused journey green and `/tmp/dashboard-tablet-sidebar-toggle.png` inspected |
+| 2026-07-17 | `pnpm test` / `pnpm typecheck` / `pnpm build` / `pnpm test:storybook` / `pnpm build-storybook` / `pnpm test:e2e` | broad regression, component, accessibility, build, and disposable-fixture browser evidence | The tablet-only control refinement preserves application behavior, responsive mobile X dismissal, production/component builds, and all read-only journeys | passing; 182 tests, 35 Storybook interactions, 52 read-only E2E, typecheck, and both builds; one mobile scrim timing failure passed unchanged on focused and full rerun |
+| 2026-07-17 | changed-surface orphan audit and scoped `sdd validate` | reverse traceability and deterministic artifact validation | App/styles/E2E changes remain owned by `DASH-012 R4-S6`; active Change and Epic structure remain coherent after remediation | audit has no source orphan and only the known broad-change fixture/reference candidates; validation passes with 0 errors and 9 intentional legacy-ID warnings |
 | 2026-07-17 | compact-rhythm Playwright geometry and inspected screenshots | production browser and visual evidence | Three-column rows are 384px, two-column rows are 256px, visual rows and CodeMirror lines share the same ~32px height with zero inter-row gap, and page overflow remains absent | passing at 1440x900 and 390x844; screenshots inspected |
 | 2026-07-17 | compact-rhythm final gate union | focused, broad, component, and disposable-fixture evidence | Table rhythm changed without regressing source reveal, accessibility, responsive overflow, history, autosave, or write protections | passing; 181 tests, 34 Storybook interactions, 50 read-only E2E, 22 write E2E, typecheck, production build, Storybook build, and diff check |
 | 2026-07-17 | escaped-pipe Storybook RED then GREEN | TDD production-component evidence | The first table cell must visually read `Alpha | Beta` while the exact row source remains `Alpha \| Beta` | RED reproduced the visible backslash; GREEN passes all 34 Storybook interactions |
@@ -249,6 +260,7 @@ status: in_progress
 | 2026-07-17 | Line 8 correctly represents a blank middle cell, but Rendered still shows the escape backslash in `one \| two` | defect | Added Rendered-cell regression and production fixture evidence proving visual `one | two` while row accessibility, Source/active-row reveal, autosave, and canonical fixture retain `one \| two` | remediated; owner walkthrough pending |
 | 2026-07-17 | A line that reveals raw Markdown stays literal after clicking entirely outside the editor until another editor line is clicked | defect | Refined existing `DASH-004 R3-S2/R3-S8`; added production-component and Playwright regressions; refreshed decorations and delimiter-gutter state on editor focus changes while retaining internal wikilink focus/click behavior | remediated and broadly verified; fresh review and owner walkthrough pending |
 | 2026-07-17 | The title, rename controls, metadata, and mode toolbar align with the line-number gutter instead of the actual editor text | requirement refinement | Refined existing `DASH-004 R4-S5`; added production geometry proof and use CodeMirror's measured text inset to align the selected-note header and toolbar without changing the inclusive 800px editor measure | remediated and broadly verified; fresh review and owner walkthrough pending |
+| 2026-07-17 | Tablet overlays use X controls to close, which looks broken; use the sidebar toggle controls instead | requirement refinement | Refined existing `DASH-012 R4-S6`; replaced intermediate Files/Context X controls with their anchored panel-specific left/right sidebar toggles while retaining the mobile full-drawer X | remediated and broadly verified; fresh review and owner walkthrough pending |
 
 ## Planning Updates
 
@@ -268,20 +280,20 @@ status: in_progress
 
 ## Manual UI Confirmation
 
-- Status: pending user; compact rhythm, escaped-pipe parity, delimiter-gutter separation, navigation safety, blur reprojection, and selected-note header alignment are ready for the repeat walkthrough
+- Status: pending user; compact rhythm, escaped-pipe parity, delimiter-gutter separation, navigation safety, blur reprojection, selected-note header alignment, and tablet sidebar close toggles are ready for the repeat walkthrough
 - App URL / route: `http://127.0.0.1:5175/?note=Table-Fixtures.md`
 - Required setup or test data: running writable disposable fixture vault at `/tmp/dashboard-review-vault.sjZ6U5` so draft guards and rename can be exercised safely; no user-vault test data is used
-- Steps for the user: open notes from tree, search, and wikilink; use Back then Forward; reload the current URL; block a dirty transition and choose Keep Editing then Discard; attempt Back beyond Dashboard with a dirty draft and cancel the native prompt; rename a note; switch roots; repeat one navigation from intermediate/mobile Files UI; then compare representative valid, malformed, long, and wide tables with Coordinator in Rendered and Source, confirm the selected-note title/actions, metadata, and mode controls line up with the edited text rather than the gutter, activate different rows, click into Search or another outside control to confirm they re-render immediately, verify the hidden delimiter numbers do not overlap visible rows, and finally move Back beyond Dashboard-owned entries with a clean draft.
-- Expected result: URL and selected source stay aligned; Back/Forward traverse opened notes; reload restores the exact note without rebinding stale prior-root identity; draft guards remain authoritative; dirty outer departure prompts while clean departure remains native; rename/root changes do not leave stale identities; selected-note header content shares the live editor text column at desktop and narrow widths; valid tables align readably away from the caret while exact source returns on focused active rows and readable presentation returns as soon as focus leaves the editor; collapsed delimiter gutter numbers do not overlap; malformed syntax stays literal; wide tables scroll only inside the editor; responsive panes and focus remain coherent.
+- Steps for the user: open notes from tree, search, and wikilink; use Back then Forward; reload the current URL; block a dirty transition and choose Keep Editing then Discard; attempt Back beyond Dashboard with a dirty draft and cancel the native prompt; rename a note; switch roots; repeat one navigation from intermediate/mobile Files UI; at tablet width confirm each open sidebar closes through its anchored left/right sidebar toggle with no X while mobile retains its full-drawer X; then compare representative valid, malformed, long, and wide tables with Coordinator in Rendered and Source, confirm the selected-note title/actions, metadata, and mode controls line up with the edited text rather than the gutter, activate different rows, click into Search or another outside control to confirm they re-render immediately, verify the hidden delimiter numbers do not overlap visible rows, and finally move Back beyond Dashboard-owned entries with a clean draft.
+- Expected result: URL and selected source stay aligned; Back/Forward traverse opened notes; reload restores the exact note without rebinding stale prior-root identity; draft guards remain authoritative; dirty outer departure prompts while clean departure remains native; rename/root changes do not leave stale identities; selected-note header content shares the live editor text column at desktop and narrow widths; valid tables align readably away from the caret while exact source returns on focused active rows and readable presentation returns as soon as focus leaves the editor; collapsed delimiter gutter numbers do not overlap; malformed syntax stays literal; wide tables scroll only inside the editor; tablet overlays use their anchored sidebar toggles and mobile retains its X; responsive panes and focus remain coherent.
 - Feedback that would change artifacts: requests for shareable/hosted links, absolute paths, heading/block anchors, cross-vault navigation, mode/pane history, new in-app controls, or a general router require replan.
 
 ## Blockers / Open Questions
 
-- No implementation blocker. Fresh independent review must cover the post-review focus-lifecycle and header-alignment remediations, and owner confirmation of the combined navigation and table walkthrough remains pending before merge/closeout.
+- No implementation blocker. Fresh independent review must cover the post-review focus-lifecycle, header-alignment, and tablet-toggle remediations; owner confirmation of the combined walkthrough remains pending before merge/closeout.
 
 ## Closeout
 
-- Change status: active `in_progress`; implementation resumed for owner-reported focus-lifecycle and header-alignment feedback, so fresh independent review and owner confirmation remain pending
+- Change status: active `in_progress`; owner-reported focus-lifecycle, header-alignment, and tablet-toggle feedback is implemented and broadly verified, so fresh independent review and owner confirmation remain pending
 - Epic files updated: browser-history truth is current; `DASH-004 R3-S7` through `R3-S11` record implemented table behavior and evidence
 - Story labels/references and Requirement/Scenario IDs current: existing IDs are stable; five table Scenarios are implemented under existing `DASH-004 R3`; scoped validation has 0 errors and only 9 intentional legacy-ID warnings
 - Implemented By maps current: yes for history and tables

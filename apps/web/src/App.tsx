@@ -790,8 +790,11 @@ export function App() {
   useEffect(() => {
     if (!intermediateOverlay) return;
 
-    const panel = intermediateOverlay === "files" ? fileBrowserRef.current : contextPanelRef.current;
-    const focusTimer = window.setTimeout(() => focusableElements(panel ?? document.body)[0]?.focus(), 0);
+    const trigger =
+      intermediateOverlay === "files"
+        ? intermediateFilesTriggerRef.current
+        : intermediateContextTriggerRef.current;
+    const focusTimer = window.setTimeout(() => trigger?.focus(), 0);
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
 
@@ -1634,7 +1637,14 @@ export function App() {
     if (event.key !== "Tab") return;
     const panel = intermediateOverlay === "files" ? fileBrowserRef.current : contextPanelRef.current;
     if (!panel) return;
-    const elements = focusableElements(panel);
+    const trigger =
+      intermediateOverlay === "files"
+        ? intermediateFilesTriggerRef.current
+        : intermediateContextTriggerRef.current;
+    const elements = [trigger, ...focusableElements(panel)].filter(
+      (element, index, values): element is HTMLElement =>
+        Boolean(element) && values.indexOf(element) === index,
+    );
     const first = elements[0];
     const last = elements[elements.length - 1];
     if (!first || !last) return;
@@ -2289,29 +2299,39 @@ export function App() {
         ref={intermediateFilesTriggerRef}
         type="button"
         className="intermediate-overlay-trigger intermediate-overlay-trigger-files"
-        onClick={() => openIntermediateOverlay("files")}
-        aria-label="Open Files"
+        onClick={() =>
+          intermediateOverlay === "files"
+            ? closeIntermediateOverlay()
+            : openIntermediateOverlay("files")
+        }
+        onKeyDown={intermediateOverlay === "files" ? handleIntermediateOverlayKeyDown : undefined}
+        aria-label={intermediateOverlay === "files" ? "Close Files" : "Open Files"}
         aria-haspopup="dialog"
         aria-expanded={intermediateOverlay === "files"}
         aria-controls="intermediate-files-overlay"
-        disabled={intermediateOverlay !== null}
-        inert={intermediateOverlay !== null ? true : undefined}
+        disabled={intermediateOverlay !== null && intermediateOverlay !== "files"}
+        inert={intermediateOverlay !== null && intermediateOverlay !== "files" ? true : undefined}
       >
-        <PanelLeftOpen className="ui-icon" aria-hidden="true" focusable="false" />
+        <SidebarToggleIcon side="left" collapsed={intermediateOverlay !== "files"} />
       </button>
       <button
         ref={intermediateContextTriggerRef}
         type="button"
         className="intermediate-overlay-trigger intermediate-overlay-trigger-context"
-        onClick={() => openIntermediateOverlay("context")}
-        aria-label="Open Context"
+        onClick={() =>
+          intermediateOverlay === "context"
+            ? closeIntermediateOverlay()
+            : openIntermediateOverlay("context")
+        }
+        onKeyDown={intermediateOverlay === "context" ? handleIntermediateOverlayKeyDown : undefined}
+        aria-label={intermediateOverlay === "context" ? "Close Context" : "Open Context"}
         aria-haspopup="dialog"
         aria-expanded={intermediateOverlay === "context"}
         aria-controls="intermediate-context-overlay"
-        disabled={intermediateOverlay !== null}
-        inert={intermediateOverlay !== null ? true : undefined}
+        disabled={intermediateOverlay !== null && intermediateOverlay !== "context"}
+        inert={intermediateOverlay !== null && intermediateOverlay !== "context" ? true : undefined}
       >
-        <PanelRightOpen className="ui-icon" aria-hidden="true" focusable="false" />
+        <SidebarToggleIcon side="right" collapsed={intermediateOverlay !== "context"} />
       </button>
       <button
         type="button"
@@ -2366,9 +2386,6 @@ export function App() {
       >
         <div className="intermediate-overlay-header">
           <h2>Files</h2>
-          <button type="button" onClick={() => closeIntermediateOverlay()} aria-label="Close Files">
-            <X className="ui-icon" aria-hidden="true" focusable="false" />
-          </button>
         </div>
         <div className="mobile-drawer-header">
           <div role="tablist" aria-label="Supporting panel sections">
@@ -2639,9 +2656,6 @@ export function App() {
       >
         <div className="intermediate-overlay-header">
           <h2>Context</h2>
-          <button type="button" onClick={() => closeIntermediateOverlay()} aria-label="Close Context">
-            <X className="ui-icon" aria-hidden="true" focusable="false" />
-          </button>
         </div>
         <button
           type="button"

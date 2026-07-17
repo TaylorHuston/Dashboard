@@ -471,11 +471,15 @@ test.describe("Dashboard fixture vault", () => {
     await expect(filesOverlay).toBeVisible();
     await expect(contextOverlay).toBeHidden();
     await expect(page.getByRole("button", { name: "Close supporting panel" })).toHaveCount(1);
-    await expect(filesOverlay.getByRole("button", { name: "Close Files" })).toBeFocused();
+    const closeFiles = page.getByRole("button", { name: "Close Files" });
+    await expect(closeFiles).toBeFocused();
+    await expect(closeFiles).toHaveClass(/intermediate-overlay-trigger/);
+    await expect(closeFiles.locator(".lucide-panel-left-close")).toHaveCount(1);
+    await expect(closeFiles.locator(".lucide-x")).toHaveCount(0);
     await expect(page.locator("main")).toHaveAttribute("inert", "");
     await expect.poll(async () => Math.round((await filesOverlay.boundingBox())?.x ?? -1)).toBe(0);
     await expect(filesOverlay.getByRole("navigation", { name: "Markdown notes" })).toBeVisible();
-    await filesOverlay.getByRole("button", { name: "Close Files" }).click();
+    await closeFiles.click();
     await expect(filesOverlay).toBeHidden();
     await expect(page.getByRole("button", { name: "Close supporting panel" })).toHaveCount(0);
     await expect(page.locator("main")).not.toHaveAttribute("inert", "");
@@ -484,13 +488,23 @@ test.describe("Dashboard fixture vault", () => {
     await contextTrigger.click();
     await expect(contextOverlay).toBeVisible();
     await expect(filesOverlay).toBeHidden();
-    await expect(contextOverlay.getByRole("button", { name: "Close Context" })).toBeFocused();
+    const closeContext = page.getByRole("button", { name: "Close Context" });
+    await expect(closeContext).toBeFocused();
+    await expect(closeContext).toHaveClass(/intermediate-overlay-trigger/);
+    await expect(closeContext.locator(".lucide-panel-right-close")).toHaveCount(1);
+    await expect(closeContext.locator(".lucide-x")).toHaveCount(0);
     await expect(page.locator("main")).toHaveAttribute("inert", "");
     await expect.poll(async () => {
       const contextBox = await contextOverlay.boundingBox();
       return Math.round((contextBox?.x ?? 0) + (contextBox?.width ?? 0));
     }).toBe(900);
     await expect(contextOverlay.getByRole("heading", { name: "Properties" })).toBeVisible();
+    await closeContext.click();
+    await expect(contextOverlay).toBeHidden();
+    await expect(contextTrigger).toBeFocused();
+
+    await contextTrigger.click();
+    await expect(contextOverlay).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(contextOverlay).toBeHidden();
     await expect(contextTrigger).toBeFocused();

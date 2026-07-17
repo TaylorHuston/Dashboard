@@ -226,7 +226,7 @@ Opening a note changes the URL. Back returns to the preceding opened note; Forwa
 
 ### Responsive Composition
 
-Behavior is viewport-independent. Tree, search, and wikilink actions retain their existing desktop, intermediate-overlay, and mobile-drawer close/focus behavior.
+Behavior is viewport-independent. Tree, search, and wikilink actions retain their existing desktop, intermediate-overlay, and mobile-drawer close/focus behavior. At intermediate width, each owning edge trigger remains anchored above its open overlay and changes from the panel's open icon to its left/right close icon; the overlay header adds no generic X. The full-width mobile supporting drawer retains its explicit X dismissal because it closes the combined tabbed surface rather than one sidebar.
 
 Table rows keep the same column tracks within one table at desktop width. On intermediate/mobile widths, a wide table overflows horizontally inside the editor scroller instead of shrinking text illegibly or widening the page.
 
