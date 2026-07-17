@@ -7,8 +7,8 @@ status: in_review
 
 - Last completed action: compact `inline-grid` rows and fixed `8rem` tracks pass 34 Storybook interactions, 50 read-only plus 22 write E2E journeys, broad gates, and inspected desktop/mobile Playwright screenshots
 - Next action: commit the compact rhythm remediation and request the repeat owner walkthrough plus fresh independent `/sdd-review`
-- Active branch/ref: `change/browser-history-note-navigation` from `develop` at evidence commit `a762f09`
-- Expected dirty files: table CSS, geometry assertions, table design/testing guidance, Change/Epic evidence, and the guarded status transition
+- Active branch/ref: `change/browser-history-note-navigation` from `develop` at compact-rhythm commit `58fb772`
+- Expected dirty files: `tasks.md` only for this post-commit evidence reference; implementation commit is clean and scoped
 - Known blockers: no implementation blocker; owner confirmation and fresh independent review remain pending
 
 ## Task Checklist
@@ -159,7 +159,7 @@ status: in_review
 | 2026-07-17 | Table geometry and alias RED | main orchestrator with `tdd` guidance | parser projection, Storybook, production Playwright | Reproduced the alias split in a focused test and the 127px row in production E2E before implementation | `defdc44` |
 | 2026-07-17 | Source-backed table remediation | main orchestrator with component and parser guidance | `MarkdownEditor.tsx`, `markdownPresentation.ts`, styles, focused/component/E2E tests | Moved grid ownership out of `.cm-line`, added bounded wikilink-aware logical cells including empty cells, retained exact source/caret reveal, and made wide final columns reachable inside the editor | `defdc44` |
 | 2026-07-17 | Fresh remediation self-check | three independent read-only code/security, coverage, and artifact/docs passes | stale widget positions, empty cells, row budgets, accessibility tree, mobile/final-column geometry, Change/Epic truth | Included absolute positions in widget equality, retained empty-cell targets, applied the row cap after wikilinks, exposed one named accessibility group per row, and strengthened browser evidence | `defdc44` |
-| 2026-07-17 | Compact table rhythm remediation | owner screenshot plus production Playwright measurement/probe | table CSS, Storybook/E2E geometry, design/testing guidance | Replaced block-grid line boxes with `inline-grid`, reduced short tables from 640px to fixed 8rem tracks, and retained wide-table editor-local overflow | commit pending |
+| 2026-07-17 | Compact table rhythm remediation | owner screenshot plus production Playwright measurement/probe | table CSS, Storybook/E2E geometry, design/testing guidance | Replaced block-grid line boxes with `inline-grid`, reduced short tables from 640px to fixed 8rem tracks, and retained wide-table editor-local overflow | `58fb772` |
 
 ## Verification Ledger
 
