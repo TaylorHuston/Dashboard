@@ -6,9 +6,9 @@ status: in_progress
 ## Resume Here
 
 - Last completed action: selected-note title/actions, metadata, and editor toolbar now share CodeMirror's measured text inset; focused responsive geometry, live screenshot measurement, unit/component/read-only browser, typecheck, production/Storybook build, patch, audit, and scoped SDD gates pass
-- Next action: commit the alignment remediation, record the immutable source hash, then run fresh independent `/sdd-review` and complete the owner walkthrough
-- Active branch/ref: `change/browser-history-note-navigation` from `develop`; latest verified implementation source `d48b983`
-- Expected dirty files: scoped alignment remediation pending commit, plus unrelated `apps/web/src/App.stories.tsx` that remains unstaged
+- Next action: run fresh independent `/sdd-review` against `fab610a`, then complete the owner walkthrough
+- Active branch/ref: `change/browser-history-note-navigation` from `develop`; latest verified implementation source `fab610a`
+- Expected dirty files: `tasks.md` only for this immutable post-commit watermark, plus unrelated `apps/web/src/App.stories.tsx` that remains unstaged
 - Known blockers: no implementation blocker; fresh review and owner confirmation remain pending after this post-review remediation
 
 ## Task Checklist
@@ -189,7 +189,7 @@ status: in_progress
 | 2026-07-17 | Escaped table-pipe presentation defect | main orchestrator with `sdd-apply`, `tdd`, and production Playwright evidence | table row widget, Storybook/E2E assertions, DASH-E001 and supporting docs | Rendered hides the escape backslash only for escaped table pipes while exact Source, active-row, accessibility, and canonical file source remain unchanged | `8e76d90` |
 | 2026-07-17 | Independent SDD review remediation | independent artifact, code/security, verification, and UI passes; main orchestrator with `sdd-review` and `tdd` guidance | reload root authority, outer-history draft safety, escape parity, delimiter gutters, tests, Epic/Change/supporting docs | Resolved the complete required finding set; retained one low-risk overlapping-pop integration evidence opportunity; technical verdict is ready with owner confirmation separate | `831c67f` |
 | 2026-07-17 | Rendered focus-lifecycle remediation | main orchestrator with `sdd-apply` feedback loop and `tdd` guidance | `MarkdownEditor.tsx`, production-component/E2E coverage, `DASH-E001/DASH-004`, public/supporting docs, active Change | Active-line and table-row source reveal is now focus-scoped; blur refreshes readable decorations and re-collapses delimiter gutter numbers while retaining exact source and selection; interactive editor widgets remain stable through focus transitions | `d48b983` |
-| 2026-07-17 | Editor header text-column alignment | main orchestrator with `sdd-apply`, `tdd`, before/after capture, and changed-surface audit guidance | App/editor geometry callback, selected-note header CSS, responsive E2E, `DASH-E001/DASH-004`, style guide, active Change | Title/actions, metadata, and toolbar follow CodeMirror's live gutter plus content/line inset across note and viewport geometry while retaining the centered inclusive 800px editor | commit pending |
+| 2026-07-17 | Editor header text-column alignment | main orchestrator with `sdd-apply`, `tdd`, before/after capture, and changed-surface audit guidance | App/editor geometry callback, selected-note header CSS, responsive E2E, `DASH-E001/DASH-004`, style guide, active Change | Title/actions, metadata, and toolbar follow CodeMirror's live gutter plus content/line inset across note and viewport geometry while retaining the centered inclusive 800px editor | `fab610a` |
 
 ## Verification Ledger
 
@@ -290,15 +290,15 @@ status: in_progress
 - ADR status: not required
 - Release communication current: yes for history and tables
 - `sdd-review` verdict: prior verdict was `ready` for source `831c67f`, but the focus-lifecycle and header-alignment remediations are newer and require a fresh independent review before closeout
-- Review record: prior review covered source `831c67f5791e3bc094dbfb4b0abc5985876a0784`, target `develop` at `b361d0fd60044b1fa6deb9242bc07c4b1fd87b31`, and merge base `b361d0fd60044b1fa6deb9242bc07c4b1fd87b31`; the next review must use remediation source `d48b983`
+- Review record: prior review covered source `831c67f5791e3bc094dbfb4b0abc5985876a0784`, target `develop` at `b361d0fd60044b1fa6deb9242bc07c4b1fd87b31`, and merge base `b361d0fd60044b1fa6deb9242bc07c4b1fd87b31`; the next review must use remediation source `fab610a`
 - `review.md` findings resolved: not applicable
 - Planning updates resolved: yes; this is an in-scope defect under existing table Scenarios, not a new product decision
 - Manual UI confirmation status: pending user
-- PR / merge state: current local branch is `change/browser-history-note-navigation` from `develop`; latest verified remediation source is `d48b983` and awaits fresh review; no PR, merge, close, or push
+- PR / merge state: current local branch is `change/browser-history-note-navigation` from `develop`; latest verified remediation source is `fab610a` and awaits fresh review; no PR, merge, close, or push
 - Deferred scope accepted: recorded in proposal/design
 - Change moved to `docs/changes/closed/`: no
 
 ## Promotion And Apply Handoff
 
 - Browser-history implementation completed on 2026-07-16; the approved table expansion was implemented and broadly verified on 2026-07-17 without modifying Coordinator.
-- Exact restart point: run `/sdd-review` against `d48b983`, then repeat the fixture-backed owner walkthrough at `http://127.0.0.1:5175/?note=Table-Fixtures.md`; after review and owner confirmation, merge/close only with explicit authorization.
+- Exact restart point: run `/sdd-review` against `fab610a`, then repeat the fixture-backed owner walkthrough at `http://127.0.0.1:5175/?note=Table-Fixtures.md`; after review and owner confirmation, merge/close only with explicit authorization.
