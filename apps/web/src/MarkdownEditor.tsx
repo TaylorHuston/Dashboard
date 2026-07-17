@@ -1,10 +1,12 @@
 import { markdown } from "@codemirror/lang-markdown";
 import { syntaxTree } from "@codemirror/language";
-import { Compartment, EditorState, Facet, type Extension } from "@codemirror/state";
+import { Compartment, EditorState, Facet, RangeSet, StateField, type Extension } from "@codemirror/state";
 import {
   Decoration,
   EditorView,
+  GutterMarker,
   keymap,
+  lineNumberMarkers,
   type DecorationSet,
   ViewPlugin,
   type ViewUpdate,
@@ -265,7 +267,7 @@ function visuallyUnescapeTablePipes(source: string): string {
     while (source[index] === "\\") index += 1;
     const slashCount = index - slashFrom;
     if (source[index] === "|" && slashCount % 2 === 1) {
-      result += "\\".repeat(slashCount - 1);
+      result += "\\".repeat(Math.floor(slashCount / 2));
       result += "|";
       index += 1;
       continue;
@@ -522,6 +524,50 @@ export function shouldRefreshRenderedDecorations(input: {
 }
 
 const renderedDecorationRefreshObservers = Facet.define<() => void>();
+const MAX_COLLAPSED_TABLE_DELIMITER_GUTTERS = 192;
+
+class HiddenTableDelimiterLineNumber extends GutterMarker {
+  eq(other: GutterMarker): boolean {
+    return other instanceof HiddenTableDelimiterLineNumber;
+  }
+
+  toDOM(): Node {
+    return document.createTextNode("");
+  }
+}
+
+const hiddenTableDelimiterLineNumber = new HiddenTableDelimiterLineNumber();
+
+function collapsedTableDelimiterLineNumbers(state: EditorState) {
+  const markers: ReturnType<HiddenTableDelimiterLineNumber["range"]>[] = [];
+  syntaxTree(state).iterate({
+    enter(node) {
+      if (
+        markers.length >= MAX_COLLAPSED_TABLE_DELIMITER_GUTTERS
+        || node.name !== "TableDelimiter"
+        || node.node.parent?.name !== "Table"
+      ) {
+        return;
+      }
+      const line = state.doc.lineAt(node.from);
+      const active = state.selection.ranges.some((selection) => {
+        const fromLine = state.doc.lineAt(selection.from).number;
+        const toLine = state.doc.lineAt(selection.to).number;
+        return fromLine <= line.number && toLine >= line.number;
+      });
+      if (!active) {
+        markers.push(hiddenTableDelimiterLineNumber.range(line.from));
+      }
+    },
+  });
+  return RangeSet.of(markers, true);
+}
+
+const collapsedTableDelimiterLineNumberField = StateField.define({
+  create: collapsedTableDelimiterLineNumbers,
+  update: (_markers, transaction) => collapsedTableDelimiterLineNumbers(transaction.state),
+  provide: (field) => lineNumberMarkers.from(field),
+});
 
 /** Browser/component diagnostic hook for observing real background-parser refreshes. */
 export function observeRenderedDecorationRefresh(observer: () => void): Extension {
@@ -581,7 +627,9 @@ function modeExtensions(
     EditorView.editorAttributes.of({
       class: mode === "source" ? "cm-markdown-source" : "cm-markdown-rendered",
     }),
-    ...(mode === "rendered" ? [readablePresentation(resolveRef, onOpenRef)] : []),
+    ...(mode === "rendered"
+      ? [collapsedTableDelimiterLineNumberField, readablePresentation(resolveRef, onOpenRef)]
+      : []),
   ];
 }
 

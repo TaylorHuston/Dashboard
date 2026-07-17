@@ -157,6 +157,9 @@ const tableMarkdown = [
   "| :--- | :---: | ---: |",
   "| Alpha \\| Beta | **Ready** [[Today|Ready]] | 42 |",
   "| Gamma | Waiting | 7 |",
+  String.raw`| Parity 1 | \| | 1 |`,
+  String.raw`| Parity 3 | \\\| | 3 |`,
+  String.raw`| Parity 5 | \\\\\| | 5 |`,
   "",
   "| malformed | table |",
   "| --- |",
@@ -180,7 +183,7 @@ export const RenderedTables: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const rendered = await canvas.findByRole("textbox", { name: "Rendered Markdown source" });
-    await waitFor(() => expect(rendered.querySelectorAll(".cm-readable-table-row")).toHaveLength(3));
+    await waitFor(() => expect(rendered.querySelectorAll(".cm-readable-table-row")).toHaveLength(6));
     const rows = Array.from(rendered.querySelectorAll<HTMLElement>(".cm-readable-table-row"));
     await expect(rows.every((row) => row.querySelector(".cm-widgetBuffer") === null)).toBe(true);
     await expect(rows[1].querySelector(".cm-readable-table-source")).toHaveTextContent(
@@ -225,6 +228,14 @@ export const RenderedTables: Story = {
     await expect(canvas.getByRole("link", { name: "Open note Ready" })).toBeVisible();
     await expect(bodyCells[2]).toHaveTextContent(/^42$/);
     await expect(bodyCells[2].getBoundingClientRect().width).toBeGreaterThan(0);
+    const parityRows = rows.slice(3);
+    await expect(parityRows[0].querySelectorAll<HTMLElement>(".cm-readable-table-cell")[1])
+      .toHaveTextContent(/^\|$/);
+    await expect(parityRows[1].querySelectorAll<HTMLElement>(".cm-readable-table-cell")[1])
+      .toHaveTextContent(/^\\\|$/);
+    await expect(parityRows[2].querySelectorAll<HTMLElement>(".cm-readable-table-cell")[1])
+      .toHaveTextContent(/^\\\\\|$/);
+    await expect(parityRows[1]).toHaveAttribute("aria-label", String.raw`| Parity 3 | \\\| | 3 |`);
     await expect(exactEditorSource(canvasElement)).toBe(tableMarkdown);
     const syntaxSource = rendered.querySelector<HTMLElement>(".cm-readable-table-syntax-source");
     await expect(syntaxSource).not.toBeNull();

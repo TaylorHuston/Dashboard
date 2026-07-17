@@ -40,6 +40,8 @@ The format is based on Keep a Changelog 1.1.0.
 ### Fixed
 
 - Render escaped table pipes as literal pipes in Rendered while retaining their exact Markdown source.
+- Preserve escaped-pipe backslash parity, prevent collapsed table delimiter line numbers from overlapping visible rows, and reject stale prior-root note identity after a full reload.
+- Protect dirty drafts with native browser confirmation when Back would leave Dashboard rather than traverse another Dashboard-owned note.
 - Keep Browser Back/Forward behind the same autosave and confirmed-discard protections as other note transitions, and prevent old-root history entries from rebinding same-relative-path notes after a directory switch.
 - Avoid blocking Dashboard startup and search responsiveness on full-vault index reconciliation.
 - Prevent stale tabs from redirecting note autosaves or title renames into a newly active directory, and keep closed responsive scrims out of the accessibility tree.

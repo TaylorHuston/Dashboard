@@ -1290,6 +1290,24 @@ test.describe("Dashboard fixture vault", () => {
     expect(new URL(page.url()).searchParams.get("note")).toBe("Dashboard.md");
   });
 
+  test("protects a dirty draft before Browser Back leaves Dashboard", async ({ page }) => {
+    await page.goto("data:text/html,<title>Outside Dashboard</title>");
+    await page.goto("/?note=Today.md");
+    await expect(page.getByLabel("Note title")).toHaveValue("Today");
+    await replaceEditorSource(page, "# Protected outer-history draft\n");
+
+    let beforeUnloadPrompted = false;
+    page.once("dialog", async (dialog) => {
+      beforeUnloadPrompted = dialog.type() === "beforeunload";
+      await dialog.dismiss();
+    });
+    const attemptedBack = page.goBack({ timeout: 2_000 }).catch(() => null);
+    await expect.poll(() => beforeUnloadPrompted).toBe(true);
+    await attemptedBack;
+    await expect(page.getByLabel("Note title")).toHaveValue("Today");
+    await expect(page.locator(".cm-content")).toContainText("Protected outer-history draft");
+  });
+
   test("waits for an in-flight autosave before replaying Browser Back @write", async ({ page }) => {
     const todayFile = path.join(fixtureVaultPath, "Today.md");
     const originalSource = fs.readFileSync(todayFile, "utf8");
@@ -1453,6 +1471,34 @@ test.describe("Dashboard fixture vault", () => {
     }
   });
 
+  test("does not rebind an old relative note path after an external root change and reload", async ({ page }) => {
+    const sharedPath = "Same.md";
+    fs.writeFileSync(path.join(fixtureVaultPath, sharedPath), "# Original root\n", "utf8");
+    fs.writeFileSync(path.join(fixtureAlternateVaultPath, sharedPath), "# Alternate root\n", "utf8");
+
+    try {
+      await page.goto("/");
+      await page.getByRole("navigation", { name: "Markdown notes" })
+        .getByRole("button", { name: /Same\.md/ }).click();
+      await expect(page.locator(".cm-content")).toContainText("Original root");
+
+      await page.request.put("/api/vault/root", { data: { path: fixtureAlternateVaultPath } });
+      const readsAfterReload: string[] = [];
+      await page.route("**/api/notes/read**", async (route) => {
+        readsAfterReload.push(new URL(route.request().url()).searchParams.get("path") ?? "");
+        await route.continue();
+      });
+      await page.reload();
+
+      await expect(page.getByLabel("Note title")).toHaveValue("Other");
+      expect(new URL(page.url()).searchParams.get("note")).toBe("Other.md");
+      expect(readsAfterReload).not.toContain(sharedPath);
+    } finally {
+      fs.rmSync(path.join(fixtureVaultPath, sharedPath), { force: true });
+      fs.rmSync(path.join(fixtureAlternateVaultPath, sharedPath), { force: true });
+    }
+  });
+
   test("guards a failed new-root draft before traversing into an older root epoch @write", async ({ page }) => {
     await page.goto("/");
     const notesTree = page.getByRole("navigation", { name: "Markdown notes" });
@@ -1572,6 +1618,22 @@ test.describe("Dashboard fixture vault", () => {
     }
     expect(tableGeometry[1].cellLefts.every((left, index) =>
       Math.abs(left - tableGeometry[0].cellLefts[index]) <= 1
+    )).toBe(true);
+
+    const visibleTableGutterGlyphs = await page.evaluate(() =>
+      Array.from(document.querySelectorAll<HTMLElement>(".cm-lineNumbers .cm-gutterElement"))
+        .filter((element) => ["5", "6", "7", "8"].includes(element.textContent?.trim() ?? ""))
+        .filter((element) => getComputedStyle(element).visibility !== "hidden")
+        .map((element) => {
+          const range = document.createRange();
+          range.selectNodeContents(element);
+          const bounds = range.getBoundingClientRect();
+          return { line: element.textContent?.trim() ?? "", top: bounds.top, bottom: bounds.bottom };
+        }),
+    );
+    expect(visibleTableGutterGlyphs.map(({ line }) => line)).toEqual(["5", "7", "8"]);
+    expect(visibleTableGutterGlyphs.every((glyph, index) =>
+      index === 0 || glyph.top >= visibleTableGutterGlyphs[index - 1]!.bottom - 1
     )).toBe(true);
 
     const tableAria = await page.getByLabel("Rendered Markdown source").ariaSnapshot();

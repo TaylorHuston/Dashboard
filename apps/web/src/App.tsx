@@ -193,6 +193,23 @@ const sidebarWidthLimits = {
 
 const sidebarRailWidth = 42;
 const minEditorWidth = 420;
+const historyVaultRootSessionKey = "dashboard.history.vaultRoot";
+
+function readHistoryVaultRoot(): string | null {
+  try {
+    return window.sessionStorage.getItem(historyVaultRootSessionKey);
+  } catch {
+    return null;
+  }
+}
+
+function rememberHistoryVaultRoot(vaultRoot: string) {
+  try {
+    window.sessionStorage.setItem(historyVaultRootSessionKey, vaultRoot);
+  } catch {
+    // A missing storage record is handled fail-closed on the next reload.
+  }
+}
 
 async function getJson<T>(url: string, init?: RequestInit): Promise<T> {
   const response = await fetch(url, init);
@@ -367,6 +384,7 @@ export function App() {
   const [isMobileDrawerOpen, setIsMobileDrawerOpen] = useState(false);
   const [mobileDrawerTab, setMobileDrawerTab] = useState<MobileDrawerTab>("files");
   const initialHistoryEntryRef = useRef(readDashboardHistoryEntry(window.history.state));
+  const initialHistoryVaultRootRef = useRef(readHistoryVaultRoot());
   const historySessionIdRef = useRef(
     initialHistoryEntryRef.current?.sessionId ?? window.crypto.randomUUID(),
   );
@@ -379,7 +397,7 @@ export function App() {
   const historyInitializedRef = useRef(false);
   const pendingPopWorkRef = useRef<PendingPopWork | null>(null);
   const notesRef = useRef<NoteSummary[]>([]);
-  const inventoryRootRef = useRef<string | null>(null);
+  const inventoryRootRef = useRef<string | null>(initialHistoryVaultRootRef.current);
   const fileBrowserRef = useRef<HTMLElement | null>(null);
   const mobileDrawerTriggerRef = useRef<HTMLButtonElement | null>(null);
   const intermediateFilesTriggerRef = useRef<HTMLButtonElement | null>(null);
@@ -947,8 +965,9 @@ export function App() {
       autosaveCoordinator.setEligibility(nextSummary.readonly ? "read-only" : "ready");
       setNotes(nextNotes);
       notesRef.current = nextNotes;
-      const rootChanged =
-        inventoryRootRef.current !== null && inventoryRootRef.current !== nextSummary.vaultRoot;
+      const rootChanged = inventoryRootRef.current !== null
+        ? inventoryRootRef.current !== nextSummary.vaultRoot
+        : initialHistoryEntryRef.current !== null;
       if (rootChanged) {
         historyRootEpochRef.current = window.crypto.randomUUID();
         writeNoteHistory(null, "replace");
@@ -961,6 +980,7 @@ export function App() {
         setRenameMessage("");
       }
       inventoryRootRef.current = nextSummary.vaultRoot;
+      rememberHistoryVaultRoot(nextSummary.vaultRoot);
       if (!historyInitializedRef.current) {
         const resolution = resolveUrlNote(
           new URL(window.location.href),
@@ -1186,6 +1206,19 @@ export function App() {
     setActiveSelectedPath,
     writeNoteHistory,
   ]);
+
+  useEffect(() => {
+    if (!hasUnsavedChanges) {
+      return;
+    }
+
+    const protectDirtyDraft = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", protectDirtyDraft);
+    return () => window.removeEventListener("beforeunload", protectDirtyDraft);
+  }, [hasUnsavedChanges]);
 
   useEffect(() => {
     if (

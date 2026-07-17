@@ -63,11 +63,11 @@ Candidate Stories are planning signals only. They are not accepted Epic/Story tr
 
 | Story | Status | Capability | Last Verified | Notes |
 |---|---|---|---|---|
-| DASH-001 | implemented | Choose Markdown Directory in UI | 2026-07-15 | Revised so active-directory visibility and directory changing live in Settings. |
-| DASH-002 | implemented | Browse Markdown Files as Directory Tree | 2026-07-16 | URL-backed selection, deep-link restoration, and guarded Browser Back/Forward are implemented; owner manual confirmation remains pending. |
+| DASH-001 | implemented | Choose Markdown Directory in UI | 2026-07-17 | Revised so active-directory visibility and directory changing live in Settings; URL/root isolation is independently reviewed. |
+| DASH-002 | implemented | Browse Markdown Files as Directory Tree | 2026-07-17 | URL-backed selection, deep-link restoration, guarded Browser Back/Forward, and reload-safe root isolation are implemented; owner manual confirmation remains pending. |
 | DASH-004 | implemented | Edit In Source And Rendered Markdown | 2026-07-17 | Persistent parser-backed Source/Rendered editor, background-parser refresh, deterministic complete-note wikilinks, and source-preserving GFM table presentation are implemented; owner comparison remains pending. |
-| DASH-005 | implemented | Edit With Conflict-Safe Autosave | 2026-07-16 | Versioned authority, guarded single-flight autosave, keyboard flush, semantic Retry/Reload recovery, and tree/search/wikilink transition coordination are implemented. |
-| DASH-006 | implemented | Rename Note From Title | 2026-07-16 | Rename is a primary action and Cancel is a secondary action under the accepted button grammar. |
+| DASH-005 | implemented | Edit With Conflict-Safe Autosave | 2026-07-17 | Versioned authority, guarded single-flight autosave, keyboard flush, recovery, internal history guards, and dirty outer-history confirmation are independently reviewed. |
+| DASH-006 | implemented | Rename Note From Title | 2026-07-17 | Rename is a primary action and Cancel is a secondary action; successful URL replacement is independently reviewed. |
 | DASH-007 | implemented | Store Dashboard App State Under Root |  |  |
 | DASH-008 | implemented | Keep Dashboard Index Current | 2026-06-30 |  |
 | DASH-010 | implemented | Open Settings Panel | 2026-07-15 |  |
@@ -80,7 +80,7 @@ Candidate Stories are planning signals only. They are not accepted Epic/Story tr
 Status: implemented
 Created: 2026-06-11
 Modified: 2026-07-16
-Last verified: 2026-07-15
+Last verified: 2026-07-17
 
 As a user, I want to browse for and choose a local directory from the UI, so that Dashboard can surface the Markdown files in that directory without requiring a command-line restart or environment variable edit.
 
@@ -218,7 +218,7 @@ The system SHALL validate selected directories before use and keep Markdown read
 Status: implemented
 Created: 2026-06-11
 Modified: 2026-07-16
-Last verified: 2026-07-15
+Last verified: 2026-07-17
 
 As a user, I want the file browser to show Markdown files in a directory tree, so that I can understand which directory each file belongs to and expand or collapse directories as I navigate.
 
@@ -304,7 +304,8 @@ The system SHALL represent the selected Markdown note with an encoded vault-rela
 
 - WHEN the user activates the already selected note
 - THEN Dashboard does not create a duplicate history entry
-- AND Browser Back beyond the current root epoch's Dashboard-owned entries retains normal browser behavior.
+- AND Browser Back beyond the current root epoch's Dashboard-owned entries retains normal browser behavior when the current draft is clean
+- AND a dirty draft receives the browser's native leave confirmation before an outer entry can replace Dashboard.
 
 ###### Scenario R3-S7: Active Directory Change Resets Stale Navigation State
 
@@ -313,7 +314,8 @@ The system SHALL represent the selected Markdown note with an encoded vault-rela
 - AND stale expansion or selection state from the previous root is cleared
 - AND the previous root's note URL is cleared or replaced before resolving the new inventory
 - AND a same-relative-path note in the new root is not selected merely because it matched the old URL
-- AND an older history entry from the previous opaque root epoch is canonicalized without reading its path under the new root.
+- AND an older history entry from the previous opaque root epoch is canonicalized without reading its path under the new root
+- AND a full reload compares the loaded root with tab-scoped prior-root identity before resolving the URL, failing closed when that identity cannot be verified.
 
 ###### Scenario R3-S8: Note URL Preserves Local Privacy
 
@@ -364,11 +366,11 @@ The system SHALL expose directory expansion, file selection, focus, and selected
 | R1, R2 | `packages/vault-core/src/index.test.ts` - `markdown note tree` cases | Flat Markdown note paths group into directory/file nodes, sibling nodes sort directories first and then files case-insensitively by displayed name, and directories only appear when they contain Markdown note paths. | Passing |
 | R1-S2 | `packages/vault-core/src/index.test.ts` - `markdown notes` skip-directory cases | Markdown note scans ignore dependency/generated directories such as `node_modules` and `dist`, keeping full-vault file browser loads responsive. | Passing |
 | R1-S1, R3-S1, R4 | `tests/e2e/dashboard-fixture.spec.ts` - `browses nested Markdown files from the directory tree` | Real fixture files render as a nested tree; directory nodes expose expansion state, nested files become visible after expansion, selecting `Roadmap.md` loads the note, and the selected file row is marked current. | Passing |
-| R3-S1, R3-S3, R3-S6 | `uses URL-backed browser history to revisit selected notes` plus `browserHistory.test.ts` | Different-note selection pushes, same-note activation does not duplicate, and native Back/Forward restores exact selected note/tree state. | Passing |
-| R3-S2 | Tree, search, resolved-wikilink, intermediate, and mobile selection E2E | Every supported entry point selects an exact inventory note and writes the full vault-relative note identity without changing responsive pane behavior. | Passing |
-| R3-S4, R3-S5 | `restores a deep-linked note and canonicalizes unsafe URL input without reading it` plus URL helper tests | Valid nested deep links survive reload; malformed, unsafe, missing, and empty-inventory candidates canonicalize without arbitrary reads. | Passing |
-| R3-S7 | Root-switch, external-root-change, and old-root draft-guard E2E plus root-epoch helper tests | Root changes replace stale URL identity, preserve a session-global traversal index, reject same-path rebinding, and canonicalize old-root entries without reading them under the new root. | Passing |
-| R3-S8 | URL helper tests and deep-link E2E history-state inspection | URL/history contain only vault-relative note identity and minimal opaque metadata, not the absolute root, source content, version, credentials, or `file://`. | Passing |
+| R3-S1, R3-S3, R3-S6 | `tests/e2e/dashboard-fixture.spec.ts` - `uses URL-backed browser history to revisit selected notes`, `protects a dirty draft before Browser Back leaves Dashboard`; `apps/web/src/browserHistory.test.ts` | Different-note selection pushes, same-note activation does not duplicate, native Back/Forward restores exact selected note/tree state, and outer traversal retains native behavior without silently discarding a dirty draft. | Passing |
+| R3-S2 | `tests/e2e/dashboard-fixture.spec.ts` - tree, search, resolved-wikilink, intermediate, and mobile selection journeys | Every supported entry point selects an exact inventory note and writes the full vault-relative note identity without changing responsive pane behavior. | Passing |
+| R3-S4, R3-S5 | `tests/e2e/dashboard-fixture.spec.ts` - `restores a deep-linked note and canonicalizes unsafe URL input without reading it`; `apps/web/src/browserHistory.test.ts` | Valid nested deep links survive reload; malformed, unsafe, missing, and empty-inventory candidates canonicalize without arbitrary reads. | Passing |
+| R3-S7 | `tests/e2e/dashboard-fixture.spec.ts` - root-switch, mounted/reloaded external-root-change, and old-root draft-guard journeys; `apps/web/src/browserHistory.test.ts` | Root changes replace stale URL identity, preserve a session-global traversal index, reject same-path rebinding across refresh or full reload, and canonicalize old-root entries without reading them under the new root. | Passing |
+| R3-S8 | `apps/web/src/browserHistory.test.ts`; `tests/e2e/dashboard-fixture.spec.ts` - deep-link history-state inspection | URL/history contain only vault-relative note identity and minimal opaque metadata, not the absolute root, source content, version, credentials, or `file://`. | Passing |
 | R1, R2, R3, R4 | Browser smoke `/` with mocked nested Markdown API responses | Directory rows expand/collapse with `aria-expanded`, nested file selection loads the editor, selected ancestors remain expanded after refresh, and sibling files display alphabetically. | Passing |
 | R2-S1, R2-S2, R3-S7 | Browser smoke `/` with `test/fixtures/vault` and `test/fixtures/alternate-vault` | Real fixture files render and sort correctly; Refresh preserves useful expansion; switching roots clears stale directory expansion, selection, URL identity, and root-epoch authority. | Passing |
 | R2-S3 | Browser smoke `/` after selecting `Areas/Deep/Roadmap.md` | A selected file's parent directory can still be collapsed manually; collapsed `Deep` hides `Roadmap.md`, and collapsed `Areas` hides its child files. | Passing |
@@ -498,7 +500,7 @@ The system SHALL visually interpret supported Markdown syntax-tree constructs an
 ###### Scenario R3-S9: Table Edges Preserve Parser-Owned Meaning
 
 - WHEN a valid table contains escaped pipes, empty cells, supported inline Markdown, omitted trailing cells, excess cells, or parser-valid blockquote or list containers
-- THEN Rendered presents an escaped pipe as a literal visual pipe while retaining its exact escape source, parser-owned column placement, and supported inline treatment for the valid cells
+- THEN Rendered presents an escaped pipe as a literal visual pipe while retaining its exact escape source, parser-owned table validity and alignment, bounded Dashboard-aware logical-cell placement, and supported inline treatment for the valid cells
 - AND malformed, incomplete, column-invalid, plugin-owned, or otherwise unsupported table-like syntax remains literal and editable rather than being guessed from pipe characters.
 
 ###### Scenario R3-S10: Long And Wide Tables Stay Bounded
@@ -574,20 +576,20 @@ The system SHALL reconfigure presentation without recreating the active editor a
 
 | Requirement / Scenario | Evidence | Proves | Status |
 |---|---|---|---|
-| R1-S1, R1-S2 | `RenderedAndSource` Storybook and `opens one source-preserving editor in Rendered mode by default` E2E | Rendered opens by default over one editor, Source remains available, labels are consistent, and no second renderer exists for empty state. | Passing |
-| R2-S1, R2-S2 | Source/Rendered Storybook, `markdownSource.test.ts`, exact-source E2E, and `a small autosaved edit preserves CRLF line endings` | Editable YAML, wiki/embed/task/Dataview source remains exact across mode round trips; untouched CRLF, CR, LF, and mixed separators survive edits, and a CRLF file remains CRLF after autosave. | Passing |
-| R3-S1 through R3-S4 | `markdownPresentation.test.ts`, `RenderedListsAndTasks`, and browser presentation evidence | Parser-backed ATX/Setext presentation, nested emphasis/strong computed styling, exact text and empty task markers, two-line active Setext reveal, and literal frontmatter/inline HTML/unsupported syntax including incomplete wiki/embed openers. | Passing |
-| R3-S5 | `markdownEditorLifecycle.test.ts` - `refreshes decorations when background parsing advances without another editor update`; `BackgroundParserProgress` Storybook | The production ViewPlugin observes real background parser advancement and refreshes visible decorations without document, selection, or viewport input. | Passing |
-| R3-S6 | `wikilinks.test.ts`, `markdownPresentation.test.ts`, `WikilinkNavigation` Storybook, and clean/dirty/in-flight wikilink E2E including `Upper.MD` exact-path and unique-stem activation | Exact and unique targets resolve without guessing across case-insensitive `.md` extension forms; alias, focus, pointer, Enter, missing/ambiguous state, active-line source reveal, responsive geometry, and guarded transitions preserve the canonical draft. | Passing |
+| R1-S1, R1-S2 | `apps/web/src/MarkdownEditor.stories.tsx` (`RenderedAndSource`); `tests/e2e/dashboard-fixture.spec.ts` - `opens one source-preserving editor in Rendered mode by default` | Rendered opens by default over one editor, Source remains available, labels are consistent, and no second renderer exists for empty state. | Passing |
+| R2-S1, R2-S2 | `apps/web/src/MarkdownEditor.stories.tsx`; `apps/web/src/markdownSource.test.ts`; exact-source and CRLF journeys in `tests/e2e/dashboard-fixture.spec.ts` | Editable YAML, wiki/embed/task/Dataview source remains exact across mode round trips; untouched CRLF, CR, LF, and mixed separators survive edits, and a CRLF file remains CRLF after autosave. | Passing |
+| R3-S1 through R3-S4 | `apps/web/src/markdownPresentation.test.ts`; `apps/web/src/MarkdownEditor.stories.tsx` (`RenderedListsAndTasks`); presentation journeys in `tests/e2e/dashboard-fixture.spec.ts` | Parser-backed ATX/Setext presentation, nested emphasis/strong computed styling, exact text and empty task markers, two-line active Setext reveal, and literal frontmatter/inline HTML/unsupported syntax including incomplete wiki/embed openers. | Passing |
+| R3-S5 | `apps/web/src/markdownEditorLifecycle.test.ts` - `refreshes decorations when background parsing advances without another editor update`; `apps/web/src/MarkdownEditor.stories.tsx` (`BackgroundParserProgress`) | The production ViewPlugin observes real background parser advancement and refreshes visible decorations without document, selection, or viewport input. | Passing |
+| R3-S6 | `apps/web/src/wikilinks.test.ts`; `apps/web/src/markdownPresentation.test.ts`; `apps/web/src/MarkdownEditor.stories.tsx` (`WikilinkNavigation`); clean/dirty/in-flight wikilink journeys in `tests/e2e/dashboard-fixture.spec.ts` | Exact and unique targets resolve without guessing across case-insensitive `.md` extension forms; alias, focus, pointer, Enter, missing/ambiguous state, active-line source reveal, responsive geometry, and guarded transitions preserve the canonical draft. | Passing |
 | R3-S7 | `apps/web/src/markdownPresentation.test.ts`, `apps/web/src/MarkdownEditor.stories.tsx` (`RenderedTables`), and `tests/e2e/dashboard-fixture.spec.ts` production bounding-box assertions | Parser-valid rows retain declared alignment; header/body cells share one compact baseline and aligned starts, fixed 8rem tracks avoid unnecessary expansion, and each source-backed widget occupies exactly one CodeMirror line box with zero buffer-created row gaps. | Passing |
 | R3-S8 | `apps/web/src/markdownPresentation.test.ts`, `apps/web/src/MarkdownEditor.stories.tsx`, and read-only/write table assertions in `tests/e2e/dashboard-fixture.spec.ts` | Source and active header, delimiter, body, or selected rows expose exact canonical Markdown; mode changes issue no save, and guarded autosave persists exact table source. | Passing; source-reveal regression coverage retained during remediation |
 | R3-S9 | `apps/web/src/markdownPresentation.test.ts`, `apps/web/src/MarkdownEditor.stories.tsx` (`RenderedTables`), and `tests/e2e/dashboard-fixture.spec.ts` (`renders valid GFM tables without changing read-only source or issuing writes`) | Escaped pipes visually read as literal pipes while exact source remains escaped; complete wikilink alias pipes remain cell content; later and empty cells retain their declared columns and activation targets; incomplete/plugin/over-budget rows remain literal. | Passing |
 | R3-S10 | `apps/web/src/markdownEditorLifecycle.test.ts`, `apps/web/src/MarkdownEditor.stories.tsx` (`RenderedTableNarrowOverflow`), and long/wide assertions in `tests/e2e/dashboard-fixture.spec.ts` | Late visible rows project within bounded work; all 12 wide cells exist and the final header/body cells are reachable by editor-local scrolling at desktop, intermediate, and mobile widths without widening the page. | Passing |
 | R3-S11 | `apps/web/src/MarkdownEditor.stories.tsx` interaction/accessibility assertions and responsive read-only/write journeys in `tests/e2e/dashboard-fixture.spec.ts` | Named exact-source row groups, focus/caret reveal after shifted edits, empty-cell pointer activation, read-only zero writes, responsive geometry, and versioned write protections remain coherent. | Passing |
 | R4-S1 | `keeps the same focused editor, draft, selection, scroll, and undo history across modes` | The same CodeMirror DOM retains focus, selection, scroll, draft, and undo history across compartment reconfiguration. | Passing via `pnpm test:e2e` |
-| R4-S2 | `LongSource` Storybook story, the large fenced-code visible-range helper test, and responsive browser suite | Long source remains usable in the centered 800px column; projection clips syntax-tree nodes to visible line bounds without horizontal page overflow. | Passing |
-| R4-S3, R4-S4 | Source/Rendered Storybook, mode-continuity E2E, and the visual-foundation skip-link/heading tracer | Named pressed-state controls, mode-specific editor labels, keyboard focus, semantic page/editor landmarks, skip navigation, and local-only mode switching remain accessible. | Passing |
-| R4-S5 | `RenderedAndSource` Storybook plus `applies the bundled visual foundation, keyboard focus, and reduced motion` computed-style E2E | Source resolves to the Coordinator-effective `1.4`, Rendered remains `1.68`, and gutter, segmented-control, wrapping, and inclusive 800px metrics remain exact where Dashboard context permits. | Passing; manual comparison pending |
+| R4-S2 | `apps/web/src/MarkdownEditor.stories.tsx` (`LongSource`); `apps/web/src/markdownPresentation.test.ts`; responsive journeys in `tests/e2e/dashboard-fixture.spec.ts` | Long source remains usable in the centered 800px column; projection clips syntax-tree nodes to visible line bounds without horizontal page overflow. | Passing |
+| R4-S3, R4-S4 | `apps/web/src/MarkdownEditor.stories.tsx`; mode-continuity and visual-foundation journeys in `tests/e2e/dashboard-fixture.spec.ts` | Named pressed-state controls, mode-specific editor labels, keyboard focus, semantic page/editor landmarks, skip navigation, and local-only mode switching remain accessible. | Passing |
+| R4-S5 | `apps/web/src/MarkdownEditor.stories.tsx` (`RenderedAndSource`); `tests/e2e/dashboard-fixture.spec.ts` - `applies the bundled visual foundation, keyboard focus, and reduced motion` | Source resolves to the Coordinator-effective `1.4`, Rendered remains `1.68`, and gutter, segmented-control, wrapping, and inclusive 800px metrics remain exact where Dashboard context permits. | Passing; manual comparison pending |
 
 #### Verification Gaps
 
@@ -605,7 +607,7 @@ The system SHALL reconfigure presentation without recreating the active editor a
 Status: implemented
 Created: 2026-06-12
 Modified: 2026-07-16
-Last verified: 2026-07-16
+Last verified: 2026-07-17
 
 As a user, I want my exact Markdown draft saved automatically with external-edit protection and explicit recovery, so that local notes stay current without interrupting writing or silently overwriting canonical changes.
 
@@ -788,20 +790,21 @@ The system SHALL keep editing and saving local to the selected Markdown director
 
 | Requirement / Scenario | Evidence | Proves | Status |
 |---|---|---|---|
-| R1-S1 through R1-S3 | Source/Rendered Storybook and persistent-view E2E | Source/Rendered share one exact draft and history; mode switching alone does not flush. | Passing |
-| R2-S1 through R2-S5 | `autosaveCoordinator.test.ts`, vault-core exact-write tests, editor Storybook, and isolated write E2E | Approximately 750ms debounce, keyboard flush, one in-flight request, queued newer generation, exact submitted content/version pairing, baseline/version advancement, no normal Save button, restrained status, and button accessibility. | Passing |
-| R3-S1, R3-S2, R3-S8 | Coordinator eligibility/failure tests, ReadOnly Storybook, and read-only/failure E2E | Ineligible sources issue no autosave; save or reload failures retain the latest draft and durable valid recovery without an uncontrolled loop. | Passing |
-| R3-S3, R3-S4, R3-S9 | Coordinator transition/source-isolation tests, reordered/failed/retried note-read E2E, file-tree/search transition evidence, and clean/dirty/in-flight wikilink E2E | Tree, search, and Rendered wikilink selection plus refresh/directory transitions flush or wait when safe, retain discard guards when blocked, abort/ignore obsolete reads, fail closed on a newly selected read failure while permitting same-note retry, and reject cross-source late responses. | Passing |
-| R3-S5, R3-S6 | Existing backend tests plus autosave-triggered conflict/reload E2E | A stale write returns 409 without overwrite/index refresh, stops autosave, retains the draft, and confirmed Reload adopts canonical content/version. | Passing |
+| R1-S1 through R1-S3 | `apps/web/src/MarkdownEditor.stories.tsx`; persistent-view journey in `tests/e2e/dashboard-fixture.spec.ts` | Source/Rendered share one exact draft and history; mode switching alone does not flush. | Passing |
+| R2-S1 through R2-S5 | `apps/web/src/autosaveCoordinator.test.ts`; `packages/vault-core/src/index.test.ts`; `apps/web/src/MarkdownEditor.stories.tsx`; write journeys in `tests/e2e/dashboard-fixture.spec.ts` | Approximately 750ms debounce, keyboard flush, one in-flight request, queued newer generation, exact submitted content/version pairing, baseline/version advancement, no normal Save button, restrained status, and button accessibility. | Passing |
+| R3-S1, R3-S2, R3-S8 | `apps/web/src/autosaveCoordinator.test.ts`; `apps/web/src/MarkdownEditor.stories.tsx` (`ReadOnly`); read-only/failure journeys in `tests/e2e/dashboard-fixture.spec.ts` | Ineligible sources issue no autosave; save or reload failures retain the latest draft and durable valid recovery without an uncontrolled loop. | Passing |
+| R3-S3, R3-S4, R3-S9 | `apps/web/src/autosaveCoordinator.test.ts`; reordered/failed/retried note-read, tree/search, and wikilink journeys in `tests/e2e/dashboard-fixture.spec.ts` | Tree, search, and Rendered wikilink selection plus refresh/directory transitions flush or wait when safe, retain discard guards when blocked, abort/ignore obsolete reads, fail closed on a newly selected read failure while permitting same-note retry, and reject cross-source late responses. | Passing |
+| R3-S5, R3-S6 | `packages/vault-core/src/index.test.ts`; `apps/server/src/http.test.ts`; conflict/reload journeys in `tests/e2e/dashboard-fixture.spec.ts` | A stale write returns 409 without overwrite/index refresh, stops autosave, retains the draft, and confirmed Reload adopts canonical content/version. | Passing |
 | R3-S10, R4-S1 | `apps/server/src/http.test.ts` - `DASH-005 R3-S10 binds stale-client reads, writes, and renames to the opened vault root`; `rejects a stale-tab autosave after another tab switches the active vault root @write` | Source reads, autosaves, and renames remain bound to their opened root; identical path/content in another active root produces a content-free conflict and retains the draft without mutating either file. | Passing via `pnpm test` and `pnpm test:e2e:write` |
-| R3-S7 | Dirty/conflict rename E2E plus clean-stale and post-flush external-edit rename E2E | Rename waits for autosave, submits the current opened version, retains coherent identity/version/path, and rejects external edits without moving the file or enabling a later stale overwrite. | Passing |
-| R3-S3, R3-S9, R3-S11 | Blocked Back Keep Editing/Discard E2E, in-flight autosave Back E2E, failed new-root draft guard E2E, and history controller tests | Browser traversal restores the active entry before waiting, flushes eligible drafts, retains blocked drafts, cancels without stack mutation, replays once after discard, and ignores stale settlements. | Passing |
+| R3-S7 | `tests/e2e/dashboard-fixture.spec.ts` - dirty/conflict, clean-stale, and post-flush external-edit rename journeys | Rename waits for autosave, submits the current opened version, retains coherent identity/version/path, and rejects external edits without moving the file or enabling a later stale overwrite. | Passing |
+| R3-S3, R3-S9, R3-S11 | `tests/e2e/dashboard-fixture.spec.ts` - blocked Back, in-flight autosave Back, outer-history dirty guard, and failed/reloaded root guard journeys; `apps/web/src/browserHistory.test.ts` | Browser traversal restores the active entry before waiting, flushes eligible drafts, retains blocked drafts, protects outer traversal, cancels without stack mutation, replays once after discard, and ignores stale settlements. | Passing |
 | R4-S1 | Full server/vault-core suites and browser request inspection | Save stays within the local API and confined vault-core boundary; no editor operation sends source externally. | Passing via `pnpm test` and Playwright |
 
 #### Verification Gaps
 
 - The local filesystem cannot provide a portable atomic compare-and-swap against non-cooperating external editors. Dashboard detects changes present at its final pre-replacement comparison and serializes its own save/rename operations, but an external write landing in the final compare/rename interval remains a residual race.
-- Browser-tab close cannot reliably await an asynchronous autosave; internal Dashboard transitions are covered, while browser-level unload remains a documented manual/runtime limitation.
+- Browser-tab close cannot reliably await an asynchronous autosave; Dashboard therefore uses native leave confirmation while dirty rather than claiming an unload-time save.
+- Superseded pop intent is covered in the pure history controller and passed fresh rapid Back/Forward runtime probes, but a deterministic overlapping-pop browser integration test remains a low-risk evidence opportunity.
 - Taylor acceptance and the representative-Markdown manual comparison against Coordinator remain `pending user` after implementation.
 - Owner confirmation remains pending for the feel and focus behavior of guarded Back/Forward on representative desktop and responsive layouts.
 
@@ -817,7 +820,7 @@ The system SHALL keep editing and saving local to the selected Markdown director
 Status: implemented
 Created: 2026-06-30
 Modified: 2026-07-16
-Last verified: 2026-07-16
+Last verified: 2026-07-17
 
 As a user, I want to rename the selected note from its title, so that I can correct or clarify note names without leaving the Dashboard editor.
 
@@ -953,13 +956,13 @@ The system SHALL present long note names without incoherent clipping, overlap, o
 | R2-S2 | `tests/e2e/dashboard-fixture.spec.ts` - `keeps a colliding rename recoverable @write` | A collision error leaves the current note selected and keeps the attempted title available for correction. | Passing via `pnpm test:e2e:write` |
 | R2-S3 | `tests/e2e/dashboard-fixture.spec.ts` - `rejects invalid title input before unsafe rename` | A title with a path separator shows a visible validation error, leaves the current note selected, and does not call the rename API. | Passing via `pnpm test:e2e` |
 | R2-S4 | `apps/server/src/http.test.ts` - `DASH-005 R3-S10 binds stale-client reads, writes, and renames to the opened vault root` | A stale client cannot rename an identical same-path note after another client switches the server to a different root. | Passing via `pnpm test` |
-| R2-S5 | Vault-core/server stale-rename tests plus `rejects a clean rename after an external edit without enabling a later overwrite @write` and `rejects an external edit that lands between a dirty flush and rename @write` | Clean and just-flushed renames carry the opened version, reject canonical changes without moving the note, preserve the external content, and keep later autosave conflict-safe. | Passing via `pnpm test` and `pnpm test:e2e:write` |
-| R3-S2 | `flushes draft content before renaming the selected note @write` and conflict-before-rename E2E | Body draft content is saved before rename when eligible; conflict blocks rename and retains source/version identity plus the local draft. | Passing |
-| R3-S3 | `renames the selected note from the title and refreshes the tree @write`, cancel/no-op, collision, and conflict E2E | Success replaces the current URL without growing history; canceled or rejected rename paths retain the current note identity. | Passing via read-only and write Playwright suites |
+| R2-S5 | `packages/vault-core/src/index.test.ts`; `apps/server/src/http.test.ts`; `tests/e2e/dashboard-fixture.spec.ts` - clean-stale and post-flush external-edit rename journeys | Clean and just-flushed renames carry the opened version, reject canonical changes without moving the note, preserve the external content, and keep later autosave conflict-safe. | Passing via `pnpm test` and `pnpm test:e2e:write` |
+| R3-S2 | `tests/e2e/dashboard-fixture.spec.ts` - `flushes draft content before renaming the selected note @write` and conflict-before-rename journey | Body draft content is saved before rename when eligible; conflict blocks rename and retains source/version identity plus the local draft. | Passing |
+| R3-S3 | `tests/e2e/dashboard-fixture.spec.ts` - successful rename, cancel/no-op, collision, and conflict journeys | Success replaces the current URL without growing history; canceled or rejected rename paths retain the current note identity. | Passing via read-only and write Playwright suites |
 | R4 | `tests/e2e/dashboard-fixture.spec.ts` - `keeps long note names identifiable without horizontal overflow @write` | A long renamed title remains visible without textarea clipping, the tree row wraps without label clipping while exposing the full filename through `title`, and the page does not horizontally overflow at a narrow viewport. | Passing via `pnpm test:e2e:write` |
 | R1, R2 | `packages/vault-core/src/index.test.ts` - rename cases | Vault-core renames only the opened source version under the active root and rejects stale versions, collisions, empty titles, path separators, and non-Markdown source paths before unsafe mutation. | Passing via `pnpm test` |
 | R2, R3 | `apps/server/src/http.test.ts` - rename API cases | The local API requires the opened version/root, blocks rename in read-only mode, permits read-write rename, updates note listing after rename, and returns recoverable version/collision errors. | Passing via `pnpm test` |
-| R1, R2-S1 | `apps/web/src/App.stories.tsx` - `Ready` and `ReadOnly`, plus computed-style E2E | The production title region retains shared geometry and visible read-only presentation; Rename computes to the contrast-safe blue/white primary treatment and Cancel to the borderless secondary surface without changing behavior. | Passing via `pnpm test:storybook` and Playwright |
+| R1, R2-S1 | `apps/web/src/App.stories.tsx` (`Ready`, `ReadOnly`); computed-style journey in `tests/e2e/dashboard-fixture.spec.ts` | The production title region retains shared geometry and visible read-only presentation; Rename computes to the contrast-safe blue/white primary treatment and Cancel to the borderless secondary surface without changing behavior. | Passing via `pnpm test:storybook` and Playwright |
 
 #### Verification Gaps
 
@@ -1339,7 +1342,7 @@ The system SHALL keep Settings local and preserve autosave plus existing dirty-d
 | R1-S1, R1-S2, R2-S1, R3-S1, R3-S2, R4-S2 | `tests/e2e/dashboard-fixture.spec.ts` - `opens settings with local app state and closes back to the gear` | The gear opens Settings, the old sidebar mode badge and Active Directory panel are absent, Settings shows active directory, mode, note count, and the index DB path, and closing returns focus to the gear. | Passing via `pnpm exec playwright test --grep "settings\|directory chooser\|refreshing or changing directory"` |
 | R2-S2, R3-S3 | `tests/e2e/dashboard-fixture.spec.ts` - `changes active directory from settings and refreshes settings paths` | A successful root switch from Settings reloads the tree and displays the new root's `.dashboard/index.sqlite` path. | Passing via `pnpm exec playwright test --grep "settings\|directory chooser\|refreshing or changing directory"` |
 | R3-S2 | `tests/e2e/dashboard-fixture.spec.ts` - `opens and closes the directory chooser safely` | Choose Directory starts from Settings, opens the existing directory browser, canceling keeps the active root unchanged, and focus returns to the Settings gear. | Passing via `pnpm exec playwright test --grep "settings\|directory chooser\|refreshing or changing directory"` |
-| R4-S1 | Autosave coordinator transition tests, in-flight navigation evidence, and existing read-only Settings directory guard E2E | Directory changes initiated from Settings flush/wait when safe and retain the discard guard when saving is blocked or fails. | Passing |
+| R4-S1 | `apps/web/src/autosaveCoordinator.test.ts`; in-flight navigation and read-only Settings directory guard journeys in `tests/e2e/dashboard-fixture.spec.ts` | Directory changes initiated from Settings flush/wait when safe and retain the discard guard when saving is blocked or fails. | Passing |
 | R1-R4 | `pnpm --filter @dashboard/web typecheck` | The web Settings UI and summary typing compile. | Passing |
 | R1, R2-S1, R3 | `apps/web/src/App.stories.tsx` - `Ready`, `NoSelection`, `ReadOnly`, and `ServiceUnavailable` | Settings retains its accessible entry/close flow, technical path hierarchy, plugin disabled state, and disabled Choose Directory action when the summary service is unavailable. | Passing via `pnpm test:storybook` |
 
@@ -1526,13 +1529,13 @@ The system SHALL keep the workbench and sidebar layout controls accessible, visu
 | R3-S2 | `apps/server/src/http.test.ts` - `switches the active vault root after validating the path` | Read-only root switching validates and reads the new root without creating `.dashboard`, reconciling the SQLite index, or starting watcher writes. | Passing |
 | R3-S3 | `apps/server/src/http.test.ts` - `DASH-012 R3-S3 returns sanitized sidebar layout values for invalid config` | The API returns safe values from invalid config while the app state remains loadable. | Passing |
 | R1, R2, R4 | `tests/e2e/dashboard-fixture.spec.ts` - `resizes, collapses, expands, and reloads both workbench sidebars` | Pointer-drag resizing changes both sidebars without transition lag, keyboard resizing reaches safe bounds, both sidebars collapse and expand independently, persistent panel-specific toggles retain their viewport coordinates and icon state, the Settings gear stays reachable while the left sidebar is collapsed, saved collapsed states reload, expanded sidebars restore saved widths, and the page has no horizontal overflow while collapsed. | Passing |
-| R4-S1, R4-S2 | `apps/web/src/App.stories.tsx` - `Ready`; Storybook accessibility checks; visual-foundation skip-link/heading E2E | Named sidebar controls retain accessible purpose and expanded-state semantics, and keyboard users can bypass workbench chrome to the semantic editor landmark. | Passing via `pnpm test:storybook` and `pnpm test:e2e` |
+| R4-S1, R4-S2 | `apps/web/src/App.stories.tsx` (`Ready`); accessibility and visual-foundation journeys in `tests/e2e/dashboard-fixture.spec.ts` | Named sidebar controls retain accessible purpose and expanded-state semantics, and keyboard users can bypass workbench chrome to the semantic editor landmark. | Passing via `pnpm test:storybook` and `pnpm test:e2e` |
 | R4-S3 | `tests/e2e/dashboard-fixture.spec.ts` - `preserves desktop panes while intermediate and mobile use responsive overlays` | Desktop renders all three docked panes, 900px keeps the editor primary with both supporting overlays initially closed and no closed scrim control in the accessibility tree, and 390px keeps the editor primary while the modal drawer, scrim, dismissal controls, reduced-motion behavior, and overflow bounds remain coherent. | Passing via `pnpm test:e2e` |
 | R4-S6 | `tests/e2e/dashboard-fixture.spec.ts` - `keeps intermediate Files and Context reachable as opposite-edge overlays` | At 900px, Files and Context open from their owning edges one at a time, expose the scrim dismissal control only while open, trap focus while the editor is inert, close through explicit, Escape, and scrim dismissal with focus return, reset at the mobile breakpoint, and issue no sidebar-layout persistence request. | Passing via `pnpm test:e2e` |
 | R4-S3, R4-S4, R4-S5 | `tests/e2e/dashboard-fixture.spec.ts` - `traps focus in the mobile drawer, supports keyboard tabs, and restores its session tab`; `closes the mobile drawer only after accepted note selection and before Settings`; `keeps a Pi response running while the mobile drawer is closed`; `keeps sidebar controls and note title usable on narrow viewports` | The mobile drawer traps focus within only the active tab, restores focus, supports keyboard tab navigation, resets to Files after reload, closes at the wider breakpoint without persisting layout, protects dirty drafts, layers Settings correctly, closes accepted selection back to the note title after the destination source is ready, and preserves Pi streaming while hidden. Mobile geometry and controls remain touch-safe and overflow-free. | Passing via `pnpm test:e2e` |
 | R4-S5 | `apps/web/src/App.stories.tsx` - `MobileFilesDrawer`, `MobileContextDrawer`, `MobileDrawerClosed`, `MobileContextNoSelection`, `MobileContextInvalidYaml`, `MobilePiUnavailable`, and `MobilePiStreaming` | Production components expose the closed, Files, Context, metadata, invalid-YAML, unavailable, and streaming mobile states through deterministic fixtures. | Passing via `pnpm test:storybook` |
 | R4-S4 | Source and production-build inspection of `apps/web/src/main.tsx`, `apps/web/src/App.tsx`, and `apps/web/src/styles.css` | Fontsource assets are bundled locally, named Lucide imports replace familiar custom action SVGs, raw colors stay in the semantic token layer, compact control geometry is shared, and reduced-motion rules remove nonessential transitions. | Passing via focused source inspection and `pnpm build` |
-| R1-R4 | `pnpm --filter @dashboard/vault-core test -- --runInBand`; `pnpm --filter @dashboard/server test -- --runInBand`; `pnpm typecheck` | Focused unit/API tests and all package TypeScript checks pass for the config, route, and UI contracts. | Passing |
+| R1-R4 | `packages/vault-core/src/index.test.ts`; `apps/server/src/http.test.ts`; `apps/web/src/App.stories.tsx`; `tests/e2e/dashboard-fixture.spec.ts` | Focused unit/API/component/browser tests and all package TypeScript checks pass for the config, route, and UI contracts. | Passing via package tests, Storybook, E2E, and `pnpm typecheck` |
 
 #### Verification Gaps
 

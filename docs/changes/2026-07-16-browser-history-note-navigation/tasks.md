@@ -5,11 +5,11 @@ status: in_review
 
 ## Resume Here
 
-- Last completed action: escaped table pipes visually render without their escape backslash while exact Source, active-row, accessibility, canonical-file, and autosave evidence remains escaped and green
-- Next action: repeat owner confirmation at the running fixture URL, then invoke fresh independent `/sdd-review`
-- Active branch/ref: `change/browser-history-note-navigation` from `develop` at escaped-pipe remediation commit `8e76d90`
-- Expected dirty files: `tasks.md` only for this post-commit evidence/hash reconciliation
-- Known blockers: no implementation blocker; owner confirmation and fresh independent review remain pending
+- Last completed action: independent `/sdd-review` remediated the complete required finding set and reran focused, broad, component, browser, security, visual, and SDD gates
+- Next action: record the review-remediation commit/ref, then obtain the remaining owner walkthrough confirmation
+- Active branch/ref: `change/browser-history-note-navigation` from `develop`; review-remediation commit pending
+- Expected dirty files: scoped review remediation in application, tests, supporting docs, Epic truth, and this Change ledger
+- Known blockers: no implementation or technical-review blocker; owner manual confirmation remains pending before merge/closeout
 
 ## Task Checklist
 
@@ -61,7 +61,7 @@ status: in_review
 - [x] 6.1 Prove tree selection plus native Back/Forward restores exact note/tree state, while search and wikilink entry points write the same encoded URL identity.
 - [x] 6.2 Prove direct deep-link/reload, unsafe-input no-read recovery, and helper-level malformed/missing/no-note canonicalization.
 - [x] 6.3 Prove encoded spaces, Unicode, reserved characters, and nested separators in focused helper tests, plus privacy exclusions in helper and browser state evidence.
-- [x] 6.4 Prove same-note activation creates no duplicate entry; retain outer history departure as an explicit owner-manual check.
+- [x] 6.4 Prove same-note activation creates no duplicate entry; protect a dirty outer-history departure with native browser confirmation while retaining clean native departure behavior.
 - [x] 6.5 In write mode, prove dirty eligible Back waits for an in-flight save; existing coordinator/E2E generation tests cover newer edits during that save.
 - [x] 6.6 Prove blocked and failed drafts restore the current entry; Keep Editing preserves source/history, while confirmed discard replays once, including across root epochs.
 - [x] 6.7 Prove stale pop settlements and reordered source reads cannot cross source identities through helper and existing browser race evidence.
@@ -81,8 +81,8 @@ status: in_review
 
 - [x] 8.1 Keep the fixture-scoped dev server running and ask the user to confirm mixed-entry Back/Forward, deep-link reload, blocked Keep Editing/Discard replay, rename, root switch, and outer history boundary behavior.
 - [ ] 8.2 Record manual UI confirmation as `user confirmed` or an explicit `accepted gap` before closeout.
-- [ ] 8.3 Run `/sdd-review` as the independent local integration gate and remediate its complete safe finding set.
-- [ ] 8.4 Confirm artifacts, Epic truth, review commit, release communication, branch state, manual status, and deferred scope agree.
+- [x] 8.3 Run `/sdd-review` as the independent local integration gate and remediate its complete safe finding set.
+- [x] 8.4 Confirm artifacts, Epic truth, review commit preparation, release communication, branch state, manual status, and deferred scope agree.
 - [ ] 8.5 Merge/close/push only after the app policy and explicit user authorization allow those mutations.
 
 ### 9. Table Scope Reconciliation And RED Evidence
@@ -140,6 +140,16 @@ status: in_review
 - [x] 15.3 Implement the compact row/track geometry and add assertions that the widget and CodeMirror line share one height at desktop/mobile widths.
 - [x] 15.4 Rerun focused and broad browser/component gates, inspect fresh screenshots, reconcile evidence, commit, and restore `in_review`.
 
+### 16. Independent Review Remediation
+
+- [x] 16.1 Build the immutable review bundle against `develop`, verify a clean merge-tree, and run independent artifact, code/security, verification, and UI/accessibility passes.
+- [x] 16.2 Prevent full reload from resolving an old root's relative URL against a newly active root by comparing tab-scoped prior-root identity before note resolution and failing closed when identity is unavailable.
+- [x] 16.3 Protect dirty traversal beyond Dashboard-owned entries with native browser leave confirmation while retaining the owned-entry restore/replay lifecycle.
+- [x] 16.4 Correct escaped-pipe backslash parity for one/three/five slash runs while retaining exact source/accessibility text.
+- [x] 16.5 Suppress collapsed delimiter line numbers so visible gutter glyphs never overlap, and inspect the remediated production screenshot.
+- [x] 16.6 Replace generic/missing automated evidence with concrete repository-relative paths, reconcile parser-versus-logical-cell ownership wording, and reduce scoped validation to the nine intentional legacy Story-ID warnings.
+- [x] 16.7 Rerun focused RED/GREEN tests, 181 broad tests, 34 Storybook interactions, 52 read-only and 22 write E2E journeys, typecheck, production/Storybook builds, production audit, diff check, and scoped SDD validation.
+
 ## Implementation Ledger
 
 | Date | Slice | Agent / Guidance | Files / Areas | Result | Commit / Ref |
@@ -161,6 +171,7 @@ status: in_review
 | 2026-07-17 | Fresh remediation self-check | three independent read-only code/security, coverage, and artifact/docs passes | stale widget positions, empty cells, row budgets, accessibility tree, mobile/final-column geometry, Change/Epic truth | Included absolute positions in widget equality, retained empty-cell targets, applied the row cap after wikilinks, exposed one named accessibility group per row, and strengthened browser evidence | `defdc44` |
 | 2026-07-17 | Compact table rhythm remediation | owner screenshot plus production Playwright measurement/probe | table CSS, Storybook/E2E geometry, design/testing guidance | Replaced block-grid line boxes with `inline-grid`, reduced short tables from 640px to fixed 8rem tracks, and retained wide-table editor-local overflow | `58fb772` |
 | 2026-07-17 | Escaped table-pipe presentation defect | main orchestrator with `sdd-apply`, `tdd`, and production Playwright evidence | table row widget, Storybook/E2E assertions, DASH-E001 and supporting docs | Rendered hides the escape backslash only for escaped table pipes while exact Source, active-row, accessibility, and canonical file source remain unchanged | `8e76d90` |
+| 2026-07-17 | Independent SDD review remediation | independent artifact, code/security, verification, and UI passes; main orchestrator with `sdd-review` and `tdd` guidance | reload root authority, outer-history draft safety, escape parity, delimiter gutters, tests, Epic/Change/supporting docs | Resolved the complete required finding set; retained one low-risk overlapping-pop integration evidence opportunity; technical verdict is ready with owner confirmation separate | pending review-remediation commit |
 
 ## Verification Ledger
 
@@ -186,8 +197,8 @@ status: in_review
 | 2026-07-17 | final scoped `sdd validate` | deterministic artifact validation | Expanded Change, affected Epic, and repository references remain coherent | passing; 0 errors, 9 intentional legacy Story-ID warnings |
 | 2026-07-17 | fresh delegated self-check and focused remediation reruns | code/security, coverage, artifact/docs | Moved pathological limits ahead of cell work, made decoration caps enforceable, added table-specific parser-lifecycle and container/plugin evidence, and reconciled stale artifact wording | focused tests, Storybook, full read-only E2E, focused write E2E, typecheck, builds, audit, diff check, and SDD validation passing; one benign CodeMirror measure-loop warning remains reproducible only in the pathological 65-column E2E fixture |
 | 2026-07-17 | Playwright visual/geometry diagnosis against `http://127.0.0.1:5175/?note=Table-Fixtures.md` | deterministic browser debug evidence | Existing table checks can pass while the actual production table is unusable | failing acceptance: 1536px row width; 512px tracks; header cells at different vertical positions; 94-127px row heights; widget buffers consume grid tracks; later cell after `[[Today\|Ready]]` is lost |
-| 2026-07-17 | focused parser and production geometry RED/GREEN | TDD and browser evidence | Alias pipes, empty cells, stale-offset reveal, same-baseline tracks, compact rows, gutter separation, trailing-cell visibility, accessible exact source, and final-column reachability | RED reproduced alias loss and 127px rows; GREEN reports 31.8px rows, aligned tops, visible `Ready`/`42`, zero buffers inside grids, and no page overflow at desktop/mobile |
-| 2026-07-17 | inspected Playwright screenshots at 1440x900 and 390x844 | visual evidence | Representative valid, malformed, wide, and long tables are visually coherent in the actual fixture app | passing; desktop/mobile screenshots inspected after geometry assertions, with no gutter overlap or page overflow |
+| 2026-07-17 | focused parser and production geometry RED/GREEN | TDD and browser evidence | Alias pipes, empty cells, stale-offset reveal, same-baseline tracks, compact rows, left gutter separation, trailing-cell visibility, accessible exact source, and final-column reachability | RED reproduced alias loss and 127px rows; GREEN reports 31.8px rows, aligned tops, visible `Ready`/`42`, zero buffers inside grids, and no page overflow at desktop/mobile |
+| 2026-07-17 | inspected Playwright screenshots at 1440x900 and 390x844 | visual evidence | Representative valid, malformed, wide, and long tables improved materially in the actual fixture app | desktop/mobile screenshots inspected after geometry assertions; page overflow passed, while delimiter-number glyph overlap was not asserted and was found by later independent review |
 | 2026-07-17 | final `pnpm test:storybook` / `pnpm test:e2e` / `pnpm test:e2e:write` | component, accessibility-tree, and disposable-fixture browser evidence | Row-widget source reveal, shifted-source clicks, empty-cell activation, exact source, responsive table geometry, history, and versioned write lifecycle remain coherent | passing; 34 Storybook interactions, 50 read-only journeys, and 22 write journeys |
 | 2026-07-17 | final `pnpm test` / `pnpm typecheck` / `pnpm build` / `pnpm build-storybook` / production audit / diff check | broad regression, build, dependency, and patch hygiene | All workspaces and production/component bundles remain coherent after remediation | passing; 181 tests, typecheck, both builds, no known production vulnerabilities, and clean diff check |
 | 2026-07-17 | final scoped `sdd validate` after table remediation | deterministic artifact validation | Active Change, affected Epic evidence, and repository references are coherent for review | passing; 0 errors, 9 intentional legacy Story-ID warnings |
@@ -197,7 +208,11 @@ status: in_review
 | 2026-07-17 | table fixture Playwright plus live-server probe | deterministic E2E and browser visual evidence | Line 8 visually reads `one | two`, retains a blank middle cell and `7`, keeps exact escaped row/accessibility/canonical source, and issues no read-only write | passing; focused fixture test, 50 read-only journeys, live probe, and inspected screenshot |
 | 2026-07-17 | `DASHBOARD_READONLY=false` exact-table autosave tracer | deterministic write E2E | The presentation-only unescape does not alter the exact versioned table source saved through the writable lifecycle | passing; initial direct run without the required write profile stayed read-only as expected, then the documented write-profile rerun passed |
 | 2026-07-17 | `pnpm test` / `pnpm typecheck` / `pnpm build` | broad regression gates | Unit/integration behavior, TypeScript, and the production bundle remain coherent after the escaped-pipe fix | passing; 181 tests, typecheck, and production build |
-| 2026-07-17 | final scoped `sdd validate` after escaped-pipe reconciliation | deterministic artifact validation | Active Change and affected Epic remain structurally coherent; all touched table evidence rows use concrete repository-relative paths | passing with 0 errors; 9 intentional legacy Story-ID warnings plus 28 pre-existing generic/missing evidence-path warnings outside the touched table rows |
+| 2026-07-17 | final scoped `sdd validate` after escaped-pipe reconciliation | deterministic artifact validation | Active Change and affected Epic remain structurally coherent; touched table evidence rows use concrete repository-relative paths | passing with 0 errors; 9 intentional legacy Story-ID warnings plus 28 generic/missing evidence-path warnings later found by independent review to include touched history rows |
+| 2026-07-17 | independent review RED/GREEN tracers | production component and disposable-fixture browser evidence | Reproduced three/five-slash parity loss, overlapping delimiter/row gutter numbers, stale same-path root rebinding after full reload, and silent dirty outer-history departure before fixing each behavior | four focused RED failures followed by focused GREEN reruns |
+| 2026-07-17 | fresh review gate union | focused, broad, component, browser, dependency, patch, and visual evidence | Review remediation preserves parser/source fidelity, accessibility, responsive geometry, URL/history lifecycle, versioned writes, read-only enforcement, and production build integrity | passing; 181 tests, 34 Storybook interactions, 52 read-only E2E, 22 write E2E, typecheck, production and Storybook builds, no known production vulnerabilities, clean diff check |
+| 2026-07-17 | remediated live screenshot inspection | production fixture browser evidence | Line 8 reads `one | two`; collapsed delimiter lines no longer leave overlapping gutter numbers; compact row/column rhythm remains intact | passing at `http://127.0.0.1:5175/?note=Table-Fixtures.md`; `/tmp/dashboard-sdd-review-remediated.png` inspected |
+| 2026-07-17 | final scoped `sdd validate` for independent review | deterministic artifact validation | Proposal, design, tasks, affected Epic truth, and concrete evidence paths are coherent after review remediation | passing with 0 errors and only 9 intentional legacy Story-ID warnings |
 
 ## Manual Feedback
 
@@ -225,37 +240,37 @@ status: in_review
 
 ## Manual UI Confirmation
 
-- Status: pending user; compact rhythm and escaped-pipe presentation are ready for the repeat table walkthrough
+- Status: pending user; compact rhythm, escaped-pipe parity, delimiter-gutter separation, and navigation-safety remediation are ready for the repeat walkthrough
 - App URL / route: `http://127.0.0.1:5175/?note=Table-Fixtures.md`
 - Required setup or test data: running writable disposable fixture vault at `/tmp/dashboard-review-vault.sjZ6U5` so draft guards and rename can be exercised safely; no user-vault test data is used
-- Steps for the user: open notes from tree, search, and wikilink; use Back then Forward; reload the current URL; block a dirty transition and choose Keep Editing then Discard; rename a note; switch roots; repeat one navigation from intermediate/mobile Files UI; then compare representative valid, malformed, long, and wide tables with Coordinator in Rendered and Source, activate different rows, and finally move Back beyond Dashboard-owned entries.
-- Expected result: URL and selected source stay aligned; Back/Forward traverse opened notes; reload restores the exact note; draft guards remain authoritative; rename/root changes do not leave stale identities; valid tables align readably away from the caret while exact source returns on active rows; malformed syntax stays literal; wide tables scroll only inside the editor; responsive panes and focus remain coherent; ordinary browser departure remains possible.
+- Steps for the user: open notes from tree, search, and wikilink; use Back then Forward; reload the current URL; block a dirty transition and choose Keep Editing then Discard; attempt Back beyond Dashboard with a dirty draft and cancel the native prompt; rename a note; switch roots; repeat one navigation from intermediate/mobile Files UI; then compare representative valid, malformed, long, and wide tables with Coordinator in Rendered and Source, activate different rows, verify the hidden delimiter numbers do not overlap visible rows, and finally move Back beyond Dashboard-owned entries with a clean draft.
+- Expected result: URL and selected source stay aligned; Back/Forward traverse opened notes; reload restores the exact note without rebinding stale prior-root identity; draft guards remain authoritative; dirty outer departure prompts while clean departure remains native; rename/root changes do not leave stale identities; valid tables align readably away from the caret while exact source returns on active rows; collapsed delimiter gutter numbers do not overlap; malformed syntax stays literal; wide tables scroll only inside the editor; responsive panes and focus remain coherent.
 - Feedback that would change artifacts: requests for shareable/hosted links, absolute paths, heading/block anchors, cross-vault navigation, mode/pane history, new in-app controls, or a general router require replan.
 
 ## Blockers / Open Questions
 
-- No implementation blocker. Owner confirmation of the compact table rhythm and escaped-pipe presentation plus fresh independent `/sdd-review` remain pending.
+- No implementation or technical-review blocker. Owner confirmation of the combined navigation and table walkthrough remains pending before merge/closeout.
 
 ## Closeout
 
-- Change status: active `in_review`; escaped-pipe remediation is green and awaiting owner confirmation plus fresh independent review
+- Change status: active `in_review`; independent technical review is ready and owner confirmation remains pending
 - Epic files updated: browser-history truth is current; `DASH-004 R3-S7` through `R3-S11` record implemented table behavior and evidence
-- Story labels/references and Requirement/Scenario IDs current: existing IDs are stable; five table Scenarios are implemented under existing `DASH-004 R3`; scoped validation has 0 errors, 9 intentional legacy-ID warnings, and 28 pre-existing evidence-path warnings outside the touched table rows
+- Story labels/references and Requirement/Scenario IDs current: existing IDs are stable; five table Scenarios are implemented under existing `DASH-004 R3`; scoped validation has 0 errors and only 9 intentional legacy-ID warnings
 - Implemented By maps current: yes for history and tables
 - Scenario-mapped Verified By maps current: yes; table evidence now includes visible-cell geometry, accessibility-tree source, stale-offset/empty-cell activation, and editor-local final-column reachability
 - Superseded earlier Epic truth reconciled: yes
 - ADR status: not required
 - Release communication current: yes for history and tables
-- `sdd-review` verdict: prior review has not run for the expanded scope; fresh review follows table implementation and combined owner confirmation
-- Review record: none
+- `sdd-review` verdict: `ready`; all required technical findings were remediated, and pending owner confirmation is tracked separately rather than reported as changes requested
+- Review record: this tasks ledger; no `review.md` is required because no blocking or required finding remains unresolved
 - `review.md` findings resolved: not applicable
 - Planning updates resolved: yes; this is an in-scope defect under existing table Scenarios, not a new product decision
 - Manual UI confirmation status: pending user
-- PR / merge state: current local branch is `change/browser-history-note-navigation` from `develop`; browser-history implementation is `baa9a48`, table expansion is `d53ada2`, table-layout remediation is `defdc44`, and escaped-pipe remediation is `8e76d90`; no PR, merge, close, or push
+- PR / merge state: current local branch is `change/browser-history-note-navigation` from `develop`; review-remediation commit pending; no PR, merge, close, or push
 - Deferred scope accepted: recorded in proposal/design
 - Change moved to `docs/changes/closed/`: no
 
 ## Promotion And Apply Handoff
 
 - Browser-history implementation completed on 2026-07-16; the approved table expansion was implemented and broadly verified on 2026-07-17 without modifying Coordinator.
-- Exact restart point: after the remediation commit and guarded return to `in_review`, repeat the fixture-backed owner walkthrough at `http://127.0.0.1:5175/?note=Table-Fixtures.md`, then invoke `/sdd-review`; do not merge or close before both are recorded.
+- Exact restart point: commit the scoped independent-review remediation, record its immutable ref, then repeat the fixture-backed owner walkthrough at `http://127.0.0.1:5175/?note=Table-Fixtures.md`; after owner confirmation, merge/close only with explicit authorization.

@@ -10,10 +10,10 @@ Before this Change, Dashboard kept the selected note only in React state. Openin
 - Create one browser-history entry for each successful user-requested transition to a different note, regardless of whether it originated in the file tree, search, or a Rendered wikilink.
 - Make Browser Back and Forward traverse previously opened Dashboard notes while in-app history exists, then retain normal browser behavior at the history boundary.
 - Restore a valid URL-selected note on initial load or reload and fail safely when the URL path is missing, invalid, unsafe, or absent from the loaded note inventory.
-- Route Back and Forward through the existing autosave flush, conflict/failure, read-only, and confirmed-discard transition policy.
-- Replace rather than append history when a selected note is renamed, when Dashboard canonicalizes initial/default selection, or when the active directory changes.
+- Route owned Back and Forward through the existing autosave flush, conflict/failure, read-only, and confirmed-discard transition policy, and protect dirty traversal beyond Dashboard with native browser leave confirmation.
+- Replace rather than append history when a selected note is renamed, when Dashboard canonicalizes initial/default selection, or when the active directory changes; reject stale prior-root identity across mounted refresh and full reload.
 - Extend the existing source-preserving Rendered grammar to valid GFM pipe tables so headers, body rows, cells, and declared column alignment read as a coherent table away from the active line or selection.
-- Keep the exact table source in the one persistent CodeMirror document: Source remains literal, the active/selected table row reveals its exact pipes and delimiter syntax, malformed or unsupported table-like text remains literal, and narrow layouts contain wide-table overflow within the editor.
+- Keep the exact table source in the one persistent CodeMirror document: Source remains literal, escaped-pipe display follows backslash parity, the active/selected table row reveals its exact pipes and delimiter syntax, collapsed delimiter line numbers do not overlap visible rows, malformed or unsupported table-like text remains literal, and narrow layouts contain wide-table overflow within the editor.
 - Preserve Dashboard's current editor, sidebar, search, YAML, Pi, Source/Rendered, autosave, rename, and local API behavior.
 
 ## Target Repositories
