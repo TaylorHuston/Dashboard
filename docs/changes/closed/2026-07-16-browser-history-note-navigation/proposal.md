@@ -59,7 +59,7 @@ Before this Change, Dashboard kept the selected note only in React state. Openin
 ## Change Folder
 
 - Planned location: promoted; private draft removed
-- Active location: `docs/changes/2026-07-16-browser-history-note-navigation/`
+- Former active location: `docs/changes/2026-07-16-browser-history-note-navigation/`
 - Closed location: `docs/changes/closed/2026-07-16-browser-history-note-navigation/`
 - The retained folder slug records the original Change identity; the approved table expansion is explicit in this proposal, design, tasks ledger, and affected Epic truth.
 

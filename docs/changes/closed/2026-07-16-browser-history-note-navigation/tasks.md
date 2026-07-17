@@ -5,11 +5,11 @@ status: in_review
 
 ## Resume Here
 
-- Last completed action: independent review resolved duplicate tablet controls, false-pass responsive evidence, CRLF test targeting, and Change/Epic lifecycle drift in `698a60f`; all focused and broad gates pass
-- Next action: repeat the owner walkthrough; after confirmation, recheck review staleness before any explicitly authorized merge/closeout
-- Active branch/ref: `change/browser-history-note-navigation` from `develop`; reviewed source `698a60f14e895bf28ce11600ff607f3e568facdd`
-- Expected dirty files: this immutable post-review watermark only, plus unrelated `apps/web/src/App.stories.tsx` that remains unstaged
-- Known blockers: no technical blocker; owner confirmation remains pending before merge/closeout
+- Last completed action: owner confirmed the reviewed UI, `change/browser-history-note-navigation` fast-forwarded into `develop` through `3907fbd`, and the authorized Change close moved this record to `docs/changes/closed/`
+- Next action: none for this closed Change; future scope starts through a new or explicitly replanned Change
+- Active branch/ref: `develop@3907fbdd8edb6c36042d72338bc3649a59e6f8f4`; reviewed implementation source `698a60f14e895bf28ce11600ff607f3e568facdd`
+- Expected dirty files: closeout move and this final record until the closeout commit; unrelated `apps/web/src/App.stories.tsx` remains preserved outside the merge operation
+- Known blockers: none
 
 ## Task Checklist
 
@@ -80,10 +80,10 @@ status: in_review
 ### 8. Manual Confirmation, Review, And Closeout
 
 - [x] 8.1 Keep the fixture-scoped dev server running and ask the user to confirm mixed-entry Back/Forward, deep-link reload, blocked Keep Editing/Discard replay, rename, root switch, and outer history boundary behavior.
-- [ ] 8.2 Record manual UI confirmation as `user confirmed` or an explicit `accepted gap` before closeout.
+- [x] 8.2 Record manual UI confirmation as `user confirmed` or an explicit `accepted gap` before closeout.
 - [x] 8.3 Run `/sdd-review` as the independent local integration gate and remediate its complete safe finding set.
 - [x] 8.4 Confirm artifacts, Epic truth, review commit preparation, release communication, branch state, manual status, and deferred scope agree.
-- [ ] 8.5 Merge/close/push only after the app policy and explicit user authorization allow those mutations.
+- [x] 8.5 Merge/close/push only after the app policy and explicit user authorization allow those mutations.
 
 ### 9. Table Scope Reconciliation And RED Evidence
 
@@ -123,7 +123,7 @@ status: in_review
 - [x] 13.3 Run `pnpm test`, `pnpm typecheck`, `pnpm build`, `pnpm test:storybook`, `pnpm build-storybook`, `pnpm test:e2e`, `pnpm test:e2e:write`, `pnpm audit --prod --audit-level=high`, and `git diff --check`.
 - [x] 13.4 Run scoped `sdd validate dashboard --repo spaces/code/dashboard-spike --change 2026-07-16-browser-history-note-navigation --workspace <workspace-root> --json` and resolve deterministic errors.
 - [x] 13.5 Keep the fixture-scoped dev server running and request one combined owner walkthrough for history plus representative table rendering/source reveal side by side with Coordinator.
-- [ ] 13.6 Run fresh independent `/sdd-review`; do not merge, close, push, or claim owner acceptance until review and manual confirmation are actually complete.
+- [x] 13.6 Run fresh independent `/sdd-review`; do not merge, close, push, or claim owner acceptance until review and manual confirmation are actually complete.
 
 ### 14. Manual Table-Layout Defect Remediation
 
@@ -256,15 +256,15 @@ status: in_review
 
 | Date | Feedback | Classification | Action / Artifact Updates | Status |
 |---|---|---|---|---|
-| 2026-07-16 | Browser Back leaves Dashboard instead of opening the previous note; expected Back/Forward behavior likely requires the note's full path in the URL | follow-up change | Implemented URL identity, guarded history, lifecycle reconciliation, and automated verification | implemented; owner confirmation pending |
-| 2026-07-17 | Rendered does not properly present Markdown tables | approved scope expansion | Replanned and implemented existing `DASH-004 R3` with parser-backed valid GFM tables, exact active-row source reveal, literal fallback, bounded parsing, accessibility, and editor-local overflow | implemented; owner confirmation pending |
+| 2026-07-16 | Browser Back leaves Dashboard instead of opening the previous note; expected Back/Forward behavior likely requires the note's full path in the URL | follow-up change | Implemented URL identity, guarded history, lifecycle reconciliation, and automated verification | implemented; user confirmed at closeout |
+| 2026-07-17 | Rendered does not properly present Markdown tables | approved scope expansion | Replanned and implemented existing `DASH-004 R3` with parser-backed valid GFM tables, exact active-row source reveal, literal fallback, bounded parsing, accessibility, and editor-local overflow | implemented; user confirmed at closeout |
 | 2026-07-17 | Rendered tables do not look right at all; confirm with Playwright | defect plus verification gap | Playwright reproduced the defect; the implementation now uses source-backed row widgets and fresh geometry/accessibility assertions, and new desktop/mobile screenshots have been inspected | remediated; repeat owner walkthrough pending |
 | 2026-07-17 | Table rows and columns still have unnecessary spacing | visual defect | Production geometry found ~32px visual rows inside ~83px CodeMirror line boxes plus a forced 640px short-table width; implemented `inline-grid` rows with fixed `8rem` tracks and inspected fresh desktop/mobile results | remediated; repeat owner walkthrough pending |
 | 2026-07-17 | Line 8 correctly represents a blank middle cell, but Rendered still shows the escape backslash in `one \| two` | defect | Added Rendered-cell regression and production fixture evidence proving visual `one | two` while row accessibility, Source/active-row reveal, autosave, and canonical fixture retain `one \| two` | remediated; owner walkthrough pending |
 | 2026-07-17 | A line that reveals raw Markdown stays literal after clicking entirely outside the editor until another editor line is clicked | defect | Refined existing `DASH-004 R3-S2/R3-S8`; added production-component and Playwright regressions; refreshed decorations and delimiter-gutter state on editor focus changes while retaining internal wikilink focus/click behavior | remediated, broadly verified, and independently reviewed; owner walkthrough pending |
 | 2026-07-17 | The title, rename controls, metadata, and mode toolbar align with the line-number gutter instead of the actual editor text | requirement refinement | Refined existing `DASH-004 R4-S5`; added production geometry proof and use CodeMirror's measured text inset to align the selected-note header and toolbar without changing the inclusive 800px editor measure | remediated, broadly verified, and independently reviewed; owner walkthrough pending |
 | 2026-07-17 | Tablet overlays use X controls to close, which looks broken; use the sidebar toggle controls instead | requirement refinement | Refined existing `DASH-012 R4-S6`; replaced intermediate Files/Context X controls with their anchored panel-specific left/right sidebar toggles while retaining the mobile full-drawer X | remediated, broadly verified, and independently reviewed; owner walkthrough pending |
-| 2026-07-17 | Expanded tablet overlay shows two adjacent sidebar buttons | visual defect | Hid the desktop-only persistent collapse/expand controls at intermediate widths so the owning overlay toggle is the only visible control; production E2E proves both persistent controls remain attached but hidden regardless of their dynamic label | remediated and broadly verified; owner walkthrough pending |
+| 2026-07-17 | Expanded tablet overlay shows two adjacent sidebar buttons | visual defect | Hid the desktop-only persistent collapse/expand controls at intermediate widths so the owning overlay toggle is the only visible control; production E2E proves both persistent controls remain attached but hidden regardless of their dynamic label | remediated, broadly verified, and user confirmed at closeout |
 
 ## Planning Updates
 
@@ -284,7 +284,7 @@ status: in_review
 
 ## Manual UI Confirmation
 
-- Status: pending user; compact rhythm, escaped-pipe parity, delimiter-gutter separation, navigation safety, blur reprojection, selected-note header alignment, and tablet sidebar close toggles are ready for the repeat walkthrough
+- Status: user confirmed through the explicit close-and-merge instruction after the final duplicate-control remediation and independent ready verdict
 - App URL / route: `http://127.0.0.1:5175/?note=Table-Fixtures.md`
 - Required setup or test data: running writable disposable fixture vault at `/tmp/dashboard-review-vault.sjZ6U5` so draft guards and rename can be exercised safely; no user-vault test data is used
 - Steps for the user: open notes from tree, search, and wikilink; use Back then Forward; reload the current URL; block a dirty transition and choose Keep Editing then Discard; attempt Back beyond Dashboard with a dirty draft and cancel the native prompt; rename a note; switch roots; repeat one navigation from intermediate/mobile Files UI; at tablet width confirm exactly one edge control is visible for the open sidebar, that it closes through its anchored left/right toggle with no X or second button, and that mobile retains its full-drawer X; then compare representative valid, malformed, long, and wide tables with Coordinator in Rendered and Source, confirm the selected-note title/actions, metadata, and mode controls line up with the edited text rather than the gutter, activate different rows, click into Search or another outside control to confirm they re-render immediately, verify the hidden delimiter numbers do not overlap visible rows, and finally move Back beyond Dashboard-owned entries with a clean draft.
@@ -293,11 +293,11 @@ status: in_review
 
 ## Blockers / Open Questions
 
-- No implementation blocker or unresolved review finding. Owner confirmation of the combined walkthrough remains pending before merge/closeout.
+- None. Implementation, review, owner confirmation, and local integration gates are complete.
 
 ## Closeout
 
-- Change status: active `in_review`; technical review is ready and owner confirmation remains pending
+- Change status: closed by canonical folder location after technical review, owner confirmation, and local integration completed
 - Epic files updated: browser-history truth is current; `DASH-004 R3-S7` through `R3-S11` record implemented table behavior and evidence
 - Story labels/references and Requirement/Scenario IDs current: existing IDs are stable; five table Scenarios are implemented under existing `DASH-004 R3`; scoped validation has 0 errors and only 9 intentional legacy-ID warnings
 - Implemented By maps current: yes for history and tables
@@ -305,16 +305,16 @@ status: in_review
 - Superseded earlier Epic truth reconciled: yes
 - ADR status: not required
 - Release communication current: yes for history and tables
-- `sdd-review` verdict: `ready`; required artifact/evidence findings were resolved in the safe review batch, with manual confirmation tracked separately as `pending user`
+- `sdd-review` verdict: `ready`; required artifact/evidence findings were resolved in the safe review batch and manual confirmation is `user confirmed`
 - Review record: reviewed source `698a60f14e895bf28ce11600ff607f3e568facdd`, target `develop@b361d0fd60044b1fa6deb9242bc07c4b1fd87b31`, and merge base `b361d0fd60044b1fa6deb9242bc07c4b1fd87b31`
 - `review.md` findings resolved: not applicable
 - Planning updates resolved: yes; late table and DASH-012 responsive-control scope is explicit in proposal/design/Epic truth
-- Manual UI confirmation status: pending user
-- PR / merge state: current local branch is `change/browser-history-note-navigation` from `develop`; no PR, merge, close, or push; manual confirmation blocks merge/closeout
+- Manual UI confirmation status: user confirmed
+- PR / merge state: local fast-forward merge completed into non-production target `develop` through `3907fbdd8edb6c36042d72338bc3649a59e6f8f4`; no remote PR or push; closeout explicitly authorized
 - Deferred scope accepted: recorded in proposal/design
-- Change moved to `docs/changes/closed/`: no
+- Change moved to `docs/changes/closed/`: yes, via the authorized `sdd change close` command on 2026-07-17
 
 ## Promotion And Apply Handoff
 
 - Browser-history implementation completed on 2026-07-16; the approved table expansion was implemented and broadly verified on 2026-07-17 without modifying Coordinator.
-- Exact restart point: repeat the fixture-backed owner walkthrough at `http://127.0.0.1:5175/?note=Table-Fixtures.md`; after owner confirmation, recheck review staleness and merge/close only with explicit authorization.
+- Exact restart point: none; this Change is closed. New work should start from current Epic truth on `develop`.
