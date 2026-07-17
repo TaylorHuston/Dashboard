@@ -1,6 +1,14 @@
 import { markdown } from "@codemirror/lang-markdown";
 import { syntaxTree } from "@codemirror/language";
-import { Compartment, EditorState, Facet, RangeSet, StateField, type Extension } from "@codemirror/state";
+import {
+  Compartment,
+  EditorState,
+  Facet,
+  RangeSet,
+  StateEffect,
+  StateField,
+  type Extension,
+} from "@codemirror/state";
 import {
   Decoration,
   EditorView,
@@ -361,6 +369,19 @@ function rangeTouchesVisibleLine(
   });
 }
 
+function domEditorOwnsFocus(view: EditorView): boolean {
+  const activeElement = view.dom.ownerDocument.activeElement;
+  return activeElement !== null && view.dom.contains(activeElement);
+}
+
+function renderedEditorOwnsFocus(view: EditorView): boolean {
+  const focusState = view.state.field(collapsedTableDelimiterLineNumberField, false);
+  if (focusState) {
+    return focusState.editorOwnsFocus;
+  }
+  return domEditorOwnsFocus(view);
+}
+
 function readableDecorations(
   view: EditorView,
   resolveRef: CurrentRef<(wikilink: CompleteNoteWikilink) => WikilinkResolution>,
@@ -371,7 +392,7 @@ function readableDecorations(
 
   for (const visible of view.visibleRanges) {
     for (const range of readableMarkdownRanges(view.state, visible)) {
-      if (rangeTouchesActiveLine(view.state, range)) {
+      if (renderedEditorOwnsFocus(view) && rangeTouchesActiveLine(view.state, range)) {
         continue;
       }
       if (!rangeTouchesVisibleLine(view, range)) {
@@ -512,6 +533,8 @@ export function shouldRefreshRenderedDecorations(input: {
   docChanged: boolean;
   selectionSet: boolean;
   viewportChanged: boolean;
+  focusChanged: boolean;
+  presentationFocusChanged: boolean;
   startTree: unknown;
   currentTree: unknown;
 }): boolean {
@@ -519,12 +542,21 @@ export function shouldRefreshRenderedDecorations(input: {
     input.docChanged ||
     input.selectionSet ||
     input.viewportChanged ||
+    input.focusChanged ||
+    input.presentationFocusChanged ||
     input.startTree !== input.currentTree
   );
 }
 
 const renderedDecorationRefreshObservers = Facet.define<() => void>();
 const MAX_COLLAPSED_TABLE_DELIMITER_GUTTERS = 192;
+interface RenderedEditorFocusState {
+  contentFocused: boolean;
+  editorOwnsFocus: boolean;
+  refreshPresentation: boolean;
+}
+
+const renderedEditorFocus = StateEffect.define<RenderedEditorFocusState>();
 
 class HiddenTableDelimiterLineNumber extends GutterMarker {
   eq(other: GutterMarker): boolean {
@@ -538,7 +570,7 @@ class HiddenTableDelimiterLineNumber extends GutterMarker {
 
 const hiddenTableDelimiterLineNumber = new HiddenTableDelimiterLineNumber();
 
-function collapsedTableDelimiterLineNumbers(state: EditorState) {
+function collapsedTableDelimiterLineNumbers(state: EditorState, editorFocused: boolean) {
   const markers: ReturnType<HiddenTableDelimiterLineNumber["range"]>[] = [];
   syntaxTree(state).iterate({
     enter(node) {
@@ -550,7 +582,7 @@ function collapsedTableDelimiterLineNumbers(state: EditorState) {
         return;
       }
       const line = state.doc.lineAt(node.from);
-      const active = state.selection.ranges.some((selection) => {
+      const active = editorFocused && state.selection.ranges.some((selection) => {
         const fromLine = state.doc.lineAt(selection.from).number;
         const toLine = state.doc.lineAt(selection.to).number;
         return fromLine <= line.number && toLine >= line.number;
@@ -564,9 +596,60 @@ function collapsedTableDelimiterLineNumbers(state: EditorState) {
 }
 
 const collapsedTableDelimiterLineNumberField = StateField.define({
-  create: collapsedTableDelimiterLineNumbers,
-  update: (_markers, transaction) => collapsedTableDelimiterLineNumbers(transaction.state),
-  provide: (field) => lineNumberMarkers.from(field),
+  create: (state) => ({
+    contentFocused: false,
+    editorOwnsFocus: false,
+    markers: collapsedTableDelimiterLineNumbers(state, false),
+  }),
+  update: (value, transaction) => {
+    let contentFocused = value.contentFocused;
+    let editorOwnsFocus = value.editorOwnsFocus;
+    for (const effect of transaction.effects) {
+      if (effect.is(renderedEditorFocus)) {
+        contentFocused = effect.value.contentFocused;
+        editorOwnsFocus = effect.value.editorOwnsFocus;
+      }
+    }
+    return {
+      contentFocused,
+      editorOwnsFocus,
+      markers: collapsedTableDelimiterLineNumbers(transaction.state, contentFocused),
+    };
+  },
+  provide: (field) => lineNumberMarkers.from(field, (value) => value.markers),
+});
+
+function updateRenderedEditorFocus(view: EditorView, next: RenderedEditorFocusState) {
+  const current = view.state.field(collapsedTableDelimiterLineNumberField, false);
+  if (
+    current?.contentFocused === next.contentFocused
+    && current.editorOwnsFocus === next.editorOwnsFocus
+  ) {
+    return;
+  }
+  view.dispatch({ effects: renderedEditorFocus.of(next) });
+}
+
+const renderedEditorFocusHandlers = EditorView.domEventHandlers({
+  focusin(event, view) {
+    const contentFocused = event.target === view.contentDOM;
+    updateRenderedEditorFocus(view, {
+      contentFocused,
+      editorOwnsFocus: true,
+      // CodeMirror's own focusChanged update refreshes presentation after
+      // pointer selection settles; avoid rebuilding decorations mid-click.
+      refreshPresentation: false,
+    });
+  },
+  focusout(event, view) {
+    const nextTarget = event.relatedTarget instanceof Node ? event.relatedTarget : null;
+    const editorOwnsFocus = nextTarget !== null && view.dom.contains(nextTarget);
+    updateRenderedEditorFocus(view, {
+      contentFocused: nextTarget === view.contentDOM,
+      editorOwnsFocus,
+      refreshPresentation: !editorOwnsFocus,
+    });
+  },
 });
 
 /** Browser/component diagnostic hook for observing real background-parser refreshes. */
@@ -589,10 +672,17 @@ function readablePresentation(
       update(update: ViewUpdate) {
         const startTree = syntaxTree(update.startState);
         const currentTree = syntaxTree(update.state);
+        const presentationFocusChanged = update.transactions.some((transaction) =>
+          transaction.effects.some((effect) =>
+            effect.is(renderedEditorFocus) && effect.value.refreshPresentation
+          )
+        );
         if (shouldRefreshRenderedDecorations({
           docChanged: update.docChanged,
           selectionSet: update.selectionSet,
           viewportChanged: update.viewportChanged,
+          focusChanged: update.focusChanged,
+          presentationFocusChanged,
           startTree,
           currentTree,
         })) {
@@ -601,6 +691,8 @@ function readablePresentation(
             !update.docChanged &&
             !update.selectionSet &&
             !update.viewportChanged &&
+            !update.focusChanged &&
+            !presentationFocusChanged &&
             startTree !== currentTree
           ) {
             for (const observer of update.state.facet(renderedDecorationRefreshObservers)) {
@@ -628,7 +720,11 @@ function modeExtensions(
       class: mode === "source" ? "cm-markdown-source" : "cm-markdown-rendered",
     }),
     ...(mode === "rendered"
-      ? [collapsedTableDelimiterLineNumberField, readablePresentation(resolveRef, onOpenRef)]
+      ? [
+          collapsedTableDelimiterLineNumberField,
+          renderedEditorFocusHandlers,
+          readablePresentation(resolveRef, onOpenRef),
+        ]
       : []),
   ];
 }
@@ -742,9 +838,17 @@ export function MarkdownEditor({
     if (sourceIdentityRef.current !== sourceIdentity) {
       sourceIdentityRef.current = sourceIdentity;
       sourceTextRef.current = value;
+      const hadFocus = view.hasFocus;
       setMode("rendered");
       // Reusing the view with a fresh state clears history so undo never crosses notes.
       view.setState(createEditorState(value));
+      if (modeRef.current === "rendered") {
+        updateRenderedEditorFocus(view, {
+          contentFocused: hadFocus,
+          editorOwnsFocus: hadFocus,
+          refreshPresentation: true,
+        });
+      }
       return;
     }
 
@@ -758,6 +862,13 @@ export function MarkdownEditor({
     // Parent-driven replacements (for example accepted reload) start a fresh
     // history and do not trigger the local update listener.
     view.setState(createEditorState(value));
+    if (modeRef.current === "rendered") {
+      updateRenderedEditorFocus(view, {
+        contentFocused: hadFocus,
+        editorOwnsFocus: hadFocus,
+        refreshPresentation: true,
+      });
+    }
     view.scrollDOM.scrollTop = scrollTop;
     if (hadFocus) {
       view.focus();
@@ -779,6 +890,13 @@ export function MarkdownEditor({
         onOpenWikilinkRef,
       )),
     });
+    if (mode === "rendered") {
+      updateRenderedEditorFocus(view, {
+        contentFocused: view.hasFocus,
+        editorOwnsFocus: domEditorOwnsFocus(view),
+        refreshPresentation: true,
+      });
+    }
     const restore = modeRestoreRef.current;
     if (restore) {
       window.setTimeout(() => {

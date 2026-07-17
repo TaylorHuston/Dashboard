@@ -449,10 +449,11 @@ The system SHALL visually interpret supported Markdown syntax-tree constructs an
 
 ###### Scenario R3-S2: Active Lines Reveal Exact Syntax
 
-- WHEN the caret or any selection intersects a line in Rendered
+- WHEN the focused editor's caret or any selection intersects a line in Rendered
 - THEN every intersected line reveals its exact Markdown delimiters and markers
 - AND activating either line of a Setext heading reveals both its text and underline source
-- AND moving the caret or selection changes presentation only.
+- AND moving the caret or selection changes presentation only
+- AND when focus leaves the editor, the retained caret or selection no longer keeps that source literal, so the line returns to its readable presentation without changing the draft or selection.
 
 ###### Scenario R3-S3: List And Task Markers Restore Source
 
@@ -493,8 +494,9 @@ The system SHALL visually interpret supported Markdown syntax-tree constructs an
 
 ###### Scenario R3-S8: Active Table Rows Reveal Exact Source
 
-- WHEN the caret or any selection intersects a table header, delimiter, or body row in Rendered
+- WHEN the focused editor's caret or any selection intersects a table header, delimiter, or body row in Rendered
 - THEN the whole intersected logical row reveals its exact pipes, escapes, inline markers, delimiter text, and alignment markers
+- AND moving focus outside the editor restores the readable row presentation without moving the caret or changing the retained selection
 - AND switching modes, selecting the document, editing, autosaving, reloading, or resolving a conflict does not create a second representation or change the canonical draft.
 
 ###### Scenario R3-S9: Table Edges Preserve Parser-Owned Meaning
@@ -560,7 +562,7 @@ The system SHALL reconfigure presentation without recreating the active editor a
 | Path | Role | Recheck Trigger |
 |---|---|---|
 | `apps/web/src/App.tsx` | Primary parent boundary | Owns selected-note identity, exact draft, autosave/conflict state, title/YAML/Pi context, parent-injected flush/retry/reload commands, note-inventory wikilink resolution, and guarded opening of resolved paths. |
-| `apps/web/src/MarkdownEditor.tsx` | Primary editor surface | Owns one persistent CodeMirror view, Source/Rendered compartment reconfiguration, visible-range decorations, non-atomic source-backed table-row presentation, active-line/table-row reveal, parser-progress refresh, accessible wikilink/table source, toolbar semantics, and keyboard dispatch without transport authority. |
+| `apps/web/src/MarkdownEditor.tsx` | Primary editor surface | Owns one persistent CodeMirror view, Source/Rendered compartment reconfiguration, visible-range decorations, non-atomic source-backed table-row presentation, focus-scoped active-line/table-row reveal, focus/parser-progress refresh, accessible wikilink/table source, toolbar semantics, and keyboard dispatch without transport authority. |
 | `apps/web/src/wikilinks.ts` | Primary pure helper | Parses bounded complete-note tokens and resolves only exact qualified paths or unique case-sensitive filename stems from parent-loaded inventory, treating the optional final `.md` extension case-insensitively. |
 | `apps/web/src/markdownSource.ts` | Primary source-fidelity helper | Applies normalized CodeMirror changes to exact source strings while retaining untouched LF, CRLF, CR, and mixed separators. |
 | `apps/web/package.json` | Supporting | Owns the direct `@lezer/markdown` dependency used by the shared production/test GFM table parser configuration. |
@@ -578,11 +580,11 @@ The system SHALL reconfigure presentation without recreating the active editor a
 |---|---|---|---|
 | R1-S1, R1-S2 | `apps/web/src/MarkdownEditor.stories.tsx` (`RenderedAndSource`); `tests/e2e/dashboard-fixture.spec.ts` - `opens one source-preserving editor in Rendered mode by default` | Rendered opens by default over one editor, Source remains available, labels are consistent, and no second renderer exists for empty state. | Passing |
 | R2-S1, R2-S2 | `apps/web/src/MarkdownEditor.stories.tsx`; `apps/web/src/markdownSource.test.ts`; exact-source and CRLF journeys in `tests/e2e/dashboard-fixture.spec.ts` | Editable YAML, wiki/embed/task/Dataview source remains exact across mode round trips; untouched CRLF, CR, LF, and mixed separators survive edits, and a CRLF file remains CRLF after autosave. | Passing |
-| R3-S1 through R3-S4 | `apps/web/src/markdownPresentation.test.ts`; `apps/web/src/MarkdownEditor.stories.tsx` (`RenderedListsAndTasks`); presentation journeys in `tests/e2e/dashboard-fixture.spec.ts` | Parser-backed ATX/Setext presentation, nested emphasis/strong computed styling, exact text and empty task markers, two-line active Setext reveal, and literal frontmatter/inline HTML/unsupported syntax including incomplete wiki/embed openers. | Passing |
+| R3-S1 through R3-S4 | `apps/web/src/markdownPresentation.test.ts`; `apps/web/src/MarkdownEditor.stories.tsx` (`RenderedListsAndTasks`, `RenderedReprojectsAfterEditorBlur`); presentation journeys in `tests/e2e/dashboard-fixture.spec.ts` | Parser-backed ATX/Setext presentation, nested emphasis/strong computed styling, exact text and empty task markers, focused active-line source reveal, blur-triggered readable reprojection, and literal frontmatter/inline HTML/unsupported syntax including incomplete wiki/embed openers. | Passing |
 | R3-S5 | `apps/web/src/markdownEditorLifecycle.test.ts` - `refreshes decorations when background parsing advances without another editor update`; `apps/web/src/MarkdownEditor.stories.tsx` (`BackgroundParserProgress`) | The production ViewPlugin observes real background parser advancement and refreshes visible decorations without document, selection, or viewport input. | Passing |
 | R3-S6 | `apps/web/src/wikilinks.test.ts`; `apps/web/src/markdownPresentation.test.ts`; `apps/web/src/MarkdownEditor.stories.tsx` (`WikilinkNavigation`); clean/dirty/in-flight wikilink journeys in `tests/e2e/dashboard-fixture.spec.ts` | Exact and unique targets resolve without guessing across case-insensitive `.md` extension forms; alias, focus, pointer, Enter, missing/ambiguous state, active-line source reveal, responsive geometry, and guarded transitions preserve the canonical draft. | Passing |
 | R3-S7 | `apps/web/src/markdownPresentation.test.ts`, `apps/web/src/MarkdownEditor.stories.tsx` (`RenderedTables`), and `tests/e2e/dashboard-fixture.spec.ts` production bounding-box assertions | Parser-valid rows retain declared alignment; header/body cells share one compact baseline and aligned starts, fixed 8rem tracks avoid unnecessary expansion, and each source-backed widget occupies exactly one CodeMirror line box with zero buffer-created row gaps. | Passing |
-| R3-S8 | `apps/web/src/markdownPresentation.test.ts`, `apps/web/src/MarkdownEditor.stories.tsx`, and read-only/write table assertions in `tests/e2e/dashboard-fixture.spec.ts` | Source and active header, delimiter, body, or selected rows expose exact canonical Markdown; mode changes issue no save, and guarded autosave persists exact table source. | Passing; source-reveal regression coverage retained during remediation |
+| R3-S8 | `apps/web/src/markdownPresentation.test.ts`, `apps/web/src/MarkdownEditor.stories.tsx` (`RenderedReprojectsAfterEditorBlur`, `RenderedTables`), and read-only/write table assertions in `tests/e2e/dashboard-fixture.spec.ts` | Source and focused active header, delimiter, body, or selected rows expose exact canonical Markdown; moving focus outside the editor restores readable presentation without changing selection or source; mode changes issue no save, and guarded autosave persists exact table source. | Passing; focus/blur source-reveal regression coverage retained during remediation |
 | R3-S9 | `apps/web/src/markdownPresentation.test.ts`, `apps/web/src/MarkdownEditor.stories.tsx` (`RenderedTables`), and `tests/e2e/dashboard-fixture.spec.ts` (`renders valid GFM tables without changing read-only source or issuing writes`) | Escaped pipes visually read as literal pipes while exact source remains escaped; complete wikilink alias pipes remain cell content; later and empty cells retain their declared columns and activation targets; incomplete/plugin/over-budget rows remain literal. | Passing |
 | R3-S10 | `apps/web/src/markdownEditorLifecycle.test.ts`, `apps/web/src/MarkdownEditor.stories.tsx` (`RenderedTableNarrowOverflow`), and long/wide assertions in `tests/e2e/dashboard-fixture.spec.ts` | Late visible rows project within bounded work; all 12 wide cells exist and the final header/body cells are reachable by editor-local scrolling at desktop, intermediate, and mobile widths without widening the page. | Passing |
 | R3-S11 | `apps/web/src/MarkdownEditor.stories.tsx` interaction/accessibility assertions and responsive read-only/write journeys in `tests/e2e/dashboard-fixture.spec.ts` | Named exact-source row groups, focus/caret reveal after shifted edits, empty-cell pointer activation, read-only zero writes, responsive geometry, and versioned write protections remain coherent. | Passing |

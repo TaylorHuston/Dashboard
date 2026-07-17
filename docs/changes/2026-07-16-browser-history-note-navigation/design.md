@@ -6,7 +6,7 @@ Before the history implementation in this Change, `apps/web/src/App.tsx` owned `
 
 The just-closed UI reconciliation explicitly classified URL-backed Back/Forward behavior as a separate Change. Before this Change, Dashboard had no URL-backed note identity or owned History API adapter. This Change extends the existing navigation and source-lifecycle Stories without reopening that historical Change.
 
-During owner validation, the user identified that Markdown pipe tables remained literal in Dashboard's Rendered mode. Before the table expansion, Dashboard initialized CodeMirror with the default Markdown language but did not enable Lezer's GFM `Table` extension or produce table row/cell presentation ranges. Coordinator's current editor established the bounded parser-backed reference now implemented here: valid GFM tables are accepted and aligned from parser-owned table/delimiter nodes, bounded Dashboard-aware logical cells preserve complete wikilink aliases, exact source remains canonical, active rows reveal literal syntax, malformed tables stay literal, and wide tables overflow only inside the editor.
+During owner validation, the user identified that Markdown pipe tables remained literal in Dashboard's Rendered mode. Before the table expansion, Dashboard initialized CodeMirror with the default Markdown language but did not enable Lezer's GFM `Table` extension or produce table row/cell presentation ranges. Coordinator's current editor established the bounded parser-backed reference now implemented here: valid GFM tables are accepted and aligned from parser-owned table/delimiter nodes, bounded Dashboard-aware logical cells preserve complete wikilink aliases, exact source remains canonical, focused active rows reveal literal syntax and reproject when focus leaves, malformed tables stay literal, and wide tables overflow only inside the editor.
 
 ## Goals / Non-Goals
 
@@ -19,7 +19,7 @@ During owner validation, the user identified that Markdown pipe tables remained 
 - Keep rename, root switching, rapid navigation, and async source reads coherent.
 - Avoid exposing absolute local paths or broadening browser filesystem authority.
 - Present valid GFM pipe tables coherently in Rendered without creating a second document or renderer.
-- Preserve exact table source, active-line/selection reveal, bounded visible-range work, accessibility, and narrow-layout containment.
+- Preserve exact table source, focus-scoped active-line/selection reveal with blur reprojection, bounded visible-range work, accessibility, and narrow-layout containment.
 
 **Non-Goals:**
 
@@ -91,7 +91,7 @@ The system SHALL keep the selected Markdown note represented by an encoded vault
 ##### DASH-004 Requirement R3: Source-Preserving Rendered Presentation
 
 - Add `R3-S7`: in Source, valid and invalid table syntax remains exact literal Markdown; in Rendered, a valid GFM pipe table away from the active line or selection presents its header and body rows as a consistent aligned grid using delimiter-declared left, center, and right alignment.
-- Add `R3-S8`: when the caret or any selection intersects a table row, that whole logical row reveals its exact source including pipes, escapes, emphasis markers, and delimiter/alignment syntax; switching modes, selecting the document, editing, autosaving, reloading, or resolving a conflict never creates a second representation or changes the canonical draft.
+- Refine existing `R3-S2` and add `R3-S8`: while the editor is focused, a caret or selection intersecting a supported line or table row reveals its exact source; when focus leaves the editor, the retained caret/selection no longer suppresses readable presentation. The transition never moves selection, creates a second representation, or changes the canonical draft.
 - Add `R3-S9`: escaped pipes read visually according to backslash parity while their escape source remains exact, and escaped pipes, empty cells, supported inline Markdown, omitted trailing cells, and parser-valid container tables retain parser-owned validity/alignment plus bounded Dashboard-aware logical-cell placement; malformed/incomplete/column-invalid tables and unsupported table-like/plugin syntax remain literal and editable.
 - Add `R3-S10`: table projection remains bounded to visible parser-backed ranges and refreshes as the background parser advances; long tables become readable as parsed, and wide tables scroll within the editor without causing page-level horizontal overflow or changing Dashboard's centered approximately 800px measure.
 - Add `R3-S11`: Rendered table presentation preserves the editor's accessible exact-source contract and visible caret/focus behavior in writable and read-only desktop, intermediate-overlay, and mobile layouts.
@@ -102,7 +102,7 @@ History is implemented by `apps/web/src/browserHistory.ts` for URL resolution an
 
 #### Verified By
 
-History remains verified by `apps/web/src/browserHistory.test.ts` and `tests/e2e/dashboard-fixture.spec.ts`. Table evidence includes 21 focused parser/source-range tests plus two editor-lifecycle tests, the `RenderedTables` and `RenderedTableNarrowOverflow` production-component Storybook interactions within the 34-test accessibility suite, and disposable-fixture Playwright covering presentation, escaped-pipe visual text with exact source retained, active-row reveal, fallback, background parsing, autosave continuity, and responsive overflow.
+History remains verified by `apps/web/src/browserHistory.test.ts` and `tests/e2e/dashboard-fixture.spec.ts`. Table evidence includes 21 focused parser/source-range tests plus three editor-lifecycle tests, the `RenderedReprojectsAfterEditorBlur`, `RenderedTables`, and `RenderedTableNarrowOverflow` production-component Storybook interactions within the 35-test accessibility suite, and disposable-fixture Playwright covering presentation, escaped-pipe visual text with exact source retained, focused active-row reveal followed by blur reprojection, fallback, background parsing, autosave continuity, and responsive overflow.
 
 #### Verification Gaps
 
@@ -304,8 +304,8 @@ It delivers the requested browser behavior with the smallest architectural surfa
 - Focused automated tests: retain history helper coverage; add parser-range cases for valid headers/body/alignment, escaped pipes and backslash parity, inline Markdown/wikilinks, sparse/empty/excess cells, parser-valid containers, malformed/column-invalid fallback, active-row exclusion, exact source slices, visible-range bounds, late background parsing, a long ordinary table, and an over-budget wide row that remains literal without excessive ranges.
 - Browser safety tests: cover external root replacement across both mounted refresh and full reload, dirty traversal beyond Dashboard-owned history through native leave confirmation, and visible gutter-glyph separation around collapsed delimiter lines.
 - Broad supporting gates: `pnpm test`, `pnpm typecheck`, `pnpm build`, `pnpm test:storybook`, `pnpm build-storybook`, `git diff --check`, and scoped `sdd validate`.
-- Storybook: add production-component Rendered table interaction and narrow-overflow stories asserting same-baseline cell bounding boxes, compact row height, shared column starts, declared alignment, supported inline presentation, exact source, active-row/whole-selection reveal, visible caret, accessible source, and no page-level overflow.
-- Deterministic E2E: retain history journeys; add representative table source proving visible alias and trailing cells, row/cell bounding-box geometry, Rendered presentation, Source parity, active-row reveal, read-only behavior, autosave round trip, mode preservation, long/background-parsed rows, and desktop/intermediate/mobile editor-local overflow. Browser screenshots are inspected after geometry assertions pass; a green overflow flag alone is not visual evidence.
+- Storybook: add production-component Rendered table interaction, editor-blur reprojection, and narrow-overflow stories asserting same-baseline cell bounding boxes, compact row height, shared column starts, declared alignment, supported inline presentation, exact source, focused active-row/whole-selection reveal, readable reprojection after focus leaves, visible caret, accessible source, and no page-level overflow.
+- Deterministic E2E: retain history journeys; add representative table source proving visible alias and trailing cells, row/cell bounding-box geometry, Rendered presentation, Source parity, focused active-row reveal followed by blur reprojection, read-only behavior, autosave round trip, mode preservation, long/background-parsed rows, and desktop/intermediate/mobile editor-local overflow. Browser screenshots are inspected after geometry assertions pass; a green overflow flag alone is not visual evidence.
 - Live-provider or external-service playtests: not applicable.
 - Manual UI confirmation: retain the history walkthrough, then compare representative tables side by side with Coordinator for header/body rhythm, column alignment, active-row syntax reveal, escaped/inline content, long/wide behavior, and Source parity at desktop and narrow widths.
 - Debug/log inspection: use request counts and source identities in deterministic tests; do not log private absolute paths or note bodies.

@@ -9,6 +9,20 @@ import {
 } from "./markdownPresentation.js";
 
 describe("Rendered editor lifecycle", () => {
+  it("refreshes decorations when editor focus changes", () => {
+    const tree = {};
+
+    expect(shouldRefreshRenderedDecorations({
+      docChanged: false,
+      selectionSet: false,
+      viewportChanged: false,
+      focusChanged: true,
+      presentationFocusChanged: false,
+      startTree: tree,
+      currentTree: tree,
+    })).toBe(true);
+  });
+
   it("refreshes decorations when background parsing advances without another editor update", () => {
     const state = EditorState.create({
       doc: Array.from({ length: 2_000 }, (_, index) => `## Section ${index}\n\nText.`).join("\n"),
@@ -25,6 +39,8 @@ describe("Rendered editor lifecycle", () => {
         docChanged: false,
         selectionSet: false,
         viewportChanged: false,
+        focusChanged: false,
+        presentationFocusChanged: false,
         startTree,
         currentTree,
       }),
@@ -34,6 +50,8 @@ describe("Rendered editor lifecycle", () => {
         docChanged: false,
         selectionSet: false,
         viewportChanged: false,
+        focusChanged: false,
+        presentationFocusChanged: false,
         startTree,
         currentTree: startTree,
       }),
@@ -60,6 +78,8 @@ describe("Rendered editor lifecycle", () => {
       docChanged: false,
       selectionSet: false,
       viewportChanged: false,
+      focusChanged: false,
+      presentationFocusChanged: false,
       startTree,
       currentTree: currentTree!,
     })).toBe(true);

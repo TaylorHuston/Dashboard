@@ -150,6 +150,33 @@ export const RenderedListsAndTasks: Story = {
   },
 };
 
+export const RenderedReprojectsAfterEditorBlur: Story = {
+  args: {
+    value: ["caret line", "", "Paragraph with **strong text**."].join("\n"),
+  },
+  render: (args) => (
+    <>
+      <button type="button">Outside editor</button>
+      <EditorFixture {...args} />
+    </>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const rendered = await canvas.findByRole("textbox", { name: "Rendered Markdown source" });
+    const view = EditorView.findFromDOM(rendered.closest(".cm-editor") as HTMLElement)!;
+    const strongFrom = view.state.doc.toString().indexOf("strong text");
+
+    view.dispatch({ selection: { anchor: strongFrom } });
+    view.focus();
+    await waitFor(() => expect(rendered.querySelector(".cm-readable-strong")).toBeNull());
+    await expect(rendered).toHaveTextContent("**strong text**");
+
+    await userEvent.click(canvas.getByRole("button", { name: "Outside editor" }));
+    await expect(rendered).not.toHaveFocus();
+    await waitFor(() => expect(rendered.querySelector(".cm-readable-strong")).not.toBeNull());
+  },
+};
+
 const tableMarkdown = [
   "caret line",
   "",
@@ -374,6 +401,7 @@ export const WikilinkNavigation: Story = {
     const view = EditorView.findFromDOM(editorElement as HTMLElement);
     const targetFrom = view!.state.doc.toString().indexOf("[[Today");
     view!.dispatch({ selection: { anchor: targetFrom + 3 } });
+    view!.focus();
     await waitFor(() => expect(canvas.queryByRole("link", { name: "Open note today note" })).toBeNull());
     await expect(editor).toHaveTextContent("[[Today|today note]]");
     await expect(openWikilink).toHaveBeenCalledTimes(2);

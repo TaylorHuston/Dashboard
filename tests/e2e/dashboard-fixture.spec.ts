@@ -1691,6 +1691,8 @@ test.describe("Dashboard fixture vault", () => {
     const literalEmptyBody = page.locator(".cm-line").filter({ hasText: "| one \\| two |  | 7 |" });
     await expect(literalEmptyBody).toBeVisible();
     await expect(literalEmptyBody).not.toHaveClass(/cm-readable-table-row/);
+    await page.getByPlaceholder("Search notes").click();
+    await expect(emptyBody).toBeVisible();
 
     const malformedHeader = page.locator(".cm-line").filter({ hasText: "| Broken | Row |" });
     await expect(malformedHeader).toBeVisible();
@@ -1721,6 +1723,14 @@ test.describe("Dashboard fixture vault", () => {
     await page.getByRole("button", { name: "Rendered" }).click();
     await expect(literalDelimiter).toBeVisible();
     await expect(literalDelimiter).not.toHaveClass(/cm-readable-table-delimiter/);
+    await page.getByPlaceholder("Search notes").click();
+    await expect(literalDelimiter).toHaveClass(/cm-readable-table-delimiter/);
+    expect(await page.locator(".cm-lineNumbers .cm-gutterElement").evaluateAll((elements) =>
+      elements
+        .filter((element) => element.textContent?.trim() === "6")
+        .filter((element) => getComputedStyle(element).visibility !== "hidden")
+        .map((element) => element.textContent?.trim()),
+    )).toEqual([]);
 
     await page.getByRole("button", { name: "Source" }).click();
     const literalBody = page.locator(".cm-line").filter({
@@ -2002,6 +2012,11 @@ test.describe("Dashboard fixture vault", () => {
     await setextLine.click();
     await expect(setextLine).not.toHaveClass(/cm-readable-heading/);
     await expect(page.locator(".cm-line", { hasText: "==============" })).toBeVisible();
+
+    const searchInput = page.getByPlaceholder("Search notes");
+    await searchInput.click();
+    await expect(searchInput).toBeFocused();
+    await expect(setextLine).toHaveClass(/cm-readable-heading/);
 
     await page.getByRole("button", { name: "Source" }).click();
     expect(

@@ -39,6 +39,7 @@ The format is based on Keep a Changelog 1.1.0.
 
 ### Fixed
 
+- Restore readable Markdown presentation when focus leaves the editor while retaining the caret, selection, and exact source.
 - Render escaped table pipes as literal pipes in Rendered while retaining their exact Markdown source.
 - Preserve escaped-pipe backslash parity, prevent collapsed table delimiter line numbers from overlapping visible rows, and reject stale prior-root note identity after a full reload.
 - Protect dirty drafts with native browser confirmation when Back would leave Dashboard rather than traverse another Dashboard-owned note.
