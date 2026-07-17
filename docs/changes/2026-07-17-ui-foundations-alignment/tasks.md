@@ -1,14 +1,14 @@
 ---
-status: planned
+status: in_progress
 ---
 # Tasks: UI Foundations Alignment
 
 ## Resume Here
 
 - Last completed action: promoted the Change, reconciled the closed browser-history baseline at `861cb02` and integrated Storybook repair at `c4cb41b`, and reran the clean Storybook, static-build, typecheck, and scoped SDD baselines.
-- Next action: commit the reconciled active Change artifacts on `develop`, branch `change/ui-foundations-alignment`, transition to `in_progress`, update affected Epic truth, and begin `DASH-E001/DASH-012 R5-S1` characterization.
-- Active branch/ref: `develop` at `c4cb41b`; implementation branch not yet created.
-- Expected dirty files: `docs/changes/2026-07-17-ui-foundations-alignment/`
+- Next action: implement the first `DASH-E001/DASH-012 R5-S1` tracer: an app-owned semantic Button with failing-first Storybook interaction coverage, then migrate Rename/Cancel and Retry/Reload without moving their state authority.
+- Active branch/ref: `change/ui-foundations-alignment` from planning commit `8fb3be2`; Change transitioned to `in_progress`.
+- Expected dirty files: `docs/changes/2026-07-17-ui-foundations-alignment/tasks.md`, `docs/epics/DASH-E001-core-markdown-editing-experience/epic.md`, and the bounded web control/story files for the active slice.
 - Known blockers: none. The former promotion blockers are resolved.
 
 ## Task Checklist
@@ -33,10 +33,10 @@ status: planned
 
 ### 3. Epic Artifacts
 
-- [ ] 3.1 Add `DASH-E001/DASH-012 R5` and Scenarios `R5-S1` through `R5-S4` after promotion.
+- [x] 3.1 Add `DASH-E001/DASH-012 R5` and Scenarios `R5-S1` through `R5-S4` after promotion.
 - [ ] 3.2 Reconcile affected `DASH-E001` Story wording and evidence maps without changing directory, editor, write, Settings, title, history, or pane behavior.
 - [ ] 3.3 Reconcile `DASH-E002/DASH-003`, `DASH-E003/DASH-009`, and `DASH-E004/DASH-011` state wording and evidence maps.
-- [ ] 3.4 Preserve all legacy Story IDs and existing Requirement/Scenario IDs; add no component-, styling-, Storybook-, or comparison-shaped Story.
+- [x] 3.4 Preserve all legacy Story IDs and existing Requirement/Scenario IDs; add no component-, styling-, Storybook-, or comparison-shaped Story.
 - [ ] 3.5 Update affected Epic Current Scope, Cross-Story Concerns, Implemented By, scenario-mapped Verified By, Verification Gaps, modified dates, and manual confirmation truth only as evidence becomes real.
 - [ ] 3.6 Check closed UI cleanup and active/recent Change wording for contradictions without rewriting historical implementation records unnecessarily.
 
@@ -88,6 +88,7 @@ status: planned
 
 | Date | Slice | Agent / Guidance | Files / Areas | Result | Commit / Ref |
 |---|---|---|---|---|---|
+| 2026-07-17 | Discovery and Epic truth for `DASH-E001/DASH-012 R5` | orchestrator plus bounded planning/code/visual discovery; `building-components`, `tdd`, `before-and-after` | promoted Change, all four Epics, Dashboard/Foundation control and Storybook surfaces | Promotion blockers resolved; no design stop; R5/R5-S1-R5-S4 added; first vertical tracer bounded to Button plus real recovery/title consumers. | artifact commit pending |
 
 ## Verification Ledger
 

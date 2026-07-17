@@ -1243,7 +1243,7 @@ The system SHALL make index freshness failures recoverable without treating SQLi
 
 Status: implemented
 Created: 2026-07-02
-Modified: 2026-07-15
+Modified: 2026-07-17
 Last verified: 2026-07-15
 
 As a local Dashboard user, I want a settings panel for app-level local state and controls, so that browsing and editing stay focused while configuration details remain discoverable.
@@ -1506,6 +1506,33 @@ The system SHALL keep the workbench and sidebar layout controls accessible, visu
 - AND closing Context does not abort an active Pi response
 - AND reload or crossing either responsive breakpoint closes the overlay without issuing a layout persistence request or changing saved desktop collapsed/width preferences.
 
+##### Requirement R5: App-Owned Interface Foundation
+
+The system SHALL present Dashboard's workbench through app-owned semantic controls, tokens, interaction states, and responsive behavior while preserving the existing PKM information architecture and product-specific workflows.
+
+###### Scenario R5-S1: Operate A Foundational Control
+
+- WHEN a user encounters a button, icon action, field, mode control, menu-like action set, tab, or dialog in a supported state
+- THEN its role, accessible name, default boundary, hover or active feedback, visible keyboard focus, disabled or pending state, and action hierarchy are understandable without relying on color alone
+- AND repeated control roles use the same app-owned semantic contract across the file browser, editor, Settings, recovery actions, and contextual panes.
+
+###### Scenario R5-S2: Retain Dashboard Workbench Identity
+
+- WHEN the aligned workbench is used on desktop, intermediate, or mobile viewports
+- THEN the file browser, primary editor, properties, search, and Pi surfaces retain their current Dashboard-owned roles and state
+- AND resizable desktop panes, intermediate overlays, and the mobile Files/Context drawer remain the responsive model instead of being replaced by a generic shell reflow.
+
+###### Scenario R5-S3: Use The Intentional Dark Theme Boundary
+
+- WHEN Dashboard renders any supported workbench or recovery state
+- THEN it uses the declared dark Zinc surfaces, app-owned Steel Blue action/focus role, sparse orange editor emphasis, conventional semantic state colors, and explicit dark color-scheme behavior
+- AND it does not expose an incomplete light mode or rely on browser auto-inversion.
+
+###### Scenario R5-S4: Respect Touch And Reduced Motion
+
+- WHEN the workbench is used at a narrow viewport or with reduced motion enabled
+- THEN actionable targets retain at least a 44px effective touch area, content does not overlap or create page-level horizontal overflow, and nonessential transitions are removed without hiding state changes.
+
 #### Implemented By
 
 | Path | Role | Recheck Trigger |
@@ -1544,6 +1571,7 @@ The system SHALL keep the workbench and sidebar layout controls accessible, visu
 
 #### Verification Gaps
 
+- `DASH-012 R5` app-owned component boundaries and scenario-mapped evidence are pending implementation in `2026-07-17-ui-foundations-alignment`.
 - Taylor manual UI confirmation is pending for the reconciled desktop foundation, the intermediate overlays' triggers, direction, width, focus, and practical feel at 900px, and the mobile drawer's tabs, layering, motion, and practical feel at 390px.
 
 #### Story Notes
