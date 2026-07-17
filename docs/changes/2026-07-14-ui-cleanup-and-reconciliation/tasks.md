@@ -5,10 +5,10 @@ status: in_review
 
 ## Resume Here
 
-- Last completed action: completed task 16.6 broad verification and the delegated task 16 self-check; all findings were remediated, including bounded malformed-line handling, ambiguous-target browser evidence, artifact truth, and deterministic Storybook transaction stability
-- Next action: commit the scoped task 16 implementation, transition the Change to `in_review`, record the commit hash, and hand off to a fresh independent `/sdd-review`
+- Last completed action: committed the scoped task 16 implementation and reconciled artifacts as `7760160` after broad verification and three-pass delegated self-check remediation; the Change is `in_review`
+- Next action: run a fresh independent `/sdd-review` against implementation commit `7760160`, then collect owner desktop/900px/390px confirmation before close or merge
 - Active branch/ref: `change/ui-cleanup-and-reconciliation`; immutable prior reviewed implementation commit `e02b856`; the prior `ready` verdict remains historical evidence only and a fresh review must cover the task 16 commit; Coordinator remains read-only and untouched
-- Expected dirty files: the three Change artifacts, `DASH-E001`, scoped web helper/editor/tests/styles/Storybook/E2E, README, architecture/testing/style docs, and changelog; Coordinator remains untouched
+- Expected dirty files: only this task-ledger commit-hash follow-up before its own commit; Coordinator remains untouched
 - Last passing checks: unit/API/editor 153, typecheck, production/static Storybook builds, 32 Storybook interaction/a11y tests across three consecutive stabilized reruns plus the final exact-head run, read-only E2E 41, write E2E 17, scoped SDD validation (4 Epics, 0 errors, 12 expected legacy-ID warnings), and `git diff --check`; no dependency changed, and only the existing Vite chunk advisory and Node test-runner deprecation notice remain
 - Known blockers: none for implementation; fresh automated verification, independent review, and owner confirmation are required afterward; the documented non-cooperating external-writer compare/rename interval and browser-unload limitation remain accepted residuals
 
@@ -215,7 +215,7 @@ status: in_review
 | 2026-07-16 | Opened-root independent-review remediation | main agent using `/sdd-review`, bounded reproduction, and regression-first verification | root-bound read/write/rename API, autosave/reload authority, responsive scrims, search transition evidence, Change/Epic/supporting-plan truth | Prevented a stale tab from redirecting an operation into another active root, preserved conflict reload authority through discard, removed closed scrims from the accessibility tree, and reconciled the complete review truth without modifying Coordinator | Dashboard `723fc1a`; vault truth `f394b85bf`; review-record follow-up at current HEAD |
 | 2026-07-16 | Final independent-review safety/source-fidelity remediation | main agent using `/sdd-review`, security diff guidance, Web Interface Guidelines, focused reproductions, and regression-first verification | Pi prompt root contract, exact line separators, Setext/nested/empty-task/inline-HTML presentation, helper/server/Storybook/E2E evidence, Epic and supporting docs | Prevented cross-root provider context, preserved untouched line endings, and closed every validated parser/presentation gap without expanding Pi or editor capabilities | Dashboard `e02b856`; review-record follow-up at current HEAD; Coordinator untouched |
 | 2026-07-16 | Review-verdict semantic reconciliation | main agent using `/sdd-apply` and the canonical review/manual-confirmation vocabulary | `review.md`, `tasks.md` | Corrected the clean technical review from `changes-requested` to `ready`; retained `pending user` as the distinct manual acceptance and closeout gate | Dashboard `82b339e`; ledger follow-up at current HEAD |
-| 2026-07-16 | Complete-note wikilink vertical implementation | main agent using TDD and accessible-component guidance plus delegated code/security, coverage/UI, and artifact-truth self-checks | bounded pure helper/tests, parser-backed visible-line projection, CodeMirror widgets, App resolution/navigation, styles, Storybook, E2E, Epic and supporting docs | Added exact/unique resolution, alias display, active-line source reveal, pointer/Enter activation, missing/ambiguous unavailable states, responsive geometry, and shared clean/dirty/in-flight navigation guards; remediated nested/incomplete and pathological-line scanner findings without editor transport authority | current task 16 apply commit follows; Coordinator untouched |
+| 2026-07-16 | Complete-note wikilink vertical implementation | main agent using TDD and accessible-component guidance plus delegated code/security, coverage/UI, and artifact-truth self-checks | bounded pure helper/tests, parser-backed visible-line projection, CodeMirror widgets, App resolution/navigation, styles, Storybook, E2E, Epic and supporting docs | Added exact/unique resolution, alias display, active-line source reveal, pointer/Enter activation, missing/ambiguous unavailable states, responsive geometry, and shared clean/dirty/in-flight navigation guards; remediated nested/incomplete and pathological-line scanner findings without editor transport authority | `7760160`; Coordinator untouched |
 
 ## Verification Ledger
 
@@ -328,6 +328,6 @@ status: in_review
 - `review.md` findings resolved: yes for its reviewed commit; task 16 requires a fresh independent review rather than rewriting the historical record
 - Planning updates resolved: yes; task 16 is implemented within its exact/unique note-navigation boundary
 - Manual UI confirmation status: pending user
-- PR / merge state: local `change/ui-cleanup-and-reconciliation`; task 16 apply commit pending; no push, merge, close, or Coordinator modification
+- PR / merge state: local `change/ui-cleanup-and-reconciliation` at task 16 implementation `7760160` plus this ledger follow-up; no push, merge, close, or Coordinator modification
 - Deferred scope accepted: yes
 - Change moved to `docs/changes/closed/`: no
