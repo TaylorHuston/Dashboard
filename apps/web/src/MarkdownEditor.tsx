@@ -173,7 +173,143 @@ class AccessibleTableSyntaxWidget extends WidgetType {
     const syntax = document.createElement("span");
     syntax.className = "cm-readable-table-syntax-source";
     syntax.textContent = this.source;
+    syntax.setAttribute("role", "group");
+    syntax.setAttribute("aria-label", this.source);
     return syntax;
+  }
+
+  ignoreEvent(): boolean {
+    return true;
+  }
+}
+
+type TableCellRange = Extract<ReadableMarkdownRange, { kind: "table-cell" }>;
+type TableInlineRange = Extract<
+  ReadableMarkdownRange,
+  { kind: "syntax" | "strong" | "emphasis" | "code" | "link" | "wikilink" }
+>;
+
+interface ReadableTableCellModel {
+  range: TableCellRange;
+  inline: TableInlineRange[];
+}
+
+function appendReadableTableCellContent(
+  cell: HTMLElement,
+  model: ReadableTableCellModel,
+  resolveRef: CurrentRef<(wikilink: CompleteNoteWikilink) => WikilinkResolution>,
+  onOpenRef: CurrentRef<((path: string) => void) | undefined>,
+) {
+  const boundaries = new Set([model.range.from, model.range.to]);
+  for (const range of model.inline) {
+    boundaries.add(Math.max(model.range.from, range.from));
+    boundaries.add(Math.min(model.range.to, range.to));
+  }
+  const positions = [...boundaries].sort((left, right) => left - right);
+  const emittedWikilinks = new Set<number>();
+
+  for (let index = 0; index < positions.length - 1; index += 1) {
+    const from = positions[index];
+    const to = positions[index + 1];
+    if (to <= from) continue;
+    const wikilink = model.inline.find((range) =>
+      range.kind === "wikilink" && range.from <= from && range.to >= to
+    );
+    if (wikilink?.kind === "wikilink") {
+      if (!emittedWikilinks.has(wikilink.from)) {
+        cell.append(new ReadableWikilinkWidget(
+          resolveRef.current(wikilink.wikilink),
+          onOpenRef,
+        ).toDOM());
+        emittedWikilinks.add(wikilink.from);
+      }
+      continue;
+    }
+    if (model.inline.some((range) =>
+      range.kind === "syntax" && range.from <= from && range.to >= to
+    )) {
+      continue;
+    }
+
+    const text = model.range.source.slice(from - model.range.from, to - model.range.from);
+    const classes = model.inline.flatMap((range) => {
+      if (range.from > from || range.to < to || range.kind === "syntax" || range.kind === "wikilink") {
+        return [];
+      }
+      return [`cm-readable-${range.kind}`];
+    });
+    if (classes.length === 0) {
+      cell.append(document.createTextNode(text));
+    } else {
+      const span = document.createElement("span");
+      span.className = [...new Set(classes)].join(" ");
+      span.textContent = text;
+      cell.append(span);
+    }
+  }
+}
+
+class ReadableTableRowWidget extends WidgetType {
+  private readonly signature: string;
+
+  constructor(
+    private readonly from: number,
+    private readonly source: string,
+    private readonly header: boolean,
+    private readonly columns: number,
+    private readonly cells: ReadableTableCellModel[],
+    private readonly resolveRef: CurrentRef<(wikilink: CompleteNoteWikilink) => WikilinkResolution>,
+    private readonly onOpenRef: CurrentRef<((path: string) => void) | undefined>,
+  ) {
+    super();
+    this.signature = cells.map(({ range, inline }) => [
+      range.column,
+      range.alignment,
+      range.source,
+      ...inline.map((item) => {
+        if (item.kind !== "wikilink") return `${item.kind}:${item.source}`;
+        const resolution = resolveRef.current(item.wikilink);
+        return `${item.kind}:${item.source}:${resolution.status}:${resolution.status === "resolved" ? resolution.path : ""}`;
+      }),
+    ].join(":")).join("|");
+  }
+
+  eq(other: ReadableTableRowWidget): boolean {
+    return other.from === this.from
+      && other.source === this.source
+      && other.header === this.header
+      && other.columns === this.columns
+      && other.signature === this.signature;
+  }
+
+  toDOM(view: EditorView): HTMLElement {
+    const row = document.createElement("span");
+    row.className = `cm-readable-table-row${this.header ? " is-header" : ""}`;
+    row.style.setProperty("--cm-table-columns", String(this.columns));
+    row.dataset.source = this.source;
+    row.setAttribute("role", "group");
+    row.setAttribute("aria-label", this.source);
+
+    const source = document.createElement("span");
+    source.className = "cm-readable-table-source";
+    source.textContent = this.source;
+    source.setAttribute("aria-hidden", "true");
+    row.append(source);
+
+    for (const model of this.cells) {
+      const cell = document.createElement("span");
+      cell.className = `cm-readable-table-cell${this.header ? " is-header" : ""} is-${model.range.alignment}`;
+      cell.style.gridColumn = String(model.range.column + 1);
+      cell.addEventListener("mousedown", (event) => {
+        if ((event.target as Element).closest("a")) return;
+        event.preventDefault();
+        view.dispatch({ selection: { anchor: model.range.from }, scrollIntoView: true });
+        view.focus();
+      });
+      appendReadableTableCellContent(cell, model, this.resolveRef, this.onOpenRef);
+      row.append(cell);
+    }
+    return row;
   }
 
   ignoreEvent(): boolean {
@@ -201,6 +337,7 @@ function readableDecorations(
   onOpenRef: CurrentRef<((path: string) => void) | undefined>,
 ): DecorationSet {
   const decorations = [];
+  const ranges: ReadableMarkdownRange[] = [];
 
   for (const visible of view.visibleRanges) {
     for (const range of readableMarkdownRanges(view.state, visible)) {
@@ -211,31 +348,50 @@ function readableDecorations(
         continue;
       }
 
-      const line = view.state.doc.lineAt(range.from);
-      switch (range.kind) {
+      ranges.push(range);
+    }
+  }
+
+  const tableRows = ranges.filter((range): range is Extract<ReadableMarkdownRange, { kind: "table-row" }> =>
+    range.kind === "table-row"
+  );
+  for (const row of tableRows) {
+    const cells = ranges
+      .filter((range): range is TableCellRange =>
+        range.kind === "table-cell" && range.from >= row.from && range.to <= row.to
+      )
+      .map((range) => ({
+        range,
+        inline: ranges.filter((candidate): candidate is TableInlineRange =>
+          ["syntax", "strong", "emphasis", "code", "link", "wikilink"].includes(candidate.kind)
+          && candidate.from >= range.from
+          && candidate.to <= range.to
+        ),
+      }));
+    decorations.push(
+      Decoration.replace({
+        widget: new ReadableTableRowWidget(
+          row.from,
+          row.source,
+          row.header,
+          row.columns,
+          cells,
+          resolveRef,
+          onOpenRef,
+        ),
+      }).range(row.from, row.to),
+    );
+  }
+
+  for (const range of ranges) {
+    const owningTableRow = tableRows.find((row) => range.from >= row.from && range.to <= row.to);
+    if (owningTableRow) continue;
+
+    const line = view.state.doc.lineAt(range.from);
+    switch (range.kind) {
         case "table-row":
-          decorations.push(
-            Decoration.line({
-              class: `cm-readable-table-row${range.header ? " is-header" : ""}`,
-              attributes: { style: `--cm-table-columns: ${range.columns}` },
-            }).range(line.from),
-          );
-          break;
         case "table-cell":
-          decorations.push(
-            Decoration.mark({
-              class: `cm-readable-table-cell${range.header ? " is-header" : ""} is-${range.alignment}`,
-              attributes: { style: `grid-column: ${range.column + 1}` },
-            }).range(range.from, range.to),
-          );
-          break;
         case "table-syntax":
-          decorations.push(
-            Decoration.replace({
-              class: "cm-readable-table-syntax",
-              widget: new AccessibleTableSyntaxWidget(range.source),
-            }).range(range.from, range.to),
-          );
           break;
         case "table-delimiter":
           decorations.push(
@@ -316,7 +472,6 @@ function readableDecorations(
             }).range(range.from, range.to),
           );
           break;
-      }
     }
   }
 

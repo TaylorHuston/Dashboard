@@ -1529,6 +1529,97 @@ test.describe("Dashboard fixture vault", () => {
     expect(await headerCells.nth(2).evaluate((cell) => getComputedStyle(cell).textAlign)).toBe("right");
     await expect(validBody.locator(".cm-readable-strong")).toHaveText("Alpha");
     await expect(validBody.getByRole("link", { name: "Open note Ready" })).toBeVisible();
+    const trailingCell = validBody.locator(".cm-readable-table-cell").nth(2);
+    await expect(trailingCell).toHaveText("42");
+    await expect(trailingCell).toBeVisible();
+    await expect(validHeader.locator(".cm-widgetBuffer")).toHaveCount(0);
+    await expect(validBody.locator(".cm-widgetBuffer")).toHaveCount(0);
+    await expect(validBody.locator(".cm-readable-table-source")).toHaveText(
+      "| **Alpha** | [[Today|Ready]] | 42 |",
+    );
+
+    const tableGeometry = await page.evaluate(() => {
+      const gutterRight = document.querySelector<HTMLElement>(".cm-gutters")!
+        .getBoundingClientRect().right;
+      const rows = Array.from(document.querySelectorAll<HTMLElement>(".cm-readable-table-row"))
+        .filter((row) => /Item|Alpha/.test(row.textContent ?? ""));
+      return rows.map((row) => {
+        const rowBox = row.getBoundingClientRect();
+        const cells = Array.from(row.querySelectorAll<HTMLElement>(".cm-readable-table-cell"))
+          .map((cell) => cell.getBoundingClientRect());
+        return {
+          rowHeight: rowBox.height,
+          rowWidth: rowBox.width,
+          cellTops: cells.map((cell) => cell.top),
+          cellLefts: cells.map((cell) => cell.left),
+          cellRights: cells.map((cell) => cell.right),
+          gutterRight,
+        };
+      });
+    });
+    expect(tableGeometry).toHaveLength(2);
+    for (const row of tableGeometry) {
+      expect(row.rowHeight).toBeLessThanOrEqual(48);
+      expect(row.rowWidth).toBeLessThanOrEqual(800);
+      expect(Math.max(...row.cellTops) - Math.min(...row.cellTops)).toBeLessThanOrEqual(1);
+      expect(row.cellLefts).toHaveLength(3);
+      expect(row.cellLefts[0]).toBeGreaterThanOrEqual(row.gutterRight - 1);
+      expect(row.cellLefts.every((left, index) => index === 0 || left >= row.cellRights[index - 1] - 1))
+        .toBe(true);
+    }
+    expect(tableGeometry[1].cellLefts.every((left, index) =>
+      Math.abs(left - tableGeometry[0].cellLefts[index]) <= 1
+    )).toBe(true);
+
+    const tableAria = await page.getByLabel("Rendered Markdown source").ariaSnapshot();
+    expect(tableAria).toContain('- group "| Item | State | Score |"');
+    expect(tableAria).toContain('group "| :--- | :---: | ---: |"');
+    expect(tableAria).toContain('- group "| **Alpha** | [[Today|Ready]] | 42 |"');
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    const mobileGeometry = await validBody.evaluate((row) => {
+      const cells = Array.from(row.querySelectorAll<HTMLElement>(".cm-readable-table-cell"))
+        .map((cell) => cell.getBoundingClientRect());
+      const gutterRight = document.querySelector<HTMLElement>(".cm-gutters")!
+        .getBoundingClientRect().right;
+      return {
+        height: row.getBoundingClientRect().height,
+        tops: cells.map((cell) => cell.top),
+        lefts: cells.map((cell) => cell.left),
+        widths: cells.map((cell) => cell.width),
+        gutterRight,
+        pageOverflows: document.documentElement.scrollWidth > document.documentElement.clientWidth,
+      };
+    });
+    expect(mobileGeometry.height).toBeLessThanOrEqual(48);
+    expect(Math.max(...mobileGeometry.tops) - Math.min(...mobileGeometry.tops)).toBeLessThanOrEqual(1);
+    expect(mobileGeometry.lefts).toHaveLength(3);
+    expect(mobileGeometry.widths.every((width) => width > 0)).toBe(true);
+    expect(mobileGeometry.lefts[0]).toBeGreaterThanOrEqual(mobileGeometry.gutterRight - 1);
+    expect(mobileGeometry.pageOverflows).toBe(false);
+    const mobileScroller = page.locator(".cm-scroller");
+    await mobileScroller.evaluate((scroller, trailingCellElement) => {
+      const cell = trailingCellElement as HTMLElement;
+      const overflow = cell.getBoundingClientRect().right - scroller.getBoundingClientRect().right;
+      scroller.scrollLeft += Math.max(0, overflow + 1);
+    }, await trailingCell.elementHandle());
+    await expect.poll(async () => {
+      const cellBox = await trailingCell.boundingBox();
+      const scrollerBox = await mobileScroller.boundingBox();
+      return Boolean(cellBox && scrollerBox && cellBox.x >= scrollerBox.x - 1
+        && cellBox.x + cellBox.width <= scrollerBox.x + scrollerBox.width + 1);
+    }).toBe(true);
+    await page.setViewportSize({ width: 1440, height: 900 });
+
+    const emptyBody = page.locator(".cm-readable-table-row").filter({ hasText: "one \\| two" });
+    const emptyCells = emptyBody.locator(".cm-readable-table-cell");
+    await expect(emptyCells).toHaveCount(3);
+    await expect(emptyCells.nth(1)).toHaveText("");
+    expect((await emptyCells.nth(1).boundingBox())?.width).toBeGreaterThan(0);
+    await emptyCells.nth(1).click();
+    const literalEmptyBody = page.locator(".cm-line").filter({ hasText: "| one \\| two |  | 7 |" });
+    await expect(literalEmptyBody).toBeVisible();
+    await expect(literalEmptyBody).not.toHaveClass(/cm-readable-table-row/);
 
     const malformedHeader = page.locator(".cm-line").filter({ hasText: "| Broken | Row |" });
     await expect(malformedHeader).toBeVisible();
@@ -1605,6 +1696,14 @@ test.describe("Dashboard fixture vault", () => {
       const longTableLabel = page.locator(".cm-line").filter({ hasText: "Long table:" });
       await longTableLabel.click();
       await expect(page.locator(".cm-readable-table-row").filter({ hasText: "C01" })).toBeVisible();
+      const wideHeader = page.locator(
+        '.cm-readable-table-row[data-source^="| C01 | C02 |"][data-source$="| C11 | C12 |"]',
+      );
+      const wideBody = page.locator(
+        '.cm-readable-table-row[data-source^="| 01 | 02 |"][data-source$="| 11 | 12 |"]',
+      );
+      await expect(wideHeader.locator(".cm-readable-table-cell")).toHaveCount(12);
+      await expect(wideBody.locator(".cm-readable-table-cell")).toHaveCount(12);
 
       const geometry = await page.evaluate(() => {
         const scroller = document.querySelector<HTMLElement>(".cm-scroller")!;
@@ -1618,12 +1717,42 @@ test.describe("Dashboard fixture vault", () => {
           documentWidth: documentColumn.getBoundingClientRect().width,
           pageClientWidth: document.documentElement.clientWidth,
           pageScrollWidth: document.documentElement.scrollWidth,
+          wideRows: Array.from(document.querySelectorAll<HTMLElement>(".cm-readable-table-row"))
+            .filter((row) => /C01|V01/.test(row.textContent ?? ""))
+            .map((row) => ({
+              height: row.getBoundingClientRect().height,
+              topSpread: (() => {
+                const tops = Array.from(row.querySelectorAll<HTMLElement>(".cm-readable-table-cell"))
+                  .map((cell) => cell.getBoundingClientRect().top);
+                return Math.max(...tops) - Math.min(...tops);
+              })(),
+            })),
         };
       });
       expect(geometry.scrollerScrollWidth).toBeGreaterThan(geometry.scrollerClientWidth);
       expect(geometry.editorWrapScrollWidth).toBeLessThanOrEqual(geometry.editorWrapClientWidth + 1);
       expect(geometry.pageScrollWidth).toBeLessThanOrEqual(geometry.pageClientWidth + 1);
       expect(geometry.documentWidth).toBeLessThanOrEqual(800);
+      expect(geometry.wideRows.length).toBeGreaterThanOrEqual(1);
+      expect(geometry.wideRows.every((row) => row.height <= 48 && row.topSpread <= 1)).toBe(true);
+      const beforePageWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+      const scroller = page.locator(".cm-scroller");
+      await scroller.evaluate((element) => {
+        element.scrollLeft = element.scrollWidth;
+      });
+      await expect.poll(async () => {
+        const lastHeader = await wideHeader.locator(".cm-readable-table-cell").nth(11).boundingBox();
+        const lastBody = await wideBody.locator(".cm-readable-table-cell").nth(11).boundingBox();
+        const scrollerBox = await scroller.boundingBox();
+        return Boolean(lastHeader && lastBody && scrollerBox
+          && lastHeader.x >= scrollerBox.x - 1
+          && lastHeader.x + lastHeader.width <= scrollerBox.x + scrollerBox.width + 1
+          && lastBody.x >= scrollerBox.x - 1
+          && lastBody.x + lastBody.width <= scrollerBox.x + scrollerBox.width + 1);
+      }).toBe(true);
+      await expect(wideHeader.locator(".cm-readable-table-cell").nth(11)).toHaveText("C12");
+      await expect(wideBody.locator(".cm-readable-table-cell").nth(11)).toHaveText("12");
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(beforePageWidth);
       if (viewport.width >= 900) expect(geometry.documentWidth).toBeGreaterThanOrEqual(790);
       await expect(page.locator(".cm-content")).toBeFocused();
       await expect(page.locator(".cm-cursor-primary")).toBeVisible();

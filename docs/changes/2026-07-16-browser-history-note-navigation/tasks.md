@@ -5,11 +5,11 @@ status: in_review
 
 ## Resume Here
 
-- Last completed action: fresh delegated self-check findings were remediated and committed; the fixture-backed review server is healthy on the custom Dashboard ports
-- Next action: combined owner walkthrough, then independent `/sdd-review`
-- Active branch/ref: `change/browser-history-note-navigation` from `develop` at `b361d0fd60044b1fa6deb9242bc07c4b1fd87b31`
-- Expected dirty files: none after the evidence-only follow-up commit
-- Known blockers: none
+- Last completed action: the source-backed row-widget remediation, wikilink-aware cell segmentation, fresh self-check fixes, 50 read-only plus 22 write E2E journeys, and inspected desktop/mobile Playwright screenshots are green
+- Next action: commit the scoped remediation, keep the fixture dev server running, and request the repeat owner walkthrough plus fresh independent `/sdd-review`
+- Active branch/ref: `change/browser-history-note-navigation` from `develop` at pre-remediation `75f4d713e906`; remediation commit pending
+- Expected dirty files: table presentation/parser/tests, Storybook/E2E evidence, architecture/testing/style guidance, active Change artifacts, and `DASH-E001` evidence
+- Known blockers: no implementation blocker; owner confirmation and fresh independent review remain pending
 
 ## Task Checklist
 
@@ -125,6 +125,14 @@ status: in_review
 - [x] 13.5 Keep the fixture-scoped dev server running and request one combined owner walkthrough for history plus representative table rendering/source reveal side by side with Coordinator.
 - [ ] 13.6 Run fresh independent `/sdd-review`; do not merge, close, push, or claim owner acceptance until review and manual confirmation are actually complete.
 
+### 14. Manual Table-Layout Defect Remediation
+
+- [x] 14.1 Add a failing Playwright/Storybook geometry tracer proving every header/body cell shares its logical row, remains visible within the table track, preserves declared alignment, and keeps ordinary rows compact at desktop and mobile widths.
+- [x] 14.2 Replace the CodeMirror-unsafe layout that makes `.cm-widgetBuffer` and replacement widgets grid items; preserve one canonical document, active-row reveal, keyboard/caret behavior, and accessible exact source.
+- [x] 14.3 Correct logical cell projection around inline wikilink alias pipes and prove every accepted cell, including later and empty cells, remains represented and reachable.
+- [x] 14.4 Capture and inspect fresh desktop/mobile Playwright screenshots; do not accept class names, equal computed track strings, or overflow alone as visual proof.
+- [x] 14.5 Rerun focused parser/component/browser checks, broad gates, fresh implementation self-checks, Epic evidence reconciliation, scoped SDD validation, and the fixture-backed owner handoff before restoring `in_review`.
+
 ## Implementation Ledger
 
 | Date | Slice | Agent / Guidance | Files / Areas | Result | Commit / Ref |
@@ -140,6 +148,10 @@ status: in_review
 | 2026-07-17 | Parser-backed table implementation | main orchestrator with delegated parser/component and E2E slices | shared parser configuration, presentation ranges/widgets/styles, fixture Markdown, Storybook and Playwright | Implemented aligned source-preserving GFM tables, exact active-row reveal, literal over-budget fallback, background-parser refresh, and editor-local responsive overflow | `d53ada2` |
 | 2026-07-17 | Public and product documentation | main orchestrator with delegated artifact/docs slice | README, architecture, testing, style guide, changelog, active Change, `DASH-E001/DASH-004` | Reconciled user-facing support, concrete table metrics, scenario evidence, and remaining owner-manual gap | `d53ada2` |
 | 2026-07-17 | Fresh self-check remediation | three independent read-only code/security, coverage, and artifact/docs passes | pathological parser limits, decoration budget, table parser lifecycle, container/plugin proof, Storybook source/accessibility, artifacts | Resolved the complete safe finding set and reran affected plus broad regression gates | `d53ada2` |
+| 2026-07-17 | Owner-reported table visual defect | owner manual review plus Playwright diagnosis | live `Table-Fixtures.md` Rendered page, DOM, bounding boxes, screenshots, existing table assertions | Confirmed rows 94-127px tall, a 1536px table inside the 800px editor, cells auto-placed on separate rows, alias-pipe cell loss, and overlapping line numbers; returned Change to `in_progress` | remediation commit pending |
+| 2026-07-17 | Table geometry and alias RED | main orchestrator with `tdd` guidance | parser projection, Storybook, production Playwright | Reproduced the alias split in a focused test and the 127px row in production E2E before implementation | remediation commit pending |
+| 2026-07-17 | Source-backed table remediation | main orchestrator with component and parser guidance | `MarkdownEditor.tsx`, `markdownPresentation.ts`, styles, focused/component/E2E tests | Moved grid ownership out of `.cm-line`, added bounded wikilink-aware logical cells including empty cells, retained exact source/caret reveal, and made wide final columns reachable inside the editor | remediation commit pending |
+| 2026-07-17 | Fresh remediation self-check | three independent read-only code/security, coverage, and artifact/docs passes | stale widget positions, empty cells, row budgets, accessibility tree, mobile/final-column geometry, Change/Epic truth | Included absolute positions in widget equality, retained empty-cell targets, applied the row cap after wikilinks, exposed one named accessibility group per row, and strengthened browser evidence | remediation commit pending |
 
 ## Verification Ledger
 
@@ -164,6 +176,12 @@ status: in_review
 | 2026-07-17 | `pnpm audit --prod --audit-level=high` / `git diff --check` | dependency and patch hygiene | No known production dependency vulnerabilities at the selected threshold and no whitespace errors | passing |
 | 2026-07-17 | final scoped `sdd validate` | deterministic artifact validation | Expanded Change, affected Epic, and repository references remain coherent | passing; 0 errors, 9 intentional legacy Story-ID warnings |
 | 2026-07-17 | fresh delegated self-check and focused remediation reruns | code/security, coverage, artifact/docs | Moved pathological limits ahead of cell work, made decoration caps enforceable, added table-specific parser-lifecycle and container/plugin evidence, and reconciled stale artifact wording | focused tests, Storybook, full read-only E2E, focused write E2E, typecheck, builds, audit, diff check, and SDD validation passing; one benign CodeMirror measure-loop warning remains reproducible only in the pathological 65-column E2E fixture |
+| 2026-07-17 | Playwright visual/geometry diagnosis against `http://127.0.0.1:5175/?note=Table-Fixtures.md` | deterministic browser debug evidence | Existing table checks can pass while the actual production table is unusable | failing acceptance: 1536px row width; 512px tracks; header cells at different vertical positions; 94-127px row heights; widget buffers consume grid tracks; later cell after `[[Today\|Ready]]` is lost |
+| 2026-07-17 | focused parser and production geometry RED/GREEN | TDD and browser evidence | Alias pipes, empty cells, stale-offset reveal, same-baseline tracks, compact rows, gutter separation, trailing-cell visibility, accessible exact source, and final-column reachability | RED reproduced alias loss and 127px rows; GREEN reports 31.8px rows, aligned tops, visible `Ready`/`42`, zero buffers inside grids, and no page overflow at desktop/mobile |
+| 2026-07-17 | inspected Playwright screenshots at 1440x900 and 390x844 | visual evidence | Representative valid, malformed, wide, and long tables are visually coherent in the actual fixture app | passing; desktop/mobile screenshots inspected after geometry assertions, with no gutter overlap or page overflow |
+| 2026-07-17 | final `pnpm test:storybook` / `pnpm test:e2e` / `pnpm test:e2e:write` | component, accessibility-tree, and disposable-fixture browser evidence | Row-widget source reveal, shifted-source clicks, empty-cell activation, exact source, responsive table geometry, history, and versioned write lifecycle remain coherent | passing; 34 Storybook interactions, 50 read-only journeys, and 22 write journeys |
+| 2026-07-17 | final `pnpm test` / `pnpm typecheck` / `pnpm build` / `pnpm build-storybook` / production audit / diff check | broad regression, build, dependency, and patch hygiene | All workspaces and production/component bundles remain coherent after remediation | passing; 181 tests, typecheck, both builds, no known production vulnerabilities, and clean diff check |
+| 2026-07-17 | final scoped `sdd validate` after table remediation | deterministic artifact validation | Active Change, affected Epic evidence, and repository references are coherent for review | passing; 0 errors, 9 intentional legacy Story-ID warnings |
 
 ## Manual Feedback
 
@@ -171,6 +189,7 @@ status: in_review
 |---|---|---|---|---|
 | 2026-07-16 | Browser Back leaves Dashboard instead of opening the previous note; expected Back/Forward behavior likely requires the note's full path in the URL | follow-up change | Implemented URL identity, guarded history, lifecycle reconciliation, and automated verification | implemented; owner confirmation pending |
 | 2026-07-17 | Rendered does not properly present Markdown tables | approved scope expansion | Replanned and implemented existing `DASH-004 R3` with parser-backed valid GFM tables, exact active-row source reveal, literal fallback, bounded parsing, accessibility, and editor-local overflow | implemented; owner confirmation pending |
+| 2026-07-17 | Rendered tables do not look right at all; confirm with Playwright | defect plus verification gap | Playwright reproduced the defect; the implementation now uses source-backed row widgets and fresh geometry/accessibility assertions, and new desktop/mobile screenshots have been inspected | remediated; repeat owner walkthrough pending |
 
 ## Planning Updates
 
@@ -188,7 +207,7 @@ status: in_review
 
 ## Manual UI Confirmation
 
-- Status: pending user
+- Status: pending user; remediation is ready and the previously rejected table walkthrough must now be repeated
 - App URL / route: `http://127.0.0.1:5175/?note=Table-Fixtures.md`
 - Required setup or test data: running writable disposable fixture vault at `/tmp/dashboard-review-vault.sjZ6U5` so draft guards and rename can be exercised safely; no user-vault test data is used
 - Steps for the user: open notes from tree, search, and wikilink; use Back then Forward; reload the current URL; block a dirty transition and choose Keep Editing then Discard; rename a note; switch roots; repeat one navigation from intermediate/mobile Files UI; then compare representative valid, malformed, long, and wide tables with Coordinator in Rendered and Source, activate different rows, and finally move Back beyond Dashboard-owned entries.
@@ -197,22 +216,22 @@ status: in_review
 
 ## Blockers / Open Questions
 
-- None.
+- No implementation blocker. Owner confirmation of the remediated table visuals and fresh independent `/sdd-review` remain pending.
 
 ## Closeout
 
-- Change status: active `in_review`; browser-history and table implementation/evidence, fresh self-check, commits, and fixture handoff are complete, with combined owner confirmation and independent review pending
+- Change status: active `in_review`; browser history and remediated Rendered tables are implemented, broadly green, and awaiting repeat owner confirmation plus fresh independent review
 - Epic files updated: browser-history truth is current; `DASH-004 R3-S7` through `R3-S11` record implemented table behavior and evidence
 - Story labels/references and Requirement/Scenario IDs current: existing IDs are stable; five genuinely new table Scenarios are implemented under existing `DASH-004 R3`; 9 legacy Story-ID warnings remain intentional compatibility evidence
 - Implemented By maps current: yes for history and tables
-- Scenario-mapped Verified By maps current: automated history/table evidence is current; owner-manual gaps remain explicit
+- Scenario-mapped Verified By maps current: yes; table evidence now includes visible-cell geometry, accessibility-tree source, stale-offset/empty-cell activation, and editor-local final-column reachability
 - Superseded earlier Epic truth reconciled: yes
 - ADR status: not required
 - Release communication current: yes for history and tables
 - `sdd-review` verdict: prior review has not run for the expanded scope; fresh review follows table implementation and combined owner confirmation
 - Review record: none
 - `review.md` findings resolved: not applicable
-- Planning updates resolved: yes
+- Planning updates resolved: yes; this is an in-scope defect under existing table Scenarios, not a new product decision
 - Manual UI confirmation status: pending user
 - PR / merge state: current `HEAD` on local `change/browser-history-note-navigation` from `develop`; browser-history implementation is `baa9a48`, table expansion is `d53ada2`, and the only later commit is evidence/status reconciliation; no PR, merge, close, or push
 - Deferred scope accepted: recorded in proposal/design
@@ -221,4 +240,4 @@ status: in_review
 ## Promotion And Apply Handoff
 
 - Browser-history implementation completed on 2026-07-16; the approved table expansion was implemented and broadly verified on 2026-07-17 without modifying Coordinator.
-- Exact restart point: complete the combined owner walkthrough at `http://127.0.0.1:5175/?note=Table-Fixtures.md`, record confirmation or an accepted gap, then invoke `/sdd-review`.
+- Exact restart point: after the remediation commit and guarded return to `in_review`, repeat the fixture-backed owner walkthrough at `http://127.0.0.1:5175/?note=Table-Fixtures.md`, then invoke `/sdd-review`; do not merge or close before both are recorded.

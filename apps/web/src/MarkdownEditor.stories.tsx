@@ -155,7 +155,7 @@ const tableMarkdown = [
   "",
   "| Name | Status | Score |",
   "| :--- | :---: | ---: |",
-  "| Alpha \\| Beta | **Ready** [[Today]] | 42 |",
+  "| Alpha \\| Beta | **Ready** [[Today|Ready]] | 42 |",
   "| Gamma | Waiting | 7 |",
   "",
   "| malformed | table |",
@@ -182,6 +182,16 @@ export const RenderedTables: Story = {
     const rendered = await canvas.findByRole("textbox", { name: "Rendered Markdown source" });
     await waitFor(() => expect(rendered.querySelectorAll(".cm-readable-table-row")).toHaveLength(3));
     const rows = Array.from(rendered.querySelectorAll<HTMLElement>(".cm-readable-table-row"));
+    await expect(rows.every((row) => row.querySelector(".cm-widgetBuffer") === null)).toBe(true);
+    await expect(rows[1].querySelector(".cm-readable-table-source")).toHaveTextContent(
+      "| Alpha \\| Beta | **Ready** [[Today|Ready]] | 42 |",
+    );
+    await expect(rows[1]).toHaveAttribute(
+      "aria-label",
+      "| Alpha \\| Beta | **Ready** [[Today|Ready]] | 42 |",
+    );
+    await expect(rows[1].querySelector(".cm-readable-table-source"))
+      .toHaveAttribute("aria-hidden", "true");
     const tracks = rows.map((row) => window.getComputedStyle(row).gridTemplateColumns);
     await expect(new Set(tracks).size).toBe(1);
     const headerCells = Array.from(rows[0].querySelectorAll<HTMLElement>(".cm-readable-table-cell"));
@@ -191,12 +201,30 @@ export const RenderedTables: Story = {
     await expect(headerCells[2]).toHaveClass("is-right");
     await expect(window.getComputedStyle(headerCells[1]).textAlign).toBe("center");
     await expect(window.getComputedStyle(headerCells[2]).textAlign).toBe("right");
+    for (const row of rows) {
+      const cells = Array.from(row.querySelectorAll<HTMLElement>(".cm-readable-table-cell"));
+      const boxes = cells.map((cell) => cell.getBoundingClientRect());
+      await expect(Math.max(...boxes.map((box) => box.top)) - Math.min(...boxes.map((box) => box.top)))
+        .toBeLessThanOrEqual(1);
+      await expect(row.getBoundingClientRect().height).toBeLessThanOrEqual(48);
+      await expect(boxes.every((box, index) => index === 0 || box.left >= boxes[index - 1].right - 1))
+        .toBe(true);
+    }
+    const headerBoxes = headerCells.map((cell) => cell.getBoundingClientRect());
+    const bodyCells = Array.from(rows[1].querySelectorAll<HTMLElement>(".cm-readable-table-cell"));
+    const bodyBoxes = bodyCells.map((cell) => cell.getBoundingClientRect());
+    await expect(bodyBoxes).toHaveLength(3);
+    await expect(bodyBoxes.every((box, index) => Math.abs(box.left - headerBoxes[index].left) <= 1))
+      .toBe(true);
     await expect(rendered.querySelector(".cm-readable-strong")).toHaveTextContent("Ready");
-    await expect(canvas.getByRole("link", { name: "Open note Today" })).toBeVisible();
+    await expect(canvas.getByRole("link", { name: "Open note Ready" })).toBeVisible();
+    await expect(bodyCells[2]).toHaveTextContent(/^42$/);
+    await expect(bodyCells[2].getBoundingClientRect().width).toBeGreaterThan(0);
     await expect(exactEditorSource(canvasElement)).toBe(tableMarkdown);
     const syntaxSource = rendered.querySelector<HTMLElement>(".cm-readable-table-syntax-source");
     await expect(syntaxSource).not.toBeNull();
-    await expect(syntaxSource).not.toHaveAttribute("aria-hidden", "true");
+    await expect(syntaxSource).toHaveAttribute("role", "group");
+    await expect(syntaxSource).toHaveAttribute("aria-label", "| :--- | :---: | ---: |");
 
     const view = EditorView.findFromDOM(rendered.closest(".cm-editor") as HTMLElement)!;
     const alphaFrom = tableMarkdown.indexOf("Alpha");
@@ -205,7 +233,7 @@ export const RenderedTables: Story = {
     const alphaLine = Array.from(rendered.querySelectorAll<HTMLElement>(".cm-line"))
       .find((line) => line.textContent?.includes("Alpha"))!;
     await waitFor(() => expect(alphaLine).not.toHaveClass("cm-readable-table-row"));
-    await expect(alphaLine).toHaveTextContent("| Alpha \\| Beta | **Ready** [[Today]] | 42 |");
+    await expect(alphaLine).toHaveTextContent("| Alpha \\| Beta | **Ready** [[Today|Ready]] | 42 |");
     await expect(rendered).toHaveFocus();
     const editorElement = rendered.closest(".cm-editor") as HTMLElement;
     await waitFor(() => expect(editorElement.querySelector(".cm-cursor-primary")).not.toBeNull());
@@ -219,6 +247,24 @@ export const RenderedTables: Story = {
     await expect(await canvas.findByRole("textbox", { name: "Source Markdown source" }))
       .toHaveTextContent("| :--- | :---: | ---: |");
     await expect(exactEditorSource(canvasElement)).toBe(tableMarkdown);
+    await expect(canvas.getByLabelText("Flush requests")).toHaveTextContent("0");
+
+    await userEvent.click(canvas.getByRole("button", { name: "Rendered" }));
+    const prefix = "preface\n";
+    view.dispatch({
+      changes: { from: 0, insert: prefix },
+      selection: { anchor: 0 },
+    });
+    const shiftedRow = await waitFor(() => {
+      const candidate = Array.from(rendered.querySelectorAll<HTMLElement>(".cm-readable-table-row"))
+        .find((row) => row.textContent?.includes("Alpha"));
+      expect(candidate).toBeTruthy();
+      return candidate!;
+    });
+    await userEvent.click(shiftedRow.querySelector<HTMLElement>(".cm-readable-table-cell")!);
+    await waitFor(() => expect(view.state.selection.main.head)
+      .toBe(prefix.length + tableMarkdown.indexOf("Alpha")));
+    await expect(rendered).toHaveTextContent("| Alpha \\| Beta | **Ready** [[Today|Ready]] | 42 |");
     await expect(canvas.getByLabelText("Flush requests")).toHaveTextContent("0");
   },
 };

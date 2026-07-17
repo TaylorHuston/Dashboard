@@ -294,28 +294,68 @@ function tableMetadata(
 function tableCellsWithColumns(
   state: EditorState,
   row: MarkdownSyntaxNode,
-  cells: MarkdownSyntaxNode[],
-): Array<{ cell: MarkdownSyntaxNode; column: number }> {
-  const hasLeadingDelimiter = /^\s*\|/.test(state.sliceDoc(row.from, row.to));
-  const result: Array<{ cell: MarkdownSyntaxNode; column: number }> = [];
-  let scannedTo = row.from;
-  let delimiters = 0;
-  let precedingBackslashes = 0;
-  for (const cell of cells) {
-    for (const character of state.sliceDoc(scannedTo, cell.from)) {
-      if (character === "\\") {
-        precedingBackslashes += 1;
-        continue;
-      }
-      if (character === "|" && precedingBackslashes % 2 === 0) delimiters += 1;
-      precedingBackslashes = 0;
-    }
-    result.push({
-      cell,
-      column: Math.max(0, delimiters - (hasLeadingDelimiter ? 1 : 0)),
-    });
-    scannedTo = cell.from;
+  parserCells: MarkdownSyntaxNode[],
+): Array<{ cell: SourceInterval; column: number }> | null {
+  const source = state.sliceDoc(row.from, row.to);
+  const wikilinks = parseCompleteNoteWikilinks(source);
+  for (let opener = source.indexOf("[["); opener >= 0; opener = source.indexOf("[[", opener + 2)) {
+    if (!wikilinks.some((wikilink) => wikilink.from === opener)) return null;
   }
+  const delimiters: number[] = [];
+  let precedingBackslashes = 0;
+  let wikilinkIndex = 0;
+
+  for (let index = 0; index < source.length; index += 1) {
+    while (wikilinks[wikilinkIndex] && index >= wikilinks[wikilinkIndex].to) {
+      wikilinkIndex += 1;
+    }
+    const wikilink = wikilinks[wikilinkIndex];
+    if (wikilink && index >= wikilink.from && index < wikilink.to) {
+      precedingBackslashes = 0;
+      continue;
+    }
+    const character = source[index];
+    if (character === "\\") {
+      precedingBackslashes += 1;
+      continue;
+    }
+    if (character === "|" && precedingBackslashes % 2 === 0) delimiters.push(index);
+    precedingBackslashes = 0;
+  }
+
+  const lastContent = source.search(/\s*$/) - 1;
+  const hasTrailingDelimiter = lastContent >= 0 && delimiters.at(-1) === lastContent;
+  const firstParserCell = parserCells[0];
+  const firstParserCellFrom = firstParserCell ? firstParserCell.from - row.from : null;
+  const leadingPipeMatch = /^\s*(?:(?:>\s*)+|(?:[-+*]|\d+[.)])\s+)?\|/.exec(source);
+  const leadingPipe = leadingPipeMatch ? leadingPipeMatch[0].lastIndexOf("|") : -1;
+  const openingDelimiterIndex = leadingPipe >= 0
+    ? delimiters.indexOf(leadingPipe)
+    : firstParserCellFrom !== null && delimiters[0] < firstParserCellFrom
+      ? 0
+      : -1;
+  const cellDelimiters = delimiters.slice(openingDelimiterIndex + 1);
+
+  const result: Array<{ cell: SourceInterval; column: number }> = [];
+  let cellStart = openingDelimiterIndex >= 0 ? delimiters[openingDelimiterIndex] + 1 : 0;
+  let column = 0;
+  const addCell = (rawFrom: number, rawTo: number) => {
+    let from = rawFrom;
+    let to = rawTo;
+    while (from < to && /[\t ]/.test(source[from])) from += 1;
+    while (to > from && /[\t ]/.test(source[to - 1])) to -= 1;
+    result.push({
+      cell: { from: row.from + from, to: row.from + to },
+      column,
+    });
+    column += 1;
+  };
+  for (const delimiter of cellDelimiters) {
+    if (hasTrailingDelimiter && delimiter === delimiters.at(-1)) break;
+    addCell(cellStart, delimiter);
+    cellStart = delimiter + 1;
+  }
+  addCell(cellStart, hasTrailingDelimiter ? delimiters.at(-1)! : source.length);
   return result;
 }
 
@@ -397,7 +437,11 @@ export function readableMarkdownRanges(
         const from = Math.max(range.from, projectionBounds.from);
         const to = Math.min(range.to, projectionBounds.to);
         const excludedIntervals = isTableRange(range) ? unsupported.literalContexts : unsupported.all;
-        if (to <= from || overlaps(excludedIntervals, from, to)) {
+        if (
+          to < from
+          || (to === from && range.kind !== "table-cell")
+          || overlaps(excludedIntervals, from, Math.max(to, from + 1))
+        ) {
           return;
         }
         ranges.push({
@@ -426,8 +470,12 @@ export function readableMarkdownRanges(
           overBudgetTableRows.push(rowInterval);
           return false;
         }
-        const cells = tableCellsWithColumns(state, node.node, directCells)
-          .filter(({ column }) => column < alignments.length);
+        const logicalCells = tableCellsWithColumns(state, node.node, directCells);
+        if (!logicalCells) {
+          overBudgetTableRows.push(rowInterval);
+          return false;
+        }
+        const cells = logicalCells.filter(({ column }) => column < alignments.length);
         const header = node.name === "TableHeader";
         projectedTableRows.push(rowInterval);
         add({
@@ -600,27 +648,6 @@ export function readableMarkdownRanges(
     },
   });
 
-  const projectedRowsByFrom = new Map(projectedTableRows.map((row) => [row.from, row]));
-  const rangeIndexesByRow = new Map<number, number[]>();
-  ranges.forEach((range, index) => {
-    const row = projectedRowsByFrom.get(state.doc.lineAt(range.from).from);
-    if (!row || range.to > row.to) return;
-    const indexes = rangeIndexesByRow.get(row.from) ?? [];
-    indexes.push(index);
-    rangeIndexesByRow.set(row.from, indexes);
-  });
-  const removedIndexes = new Set<number>();
-  for (const [rowFrom, indexes] of rangeIndexesByRow) {
-    if (indexes.length <= MAX_TABLE_DECORATIONS_PER_ROW) continue;
-    overBudgetTableRows.push(projectedRowsByFrom.get(rowFrom)!);
-    indexes.forEach((index) => removedIndexes.add(index));
-  }
-  if (removedIndexes.size > 0) {
-    for (let index = ranges.length - 1; index >= 0; index -= 1) {
-      if (removedIndexes.has(index)) ranges.splice(index, 1);
-    }
-  }
-
   const firstLine = state.doc.lineAt(projectionBounds.from).number;
   const lastLine = state.doc.lineAt(Math.max(projectionBounds.from, projectionBounds.to - 1)).number;
   for (let number = firstLine; number <= lastLine; number += 1) {
@@ -643,6 +670,27 @@ export function readableMarkdownRanges(
         source: wikilink.source,
         wikilink,
       });
+    }
+  }
+
+  const projectedRowsByFrom = new Map(projectedTableRows.map((row) => [row.from, row]));
+  const rangeIndexesByRow = new Map<number, number[]>();
+  ranges.forEach((range, index) => {
+    const row = projectedRowsByFrom.get(state.doc.lineAt(range.from).from);
+    if (!row || range.to > row.to) return;
+    const indexes = rangeIndexesByRow.get(row.from) ?? [];
+    indexes.push(index);
+    rangeIndexesByRow.set(row.from, indexes);
+  });
+  const removedIndexes = new Set<number>();
+  for (const [rowFrom, indexes] of rangeIndexesByRow) {
+    if (indexes.length <= MAX_TABLE_DECORATIONS_PER_ROW) continue;
+    overBudgetTableRows.push(projectedRowsByFrom.get(rowFrom)!);
+    indexes.forEach((index) => removedIndexes.add(index));
+  }
+  if (removedIndexes.size > 0) {
+    for (let index = ranges.length - 1; index >= 0; index -= 1) {
+      if (removedIndexes.has(index)) ranges.splice(index, 1);
     }
   }
 

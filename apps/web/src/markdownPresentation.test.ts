@@ -92,6 +92,65 @@ describe("DASH-E001/DASH-004 readable Markdown projection", () => {
     ]));
   });
 
+  it("R3-S9 treats a complete wikilink alias pipe as cell content", () => {
+    const source = [
+      "| Item | State | Score |",
+      "| :--- | :---: | ---: |",
+      "| **Alpha** | [[Today|Ready]] | 42 |",
+    ].join("\n");
+
+    const ranges = readableMarkdownRanges(stateFor(source));
+
+    expect(ranges).toEqual(expect.arrayContaining([
+      expect.objectContaining({
+        kind: "table-cell",
+        source: "[[Today|Ready]]",
+        column: 1,
+        alignment: "center",
+      }),
+      expect.objectContaining({
+        kind: "table-cell",
+        source: "42",
+        column: 2,
+        alignment: "right",
+      }),
+    ]));
+
+    for (const unsupported of ["[[Today|unfinished", "![[Chart|wide.png]]"]) {
+      const unsupportedSource = [
+        "| Item | State | Score |",
+        "| :--- | :---: | ---: |",
+        `| Alpha | ${unsupported} | 42 |`,
+      ].join("\n");
+      const bodyFrom = unsupportedSource.lastIndexOf("| Alpha");
+      expect(readableMarkdownRanges(stateFor(unsupportedSource)).filter((range) =>
+        range.from >= bodyFrom && range.kind.startsWith("table-")
+      )).toEqual([]);
+    }
+  });
+
+  it("R3-S9 retains explicit empty cells in their declared columns", () => {
+    const source = [
+      "| First | Second | Third |",
+      "| --- | --- | --- |",
+      "| | Alpha | |",
+      "| | | |",
+    ].join("\n");
+    const bodyFrom = source.lastIndexOf("| | Alpha");
+    const cells = readableMarkdownRanges(stateFor(source)).filter((range) =>
+      range.kind === "table-cell" && range.from >= bodyFrom
+    );
+
+    expect(cells).toEqual([
+      expect.objectContaining({ kind: "table-cell", source: "", column: 0 }),
+      expect.objectContaining({ kind: "table-cell", source: "Alpha", column: 1 }),
+      expect.objectContaining({ kind: "table-cell", source: "", column: 2 }),
+      expect.objectContaining({ kind: "table-cell", source: "", column: 0 }),
+      expect.objectContaining({ kind: "table-cell", source: "", column: 1 }),
+      expect.objectContaining({ kind: "table-cell", source: "", column: 2 }),
+    ]);
+  });
+
   it("R3-S9 keeps malformed and over-budget table-like rows literal", () => {
     const malformed = "| First | Second |\n| --- |\n| one | two |";
     expect(readableMarkdownRanges(stateFor(malformed)).filter((range) => range.kind.startsWith("table-")))
