@@ -6,10 +6,10 @@ status: in_review
 ## Resume Here
 
 - Last completed action: reconciled review-watermark and component-path artifact drift, retained the reviewed implementation unchanged, and reran the complete repository handoff gates.
-- Next action: obtain Taylor's manual UI confirmation before any close or merge workflow.
+- Next action: reconcile the unrelated shared SDD configuration, rerun scoped validation, and obtain Taylor's manual UI confirmation before any close or merge workflow.
 - Active branch/ref: `change/ui-foundations-alignment`; reviewed implementation `331f3364e7498ab412e44ba1f08451a0c135a271`, documentation SHA entering reconciliation `c5264b7d1772046f9ff50f8a53b58c8ca4543678`, and exact branch/documentation SHA independently reviewed before this safe documentation batch `5f8ca96a38c082667c1005780da8063386bca7a4`. Any later implementation commit invalidates the implementation review; any later documentation commit must be classified in `review.md` and the handoff.
 - Expected dirty files: none after the implementation and ledger commits.
-- Known blockers: none. The former promotion blockers are resolved.
+- Known blockers: the unrelated dirty shared workspace `.sdd/config.yaml` contains a parent-traversing repository root and prevents scoped SDD validation; Taylor's manual UI confirmation also remains pending. The former promotion blockers are resolved.
 
 ## Task Checklist
 
