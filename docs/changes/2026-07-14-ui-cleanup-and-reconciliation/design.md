@@ -429,7 +429,7 @@ The current app has the correct feature and desktop product shape. Bounded inter
 
 ## Implementation Constraints
 
-- Keep existing route paths, product workflows, desktop pane order, breakpoints, resize/collapse persistence, and filesystem authority. The approved API-contract expansion is the opaque note version on reads/successful writes, required `expectedVersion` plus opened-root authority on note writes, optional opened-root guards on reads/reloads, opened-root authority on renames, and stable content-free stale-version/root conflict responses; the accepted 320px defaults and 260-480px normalization bounds remain intentional.
+- Keep existing route paths, product workflows, desktop pane order, breakpoints, resize/collapse persistence, and filesystem authority. The approved API-contract expansion is the opaque note version on reads/successful writes, required `expectedVersion` plus opened-root authority on note writes and renames, optional opened-root guards on reads/reloads, and stable content-free stale-version/root conflict responses; the accepted 320px defaults and 260-480px normalization bounds remain intentional.
 - From 761px through 1120px, mount each supporting surface in its owning modal overlay, keep only one overlay open, and close responsive presentation state without writing persisted desktop layout.
 - At or below 760px, mount file and context content in one mobile drawer rather than duplicating hidden desktop forms, IDs, live regions, or Pi state. Breakpoint transitions must close the drawer without persisting or overwriting desktop sidebar state.
 - Keep drawer open/closed and active-tab state ephemeral. Do not add it to `.dashboard/config.json`, the layout API, or vault-core.

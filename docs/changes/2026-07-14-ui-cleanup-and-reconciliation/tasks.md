@@ -5,12 +5,12 @@ status: in_review
 
 ## Resume Here
 
-- Last completed action: committed the scoped task 16 implementation and reconciled artifacts as `7760160` after broad verification and three-pass delegated self-check remediation; the Change is `in_review`
-- Next action: run a fresh independent `/sdd-review` against implementation commit `7760160`, then collect owner desktop/900px/390px confirmation before close or merge
-- Active branch/ref: `change/ui-cleanup-and-reconciliation`; immutable prior reviewed implementation commit `e02b856`; the prior `ready` verdict remains historical evidence only and a fresh review must cover the task 16 commit; Coordinator remains read-only and untouched
-- Expected dirty files: only this task-ledger commit-hash follow-up before its own commit; Coordinator remains untouched
-- Last passing checks: unit/API/editor 153, typecheck, production/static Storybook builds, 32 Storybook interaction/a11y tests across three consecutive stabilized reruns plus the final exact-head run, read-only E2E 41, write E2E 17, scoped SDD validation (4 Epics, 0 errors, 12 expected legacy-ID warnings), and `git diff --check`; no dependency changed, and only the existing Vite chunk advisory and Node test-runner deprecation notice remain
-- Known blockers: none for implementation; fresh automated verification, independent review, and owner confirmation are required afterward; the documented non-cooperating external-writer compare/rename interval and browser-unload limitation remain accepted residuals
+- Last completed action: completed the fresh independent review, safe remediation, complete gate wave, and regression rereview against immutable implementation commit `7e6721adb4b4eba5a535102a44cf16f77b85cb69`; technical verdict is `ready`
+- Next action: collect owner desktop/900px/390px confirmation, then merge and close only with explicit authorization
+- Active branch/ref: `change/ui-cleanup-and-reconciliation`; target `develop` remains `40c64a292541174d206c5b7fd5d4197d991a9b5b`; Coordinator remains read-only and untouched
+- Expected dirty files: none after the artifact-only review-record commit
+- Last passing checks: unit/API/editor 156, typecheck, production/static Storybook builds, 32 Storybook interaction/a11y tests, read-only E2E 41, write E2E 19, production audit, scoped SDD validation (4 Epics, 0 errors, 12 expected legacy-ID warnings), `git diff --check`, and clean merge-tree `ec3b1e7ce61d5f39dd1c401122b4004c070345a5`
+- Known blockers: owner manual confirmation is the only closeout gate; it is not an implementation finding. The non-cooperating external-writer compare/mutation interval and browser-unload limitation remain accepted residuals
 
 ## Task Checklist
 
@@ -179,7 +179,7 @@ status: in_review
 - [x] 17.2 Resolve optional Markdown extensions case-insensitively and prove exact-path plus unique-stem navigation to an uppercase `.MD` fixture.
 - [x] 17.3 Require the current opened source version for title rename at the browser, HTTP, and vault-core lock boundaries; reproduce and cover an external edit before a clean rename and between a dirty flush and rename so neither can enable a later silent overwrite.
 - [x] 17.4 Document the accepted standard inline-text target exception for Rendered wikilinks while retaining underline, hover, visible focus, body-line-height geometry, and 44px narrow targets for discrete controls.
-- [ ] 17.5 Reconcile review evidence, run the complete regression gate wave, commit the safe remediation, regression-rereview the exact commit, and leave owner desktop/900px/390px confirmation as the distinct closeout gate.
+- [x] 17.5 Reconcile review evidence, run the complete regression gate wave, commit the safe remediation, regression-rereview the exact commit, and leave owner desktop/900px/390px confirmation as the distinct closeout gate.
 
 ## Implementation Ledger
 
@@ -224,6 +224,7 @@ status: in_review
 | 2026-07-16 | Final independent-review safety/source-fidelity remediation | main agent using `/sdd-review`, security diff guidance, Web Interface Guidelines, focused reproductions, and regression-first verification | Pi prompt root contract, exact line separators, Setext/nested/empty-task/inline-HTML presentation, helper/server/Storybook/E2E evidence, Epic and supporting docs | Prevented cross-root provider context, preserved untouched line endings, and closed every validated parser/presentation gap without expanding Pi or editor capabilities | Dashboard `e02b856`; review-record follow-up at current HEAD; Coordinator untouched |
 | 2026-07-16 | Review-verdict semantic reconciliation | main agent using `/sdd-apply` and the canonical review/manual-confirmation vocabulary | `review.md`, `tasks.md` | Corrected the clean technical review from `changes-requested` to `ready`; retained `pending user` as the distinct manual acceptance and closeout gate | Dashboard `82b339e`; ledger follow-up at current HEAD |
 | 2026-07-16 | Complete-note wikilink vertical implementation | main agent using TDD and accessible-component guidance plus delegated code/security, coverage/UI, and artifact-truth self-checks | bounded pure helper/tests, parser-backed visible-line projection, CodeMirror widgets, App resolution/navigation, styles, Storybook, E2E, Epic and supporting docs | Added exact/unique resolution, alias display, active-line source reveal, pointer/Enter activation, missing/ambiguous unavailable states, responsive geometry, and shared clean/dirty/in-flight navigation guards; remediated nested/incomplete and pathological-line scanner findings without editor transport authority | `7760160`; Coordinator untouched |
+| 2026-07-16 | Fresh independent review and safe remediation | main agent using `/sdd-review`; fresh code/security, coverage/UI, and artifact/integration passes | duplicate-stem selectors, case-insensitive `.MD` resolution, version-bound rename across App/HTTP/vault-core, inline-action design truth, Epic/supporting docs | Closed the reproduced stale-rename overwrite chain, restored uppercase-extension parity, retained the explicit inline-text target exception, and reconciled durable evidence without changing product scope or Coordinator | reviewed implementation `7e6721a`; artifact-only review record follows |
 
 ## Verification Ledger
 
@@ -275,6 +276,7 @@ status: in_review
 | 2026-07-16 | Complete-note wikilink RED/GREEN and focused interaction gates | pure helper/presentation tests, production Storybook, and disposable-vault Playwright | Token/resolution rules, malformed fail-literal behavior, exact-source projection, alias/focus/pointer/Enter/unavailable states, no guessed reads, desktop/900px/390px geometry, discard cancellation/focus return, and in-flight autosave waiting behave through public seams | passed; focused helper/presentation 21, Storybook 32, clean/dirty read-only tracers and in-flight write tracer green |
 | 2026-07-16 | Complete-note wikilink broad apply gate wave | unit/API/editor, type, production/static builds, component/a11y, read/write browser, scoped structural validation, and diff hygiene | Existing Markdown/YAML/Pi/filesystem/responsive behavior and the new guarded wikilink projection pass together; malformed and pathological lines fail literal; duplicate stems never guess; no dependency changed, so no new dependency-audit result was required | passed after self-check remediation: unit/API/editor 153, Storybook 32 with three consecutive stabilized reruns plus final exact-head run, read-only E2E 41, write E2E 17, both builds/typecheck clean, `epics: 4`, 0 errors, 12 expected legacy-ID warnings; only existing chunk advisory and Node deprecation notice remain |
 | 2026-07-16 | Task 16 delegated self-check and three remediation passes | fresh code/security, coverage/UI, and artifact-truth review | Nested/incomplete ownership, true production scan bounds, ambiguous no-read evidence, missing/fragment pure evidence, Storybook stability, Epic maps, ledgers, parser wording, and closeout state were all rechecked after remediation | passed; all three reviewers report no remaining scoped findings |
+| 2026-07-16 | Fresh independent review remediation and exact-commit rereview | regression-first vault-core/API/browser evidence, complete broad gate matrix, scoped structural validation, merge-tree, and three fresh-context rereviews | Stale clean/post-flush renames cannot move or later overwrite externally changed source; uppercase `.MD` resolves through exact/unique rules; inline-link geometry is an explicit accessible exception; artifacts and branch truth agree | passed at `7e6721a`: unit/API/editor 156, Storybook 32, read-only E2E 41, write E2E 19, typecheck and both builds clean, production audit clean, 4 Epics/0 errors/12 expected warnings, diff hygiene and merge-tree clean |
 
 ## Manual Feedback
 
@@ -291,7 +293,7 @@ status: in_review
 | 2026-07-15 | On mobile, replace the left sidebar with a surface that slides in from the left and add tabs for the current left- and right-sidebar content | scope expansion / responsive interaction revision | `/sdd-change --replan`; proposal.md, design.md, tasks.md, `docs/style-guide.md`; existing-Epic reconciliation and implementation | implemented as an editor-first `Files` / `Context` modal drawer at <=760px; manual confirmation pending |
 | 2026-07-15 | From 761px through 1120px, keep both sidebars active but collapsed by default and expose them as slideout overlays | scope expansion / responsive access revision | `/sdd-change --replan`; proposal.md, design.md, tasks.md, `DASH-012 R4-S3/R4-S6`, implementation and deterministic E2E | implemented as independent left Files and right Context overlays with compact edge triggers, mutually exclusive ephemeral state, modal focus/dismissal, and no persisted-layout mutation; manual confirmation pending |
 | 2026-07-16 | A pending owner manual review should not make a clean technical review read `changes-requested` | artifact drift / review-state semantics | `review.md`, `tasks.md`; use `ready` for the completed technical review and retain `pending user` only for manual acceptance/closeout | incorporated |
-| 2026-07-16 | Complete wikilinks should open their target note instead of remaining inert literal text in Rendered | user-approved scope expansion | `/sdd-change --replan`; proposal/design/tasks; planned `DASH-004 R3-S4/R3-S6` and `DASH-005` transition/evidence reconciliation; parser/resolver, editor widget, parent navigation, Storybook, and E2E work deferred to `/sdd-apply` | planned; no application or Epic files changed during replan |
+| 2026-07-16 | Complete wikilinks should open their target note instead of remaining inert literal text in Rendered | user-approved scope expansion | `/sdd-change --replan`; proposal/design/tasks; `DASH-004 R3-S4/R3-S6` and `DASH-005` transition/evidence reconciliation; parser/resolver, editor widget, parent navigation, Storybook, and E2E | implemented, independently reviewed, and technically ready at `7e6721a`; owner confirmation pending |
 
 ## Planning Updates
 
@@ -318,24 +320,24 @@ status: in_review
 
 ## Blockers / Open Questions
 
-- Open before closeout: obtain a fresh independent review of the task 16 implementation commit, then collect Taylor's representative Markdown desktop/900px/390px comparison including wikilink navigation.
+- Open before closeout: collect Taylor's representative Markdown desktop/900px/390px comparison including wikilink navigation. Fresh independent review is complete and technically `ready`.
 - No planning question remains open. Stop and route to `/sdd-change --replan` if implementation would add embed rendering, full Obsidian semantics, wikilink authoring/autocomplete, backlinks, heading/block scrolling, same-note anchor navigation, cross-vault/external resolution, rename-driven link rewriting, a third mode, WYSIWYG/second document, cross-repository packaging, automatic conflict merge/overwrite, uncontrolled retry, persisted mode preference, new routes, changed breakpoints/pane behavior, editor-owned HTTP/filesystem authority, or broader product workflows.
 
 ## Closeout
 
-- Change status: `in_review`; task 16 implementation, broad gates, self-check remediation, and status transition are complete; fresh independent review and owner confirmation remain
-- Epic files updated: yes; `DASH-004 R3-S4/R3-S6` and `DASH-005 R3-S3` distinguish supported complete-note navigation from remaining literal syntax and route it through shared transition policy
+- Change status: `in_review`; implementation, broad gates, independent review, safe remediation, and regression rereview are complete; owner confirmation remains the only closeout gate
+- Epic files updated: yes; `DASH-004 R3-S4/R3-S6` and `DASH-005/DASH-006` distinguish supported complete-note navigation, case-insensitive optional `.md`, shared transition policy, and version-bound rename rejection
 - Story labels/references and Requirement/Scenario IDs current: yes; existing Stories remain authoritative and no component-shaped Story was added
 - Implemented By maps current: yes; helper, presentation, editor, parent boundary, styles, Storybook, and E2E surfaces are mapped
 - Scenario-mapped Verified By maps current: yes; exact/unique/missing/ambiguous resolution, active-line source, accessibility, responsive geometry, and clean/dirty/in-flight transitions are mapped
 - Superseded earlier Epic truth reconciled: yes; the blanket literal-wikilink clause is narrowed without broadening embeds or other Obsidian semantics
 - ADR status: not required; reconsider if source versions become a public multi-client contract or cross-process write coordination is introduced
 - Release communication current: yes; `CHANGELOG.md` and README describe guarded source-preserving complete-note navigation
-- `sdd-review` verdict: historical `ready` for immutable implementation commit `e02b856`; it does not cover the implemented task 16/current head and a fresh independent review is required
-- Review record: `docs/changes/2026-07-14-ui-cleanup-and-reconciliation/review.md`; retain it as immutable evidence for the prior implementation rather than rewriting it as a review of the new task 16 implementation
-- `review.md` findings resolved: yes for its reviewed commit; task 16 requires a fresh independent review rather than rewriting the historical record
+- `sdd-review` verdict: `ready` for immutable implementation commit `7e6721adb4b4eba5a535102a44cf16f77b85cb69`; `e02b856` remains historical prior-review evidence only
+- Review record: `docs/changes/2026-07-14-ui-cleanup-and-reconciliation/review.md`; current for the task 16 implementation and review remediation
+- `review.md` findings resolved: yes; no blocking or required finding remains after exact-commit regression rereview
 - Planning updates resolved: yes; task 16 is implemented within its exact/unique note-navigation boundary
 - Manual UI confirmation status: pending user
-- PR / merge state: local `change/ui-cleanup-and-reconciliation` at task 16 implementation `7760160` plus this ledger follow-up; no push, merge, close, or Coordinator modification
+- PR / merge state: local `change/ui-cleanup-and-reconciliation`; reviewed implementation `7e6721a` plus artifact-only review-record follow-up; target `develop` merge-tree is clean; no push, merge, close, or Coordinator modification
 - Deferred scope accepted: yes
 - Change moved to `docs/changes/closed/`: no
