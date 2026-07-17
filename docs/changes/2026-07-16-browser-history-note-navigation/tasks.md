@@ -190,7 +190,7 @@ status: in_review
 
 - Status: pending user
 - App URL / route: `http://127.0.0.1:5175/?note=Table-Fixtures.md`
-- Required setup or test data: running read-only disposable fixture vault at `/tmp/dashboard-review-vault.sjZ6U5`; no user-vault test data is used
+- Required setup or test data: running writable disposable fixture vault at `/tmp/dashboard-review-vault.sjZ6U5` so draft guards and rename can be exercised safely; no user-vault test data is used
 - Steps for the user: open notes from tree, search, and wikilink; use Back then Forward; reload the current URL; block a dirty transition and choose Keep Editing then Discard; rename a note; switch roots; repeat one navigation from intermediate/mobile Files UI; then compare representative valid, malformed, long, and wide tables with Coordinator in Rendered and Source, activate different rows, and finally move Back beyond Dashboard-owned entries.
 - Expected result: URL and selected source stay aligned; Back/Forward traverse opened notes; reload restores the exact note; draft guards remain authoritative; rename/root changes do not leave stale identities; valid tables align readably away from the caret while exact source returns on active rows; malformed syntax stays literal; wide tables scroll only inside the editor; responsive panes and focus remain coherent; ordinary browser departure remains possible.
 - Feedback that would change artifacts: requests for shareable/hosted links, absolute paths, heading/block anchors, cross-vault navigation, mode/pane history, new in-app controls, or a general router require replan.
