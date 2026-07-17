@@ -4,7 +4,7 @@
 
 ready
 
-The implementation at `7e6721adb4b4eba5a535102a44cf16f77b85cb69` passes the complete independent artifact, code, security, coverage, UI/accessibility, documentation, integration, and verification review after safe remediation. No blocking or required finding remains. Taylor's desktop, 900px, and 390px comparison remains a separate `pending user` acceptance and closeout gate; it does not make the technical verdict `changes-requested`.
+The implementation at `7e6721adb4b4eba5a535102a44cf16f77b85cb69` passes the complete independent artifact, code, security, coverage, UI/accessibility, documentation, integration, and verification review after safe remediation. No blocking or required finding remains. Taylor confirmed acceptance and explicitly authorized local merge-and-close on 2026-07-16 after live inspection; browser Back/Forward note history is classified as a separate follow-up Change.
 
 ## Gate Scorecard
 
@@ -16,10 +16,10 @@ The implementation at `7e6721adb4b4eba5a535102a44cf16f77b85cb69` passes the comp
 | Requirements and Scenarios | Pass | Observable behavior remains within existing Stories; no component-shaped Story was added. |
 | Code and security | Pass after safe fix | A stale source cannot be renamed and paired with a newer canonical version; mutation authority remains in the local HTTP/vault-core boundary. |
 | Verification | Pass | 156 package tests, 32 Storybook interactions, 41 read-only E2E, 19 write E2E, typecheck, both builds, audit, SDD validation, and diff hygiene pass. |
-| Visual / UX consistency | Automated pass; manual pending | Responsive geometry, editor metrics, controls, focus, and link affordances pass deterministic evidence. The inline note action retains a documented inline-text target exception rather than overlapping adjacent source-backed lines. |
+| Visual / UX consistency | Pass; user confirmed | Responsive geometry, editor metrics, controls, focus, and link affordances pass deterministic evidence and owner acceptance. The inline note action retains a documented inline-text target exception rather than overlapping adjacent source-backed lines. |
 | Accessibility | Pass | Wikilinks retain native link semantics, visible focus, Enter activation, underline, responsive visibility, and no overflow; discrete narrow controls retain 44px targets. |
 | Documentation / release truth | Pass after remediation | README, architecture, data model, testing, style guide, changelog, Change artifacts, and Epic truth agree. |
-| Branch and merge readiness | Technically ready | The exact reviewed implementation merges cleanly into `develop`; merge/close remains unauthorized pending owner confirmation. |
+| Branch and merge readiness | Integrated | `develop` fast-forwarded locally to artifact head `42ddbf4`, containing the exact reviewed implementation; closeout is authorized. |
 
 ## Findings
 
@@ -84,7 +84,7 @@ None.
 | Code / security | Pass after safe fix | Browser, HTTP, and vault-core bind rename to the current opened version/root; deterministic clean and post-flush races cannot silently overwrite canonical content. |
 | Coverage / UI / accessibility | Pass after safe fix | Uppercase extension resolution is covered at pure and browser boundaries; the inline-text exception is explicit and retains focus/keyboard/semantic affordances. |
 | Broad verification | Pass | Full package, component, browser, build, audit, structure, and hygiene gates pass. |
-| Manual acceptance | Pending user | This is the only remaining closeout gate and is not an implementation finding. |
+| Manual acceptance | User confirmed | Taylor explicitly authorized close-and-merge after live inspection; browser history is a separate follow-up. |
 
 ## Accepted Residual Risks
 
@@ -93,7 +93,7 @@ None.
 
 ## Manual UI Confirmation
 
-- Status: `pending user`
+- Status: `user confirmed`
 - Dashboard app: `http://127.0.0.1:5175/`
 - Dashboard comparison Storybook: `http://127.0.0.1:6006/?path=/story/comparison-workbench--desktop`
 - Coordinator app: `http://127.0.0.1:5174/`
@@ -107,7 +107,7 @@ None.
 - Target branch: `develop`
 - Conflict check: clean
 - PR status: none; not required for routine local integration
-- Merge status: technically ready but not authorized; owner confirmation remains the closeout gate
+- Merge status: locally fast-forwarded into `develop` at `42ddbf4`; canonical folder close authorized
 
 ## Workflow Improvement
 
@@ -115,4 +115,4 @@ Future Change checklists should keep the technical independent-review task separ
 
 ## Review Log
 
-- 2026-07-16: Fresh review reproduced the stale rename/version data-loss chain, duplicate-fixture selector drift, uppercase `.MD` mismatch, and inline-target geometry concern. Safe remediation closed the data and resolver defects, hardened selectors, documented the inline-text exception, reconciled artifact truth, and passed regression rereview. Technical verdict is `ready`; owner confirmation remains separately `pending user`.
+- 2026-07-16: Fresh review reproduced the stale rename/version data-loss chain, duplicate-fixture selector drift, uppercase `.MD` mismatch, and inline-target geometry concern. Safe remediation closed the data and resolver defects, hardened selectors, documented the inline-text exception, reconciled artifact truth, and passed regression rereview. Technical verdict is `ready`; Taylor later confirmed acceptance and authorized local merge-and-close.

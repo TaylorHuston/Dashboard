@@ -5,12 +5,12 @@ status: in_review
 
 ## Resume Here
 
-- Last completed action: completed the fresh independent review, safe remediation, complete gate wave, and regression rereview against immutable implementation commit `7e6721adb4b4eba5a535102a44cf16f77b85cb69`; technical verdict is `ready`
-- Next action: collect owner desktop/900px/390px confirmation, then merge and close only with explicit authorization
-- Active branch/ref: `change/ui-cleanup-and-reconciliation`; target `develop` remains `40c64a292541174d206c5b7fd5d4197d991a9b5b`; Coordinator remains read-only and untouched
-- Expected dirty files: none after the artifact-only review-record commit
+- Last completed action: Taylor explicitly accepted the reviewed Change and authorized close-and-merge; `develop` fast-forwarded from `40c64a2` to artifact head `42ddbf4` containing reviewed implementation `7e6721a`
+- Next action: none for this Change; browser Back/Forward note history is the separately deferred follow-up
+- Active branch/ref: `develop` at `42ddbf4`; source `change/ui-cleanup-and-reconciliation` remains local and unmodified; Coordinator remains read-only and untouched
+- Expected dirty files: none after the closeout commit
 - Last passing checks: unit/API/editor 156, typecheck, production/static Storybook builds, 32 Storybook interaction/a11y tests, read-only E2E 41, write E2E 19, production audit, scoped SDD validation (4 Epics, 0 errors, 12 expected legacy-ID warnings), `git diff --check`, and clean merge-tree `ec3b1e7ce61d5f39dd1c401122b4004c070345a5`
-- Known blockers: owner manual confirmation is the only closeout gate; it is not an implementation finding. The non-cooperating external-writer compare/mutation interval and browser-unload limitation remain accepted residuals
+- Known blockers: none. The non-cooperating external-writer compare/mutation interval and browser-unload limitation remain accepted residuals; browser Back/Forward note history is a separate follow-up Change rather than closeout scope
 
 ## Task Checklist
 
@@ -56,13 +56,13 @@ status: in_review
 
 ### 5. Review And Closeout
 
-- [ ] 5.1 Walk the user through manual desktop and narrow-screen confirmation and record `pending user`, `user confirmed`, or `accepted gap` consistently.
+- [x] 5.1 Walk the user through manual desktop and narrow-screen confirmation and record `pending user`, `user confirmed`, or `accepted gap` consistently.
 - [x] 5.2 Run a fresh `sdd-review` against the complete responsive and editor-convergence implementation; every prior review remains historical evidence only.
 - [x] 5.3 Update `review.md` with the new immutable reviewed commit and current verdict.
 - [x] 5.4 Address new review findings or explicitly defer accepted non-blocking risks.
 - [x] 5.5 Confirm proposal, design, tasks, style guide, affected Epics, changelog, and current review state agree.
 - [x] 5.6 Return to `status: in_review` only after the expanded implementation and verification pass; record closeout readiness in the ledger/review and represent closure only by the authorized folder move.
-- [ ] 5.7 Merge and close only after explicit user authorization and the repository branch policy permit it.
+- [x] 5.7 Merge and close only after explicit user authorization and the repository branch policy permit it.
 
 ### 6. Review Remediation
 
@@ -171,7 +171,7 @@ status: in_review
 - [x] 16.4 Inject parent-owned wikilink navigation into `MarkdownEditor` without fetch/filesystem authority. Resolve against the already loaded `NoteSummary[]`, activate by pointer or Enter, and route the selected path through `requestDraftDiscard` plus the existing source loader so autosave, conflict/error/read-only guards, opened-root authority, `sourceIdentity`, YAML, Pi context, focus, and responsive overlay behavior remain coherent.
 - [x] 16.5 Add production Storybook interaction/accessibility coverage for target and alias display, active-line exact source, visible focus, pointer/keyboard activation, and missing/ambiguous/unsupported states; add deterministic E2E proving intended-target navigation, no guessed navigation, exact source/mode continuity, and dirty-draft flush/wait/cancel/discard behavior at desktop, 900px, and 390px where relevant.
 - [x] 16.6 Reconcile `Implemented By`, scenario-mapped `Verified By`, real verification gaps, style/testing/architecture docs where affected, `CHANGELOG.md`, this ledger, and the manual walkthrough; run focused tests, `pnpm test`, `pnpm typecheck`, `pnpm build`, `pnpm test:storybook`, `pnpm build-storybook`, `pnpm test:e2e`, `pnpm test:e2e:write`, dependency audit if packages change, scoped `sdd validate`, and diff hygiene.
-- [ ] 16.7 Complete the `/sdd-apply` self-check, commit only when authorized by that workflow/project policy, return the Change to `in_review`, obtain a fresh independent `/sdd-review` covering the new implementation head, and collect updated owner confirmation before merge or closeout.
+- [x] 16.7 Complete the `/sdd-apply` self-check, commit only when authorized by that workflow/project policy, return the Change to `in_review`, obtain a fresh independent `/sdd-review` covering the new implementation head, and collect updated owner confirmation before merge or closeout.
 
 ### 17. Fresh Wikilink And Rename Review Remediation
 
@@ -290,10 +290,11 @@ status: in_review
 | 2026-07-15 | Replace additional generic markers, type abbreviations, and redundant compact-action text with Lucide icons | in-scope iconography refinement | tasks.md, `docs/style-guide.md`, implementation, E2E and changelog | incorporated; semantic labels remain available to assistive technology |
 | 2026-07-15 | Replace file-tree toggle chevrons with closed/open folder icons | in-scope iconography refinement | tasks.md, `docs/style-guide.md`, implementation, E2E and changelog | incorporated; row interaction and accessibility semantics unchanged |
 | 2026-07-15 | Remove the sidebar icon's visible button chrome and enlarge the icon | in-scope control-presentation refinement | tasks.md, `docs/style-guide.md`, CSS, deterministic E2E, changelog | incorporated; hover/focus and accessible hit target retained |
-| 2026-07-15 | On mobile, replace the left sidebar with a surface that slides in from the left and add tabs for the current left- and right-sidebar content | scope expansion / responsive interaction revision | `/sdd-change --replan`; proposal.md, design.md, tasks.md, `docs/style-guide.md`; existing-Epic reconciliation and implementation | implemented as an editor-first `Files` / `Context` modal drawer at <=760px; manual confirmation pending |
-| 2026-07-15 | From 761px through 1120px, keep both sidebars active but collapsed by default and expose them as slideout overlays | scope expansion / responsive access revision | `/sdd-change --replan`; proposal.md, design.md, tasks.md, `DASH-012 R4-S3/R4-S6`, implementation and deterministic E2E | implemented as independent left Files and right Context overlays with compact edge triggers, mutually exclusive ephemeral state, modal focus/dismissal, and no persisted-layout mutation; manual confirmation pending |
+| 2026-07-15 | On mobile, replace the left sidebar with a surface that slides in from the left and add tabs for the current left- and right-sidebar content | scope expansion / responsive interaction revision | `/sdd-change --replan`; proposal.md, design.md, tasks.md, `docs/style-guide.md`; existing-Epic reconciliation and implementation | implemented as an editor-first `Files` / `Context` modal drawer at <=760px; owner confirmed at closeout |
+| 2026-07-15 | From 761px through 1120px, keep both sidebars active but collapsed by default and expose them as slideout overlays | scope expansion / responsive access revision | `/sdd-change --replan`; proposal.md, design.md, tasks.md, `DASH-012 R4-S3/R4-S6`, implementation and deterministic E2E | implemented as independent left Files and right Context overlays with compact edge triggers, mutually exclusive ephemeral state, modal focus/dismissal, and no persisted-layout mutation; owner confirmed at closeout |
 | 2026-07-16 | A pending owner manual review should not make a clean technical review read `changes-requested` | artifact drift / review-state semantics | `review.md`, `tasks.md`; use `ready` for the completed technical review and retain `pending user` only for manual acceptance/closeout | incorporated |
-| 2026-07-16 | Complete wikilinks should open their target note instead of remaining inert literal text in Rendered | user-approved scope expansion | `/sdd-change --replan`; proposal/design/tasks; `DASH-004 R3-S4/R3-S6` and `DASH-005` transition/evidence reconciliation; parser/resolver, editor widget, parent navigation, Storybook, and E2E | implemented, independently reviewed, and technically ready at `7e6721a`; owner confirmation pending |
+| 2026-07-16 | Complete wikilinks should open their target note instead of remaining inert literal text in Rendered | user-approved scope expansion | `/sdd-change --replan`; proposal/design/tasks; `DASH-004 R3-S4/R3-S6` and `DASH-005` transition/evidence reconciliation; parser/resolver, editor widget, parent navigation, Storybook, and E2E | implemented, independently reviewed at `7e6721a`, and owner confirmed at closeout |
+| 2026-07-16 | Browser Back leaves Dashboard instead of returning to the previously opened note | follow-up / new Change | Keep this reviewed reconciliation closed; plan URL-backed note history and Back/Forward transitions through existing autosave/discard guards separately | deferred to a new browser-history note-navigation Change |
 
 ## Planning Updates
 
@@ -311,7 +312,8 @@ status: in_review
 
 ## Manual UI Confirmation
 
-- Status: pending user
+- Status: user confirmed
+- Confirmation basis: Taylor inspected the live app, identified browser Back/Forward note history as a separate follow-up, and then explicitly authorized closing and merging this reviewed Change on 2026-07-16.
 - App URL / route: `http://127.0.0.1:5175/`
 - Required setup or test data: the same representative Markdown opened in Dashboard and Coordinator, covering headings, nested emphasis, code, ordinary links, quotes, rules, ordered/unordered/task lists, frontmatter, resolvable target/alias/path wikilinks, ambiguous and missing wikilinks, embeds, callouts, and Dataview/plugin syntax; use a disposable write fixture for conflict/reload and a dirty-draft wikilink transition
 - Steps for the user: compare Source/Rendered typography and geometry, active-line syntax reveal, list/task/code readability, segmented/control grammar, autosave Saving/Saved feedback, keyboard flush, failure Retry, conflict/Reload recovery, long-document scrolling, and desktop/900px/390px layout. Confirm a resolved `[[Target]]` and `[[Target|Alias]]` open the intended note by pointer and keyboard, exact source returns on the active line, missing/ambiguous targets do not guess, embeds stay literal, and dirty navigation flushes or presents the existing discard guard. Include Setext headings, nested emphasis/strong, empty task markers, inline HTML, and a CRLF note. Also inspect collapsed/expanded file-tree states, Settings/directory selection, title Rename/Cancel, property empty/invalid-YAML states, search hierarchy/no-results, responsive Files/Context access, and Pi ready/streaming/unavailable states; confirm these remain Dashboard-specific.
@@ -320,12 +322,12 @@ status: in_review
 
 ## Blockers / Open Questions
 
-- Open before closeout: collect Taylor's representative Markdown desktop/900px/390px comparison including wikilink navigation. Fresh independent review is complete and technically `ready`.
+- Open before closeout: none. Fresh independent review is `ready`, Taylor confirmed acceptance, and local integration into `develop` succeeded.
 - No planning question remains open. Stop and route to `/sdd-change --replan` if implementation would add embed rendering, full Obsidian semantics, wikilink authoring/autocomplete, backlinks, heading/block scrolling, same-note anchor navigation, cross-vault/external resolution, rename-driven link rewriting, a third mode, WYSIWYG/second document, cross-repository packaging, automatic conflict merge/overwrite, uncontrolled retry, persisted mode preference, new routes, changed breakpoints/pane behavior, editor-owned HTTP/filesystem authority, or broader product workflows.
 
 ## Closeout
 
-- Change status: `in_review`; implementation, broad gates, independent review, safe remediation, and regression rereview are complete; owner confirmation remains the only closeout gate
+- Change status: closed by canonical location under `docs/changes/closed/`; retained `in_review` frontmatter is expected historical workflow state
 - Epic files updated: yes; `DASH-004 R3-S4/R3-S6` and `DASH-005/DASH-006` distinguish supported complete-note navigation, case-insensitive optional `.md`, shared transition policy, and version-bound rename rejection
 - Story labels/references and Requirement/Scenario IDs current: yes; existing Stories remain authoritative and no component-shaped Story was added
 - Implemented By maps current: yes; helper, presentation, editor, parent boundary, styles, Storybook, and E2E surfaces are mapped
@@ -337,7 +339,7 @@ status: in_review
 - Review record: `docs/changes/2026-07-14-ui-cleanup-and-reconciliation/review.md`; current for the task 16 implementation and review remediation
 - `review.md` findings resolved: yes; no blocking or required finding remains after exact-commit regression rereview
 - Planning updates resolved: yes; task 16 is implemented within its exact/unique note-navigation boundary
-- Manual UI confirmation status: pending user
-- PR / merge state: local `change/ui-cleanup-and-reconciliation`; reviewed implementation `7e6721a` plus artifact-only review-record follow-up; target `develop` merge-tree is clean; no push, merge, close, or Coordinator modification
+- Manual UI confirmation status: user confirmed on 2026-07-16 through explicit close-and-merge authorization after live inspection
+- PR / merge state: `develop` fast-forwarded locally from `40c64a2` to `42ddbf4`, containing reviewed implementation `7e6721a` plus the artifact-only review record; the follow-up closeout commit contains only the accepted record and canonical folder move. No PR or push was required, and Coordinator was not modified
 - Deferred scope accepted: yes
-- Change moved to `docs/changes/closed/`: no
+- Change moved to `docs/changes/closed/`: yes, through `sdd change close dashboard 2026-07-14-ui-cleanup-and-reconciliation --repo spaces/code/dashboard-spike`
