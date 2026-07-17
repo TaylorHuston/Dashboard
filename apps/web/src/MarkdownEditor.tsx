@@ -22,6 +22,7 @@ import {
 } from "@codemirror/view";
 import { basicSetup } from "codemirror";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Button } from "./components/Button/Button.js";
 import {
   dashboardMarkdownExtensions,
   readableMarkdownRanges,
@@ -1009,14 +1010,14 @@ export function MarkdownEditor({
             ) : null}
             <div className="markdown-editor-actions">
               {status === "error" && onRetry ? (
-                <button type="button" className="primary" onClick={onRetry}>
+                <Button variant="primary" onClick={onRetry}>
                   Retry
-                </button>
+                </Button>
               ) : null}
               {status === "conflict" && onReload ? (
-                <button type="button" className="secondary" onClick={onReload}>
+                <Button variant="secondary" onClick={onReload}>
                   Reload source
-                </button>
+                </Button>
               ) : null}
             </div>
           </div>

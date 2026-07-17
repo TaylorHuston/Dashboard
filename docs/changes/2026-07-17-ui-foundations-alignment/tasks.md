@@ -48,7 +48,7 @@ status: in_progress
 
 ### 5. Implementation
 
-- [ ] 5.1 Characterize `DASH-012 R5-S1` current semantic tokens and repeated control states before changing abstractions.
+- [x] 5.1 Characterize `DASH-012 R5-S1` current semantic tokens and repeated control states before changing abstractions.
 - [ ] 5.2 Implement the bounded app-owned token and foundational-control layer, copying or adapting only useful Foundation references and retaining Dashboard palette values.
 - [ ] 5.3 Reconcile directory/Settings dialogs, title actions, mode controls, autosave/recovery actions, focus, disabled/pending/invalid states, touch targets, and reduced motion without changing their workflows.
 - [ ] 5.4 Preserve and reconcile the app-owned file tree, search, Source/Rendered editor, pane persistence, intermediate overlays, and mobile Files/Context drawer under `DASH-E001`.
@@ -89,6 +89,7 @@ status: in_progress
 | Date | Slice | Agent / Guidance | Files / Areas | Result | Commit / Ref |
 |---|---|---|---|---|---|
 | 2026-07-17 | Discovery and Epic truth for `DASH-E001/DASH-012 R5` | orchestrator plus bounded planning/code/visual discovery; `building-components`, `tdd`, `before-and-after` | promoted Change, all four Epics, Dashboard/Foundation control and Storybook surfaces | Promotion blockers resolved; no design stop; R5/R5-S1-R5-S4 added; first vertical tracer bounded to Button plus real recovery/title consumers. | artifact commit pending |
+| 2026-07-17 | `DASH-E001/DASH-012 R5-S1` Button tracer | delegated implementation with `building-components` and `tdd`; orchestrator diff review | `components/Button`, `Controls.stories.tsx`, title Rename/Cancel, editor Retry/Reload | RED proved the missing app-owned module; GREEN added a native semantic Button and migrated four consumers without moving state authority. | commit pending |
 
 ## Verification Ledger
 
@@ -99,6 +100,9 @@ status: in_progress
 | 2026-07-17 | `pnpm build-storybook` | broad supporting gate | The promoted Change begins from a statically compilable app-owned Storybook catalog. | passed; Storybook 10.5.0 static build |
 | 2026-07-17 | `pnpm typecheck` | broad supporting gate | Current workspace types are green before component API changes. | passed; vault-core, web, and server |
 | 2026-07-17 | `sdd validate dashboard --change 2026-07-17-ui-foundations-alignment --repo spaces/code/dashboard-spike --workspace /Users/taylor/src/my-life/my-vault --json` | deterministic artifact validation | Promoted Change structure and four existing Epic targets are valid. | passed; 0 errors, 12 intentional legacy-ID warnings |
+| 2026-07-17 | focused `Controls.stories.tsx` RED then GREEN | focused automated test | `R5-S1` default non-submit, pending busy/disabled/no-activation, and primary/secondary hierarchy contract. | RED failed on missing Button module; GREEN passed 1 story/test |
+| 2026-07-17 | focused `App.stories.tsx` and `MarkdownEditor.stories.tsx` | focused production-component regression | Migrated Rename/Cancel and Retry/Reload retain production state behavior and accessibility. | passed; 2 files, 30 tests |
+| 2026-07-17 | `pnpm --filter @dashboard/web typecheck`; `git diff --check` | broad supporting gates | New control API and consumers compile cleanly with no whitespace defects. | passed |
 
 ## Manual Feedback
 

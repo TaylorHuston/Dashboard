@@ -31,6 +31,7 @@ import {
   Settings2,
   X,
 } from "lucide-react";
+import { Button } from "./components/Button/Button.js";
 import { MarkdownEditor, type MarkdownEditorStatus } from "./MarkdownEditor.js";
 import {
   createAutosaveCoordinator,
@@ -2561,25 +2562,28 @@ export function App() {
                   disabled={renameState === "renaming" || saveState === "saving"}
                 />
                 <div className="title-actions">
-                  <button
+                  <Button
                     type="submit"
-                    className="primary"
+                    variant="primary"
+                    size="toolbar"
+                    pending={renameState === "renaming"}
+                    pendingLabel="Renaming"
                     disabled={
                       !hasTitleChanges || renameState === "renaming" || saveState === "saving"
                     }
                   >
-                    {renameState === "renaming" ? "Renaming" : "Rename"}
-                  </button>
-                  <button
-                    type="button"
-                    className="secondary"
+                    Rename
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    size="toolbar"
                     onClick={cancelTitleRename}
                     disabled={
                       !hasTitleChanges || renameState === "renaming" || saveState === "saving"
                     }
                   >
                     Cancel
-                  </button>
+                  </Button>
                 </div>
                 {renameMessage ? (
                   <div
