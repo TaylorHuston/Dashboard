@@ -33,6 +33,8 @@ import {
 } from "lucide-react";
 import { Button } from "./components/Button/Button.js";
 import { IconButton } from "./components/IconButton/IconButton.js";
+import { Textarea } from "./components/Textarea/Textarea.js";
+import { TextField } from "./components/TextField/TextField.js";
 import { MarkdownEditor, type MarkdownEditorStatus } from "./MarkdownEditor.js";
 import {
   createAutosaveCoordinator,
@@ -2238,7 +2240,7 @@ export function App() {
 
   function renderSearchResults() {
     if (searchState === "loading") {
-      return <p className="search-empty">Searching…</p>;
+      return <p className="search-empty" role="status" aria-live="polite">Searching…</p>;
     }
 
     if (searchState === "error") {
@@ -2475,16 +2477,17 @@ export function App() {
               </IconButton>
             </div>
 
-            <label htmlFor="file-search">Search Files</label>
-            <input
+            <TextField
               id="file-search"
               className="search"
+              label="Search Files"
               name="file-search"
               type="search"
               autoComplete="off"
               value={searchQuery}
               onChange={(event) => setSearchQuery(event.target.value)}
               placeholder="Search notes"
+              aria-invalid={searchState === "error" || undefined}
               aria-describedby={searchMessage ? "file-search-status" : undefined}
             />
             <div id="file-search-status" className="sr-only" aria-live="polite">
@@ -2494,10 +2497,10 @@ export function App() {
             <section className="tree-section">
               <div className="section-heading">
                 <h2>{isSearching ? "Search Results" : "Markdown Files"}</h2>
-                <button className="button-with-icon" type="button" onClick={() => requestDraftDiscard("refresh the file list", () => refresh())}>
+                <Button variant="secondary" size="toolbar" onClick={() => requestDraftDiscard("refresh the file list", () => refresh())}>
                   <RefreshCw className="ui-icon" aria-hidden="true" focusable="false" />
                   Refresh
-                </button>
+                </Button>
               </div>
               {isSearching ? (
                 <nav className="file-tree" aria-label="Search results" aria-busy={searchState === "loading"}>
@@ -2538,7 +2541,11 @@ export function App() {
         inert={isResponsiveOverlayOpen ? true : undefined}
       >
         <h1 className="sr-only">Dashboard Markdown editor</h1>
-        {error ? <div className="error-banner">{error}</div> : null}
+        {error ? (
+          <div className="error-banner" role="alert">
+            {error}
+          </div>
+        ) : null}
 
         <section className="editor-wrap" aria-label="Markdown editor">
           <div
@@ -2709,14 +2716,14 @@ export function App() {
                 <div className="pi-chat-header">
                   <h2 id="pi-chat-heading">Pi Chat</h2>
                   {chatState === "streaming" ? (
-                    <button
-                      className="button-with-icon"
-                      type="button"
+                    <Button
+                      variant="secondary"
+                      size="toolbar"
                       onClick={() => void abortChatResponse()}
                     >
                       <CircleStop className="ui-icon" aria-hidden="true" focusable="false" />
                       Abort
-                    </button>
+                    </Button>
                   ) : null}
                 </div>
 
@@ -2726,7 +2733,7 @@ export function App() {
                       ? "pi-chat-status pi-chat-status-unavailable"
                       : "pi-chat-status"
                   }
-                  role={chatState === "error" ? "alert" : "status"}
+                  role="status"
                 >
                   {piAgentStatus?.available === false
                     ? piAgentStatus.message
@@ -2749,11 +2756,11 @@ export function App() {
                 </div>
 
                 <form className="pi-chat-form" onSubmit={submitChatPrompt}>
-                  <label className="sr-only" htmlFor="pi-chat-prompt">
-                    Pi chat prompt
-                  </label>
-                  <textarea
+                  <Textarea
                     id="pi-chat-prompt"
+                    label="Pi chat prompt"
+                    visuallyHiddenLabel
+                    fieldClassName="pi-chat-prompt-field"
                     rows={3}
                     value={chatPrompt}
                     onChange={(event) => setChatPrompt(event.target.value)}
@@ -2779,7 +2786,10 @@ export function App() {
                   </IconButton>
                 </form>
                 {chatMessage ? (
-                  <p className={chatState === "error" ? "pi-chat-message pi-chat-error" : "pi-chat-message"}>
+                  <p
+                    className={chatState === "error" ? "pi-chat-message pi-chat-error" : "pi-chat-message"}
+                    role={chatState === "error" ? "alert" : "status"}
+                  >
                     {chatMessage}
                   </p>
                 ) : null}
@@ -2858,20 +2868,24 @@ export function App() {
             <div className="settings-list settings-plugin-list" aria-label="Core plugins">
               <div className="settings-row">
                 <span>Pi Chat</span>
-                <button
-                  type="button"
+                <Button
+                  variant="secondary"
+                  size="toolbar"
                   onClick={() => void setPiChatEnabled(!isPiChatEnabled)}
                   disabled={isUpdatingPlugin || !piChatPlugin}
+                  pending={isUpdatingPlugin}
+                  pendingLabel="Updating"
                   aria-pressed={isPiChatEnabled}
                 >
                   {isPiChatEnabled ? "Enabled" : "Disabled"}
-                </button>
+                </Button>
               </div>
             </div>
 
             <div className="settings-actions">
-              <button
-                type="button"
+              <Button
+                variant="primary"
+                size="toolbar"
                 onClick={(event) => openDirectoryBrowser(event.currentTarget)}
                 disabled={!summary}
                 aria-haspopup="dialog"
@@ -2879,7 +2893,7 @@ export function App() {
                 aria-controls="directory-browser-dialog"
               >
                 Choose Directory
-              </button>
+              </Button>
             </div>
           </div>
         </div>
@@ -2924,8 +2938,9 @@ export function App() {
             </div>
 
             <div className="directory-toolbar">
-              <button
-                type="button"
+              <Button
+                variant="secondary"
+                size="toolbar"
                 onClick={() => {
                   if (directoryBrowser?.parentPath) {
                     void browseDirectory(directoryBrowser.parentPath);
@@ -2938,7 +2953,7 @@ export function App() {
                 }
               >
                 Parent Directory
-              </button>
+              </Button>
               <span className="directory-browser-counts" aria-live="polite">
                 {isDirectoryBrowserLoading
                   ? "Loading…"
@@ -3000,22 +3015,24 @@ export function App() {
             ) : null}
 
             <div className="dialog-actions">
-              <button
-                type="button"
-                className="secondary"
+              <Button
+                variant="secondary"
+                size="toolbar"
                 onClick={() => closeDirectoryBrowser()}
                 disabled={isConfirmingDirectory}
               >
                 Cancel
-              </button>
-              <button
-                type="button"
-                className="primary"
+              </Button>
+              <Button
+                variant="primary"
+                size="toolbar"
                 onClick={confirmBrowsedDirectory}
                 disabled={!directoryBrowser || isDirectoryBrowserLoading || isConfirmingDirectory}
+                pending={isConfirmingDirectory}
+                pendingLabel="Confirming"
               >
-                {isConfirmingDirectory ? "Confirming" : "Use Directory"}
-              </button>
+                Use Directory
+              </Button>
             </div>
           </div>
         </div>
@@ -3038,16 +3055,16 @@ export function App() {
               Discard your current draft to {pendingDiscardAction.actionLabel}?
             </p>
             <div className="dialog-actions">
-              <button type="button" className="secondary" onClick={cancelPendingDiscard}>
+              <Button variant="secondary" size="toolbar" onClick={cancelPendingDiscard}>
                 Keep Editing
-              </button>
-              <button
-                type="button"
-                className="danger"
+              </Button>
+              <Button
+                variant="danger"
+                size="toolbar"
                 onClick={() => void discardDraftAndRunPendingAction()}
               >
                 Discard Changes
-              </button>
+              </Button>
             </div>
           </div>
         </div>

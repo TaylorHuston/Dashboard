@@ -2,7 +2,7 @@
 id: DASH-E002
 status: active
 created: 2026-07-14
-modified: 2026-07-15
+modified: 2026-07-17
 last_verified: 2026-07-15
 stories:
   - DASH-003
@@ -124,7 +124,7 @@ The system SHALL keep the Properties section focused on note YAML properties, no
 | `apps/server/src/http.ts` | Supporting | `GET /api/notes/read` returns the extended `MarkdownNote` response from vault-core. Recheck when the note-read API response shape changes. |
 | `apps/web/src/App.tsx` | Primary | Renders selected note YAML properties, empty state, parse-error state, and value formatting in the desktop right pane and mobile `Context` tab. Recheck when selected note state or Properties placement changes. |
 | `apps/web/src/styles.css` | Supporting | Styles note YAML properties, wrapped values, empty states, parse-error states, and mobile `Context` placement. Recheck when the right sidebar or mobile drawer layout changes. |
-| `apps/web/src/App.stories.tsx` and `apps/web/src/storyFixtures.ts` | Verification support | Provide deterministic production-component states for no selection and invalid YAML without reading a real vault. |
+| `apps/web/src/App.stories.tsx` and `apps/web/src/storyFixtures.ts` | Verification support | Provide deterministic production-component states for populated, selected-note empty, no-selection, and invalid YAML without reading a real vault. |
 | `test/fixtures/vault/Broken-YAML.md` | Fixture support | Provides invalid frontmatter for local browser/manual verification. Recheck when fixture-backed Properties panel scenarios change. |
 
 #### Verified By
@@ -140,7 +140,7 @@ The system SHALL keep the Properties section focused on note YAML properties, no
 | R1, R3 | `tests/e2e/dashboard-fixture.spec.ts` - `keeps mode switching keyboard accessible and selected note stable` | Switching editor modes keeps the selected note stable and keeps the `Note YAML` property panel visible for the selected note. | Passing |
 | R1, R2 | Manual API smoke `GET /api/notes/read?path=Dashboard.md`, `Today.md`, and `Broken-YAML.md` against fixture dev server | Fixture-backed local API returns YAML rows, explicit empty properties, and parse-error metadata for the three UI states without touching the real vault. | Passing |
 | R1, R2, R3 | Browser smoke `/` with `test/fixtures/vault` notes `Dashboard.md`, `Today.md`, and `Broken-YAML.md` | The Properties panel shows ordered YAML rows for a frontmatter note, replaces them with the empty state for a no-frontmatter note, shows a parse error for invalid YAML, keeps raw Markdown visible, and omits Dashboard app metadata from the panel. | Passing |
-| R1, R2-S1, R2-S2 | `apps/web/src/App.stories.tsx` - `Ready`, `NoSelection`, and `InvalidYaml` | Production Properties presentation distinguishes populated, empty/no-selection, and invalid-YAML states; invalid YAML remains visible without hiding the note editor. | Passing via `pnpm test:storybook` |
+| R1, R2-S1, R2-S2 | `apps/web/src/App.stories.tsx` - `Ready`, `EmptyYaml`, `NoSelection`, and `InvalidYaml` | Production Properties presentation distinguishes populated, selected-note empty, no-selection, and invalid-YAML states; empty or invalid metadata never hides the note editor. | Passing via `pnpm test:storybook` |
 | R1, R2, R3 | `apps/web/src/App.stories.tsx` - `MobileContextDrawer`, `MobileContextNoSelection`, and `MobileContextInvalidYaml`; `tests/e2e/dashboard-fixture.spec.ts` - `traps focus in the mobile drawer, supports keyboard tabs, and restores its session tab` | The same Properties states remain reachable in the mobile Context tab without duplicating note state or displacing the editor. | Passing via `pnpm test:storybook` and `pnpm test:e2e` |
 
 #### Verification Gaps

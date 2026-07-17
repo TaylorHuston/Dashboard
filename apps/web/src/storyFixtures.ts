@@ -58,6 +58,8 @@ interface DashboardStoryOptions {
     capabilities: string[];
   }>;
   yamlParseError?: string | null;
+  yamlProperties?: typeof selectedNote.yamlProperties;
+  selectedContent?: string;
   searchResults?: Array<{
     path: string;
     title: string;
@@ -113,9 +115,15 @@ export function dashboardHandlers(options: DashboardStoryOptions = {}) {
       return HttpResponse.json({
         ...selectedNote,
         ...note,
-        content: note.path === notes[0].path ? sampleMarkdown : `# ${note.title}\n\nFixture content.`,
+        content:
+          note.path === notes[0].path
+            ? (options.selectedContent ?? sampleMarkdown)
+            : `# ${note.title}\n\nFixture content.`,
         version: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-        yamlProperties: note.path === notes[0].path ? selectedNote.yamlProperties : [],
+        yamlProperties:
+          note.path === notes[0].path
+            ? (options.yamlProperties ?? selectedNote.yamlProperties)
+            : [],
         yamlParseError: options.yamlParseError ?? null,
       });
     }),

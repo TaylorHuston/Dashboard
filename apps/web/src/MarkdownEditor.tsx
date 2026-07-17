@@ -1010,12 +1010,12 @@ export function MarkdownEditor({
             ) : null}
             <div className="markdown-editor-actions">
               {status === "error" && onRetry ? (
-                <Button variant="primary" onClick={onRetry}>
+                <Button variant="primary" size="toolbar" onClick={onRetry}>
                   Retry
                 </Button>
               ) : null}
               {status === "conflict" && onReload ? (
-                <Button variant="secondary" onClick={onReload}>
+                <Button variant="secondary" size="toolbar" onClick={onReload}>
                   Reload source
                 </Button>
               ) : null}

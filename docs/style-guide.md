@@ -147,6 +147,10 @@ The desktop right pane retains its existing note-scoped content, including prope
 
 ## Controls, Icons, And Accessibility
 
+Dashboard owns a bounded foundational control layer under `apps/web/src/components/`: `Button`, `IconButton`, `TextField`, and `Textarea`. These components own repeated semantic variants, default non-submit behavior, pending/disabled/invalid state, accessible labeling and descriptions, and compact geometry. They are copied-and-adapted application source, not a UI Foundations runtime dependency.
+
+Keep product mechanics at their existing boundaries. Tree and search-result rows, Source/Rendered mode controls, mobile tabs, pane toggles, scrims, resize separators, directory-entry rows, and the title editor remain application-specific controls because their roles, focus, persistence, or source lifecycle exceed the foundational API.
+
 - Use real `button`, link, label, input, and dialog semantics.
 - Use borderless filled Deep Steel Blue primary actions with white text/icons, restrained borderless surface secondary actions, and a compact `32px` segmented mode control with a raised pressed state and sparse orange indicator. Preserve `44px` targets at narrow widths.
 - Inputs must have a visible label or an accessible name.

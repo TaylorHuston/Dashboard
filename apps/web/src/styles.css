@@ -1775,6 +1775,11 @@ h2 {
   .editor-wrap {
     padding-top: 64px;
   }
+
+  .error-banner {
+    padding-left: 60px;
+    padding-right: 60px;
+  }
 }
 
 @media (max-width: 760px) {
@@ -1906,6 +1911,10 @@ h2 {
 
   .editor-shell {
     grid-template-rows: auto minmax(0, 1fr) auto;
+  }
+
+  .error-banner {
+    padding-left: 60px;
   }
 
   .editor-wrap {

@@ -1,14 +1,14 @@
 ---
-status: in_progress
+status: in_review
 ---
 # Tasks: UI Foundations Alignment
 
 ## Resume Here
 
-- Last completed action: promoted the Change, reconciled the closed browser-history baseline at `861cb02` and integrated Storybook repair at `c4cb41b`, and reran the clean Storybook, static-build, typecheck, and scoped SDD baselines.
-- Next action: continue `DASH-E001/DASH-012 R5-S1` with the app-owned IconButton contract and safe Settings, dialog-close, and Pi-send consumers while preserving specialized pane/scrim controls.
-- Active branch/ref: `change/ui-foundations-alignment` from planning commit `8fb3be2`; Change transitioned to `in_progress`.
-- Expected dirty files: `docs/changes/2026-07-17-ui-foundations-alignment/tasks.md`, `docs/epics/DASH-E001-core-markdown-editing-experience/epic.md`, and the bounded web control/story files for the active slice.
+- Last completed action: implemented the bounded app-owned control layer, expanded integrated Storybook state coverage, passed all broad and browser gates, ran a fresh matched comparison, and fixed the comparison-discovered intermediate error-banner overlap.
+- Next action: run fresh independent `/sdd-review`, then obtain Taylor's manual UI confirmation before any close or merge workflow.
+- Active branch/ref: `change/ui-foundations-alignment` from planning commit `8fb3be2`; implementation is complete and the Change is `in_review`.
+- Expected dirty files: none after the implementation and ledger commits.
 - Known blockers: none. The former promotion blockers are resolved.
 
 ## Task Checklist
@@ -29,16 +29,16 @@ status: in_progress
 - [x] 2.2 Confirm the browser-history/editor Change is closed at `861cb02` and no longer owns overlapping in-progress UI or Storybook work.
 - [x] 2.3 Confirm the `App.stories.tsx` parser repair is integrated at `c4cb41b`; rerun `pnpm test:storybook`, `pnpm build-storybook`, and typecheck baselines.
 - [x] 2.4 Promote this private Change with the deterministic CLI and reconcile repository-specific paths and branch state.
-- [ ] 2.5 Run the fresh matched comparison as an implementation verification gate; route to `/sdd-design --plan` if it reveals a material identity or responsive-direction conflict.
+- [x] 2.5 Run the fresh matched comparison as an implementation verification gate; route to `/sdd-design --plan` if it reveals a material identity or responsive-direction conflict.
 
 ### 3. Epic Artifacts
 
 - [x] 3.1 Add `DASH-E001/DASH-012 R5` and Scenarios `R5-S1` through `R5-S4` after promotion.
-- [ ] 3.2 Reconcile affected `DASH-E001` Story wording and evidence maps without changing directory, editor, write, Settings, title, history, or pane behavior.
-- [ ] 3.3 Reconcile `DASH-E002/DASH-003`, `DASH-E003/DASH-009`, and `DASH-E004/DASH-011` state wording and evidence maps.
+- [x] 3.2 Reconcile affected `DASH-E001` Story wording and evidence maps without changing directory, editor, write, Settings, title, history, or pane behavior.
+- [x] 3.3 Reconcile `DASH-E002/DASH-003`, `DASH-E003/DASH-009`, and `DASH-E004/DASH-011` state wording and evidence maps.
 - [x] 3.4 Preserve all legacy Story IDs and existing Requirement/Scenario IDs; add no component-, styling-, Storybook-, or comparison-shaped Story.
-- [ ] 3.5 Update affected Epic Current Scope, Cross-Story Concerns, Implemented By, scenario-mapped Verified By, Verification Gaps, modified dates, and manual confirmation truth only as evidence becomes real.
-- [ ] 3.6 Check closed UI cleanup and active/recent Change wording for contradictions without rewriting historical implementation records unnecessarily.
+- [x] 3.5 Update affected Epic Current Scope, Cross-Story Concerns, Implemented By, scenario-mapped Verified By, Verification Gaps, modified dates, and manual confirmation truth only as evidence becomes real.
+- [x] 3.6 Check closed UI cleanup and active/recent Change wording for contradictions without rewriting historical implementation records unnecessarily.
 
 ### 4. Architecture Decisions
 
@@ -49,39 +49,39 @@ status: in_progress
 ### 5. Implementation
 
 - [x] 5.1 Characterize `DASH-012 R5-S1` current semantic tokens and repeated control states before changing abstractions.
-- [ ] 5.2 Implement the bounded app-owned token and foundational-control layer, copying or adapting only useful Foundation references and retaining Dashboard palette values.
-- [ ] 5.3 Reconcile directory/Settings dialogs, title actions, mode controls, autosave/recovery actions, focus, disabled/pending/invalid states, touch targets, and reduced motion without changing their workflows.
-- [ ] 5.4 Preserve and reconcile the app-owned file tree, search, Source/Rendered editor, pane persistence, intermediate overlays, and mobile Files/Context drawer under `DASH-E001`.
-- [ ] 5.5 Reconcile Properties populated/empty/invalid states under `DASH-E002/DASH-003`.
-- [ ] 5.6 Reconcile search loading/results/no-results/error states under `DASH-E003/DASH-009`.
-- [ ] 5.7 Reconcile Pi disabled/unavailable/ready/streaming/abort/failure and responsive Context states under `DASH-E004/DASH-011`.
-- [ ] 5.8 Keep explicit dark-only behavior and remove accidental theme assumptions without adding a light theme or selector.
-- [ ] 5.9 Update Storybook with useful app-owned foundational and integrated states while retaining the existing application/editor stories and five comparison IDs.
-- [ ] 5.10 Record the resizable/responsive pane implementation as consumer evidence for a future Foundation candidate; make no UI Foundations edit.
-- [ ] 5.11 Update Story-level Implemented By maps with the actual app-owned paths after implementation stabilizes.
+- [x] 5.2 Implement the bounded app-owned token and foundational-control layer, copying or adapting only useful Foundation references and retaining Dashboard palette values.
+- [x] 5.3 Reconcile directory/Settings dialogs, title actions, mode controls, autosave/recovery actions, focus, disabled/pending/invalid states, touch targets, and reduced motion without changing their workflows.
+- [x] 5.4 Preserve and reconcile the app-owned file tree, search, Source/Rendered editor, pane persistence, intermediate overlays, and mobile Files/Context drawer under `DASH-E001`.
+- [x] 5.5 Reconcile Properties populated/empty/invalid states under `DASH-E002/DASH-003`.
+- [x] 5.6 Reconcile search loading/results/no-results/error states under `DASH-E003/DASH-009`.
+- [x] 5.7 Reconcile Pi disabled/unavailable/ready/streaming/abort/failure and responsive Context states under `DASH-E004/DASH-011`.
+- [x] 5.8 Keep explicit dark-only behavior and remove accidental theme assumptions without adding a light theme or selector.
+- [x] 5.9 Update Storybook with useful app-owned foundational and integrated states while retaining the existing application/editor stories and five comparison IDs.
+- [x] 5.10 Record the resizable/responsive pane implementation as consumer evidence for a future Foundation candidate; make no UI Foundations edit.
+- [x] 5.11 Update Story-level Implemented By maps with the actual app-owned paths after implementation stabilizes.
 
 ### 6. Verification
 
-- [ ] 6.1 Add focused tests for semantic control APIs, disabled/pending/invalid state, focus, pressed/selected state, dialog/drawer lifecycle, recovery delegation, dark-theme contract, touch targets, and reduced motion where practical.
-- [ ] 6.2 Run `pnpm test:storybook` and require all app-owned interaction and WCAG-tagged accessibility checks to pass from a healthy Storybook index.
-- [ ] 6.3 Run `pnpm build-storybook` and verify the static catalog loads the foundational, application, editor, and comparison groups without unhandled MSW requests.
-- [ ] 6.4 Run fixture-backed `pnpm test:e2e` and only the relevant disposable-fixture `pnpm test:e2e:write` slices for preserved workbench, recovery, and responsive behavior.
-- [ ] 6.5 Run `pnpm test`, `pnpm typecheck`, and `pnpm build` as broad supporting gates.
-- [ ] 6.6 Start Dashboard comparison Storybook on `6006`, Coordinator on `6007`, and the existing UI Foundations hub on `6008`; run the hub's current comparison capture without modifying hub source.
-- [ ] 6.7 Inspect fresh desktop, mobile, file-browser, empty, and error captures and record deliberate similarities, app-specific differences, and any actual regressions.
-- [ ] 6.8 Verify desktop `1440x900`, comparison `1000x800`/`1000x700`, intermediate `900px`, and mobile `390x844` states for overlap, wrapping, focus, effective target size, editor primacy, and page overflow.
-- [ ] 6.9 Update Story-level Verified By maps with concrete scenario-mapped test/story/browser evidence and leave real gaps explicit.
-- [ ] 6.10 Run scoped `sdd validate` after Epic and Change reconciliation and resolve deterministic errors before review.
+- [x] 6.1 Add focused tests for semantic control APIs, disabled/pending/invalid state, focus, pressed/selected state, dialog/drawer lifecycle, recovery delegation, dark-theme contract, touch targets, and reduced motion where practical.
+- [x] 6.2 Run `pnpm test:storybook` and require all app-owned interaction and WCAG-tagged accessibility checks to pass from a healthy Storybook index.
+- [x] 6.3 Run `pnpm build-storybook` and verify the static catalog loads the foundational, application, editor, and comparison groups without unhandled MSW requests.
+- [x] 6.4 Run fixture-backed `pnpm test:e2e` and only the relevant disposable-fixture `pnpm test:e2e:write` slices for preserved workbench, recovery, and responsive behavior.
+- [x] 6.5 Run `pnpm test`, `pnpm typecheck`, and `pnpm build` as broad supporting gates.
+- [x] 6.6 Start Dashboard comparison Storybook on `6006`, Coordinator on `6007`, and the existing UI Foundations hub on `6008`; run the hub's current comparison capture without modifying hub source.
+- [x] 6.7 Inspect fresh desktop, mobile, file-browser, empty, and error captures and record deliberate similarities, app-specific differences, and any actual regressions.
+- [x] 6.8 Verify desktop `1440x900`, comparison `1000x800`/`1000x700`, intermediate `900px`, and mobile `390x844` states for overlap, wrapping, focus, effective target size, editor primacy, and page overflow.
+- [x] 6.9 Update Story-level Verified By maps with concrete scenario-mapped test/story/browser evidence and leave real gaps explicit.
+- [x] 6.10 Run scoped `sdd validate` after Epic and Change reconciliation and resolve deterministic errors before review.
 
 ### 7. Documentation, Review, And Closeout
 
-- [ ] 7.1 Update Dashboard's style guide only where actual adopted tokens, component ownership, dark-only boundary, or candidate classification changed.
-- [ ] 7.2 Update testing guidance for app-owned Storybook health and comparison evidence if current commands or obligations change.
-- [ ] 7.3 Add only the user-facing alignment outcome to `CHANGELOG.md`; exclude internal refactors, tests, and SDD bookkeeping.
+- [x] 7.1 Update Dashboard's style guide only where actual adopted tokens, component ownership, dark-only boundary, or candidate classification changed.
+- [x] 7.2 Assess testing guidance for app-owned Storybook health and comparison evidence; no command or obligation changed, so no testing-guide edit was required.
+- [x] 7.3 Add only the user-facing alignment outcome to `CHANGELOG.md`; exclude internal refactors, tests, and SDD bookkeeping.
 - [ ] 7.4 Run `/sdd-review` against the implementation branch and resolve the complete safe finding set.
 - [ ] 7.5 Complete the manual walkthrough and record status as `user confirmed` or an explicitly accepted gap before closeout.
-- [ ] 7.6 Confirm no artifact claims UI Foundations runtime ownership, light-mode support, Foundation standardization, or changed product behavior.
-- [ ] 7.7 Keep `status: in_review` during review and closeout gates; obtain user authorization before merge, push, or `sdd change close`.
+- [x] 7.6 Confirm no artifact claims UI Foundations runtime ownership, light-mode support, Foundation standardization, or changed product behavior.
+- [x] 7.7 Keep `status: in_review` during review and closeout gates; obtain user authorization before merge, push, or `sdd change close`.
 - [ ] 7.8 Close only through the deterministic folder move after Epic truth, evidence, docs, review, manual confirmation, release communication, and branch state agree.
 
 ## Implementation Ledger
@@ -90,8 +90,10 @@ status: in_progress
 |---|---|---|---|---|---|
 | 2026-07-17 | Discovery and Epic truth for `DASH-E001/DASH-012 R5` | orchestrator plus bounded planning/code/visual discovery; `building-components`, `tdd`, `before-and-after` | promoted Change, all four Epics, Dashboard/Foundation control and Storybook surfaces | Promotion blockers resolved; no design stop; R5/R5-S1-R5-S4 added; first vertical tracer bounded to Button plus real recovery/title consumers. | `7d0848b` |
 | 2026-07-17 | `DASH-E001/DASH-012 R5-S1` Button tracer | delegated implementation with `building-components` and `tdd`; orchestrator diff review | `components/Button`, `Controls.stories.tsx`, title Rename/Cancel, editor Retry/Reload | RED proved the missing app-owned module; GREEN added a native semantic Button and migrated four consumers without moving state authority. | `6de7b9c` |
-| 2026-07-17 | `DASH-E001/DASH-012 R5-S1` IconButton tracer | delegated implementation with `building-components` and `tdd`; orchestrator diff review | `components/IconButton`, `Controls.stories.tsx`, Settings gears, dialog close actions, Pi Send | RED proved the missing module; GREEN added mandatory labels, default non-submit behavior, focus-return refs, and exact toolbar/touch geometry while specialized pane controls stayed app-owned. | commit pending |
-| 2026-07-17 | `DASH-012 R5-S2/R5-S4`, `DASH-009`, and `DASH-011` Storybook state evidence | delegated Storybook-only implementation with `building-components`, `tdd`, and existing fixture seams | `App.stories.tsx`, `storyFixtures.ts` | Added deterministic search-loading, Pi-ready/failure, and both 900px intermediate overlay states without changing production behavior or the five comparison IDs. | commit pending |
+| 2026-07-17 | `DASH-E001/DASH-012 R5-S1` IconButton tracer | delegated implementation with `building-components` and `tdd`; orchestrator diff review | `components/IconButton`, `Controls.stories.tsx`, Settings gears, dialog close actions, Pi Send | RED proved the missing module; GREEN added mandatory labels, default non-submit behavior, focus-return refs, and exact toolbar/touch geometry while specialized pane controls stayed app-owned. | `fb214ba` |
+| 2026-07-17 | `DASH-012 R5-S2/R5-S4`, `DASH-009`, and `DASH-011` Storybook state evidence | delegated Storybook-only implementation with `building-components`, `tdd`, and existing fixture seams | `App.stories.tsx`, `storyFixtures.ts` | Added deterministic search-loading, Pi-ready/failure, and both 900px intermediate overlay states without changing production behavior or the five comparison IDs. | `fa8cf34` |
+| 2026-07-17 | `DASH-012 R5-S1/R5-S3` field and ordinary-action completion | orchestrator after bounded delegated RED; `building-components` and `tdd` | TextField/Textarea, remaining ordinary actions, search/Pi announcements, empty-YAML story | GREEN completed app-owned fields and ordinary semantic actions, preserved specialized controls, and repaired concrete loading/failure announcement gaps. | commit pending |
+| 2026-07-17 | `DASH-012 R5-S2/R5-S4` matched comparison remediation | orchestrator visual inspection; `before-and-after` comparison workflow | `comparison/Workbench.stories.tsx`, service error alert, responsive inset | Fresh capture exposed one clipped intermediate error banner; RED failed on the missing alert contract, GREEN added the semantic alert and 60px trigger-safe inset, and recapture confirmed the repair. | commit pending |
 
 ## Verification Ledger
 
@@ -108,6 +110,12 @@ status: in_progress
 | 2026-07-17 | focused `Controls.stories.tsx` IconButton RED then GREEN | focused automated test | `R5-S1` accessible label/title, default non-submit, disabled, and exact 32px/44px icon-action geometry. | RED failed on missing IconButton module; GREEN passed with both control stories |
 | 2026-07-17 | `pnpm test:storybook`; web typecheck | focused production-component regression plus broad supporting gate | Settings, dialogs, Pi, editor, comparison stories, and axe checks remain green after icon-action migration. | passed; 4 files, 38 tests at slice completion |
 | 2026-07-17 | focused `App.stories.tsx`; full Storybook; web typecheck | focused production-component and accessibility evidence | Search loading, Pi ready/failure recovery, and intermediate Files/Context overlay ownership and overflow behavior. | passed; focused 24 tests, full 42 tests |
+| 2026-07-17 | `pnpm test:storybook`; web typecheck; focused Playwright workbench/search/Pi/settings/directory journeys | focused component, accessibility, and deterministic E2E | Field contract, selected-note empty YAML, announced loading/failure, ordinary action migrations, and preserved responsive/product workflows. | passed; 44 Storybook tests and 9 focused Playwright journeys |
+| 2026-07-17 | `pnpm test`; `pnpm typecheck`; `pnpm build`; `pnpm build-storybook` | broad supporting gates | All package behavior, types, production output, and the static component catalog remain healthy after implementation. | passed; 60 vault-core, 66 web, 56 server tests; one initial watcher timing miss passed on isolated and complete rerun |
+| 2026-07-17 | `pnpm test:e2e`; `pnpm test:e2e:write` | deterministic browser gates | Read-only and write-mode file, editor, recovery, search, Pi, responsive, and lifecycle behavior remain intact. | passed; 52 read-only and 22 write-mode journeys |
+| 2026-07-17 | `npm run compare:capture` from UI Foundations; visual inspection of all ten captures | matched visual evidence | Dashboard preserves its editor-first PKM identity while sharing the accepted dense dark control grammar; the intermediate error state is trigger-safe after remediation. | passed against Dashboard working branch, clean Coordinator `718bdf1`, and dirty UI Foundations hub `840ebca`; report at `spaces/code/ui-foundations/comparison-report/index.html` |
+| 2026-07-17 | `sdd_orphan_audit.py . --format json --epic <DASH-E001..E004> --changed-from develop` | advisory reverse traceability | Changed source and tests have appropriate owning-Epic evidence; reported missing fixture/config paths and peer-Epic component files are parser/path-shorthand or deliberate ownership false positives, not orphaned runtime code. | passed with no test files lacking Verified By ownership and no deletion candidates |
+| 2026-07-17 | `sdd validate dashboard --change 2026-07-17-ui-foundations-alignment --repo spaces/code/dashboard-spike --workspace /Users/taylor/src/my-life/my-vault --json` | deterministic artifact validation | Promoted Change status, task structure, and all four affected Epic evidence maps are coherent before independent review. | passed; 0 errors and 12 intentionally preserved legacy-ID warnings |
 
 ## Manual Feedback
 
@@ -141,15 +149,15 @@ status: in_progress
 
 ## Closeout
 
-- Change status: planned and promoted; ready to transition on a policy-compliant implementation branch.
-- Epic files updated: no; planned updates target all four active Dashboard Epics.
-- Story labels/references and Requirement/Scenario IDs current: yes for the plan; legacy IDs are preserved and only `DASH-012 R5/R5-S1-R5-S4` are proposed.
-- Implemented By maps current: current Epic maps remain authoritative; planned behavior is explicitly not implemented yet.
-- Scenario-mapped Verified By maps current: current Epic maps remain authoritative; planned evidence is explicitly not verified yet.
-- Superseded earlier Epic truth reconciled: planned after implementation; no current product behavior is superseded.
+- Change status: `in_review`; implementation and self-verification are complete.
+- Epic files updated: yes; all four affected active Dashboard Epics carry current implementation, state, and evidence truth.
+- Story labels/references and Requirement/Scenario IDs current: yes; legacy IDs remain preserved and only `DASH-012 R5/R5-S1-R5-S4` were added.
+- Implemented By maps current: yes for the bounded app-owned control, Storybook, and consumer surfaces.
+- Scenario-mapped Verified By maps current: yes; manual confirmation remains explicitly pending.
+- Superseded earlier Epic truth reconciled: yes; no current product behavior was superseded.
 - ADR status: not applicable; existing UI Foundations copy-owned ADR is the reference decision.
-- Release communication current: planned for the next user-facing `CHANGELOG.md` section after implementation.
-- `sdd-review` verdict: not run; implementation has not started.
+- Release communication current: yes; one user-facing alignment outcome is recorded under `Unreleased / Changed`.
+- `sdd-review` verdict: not run; fresh independent review is the next workflow.
 - Review record: none.
 - `review.md` findings resolved: not applicable.
 - Planning updates resolved: none required.

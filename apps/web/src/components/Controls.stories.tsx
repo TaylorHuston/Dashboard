@@ -3,6 +3,8 @@ import { useState } from "react";
 import { expect, userEvent, within } from "storybook/test";
 import { Button } from "./Button/Button.js";
 import { IconButton } from "./IconButton/IconButton.js";
+import { Textarea } from "./Textarea/Textarea.js";
+import { TextField } from "./TextField/TextField.js";
 
 function ButtonContractFixture() {
   const [formSubmissions, setFormSubmissions] = useState(0);
@@ -113,5 +115,44 @@ export const IconButtonContract: Story = {
     await expect(toolbar.getBoundingClientRect().height).toBe(32);
     await expect(touch.getBoundingClientRect().width).toBe(44);
     await expect(touch.getBoundingClientRect().height).toBe(44);
+  },
+};
+
+function FieldContractFixture() {
+  return (
+    <div style={{ display: "grid", gap: 16, maxWidth: 360, padding: 16 }}>
+      <TextField
+        defaultValue="Dashboard"
+        label="Workspace name"
+        supportingText="Used in local navigation."
+      />
+      <TextField defaultValue="Unavailable" disabled label="Disabled field" />
+      <TextField defaultValue="invalid" error="Enter a valid value." label="Validated field" />
+      <Textarea
+        label="Compact notes"
+        supportingText="This label remains available to assistive technology."
+        visuallyHiddenLabel
+      />
+    </div>
+  );
+}
+
+export const FieldContract: Story = {
+  render: () => <FieldContractFixture />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const normal = canvas.getByRole("textbox", { name: "Workspace name" });
+    const disabled = canvas.getByRole("textbox", { name: "Disabled field" });
+    const invalid = canvas.getByRole("textbox", { name: "Validated field" });
+    const compact = canvas.getByRole("textbox", { name: "Compact notes" });
+
+    await expect(normal).toHaveAccessibleDescription("Used in local navigation.");
+    await expect(normal.getBoundingClientRect().height).toBe(36);
+    await expect(disabled).toBeDisabled();
+    await expect(invalid).toHaveAttribute("aria-invalid", "true");
+    await expect(invalid).toHaveAccessibleDescription("Enter a valid value.");
+    await expect(compact).toHaveAccessibleDescription(
+      "This label remains available to assistive technology.",
+    );
   },
 };

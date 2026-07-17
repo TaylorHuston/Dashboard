@@ -18,6 +18,7 @@ The format is based on Keep a Changelog 1.1.0.
 
 ### Changed
 
+- Align repeated actions and fields on a Dashboard-owned semantic control foundation with clearer pending, disabled, invalid, focus, touch, loading, and failure states while preserving the existing workbench workflows.
 - Keep the editor primary at responsive widths: use independent left Files and right Context slideouts from 761-1120px, then a full-width left-sliding `Files` / `Context` drawer on mobile.
 - Reconcile Dashboard's dark workbench palette, typography, controls, icons, focus, motion, component states, and 320px default sidebars while preserving existing workflows and desktop composition.
 - Remove routine pane, section, property-row, transcript, and dialog borders in favor of spacing and surface contrast while retaining semantic control and state boundaries.

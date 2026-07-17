@@ -150,7 +150,26 @@ export const SearchLoading: Story = {
     const canvas = within(canvasElement);
     const search = await canvas.findByRole("searchbox", { name: "Search Files" });
     await userEvent.type(search, "reference");
-    await expect(await canvas.findByText("Searching…")).toBeVisible();
+    const loadingStatus = await canvas.findByText("Searching…");
+    await expect(loadingStatus).toHaveAttribute("role", "status");
+    await expect(loadingStatus).toBeVisible();
+  },
+};
+
+export const EmptyYaml: Story = {
+  parameters: {
+    msw: {
+      handlers: dashboardHandlers({
+        selectedContent: "# Project Atlas\n\nFixture content without frontmatter.",
+        yamlProperties: [],
+      }),
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await canvas.findByDisplayValue("Project Atlas");
+    await expect(canvas.getByText("No YAML properties")).toBeVisible();
+    await expect(canvas.getByRole("region", { name: "Markdown editor" })).toBeVisible();
   },
 };
 
@@ -348,7 +367,9 @@ export const PiFailure: Story = {
     await userEvent.type(prompt, "Summarize this fixture");
     await userEvent.click(canvas.getByRole("button", { name: "Send" }));
 
-    await expect(await canvas.findByText("Fixture Pi request failed")).toBeVisible();
+    const failureAlert = await canvas.findByText("Fixture Pi request failed");
+    await expect(failureAlert).toHaveAttribute("role", "alert");
+    await expect(failureAlert).toBeVisible();
     await expect(prompt).toBeEnabled();
     await expect(canvas.getByRole("button", { name: "Send" })).toBeDisabled();
     await expect(canvas.getByRole("main")).toBeVisible();

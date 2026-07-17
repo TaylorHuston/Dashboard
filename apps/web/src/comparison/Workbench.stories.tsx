@@ -65,6 +65,16 @@ export const Empty: Story = {
 
 export const Error: Story = {
   parameters: {
+    viewport: {
+      defaultViewport: "comparisonError",
+      options: {
+        comparisonError: {
+          name: "Comparison error",
+          styles: { width: "1000px", height: "700px" },
+          type: "tablet",
+        },
+      },
+    },
     msw: {
       handlers: [
         http.get("/api/vault/summary", () =>
@@ -76,7 +86,9 @@ export const Error: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(await canvas.findByText("503 Service Unavailable")).toBeVisible();
+    const alert = await canvas.findByRole("alert");
+    await expect(alert).toHaveTextContent("503 Service Unavailable");
+    await expect(Number.parseFloat(getComputedStyle(alert).paddingLeft)).toBeGreaterThanOrEqual(60);
     await expect(canvas.getByText("Local API unavailable")).toBeVisible();
   },
 };
