@@ -18,6 +18,10 @@ import {
   type ReadableMarkdownRange,
 } from "./markdownPresentation.js";
 import { applyMarkdownDocumentChanges } from "./markdownSource.js";
+import type {
+  CompleteNoteWikilink,
+  WikilinkResolution,
+} from "./wikilinks.js";
 
 export type MarkdownEditorMode = "source" | "rendered";
 export type MarkdownEditorStatus =
@@ -41,6 +45,14 @@ export interface MarkdownEditorProps {
   onRetry?: () => void;
   onReload?: () => void;
   sourceLabel?: string;
+  resolveWikilink?: (wikilink: CompleteNoteWikilink) => WikilinkResolution;
+  onOpenWikilink?: (path: string) => void;
+  /** Changes when parent-owned note inventory resolution may have changed. */
+  wikilinkResolutionKey?: string;
+}
+
+interface CurrentRef<T> {
+  current: T;
 }
 
 type MarkerKind = "unordered" | "ordered" | "task" | "rule";
@@ -95,6 +107,58 @@ class ReadableMarkerWidget extends WidgetType {
   }
 }
 
+class ReadableWikilinkWidget extends WidgetType {
+  constructor(
+    private readonly resolution: WikilinkResolution,
+    private readonly onOpenRef: CurrentRef<((path: string) => void) | undefined>,
+  ) {
+    super();
+  }
+
+  eq(other: ReadableWikilinkWidget): boolean {
+    const left = this.resolution;
+    const right = other.resolution;
+    return (
+      left.status === right.status
+      && left.displayText === right.displayText
+      && left.fragment?.kind === right.fragment?.kind
+      && left.fragment?.value === right.fragment?.value
+      && (left.status !== "resolved" || (right.status === "resolved" && left.path === right.path))
+    );
+  }
+
+  toDOM(): HTMLElement {
+    if (this.resolution.status !== "resolved") {
+      const unavailable = document.createElement("span");
+      unavailable.className = `cm-readable-wikilink is-${this.resolution.status}`;
+      unavailable.textContent = this.resolution.displayText;
+      unavailable.setAttribute("aria-disabled", "true");
+      unavailable.setAttribute(
+        "aria-label",
+        `${this.resolution.displayText}, ${this.resolution.status === "missing" ? "note not found" : "multiple matching notes"}`,
+      );
+      return unavailable;
+    }
+
+    const link = document.createElement("a");
+    link.className = "cm-readable-wikilink is-resolved";
+    link.href = "#";
+    link.textContent = this.resolution.displayText;
+    link.setAttribute("aria-label", `Open note ${this.resolution.displayText}`);
+    const targetPath = this.resolution.path;
+    link.addEventListener("click", (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      this.onOpenRef.current?.(targetPath);
+    });
+    return link;
+  }
+
+  ignoreEvent(): boolean {
+    return true;
+  }
+}
+
 function rangeTouchesVisibleLine(
   view: EditorView,
   range: Pick<ReadableMarkdownRange, "from" | "to">,
@@ -109,7 +173,11 @@ function rangeTouchesVisibleLine(
   });
 }
 
-function readableDecorations(view: EditorView): DecorationSet {
+function readableDecorations(
+  view: EditorView,
+  resolveRef: CurrentRef<(wikilink: CompleteNoteWikilink) => WikilinkResolution>,
+  onOpenRef: CurrentRef<((path: string) => void) | undefined>,
+): DecorationSet {
   const decorations = [];
 
   for (const visible of view.visibleRanges) {
@@ -184,6 +252,13 @@ function readableDecorations(view: EditorView): DecorationSet {
             }).range(range.from, range.to),
           );
           break;
+        case "wikilink":
+          decorations.push(
+            Decoration.replace({
+              widget: new ReadableWikilinkWidget(resolveRef.current(range.wikilink), onOpenRef),
+            }).range(range.from, range.to),
+          );
+          break;
       }
     }
   }
@@ -213,42 +288,52 @@ export function observeRenderedDecorationRefresh(observer: () => void): Extensio
   return renderedDecorationRefreshObservers.of(observer);
 }
 
-const readablePresentation = ViewPlugin.fromClass(
-  class {
-    decorations: DecorationSet;
+function readablePresentation(
+  resolveRef: CurrentRef<(wikilink: CompleteNoteWikilink) => WikilinkResolution>,
+  onOpenRef: CurrentRef<((path: string) => void) | undefined>,
+): Extension {
+  return ViewPlugin.fromClass(
+    class {
+      decorations: DecorationSet;
 
-    constructor(view: EditorView) {
-      this.decorations = readableDecorations(view);
-    }
+      constructor(view: EditorView) {
+        this.decorations = readableDecorations(view, resolveRef, onOpenRef);
+      }
 
-    update(update: ViewUpdate) {
-      const startTree = syntaxTree(update.startState);
-      const currentTree = syntaxTree(update.state);
-      if (shouldRefreshRenderedDecorations({
-        docChanged: update.docChanged,
-        selectionSet: update.selectionSet,
-        viewportChanged: update.viewportChanged,
-        startTree,
-        currentTree,
-      })) {
-        this.decorations = readableDecorations(update.view);
-        if (
-          !update.docChanged &&
-          !update.selectionSet &&
-          !update.viewportChanged &&
-          startTree !== currentTree
-        ) {
-          for (const observer of update.state.facet(renderedDecorationRefreshObservers)) {
-            observer();
+      update(update: ViewUpdate) {
+        const startTree = syntaxTree(update.startState);
+        const currentTree = syntaxTree(update.state);
+        if (shouldRefreshRenderedDecorations({
+          docChanged: update.docChanged,
+          selectionSet: update.selectionSet,
+          viewportChanged: update.viewportChanged,
+          startTree,
+          currentTree,
+        })) {
+          this.decorations = readableDecorations(update.view, resolveRef, onOpenRef);
+          if (
+            !update.docChanged &&
+            !update.selectionSet &&
+            !update.viewportChanged &&
+            startTree !== currentTree
+          ) {
+            for (const observer of update.state.facet(renderedDecorationRefreshObservers)) {
+              observer();
+            }
           }
         }
       }
-    }
-  },
-  { decorations: (plugin) => plugin.decorations },
-);
+    },
+    { decorations: (plugin) => plugin.decorations },
+  );
+}
 
-function modeExtensions(mode: MarkdownEditorMode, sourceLabel: string) {
+function modeExtensions(
+  mode: MarkdownEditorMode,
+  sourceLabel: string,
+  resolveRef: CurrentRef<(wikilink: CompleteNoteWikilink) => WikilinkResolution>,
+  onOpenRef: CurrentRef<((path: string) => void) | undefined>,
+) {
   return [
     EditorView.contentAttributes.of({
       "aria-label": `${mode === "source" ? "Source" : "Rendered"} ${sourceLabel}`,
@@ -256,7 +341,7 @@ function modeExtensions(mode: MarkdownEditorMode, sourceLabel: string) {
     EditorView.editorAttributes.of({
       class: mode === "source" ? "cm-markdown-source" : "cm-markdown-rendered",
     }),
-    ...(mode === "rendered" ? [readablePresentation] : []),
+    ...(mode === "rendered" ? [readablePresentation(resolveRef, onOpenRef)] : []),
   ];
 }
 
@@ -271,6 +356,13 @@ export function MarkdownEditor({
   onRetry,
   onReload,
   sourceLabel = "Markdown source",
+  resolveWikilink = (wikilink) => ({
+    status: "missing",
+    displayText: wikilink.displayText,
+    fragment: wikilink.fragment,
+  }),
+  onOpenWikilink,
+  wikilinkResolutionKey = "",
 }: MarkdownEditorProps) {
   const [mode, setMode] = useState<MarkdownEditorMode>("rendered");
   const hostRef = useRef<HTMLDivElement | null>(null);
@@ -283,6 +375,10 @@ export function MarkdownEditor({
   const modeRestoreRef = useRef<{ focus: boolean; scrollTop: number } | null>(null);
   const modeRef = useRef(mode);
   const sourceLabelRef = useRef(sourceLabel);
+  const resolveWikilinkRef = useRef(resolveWikilink);
+  const onOpenWikilinkRef = useRef(onOpenWikilink);
+  resolveWikilinkRef.current = resolveWikilink;
+  onOpenWikilinkRef.current = onOpenWikilink;
   const isSaving = status === "saving";
   const showToolbar = Boolean(onFlush || onRetry || onReload);
   const visibleMessage = message || (canFlush && status === "idle" ? "Unsaved changes." : "");
@@ -294,7 +390,12 @@ export function MarkdownEditor({
         basicSetup,
         markdown(),
         EditorView.lineWrapping,
-        modeCompartment.current.of(modeExtensions(modeRef.current, sourceLabelRef.current)),
+        modeCompartment.current.of(modeExtensions(
+          modeRef.current,
+          sourceLabelRef.current,
+          resolveWikilinkRef,
+          onOpenWikilinkRef,
+        )),
         keymap.of([
           {
             key: "Mod-s",
@@ -382,7 +483,12 @@ export function MarkdownEditor({
     modeRef.current = mode;
     sourceLabelRef.current = sourceLabel;
     view.dispatch({
-      effects: modeCompartment.current.reconfigure(modeExtensions(mode, sourceLabel)),
+      effects: modeCompartment.current.reconfigure(modeExtensions(
+        mode,
+        sourceLabel,
+        resolveWikilinkRef,
+        onOpenWikilinkRef,
+      )),
     });
     const restore = modeRestoreRef.current;
     if (restore) {
@@ -394,7 +500,7 @@ export function MarkdownEditor({
       }, 0);
       modeRestoreRef.current = null;
     }
-  }, [mode, sourceLabel]);
+  }, [mode, sourceLabel, wikilinkResolutionKey]);
 
   function selectMode(nextMode: MarkdownEditorMode) {
     const view = viewRef.current;

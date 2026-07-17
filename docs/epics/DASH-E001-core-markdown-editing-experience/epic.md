@@ -37,7 +37,7 @@ Users can complete the foundational Markdown editing loop in Dashboard while pre
 
 ## Current Scope
 
-This Epic covers selecting an active directory from Settings, navigating Markdown files as a tree, adjusting the left navigation and right context sidebars, switching between Source and source-preserving Rendered presentation over one exact Markdown document, editing note content, protecting dirty drafts, renaming the selected note, conflict-safely autosaving through the versioned local API when write mode is enabled, storing Dashboard state under the active root, and maintaining the disposable local index that supports current note state.
+This Epic covers selecting an active directory from Settings, navigating Markdown files through the tree, search, and deterministic complete-note wikilinks, adjusting the left navigation and right context sidebars, switching between Source and source-preserving Rendered presentation over one exact Markdown document, editing note content, protecting dirty drafts, renaming the selected note, conflict-safely autosaving through the versioned local API when write mode is enabled, storing Dashboard state under the active root, and maintaining the disposable local index that supports current note state.
 
 Typed metadata display and editing belong to `DASH-E002`. Search, relations, and discovery belong to `DASH-E003`. Core Plugin and LLM-assisted workflows belong to `DASH-E004`.
 
@@ -45,7 +45,7 @@ Typed metadata display and editing belong to `DASH-E002`. Search, relations, and
 
 - File creation, move, delete, folder rename, bulk rename, and broader file-management workflows beyond selected-note filename rename.
 - Typed metadata display and editing, note-type definitions, schema validation, and other structured metadata behavior belong to `DASH-E002`.
-- Indexed search, links, backlinks, typed relations, filters, facets, semantic retrieval, and other discovery behavior belong to `DASH-E003`.
+- Broader indexed discovery, backlinks, typed relations, filters, facets, semantic retrieval, wikilink authoring/autocomplete, embeds, and heading/block scrolling belong to `DASH-E003`; DASH-004 retains only deterministic navigation for existing complete note wikilinks.
 - Core Plugins, provider onboarding, LLM assistance, agent context, and AI write authority belong to `DASH-E004`.
 - Task-specific workflows such as task parsing, completion toggles, boards, or calendars.
 - Richer dashboards, timelines, and workflow-specific views.
@@ -65,8 +65,8 @@ Candidate Stories are planning signals only. They are not accepted Epic/Story tr
 |---|---|---|---|---|
 | DASH-001 | implemented | Choose Markdown Directory in UI | 2026-07-15 | Revised so active-directory visibility and directory changing live in Settings. |
 | DASH-002 | verified | Browse Markdown Files as Directory Tree | 2026-07-15 |  |
-| DASH-004 | implemented | Edit In Source And Rendered Markdown | 2026-07-16 | Persistent parser-backed Source/Rendered editor, effective Coordinator Source rhythm, and background-parser lifecycle refresh are implemented. |
-| DASH-005 | implemented | Edit With Conflict-Safe Autosave | 2026-07-16 | Versioned authority, guarded single-flight autosave, keyboard flush, semantic Retry/Reload recovery, and transition coordination are implemented. |
+| DASH-004 | implemented | Edit In Source And Rendered Markdown | 2026-07-16 | Persistent parser-backed Source/Rendered editor, background-parser refresh, and source-preserving deterministic complete-note wikilinks are implemented. |
+| DASH-005 | implemented | Edit With Conflict-Safe Autosave | 2026-07-16 | Versioned authority, guarded single-flight autosave, keyboard flush, semantic Retry/Reload recovery, and tree/search/wikilink transition coordination are implemented. |
 | DASH-006 | implemented | Rename Note From Title | 2026-07-16 | Rename is a primary action and Cancel is a secondary action under the accepted button grammar. |
 | DASH-007 | implemented | Store Dashboard App State Under Root |  |  |
 | DASH-008 | implemented | Keep Dashboard Index Current | 2026-06-30 |  |
@@ -390,7 +390,7 @@ The system SHALL keep the exact loaded and edited Markdown document canonical in
 
 ##### Requirement R3: Source-Preserving Rendered Presentation
 
-The system SHALL visually interpret the supported Markdown syntax tree away from the caret while keeping the exact source directly editable.
+The system SHALL visually interpret supported Markdown syntax-tree constructs and the deliberately supported complete-note wikilink extension away from the caret while keeping the exact source directly editable.
 
 ###### Scenario R3-S1: Supported Markdown Renders Readably In Place
 
@@ -412,9 +412,9 @@ The system SHALL visually interpret the supported Markdown syntax tree away from
 - THEN Rendered presents a readable bullet, number, or task marker
 - AND activating that line restores its exact source marker, including the original list delimiter and `[ ]` or `[x]` text.
 
-###### Scenario R3-S4: Unsupported Syntax Remains Literal
+###### Scenario R3-S4: Remaining Unsupported Syntax Remains Literal
 
-- WHEN a note contains wiki links, embeds, callouts, Dataview or plugin blocks, HTML, diagrams, or unknown syntax
+- WHEN a note contains embeds, callouts, Dataview or plugin blocks, HTML, diagrams, unknown syntax, an incomplete wikilink, or a same-note heading/block wikilink
 - THEN Rendered leaves that unsupported syntax literal and editable
 - AND partial parser matches do not hide or reinterpret it as supported Markdown
 - AND an incomplete wiki-link or embed opener remains literal through the end of its line.
@@ -424,6 +424,16 @@ The system SHALL visually interpret the supported Markdown syntax tree away from
 - WHEN CodeMirror's background Markdown parser advances its syntax tree without a document, selection, or viewport change
 - THEN Rendered recomputes the affected visible-range decorations from the newer tree
 - AND exact source, history, selection, focus, and scroll remain unchanged.
+
+###### Scenario R3-S6: Complete Note Wikilinks Open Deterministic Targets
+
+- WHEN Rendered shows a complete non-embed `[[Target]]` or `[[Target|Alias]]` away from the active line
+- THEN it presents the target or alias as an accessible keyboard- and pointer-activatable note action while the exact token remains canonical and returns when its line is active
+- AND activation opens an exact normalized qualified vault-relative target path containing `/`, accepting an optional `.md`, or a unique unqualified filename-stem match from the loaded note inventory
+- AND an unqualified target stays ambiguous when duplicate stems exist even if one duplicate is at the vault root
+- AND a cross-note heading or block fragment opens only the target note without scrolling within it
+- AND missing or ambiguous targets remain unavailable and never navigate by guess
+- AND activation does not itself mutate source, history, dirty state, or autosave state.
 
 ##### Requirement R4: Mode Continuity, Performance, And Accessibility
 
@@ -466,16 +476,17 @@ The system SHALL reconfigure presentation without recreating the active editor a
 
 | Path | Role | Recheck Trigger |
 |---|---|---|
-| `apps/web/src/App.tsx` | Primary parent boundary | Owns selected-note identity, exact draft, autosave/conflict state, title/YAML/Pi context, and parent-injected flush/retry/reload commands. |
-| `apps/web/src/MarkdownEditor.tsx` | Primary editor surface | Owns one persistent CodeMirror view, Source/Rendered compartment reconfiguration, visible-range decorations, active-line reveal, parser-progress refresh, toolbar semantics, and keyboard dispatch. |
+| `apps/web/src/App.tsx` | Primary parent boundary | Owns selected-note identity, exact draft, autosave/conflict state, title/YAML/Pi context, parent-injected flush/retry/reload commands, note-inventory wikilink resolution, and guarded opening of resolved paths. |
+| `apps/web/src/MarkdownEditor.tsx` | Primary editor surface | Owns one persistent CodeMirror view, Source/Rendered compartment reconfiguration, visible-range decorations, active-line reveal, parser-progress refresh, accessible wikilink widgets, toolbar semantics, and keyboard dispatch without transport authority. |
+| `apps/web/src/wikilinks.ts` | Primary pure helper | Parses bounded complete-note tokens and resolves only exact qualified paths or unique case-sensitive filename stems from parent-loaded inventory. |
 | `apps/web/src/markdownSource.ts` | Primary source-fidelity helper | Applies normalized CodeMirror changes to exact source strings while retaining untouched LF, CRLF, CR, and mixed separators. |
-| `apps/web/src/markdownPresentation.ts` | Primary presentation helper | Projects supported Markdown ranges from CodeMirror's syntax tree while guarding frontmatter and unsupported Obsidian/plugin syntax. |
+| `apps/web/src/markdownPresentation.ts` | Primary presentation helper | Projects supported Markdown and complete-note wikilink ranges from bounded visible lines while using the syntax tree and defensive intervals to guard frontmatter, code, HTML, and unsupported Obsidian/plugin syntax. |
 | `apps/web/src/styles.css` | Supporting | Provides the integrated toolbar and Coordinator-derived editor typography, markers, focus, long-document, responsive treatment, and button grammar. |
 | `apps/web/src/markdownSource.test.ts` | Verification support | Covers small edits and inserted lines across CRLF, CR, LF, and mixed source separators. |
-| `apps/web/src/markdownPresentation.test.ts` | Verification support | Covers syntax-tree ranges, Setext reveal, exact text/empty list-task markers, active selections, leading frontmatter, and literal line-start/inline HTML plus unsupported syntax. |
-| `apps/web/src/MarkdownEditor.stories.tsx` | Verification support | Exercises Source/Rendered, flush dispatch, recovery buttons, read-only, Setext headings, nested emphasis/strong, lists/tasks, literal inline HTML, and long-document behavior in Chromium with accessibility checks. |
+| `apps/web/src/wikilinks.test.ts` and `apps/web/src/markdownPresentation.test.ts` | Verification support | Cover bounded token parsing, exact/unique/ambiguous/missing resolution, syntax-tree ranges, complete-token projection, active reveal, literal exclusions, and non-overlap. |
+| `apps/web/src/MarkdownEditor.stories.tsx` | Verification support | Exercises Source/Rendered, flush dispatch, recovery buttons, read-only, Setext headings, nested emphasis/strong, lists/tasks, literal inline HTML, long documents, and resolved/unavailable wikilink pointer/keyboard/focus behavior in Chromium with accessibility checks. |
 | `apps/web/src/App.stories.tsx` and `apps/web/src/storyFixtures.ts` | Verification support | Exercise the integrated production workbench, including conflict/reload and responsive states, against deterministic API fixtures. |
-| `tests/e2e/dashboard-fixture.spec.ts` | Verification support | Proves Rendered default, Source exactness, CRLF autosave fidelity, one editor DOM, focus/selection/scroll/undo continuity, Setext/nested/list/HTML presentation, exact metrics, and responsive accessibility. |
+| `tests/e2e/dashboard-fixture.spec.ts` | Verification support | Proves Rendered default, Source exactness, CRLF autosave fidelity, one editor DOM, focus/selection/scroll/undo continuity, Setext/nested/list/HTML presentation, resolved/unavailable wikilinks, guarded clean/dirty navigation, exact metrics, and responsive accessibility. |
 
 #### Verified By
 
@@ -485,6 +496,7 @@ The system SHALL reconfigure presentation without recreating the active editor a
 | R2-S1, R2-S2 | Source/Rendered Storybook, `markdownSource.test.ts`, exact-source E2E, and `a small autosaved edit preserves CRLF line endings` | Editable YAML, wiki/embed/task/Dataview source remains exact across mode round trips; untouched CRLF, CR, LF, and mixed separators survive edits, and a CRLF file remains CRLF after autosave. | Passing |
 | R3-S1 through R3-S4 | `markdownPresentation.test.ts`, `RenderedListsAndTasks`, and browser presentation evidence | Parser-backed ATX/Setext presentation, nested emphasis/strong computed styling, exact text and empty task markers, two-line active Setext reveal, and literal frontmatter/inline HTML/unsupported syntax including incomplete wiki/embed openers. | Passing |
 | R3-S5 | `markdownEditorLifecycle.test.ts` - `refreshes decorations when background parsing advances without another editor update`; `BackgroundParserProgress` Storybook | The production ViewPlugin observes real background parser advancement and refreshes visible decorations without document, selection, or viewport input. | Passing |
+| R3-S6 | `wikilinks.test.ts`, `markdownPresentation.test.ts`, `WikilinkNavigation` Storybook, and clean/dirty/in-flight wikilink E2E | Exact and unique targets resolve without guessing; alias, focus, pointer, Enter, missing/ambiguous state, active-line source reveal, responsive geometry, and guarded transitions preserve the canonical draft. | Passing |
 | R4-S1 | `keeps the same focused editor, draft, selection, scroll, and undo history across modes` | The same CodeMirror DOM retains focus, selection, scroll, draft, and undo history across compartment reconfiguration. | Passing via `pnpm test:e2e` |
 | R4-S2 | `LongSource` Storybook story, the large fenced-code visible-range helper test, and responsive browser suite | Long source remains usable in the centered 800px column; projection clips syntax-tree nodes to visible line bounds without horizontal page overflow. | Passing |
 | R4-S3, R4-S4 | Source/Rendered Storybook, mode-continuity E2E, and the visual-foundation skip-link/heading tracer | Named pressed-state controls, mode-specific editor labels, keyboard focus, semantic page/editor landmarks, skip navigation, and local-only mode switching remain accessible. | Passing |
@@ -499,7 +511,7 @@ The system SHALL reconfigure presentation without recreating the active editor a
 
 - This Story does not add a third preview, WYSIWYG conversion, click-to-toggle tasks, or full Obsidian semantic rendering.
 - Rendered will be Dashboard's default writing surface; Source remains polished and first-class. Both are presentation modes over one canonical document.
-- The active Change selects CodeMirror's Markdown syntax tree for supported constructs plus bounded task/unsupported-syntax guards, not a growing general regex renderer.
+- The active Change selects CodeMirror's Markdown syntax tree for supported constructs plus bounded lexical helpers for task markers, complete-note wikilink tokens, and unsupported-syntax guards, not a growing general regex renderer.
 - `DASH-005` owns autosave, keyboard flush, conflict/retry/reload recovery, and write authority; this Story owns presentation and editor-state continuity.
 
 ### Story DASH-005: Edit With Conflict-Safe Autosave
@@ -594,9 +606,9 @@ The system SHALL block unsafe writes, preserve unsaved drafts on failures, and a
 - AND if a confirmed source reload fails, later draft edits retain the durable reload recovery instead of replacing it with an unsafe save retry
 - AND retrying that reload requires a fresh discard confirmation for the latest draft before canonical source can replace it.
 
-###### Scenario R3-S3: File Selection Flushes Or Protects The Draft
+###### Scenario R3-S3: Note Selection Flushes Or Protects The Draft
 
-- WHEN the user selects another file while the current source has dirty autosave work
+- WHEN the user selects another note from the file tree, search results, or a Rendered wikilink while the current source has dirty autosave work
 - THEN Dashboard flushes and waits when the draft is writable and valid, then proceeds after success
 - AND conflict, failure, read-only, unavailable, or invalid state retains the existing confirmed-discard guard
 - AND cancel preserves the original source and draft.
@@ -665,7 +677,7 @@ The system SHALL keep editing and saving local to the selected Markdown director
 | Path | Role | Recheck Trigger |
 |---|---|---|
 | `apps/web/src/autosaveCoordinator.ts` | Primary lifecycle policy | Owns the approximately 750ms timer, captured opened-root/source/path/version/generations, per-source single-flight/queued writes, eligibility, failure/conflict pause, Retry, transition preparation, and source-response isolation. |
-| `apps/web/src/App.tsx` | Primary parent boundary | Owns selected-note draft/baseline/version projection, opened-root-bound HTTP adapter, source-transition coordination, confirmed discard, rename/path retention, and editor-injected flush/retry/reload commands. |
+| `apps/web/src/App.tsx` | Primary parent boundary | Owns selected-note draft/baseline/version projection, opened-root-bound HTTP adapter, shared tree/search/wikilink source-transition coordination, confirmed discard, rename/path retention, and editor-injected flush/retry/reload commands. |
 | `apps/web/src/MarkdownEditor.tsx` | Primary editor surface | Presents Source/Rendered controls, restrained autosave state, contextual Retry/Reload, and shared `Mod-s` flush dispatch without transport authority or a normal Save button. |
 | `apps/web/src/styles.css` | Supporting | Provides Coordinator-derived segmented, primary/secondary, status, touch-target, typography, gutter, and responsive editor treatment. |
 | `package.json` | Supporting | Provides `test:e2e:write` for isolated write-mode browser tests. |
@@ -673,7 +685,7 @@ The system SHALL keep editing and saving local to the selected Markdown director
 | `apps/web/src/autosaveCoordinator.test.ts`, `MarkdownEditor.stories.tsx`, `App.stories.tsx`, and `storyFixtures.ts` | Verification support | Exercise debounce/flush/single-flight/generation/recovery/source-isolation policy plus Source/Rendered, read-only, conflict/reload, failed-save Retry, and responsive production states without a real vault. |
 | `apps/server/src/http.ts` | Primary HTTP boundary | Requires `expectedVersion` plus `expectedVaultRoot` for writes and opened-root authority for renames, guards browser source reads/reloads, captures immutable request root authority, maps stale writes/root changes to stable content-free 409 conflicts, and skips unintended index refresh. |
 | `packages/vault-core/src/index.ts` | Primary filesystem boundary | Derives exact-content versions and performs serialized compare-and-save through same-directory atomic replacement while preserving existing safety checks and file mode. |
-| `tests/e2e/dashboard-fixture.spec.ts` | Verification support | Covers autosave persistence, keyboard flush, delayed in-flight edits, external-edit and cross-root stale-tab conflict retention, Retry/no-loop behavior, canceled/accepted reload, read-only blocking, source transitions, writable search selection, dirty rename, and exact persistence. |
+| `tests/e2e/dashboard-fixture.spec.ts` | Verification support | Covers autosave persistence, keyboard flush, delayed in-flight edits, external-edit and cross-root stale-tab conflict retention, Retry/no-loop behavior, canceled/accepted reload, read-only blocking, tree/search/wikilink source transitions including clean, dirty, and in-flight cases, writable search selection, dirty rename, and exact persistence. |
 | `README.md` | Supporting | Documents Source/Rendered editing, versioned autosave, conflict/Retry recovery, draft protection, and write-mode test workflows. |
 
 #### Verified By
@@ -683,7 +695,7 @@ The system SHALL keep editing and saving local to the selected Markdown director
 | R1-S1 through R1-S3 | Source/Rendered Storybook and persistent-view E2E | Source/Rendered share one exact draft and history; mode switching alone does not flush. | Passing |
 | R2-S1 through R2-S5 | `autosaveCoordinator.test.ts`, vault-core exact-write tests, editor Storybook, and isolated write E2E | Approximately 750ms debounce, keyboard flush, one in-flight request, queued newer generation, exact submitted content/version pairing, baseline/version advancement, no normal Save button, restrained status, and button accessibility. | Passing |
 | R3-S1, R3-S2, R3-S8 | Coordinator eligibility/failure tests, ReadOnly Storybook, and read-only/failure E2E | Ineligible sources issue no autosave; save or reload failures retain the latest draft and durable valid recovery without an uncontrolled loop. | Passing |
-| R3-S3, R3-S4, R3-S9 | Coordinator transition/source-isolation tests, reordered/failed/retried note-read E2E, in-flight navigation E2E, and existing read-only guards | Selection, refresh, and directory transitions flush/wait when safe, retain discard guards when blocked, abort/ignore obsolete reads, fail closed on a newly selected read failure while permitting same-note retry, and reject cross-source late responses. | Passing |
+| R3-S3, R3-S4, R3-S9 | Coordinator transition/source-isolation tests, reordered/failed/retried note-read E2E, file-tree/search transition evidence, and clean/dirty/in-flight wikilink E2E | Tree, search, and Rendered wikilink selection plus refresh/directory transitions flush or wait when safe, retain discard guards when blocked, abort/ignore obsolete reads, fail closed on a newly selected read failure while permitting same-note retry, and reject cross-source late responses. | Passing |
 | R3-S5, R3-S6 | Existing backend tests plus autosave-triggered conflict/reload E2E | A stale write returns 409 without overwrite/index refresh, stops autosave, retains the draft, and confirmed Reload adopts canonical content/version. | Passing |
 | R3-S10, R4-S1 | `apps/server/src/http.test.ts` - `DASH-005 R3-S10 binds stale-client reads, writes, and renames to the opened vault root`; `rejects a stale-tab autosave after another tab switches the active vault root @write` | Source reads, autosaves, and renames remain bound to their opened root; identical path/content in another active root produces a content-free conflict and retains the draft without mutating either file. | Passing via `pnpm test` and `pnpm test:e2e:write` |
 | R3-S7 | `dirty rename flushes first and retains the draft when that save conflicts @write` and successful flush-before-rename E2E | Rename waits for autosave, retains coherent identity/version/path, and external edits still conflict without a rename. | Passing |

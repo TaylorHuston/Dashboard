@@ -74,7 +74,7 @@ async function openAreasNote(page: Page, fileName: string) {
 
   const notesTree = page.getByRole("navigation", { name: "Markdown notes" });
   const areasToggle = notesTree.getByRole("button", { name: /Areas/ });
-  const fileButton = notesTree.getByRole("button", { name: new RegExp(fileName) });
+  const fileButton = notesTree.locator("#note-tree-Areas").getByRole("button", { name: new RegExp(fileName) });
 
   if (!(await fileButton.isVisible())) {
     await areasToggle.click();
@@ -602,7 +602,8 @@ test.describe("Dashboard fixture vault", () => {
     drawer = page.getByRole("dialog", { name: "Supporting panels" });
     const areas = drawer.getByRole("button", { name: /Areas/ });
     if ((await areas.getAttribute("aria-expanded")) !== "true") await areas.click();
-    await drawer.getByRole("button", { name: /Alpha\.md/ }).click();
+    const areasAlpha = drawer.locator("#note-tree-Areas").getByRole("button", { name: /Alpha\.md/ });
+    await areasAlpha.click();
     const discardDialog = page.getByRole("dialog", { name: "Unsaved Changes" });
     await expect(discardDialog).toBeVisible();
     const keepEditing = discardDialog.getByRole("button", { name: "Keep Editing" });
@@ -616,9 +617,9 @@ test.describe("Dashboard fixture vault", () => {
     await discardChanges.press("Escape");
     await expect(discardDialog).toBeHidden();
     await expect(drawer).toBeVisible();
-    await expect(drawer.getByRole("button", { name: /Alpha\.md/ })).toBeFocused();
+    await expect(areasAlpha).toBeFocused();
 
-    await drawer.getByRole("button", { name: /Alpha\.md/ }).click();
+    await areasAlpha.click();
     await discardDialog.getByRole("button", { name: "Discard Changes" }).click();
     await expect(drawer).toBeHidden();
     await expect(page.getByLabel("Note title")).toBeFocused();
@@ -1176,7 +1177,7 @@ test.describe("Dashboard fixture vault", () => {
     await expect(areasToggle.locator(".lucide-folder")).toBeVisible();
     await areasToggle.click();
     await expect(areasToggle.locator(".lucide-folder-open")).toBeVisible();
-    await expect(notesTree.getByRole("button", { name: /Alpha\.md/ })).toBeVisible();
+    await expect(notesTree.locator("#note-tree-Areas").getByRole("button", { name: /Alpha\.md/ })).toBeVisible();
     await expect(notesTree.getByRole("button", { name: /beta\.md/ })).toBeVisible();
 
     const deepToggle = notesTree.getByRole("button", { name: /Deep/ });
@@ -1284,8 +1285,59 @@ test.describe("Dashboard fixture vault", () => {
     await expect(modeToggle.getByRole("button", { name: "Rendered" })).toHaveAttribute("aria-pressed", "true");
     await expect(modeToggle.getByRole("button", { name: "Source" })).toHaveAttribute("aria-pressed", "false");
     await expect(page.locator(".cm-editor.cm-markdown-rendered")).toHaveCount(1);
-    await expect(page.getByLabel("Rendered Markdown source")).toContainText("[[Today]]");
+    await expect(page.getByRole("link", { name: "Open note Today" })).toBeVisible();
     await expect(page.getByLabel("Rendered Markdown source")).toContainText("![[Example.png]]");
+  });
+
+  test("opens a resolved Rendered wikilink by pointer and keyboard without guessing", async ({ page }) => {
+    await page.goto("/");
+    const notesTree = page.getByRole("navigation", { name: "Markdown notes" });
+    const dashboard = notesTree.getByRole("button", { name: /Dashboard\.md/ });
+    await dashboard.click();
+
+    const link = page.getByRole("link", { name: "Open note Today" });
+    await expect(link).toHaveAttribute("href", "#");
+    await link.click();
+    await expect(page.getByLabel("Note title")).toHaveValue("Today");
+
+    await dashboard.click();
+    const keyboardLink = page.getByRole("link", { name: "Open note Today" });
+    await keyboardLink.focus();
+    await page.keyboard.press("Shift+Tab");
+    await page.keyboard.press("Tab");
+    await expect(keyboardLink).toBeFocused();
+    await expect(keyboardLink).toHaveCSS("outline-style", "solid");
+    await keyboardLink.press("Enter");
+    await expect(page.getByLabel("Note title")).toHaveValue("Today");
+
+    await dashboard.click();
+    for (const viewport of [
+      { width: 900, height: 800 },
+      { width: 390, height: 844 },
+    ]) {
+      await page.setViewportSize(viewport);
+      await expect(page.getByRole("link", { name: "Open note Today" })).toBeVisible();
+      expect((await page.locator(".document").boundingBox())?.width).toBeLessThanOrEqual(800);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    }
+    await page.setViewportSize({ width: 1280, height: 720 });
+    let unexpectedReadRequests = 0;
+    await page.route("**/api/notes/read**", async (route) => {
+      unexpectedReadRequests += 1;
+      await route.continue();
+    });
+    await replaceEditorSource(page, "caret\n\n[[Missing target]] [[Alpha]] ![[Embed.png]] [[#Same note]]");
+    await page.locator(".cm-line").first().click();
+    await expect(page.getByLabel("Missing target, note not found")).toHaveAttribute("aria-disabled", "true");
+    await expect(page.getByLabel("Alpha, multiple matching notes")).toHaveAttribute("aria-disabled", "true");
+    await expect(page.getByRole("link", { name: /Missing target/ })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: /Alpha/ })).toHaveCount(0);
+    await page.getByLabel("Alpha, multiple matching notes").click();
+    await expect(page.getByLabel("Note title")).toHaveValue("Dashboard");
+    expect(unexpectedReadRequests).toBe(0);
+    await expect(page.getByLabel("Rendered Markdown source")).toContainText("![[Embed.png]] [[#Same note]]");
+    await page.getByRole("button", { name: "Source" }).click();
+    await expect(page.getByLabel("Source Markdown source")).toContainText("[[Missing target]]");
   });
 
   test("keeps the same focused editor, draft, selection, scroll, and undo history across modes", async ({ page }) => {
@@ -1381,7 +1433,8 @@ test.describe("Dashboard fixture vault", () => {
     await expect(page.locator(".cm-readable-ordered-marker")).toHaveCount(1);
     await expect(page.locator(".cm-readable-task-marker")).toHaveCount(3);
     await expect(page.locator(".cm-readable-rule-marker")).toHaveCount(1);
-    await expect(page.getByLabel("Rendered Markdown source")).toContainText("[[Wiki]] ![[Embed.png]]");
+    await expect(page.locator(".cm-readable-wikilink.is-missing")).toContainText("Wiki");
+    await expect(page.getByLabel("Rendered Markdown source")).toContainText("![[Embed.png]]");
     await expect(page.getByLabel("Rendered Markdown source")).toContainText("**literal inline HTML**");
     await expect(page.locator(".cm-readable-strong", { hasText: "literal inline HTML" })).toHaveCount(0);
     await expect(page.getByLabel("Rendered Markdown source")).toContainText("> [!NOTE] literal callout");
@@ -1450,7 +1503,7 @@ test.describe("Dashboard fixture vault", () => {
     await expect(page.getByLabel("Note YAML").getByText("dashboard, dash-005", { exact: true })).toBeVisible();
 
     await expect(page.getByLabel("Rendered Markdown source")).toContainText(savedLine);
-    await expect(page.getByLabel("Rendered Markdown source")).toContainText("[[Today]]");
+    await expect(page.getByRole("link", { name: "Open note Today" })).toBeVisible();
     await expect(page.getByLabel("Rendered Markdown source")).toContainText("![[Example.png]]");
     await expect(page.getByLabel("Rendered Markdown source")).toContainText("TABLE file.mtime AS Updated");
 
@@ -1681,7 +1734,7 @@ test.describe("Dashboard fixture vault", () => {
     }
   });
 
-  test("waits for an in-flight autosave before navigating @write", async ({ page }) => {
+  test("waits for an in-flight autosave before wikilink navigation @write", async ({ page }) => {
     let releaseWrite!: () => void;
     const writeGate = new Promise<void>((resolve) => {
       releaseWrite = resolve;
@@ -1694,11 +1747,13 @@ test.describe("Dashboard fixture vault", () => {
     await page.goto("/");
     const notesTree = page.getByRole("navigation", { name: "Markdown notes" });
     await notesTree.getByRole("button", { name: /Dashboard\.md/ }).click();
-    await replaceEditorSource(page, "# Delayed save draft\n");
+    await replaceEditorSource(page, "# Delayed save draft\n\n[[Today]]\n");
     await page.locator(".cm-content").press(process.platform === "darwin" ? "Meta+s" : "Control+s");
     await expect(page.getByText("Saving…")).toBeVisible();
 
-    await notesTree.getByRole("button", { name: /Today\.md/ }).click();
+    await page.locator(".cm-line").first().click();
+    const guardedLink = page.getByRole("link", { name: "Open note Today" });
+    await guardedLink.click();
     await expect(notesTree.getByRole("button", { name: /Dashboard\.md/ })).toHaveAttribute(
       "aria-current",
       "true",
@@ -2098,6 +2153,29 @@ test.describe("Dashboard fixture vault", () => {
     await page.getByRole("dialog", { name: "Unsaved Changes" }).getByRole("button", { name: "Discard Changes" }).click();
     await expect(notesTree.getByRole("button", { name: /Today\.md/ })).toHaveAttribute("aria-current", "true");
     await expect(page.locator(".cm-content")).not.toContainText("Selection guard draft");
+  });
+
+  test("protects an unsaved draft when a Rendered wikilink requests navigation", async ({ page }) => {
+    await page.goto("/");
+    const notesTree = page.getByRole("navigation", { name: "Markdown notes" });
+    const dashboardFile = notesTree.getByRole("button", { name: /Dashboard\.md/ });
+    await dashboardFile.click();
+    await replaceEditorSource(page, "# Guarded wikilink draft\n\n[[Today]]\n");
+    await page.locator(".cm-line").first().click();
+
+    const guardedLink = page.getByRole("link", { name: "Open note Today" });
+    await guardedLink.click();
+    const dialog = page.getByRole("dialog", { name: "Unsaved Changes" });
+    await expect(dialog).toContainText("open Today");
+    await dialog.getByRole("button", { name: "Keep Editing" }).click();
+    await expect(dashboardFile).toHaveAttribute("aria-current", "true");
+    await expect(page.getByLabel("Rendered Markdown source")).toContainText("Guarded wikilink draft");
+    await expect(guardedLink).toBeFocused();
+
+    await guardedLink.click();
+    await dialog.getByRole("button", { name: "Discard Changes" }).click();
+    await expect(page.getByLabel("Note title")).toHaveValue("Today");
+    await expect(page.getByLabel("Rendered Markdown source")).not.toContainText("Guarded wikilink draft");
   });
 
   test("protects unsaved edits when selecting a search result", async ({ page }) => {

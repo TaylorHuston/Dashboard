@@ -7,7 +7,7 @@ Dashboard is a local-first web workbench for Markdown directories, including Obs
 Dashboard currently implements the core Markdown editing workbench:
 
 - Choose an active Markdown directory from Settings and browse its notes in an expandable, directory-first tree.
-- Inspect top-level YAML frontmatter and edit one exact Markdown draft in CodeMirror's Rendered or Source mode without changing the underlying source.
+- Inspect top-level YAML frontmatter and edit one exact Markdown draft in CodeMirror's Rendered or Source mode without changing the underlying source; complete note wikilinks in Rendered open exact or uniquely resolved notes through the same guarded navigation lifecycle.
 - Autosave about 750ms after editing stops, or flush immediately with `Cmd+S` / `Ctrl+S`, with single-flight versioned and opened-root-bound writes, explicit Retry or conflict reload recovery, read-only enforcement, rename collision handling, and draft-safe transitions across selection, refresh, rename, and root changes.
 - Search the local SQLite catalog by title, relative path, and body text, with snippets and draft-safe result selection.
 - Keep the catalog current through startup and periodic reconciliation, API write hooks, and filesystem watcher hints for Markdown creates, edits, deletes, moves, and renames.
@@ -20,7 +20,7 @@ The current Epics explicitly defer broader file management beyond selected-note 
 ## Product Boundaries
 
 - Dashboard is a local application, not a hosted SaaS product. Configured Markdown directories should be treated as private and write-sensitive.
-- Markdown files remain the source of truth. Dashboard preserves raw Markdown, YAML frontmatter, wiki links, embeds, Dataview blocks, and Tasks syntax.
+- Markdown files remain the source of truth. Dashboard preserves raw Markdown, YAML frontmatter, wiki links, embeds, Dataview blocks, and Tasks syntax; readable wikilink actions are projections over unchanged source, not rewritten links.
 - The browser does not receive unrestricted filesystem access. Privileged path validation, reads, writes, renames, indexing, and root switching stay in the local API and shared vault package.
 - Read-only mode must fail closed for note and app-configuration writes. Read-write note autosaves compare the opened source version and root before replacing a file; title renames carry the same opened-root authority, while app-configuration changes remain explicit.
 - Pi chat receives saved-note context and indexed search results only through Dashboard-mediated operations. Prompt requests carry the browser's opened directory root, and stale-root requests are rejected before context reaches the provider. Its built-in shell, write, edit, and raw filesystem tools are disabled for this surface.

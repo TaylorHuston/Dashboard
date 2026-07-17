@@ -94,7 +94,7 @@ describe("DASH-E001/DASH-004 readable Markdown projection", () => {
 
   it("R3-S4 leaves escaped, Obsidian, plugin, HTML, and diagram syntax literal", () => {
     const source = [
-      "\\*literal* [[Wiki]] ![[Embed.png]]",
+      "\\*literal* [[#Same note]] ![[Embed.png]]",
       "> [!NOTE] callout",
       "```dataview",
       "TABLE file.mtime",
@@ -111,11 +111,47 @@ describe("DASH-E001/DASH-004 readable Markdown projection", () => {
       expect.objectContaining({ kind: "emphasis", source: "literal" }),
     ]));
 
-    for (const literal of ["[[Wiki]]", "![[Embed.png]]", "[!NOTE]", "```dataview", "```mermaid", "<section>", "**literal inline html**"]) {
+    for (const literal of ["[[#Same note]]", "![[Embed.png]]", "[!NOTE]", "```dataview", "```mermaid", "<section>", "**literal inline html**"]) {
       const from = source.indexOf(literal);
       const to = from + literal.length;
       expect(ranges.filter((range) => range.from < to && range.to > from)).toEqual([]);
     }
+  });
+
+  it("R3-S6 projects complete note wikilinks as one source-preserving range", () => {
+    const source = "See [[Today|today note]] and [[Areas/Alpha#Plan]].";
+
+    expect(readableMarkdownRanges(stateFor(source))).toEqual(expect.arrayContaining([
+      expect.objectContaining({
+        kind: "wikilink",
+        source: "[[Today|today note]]",
+        wikilink: expect.objectContaining({ target: "Today", displayText: "today note" }),
+      }),
+      expect.objectContaining({
+        kind: "wikilink",
+        source: "[[Areas/Alpha#Plan]]",
+        wikilink: expect.objectContaining({ target: "Areas/Alpha", fragment: { kind: "heading", value: "Plan" } }),
+      }),
+    ]));
+  });
+
+  it("R3-S4 keeps wikilinks literal in excluded contexts and for unsupported forms", () => {
+    const source = [
+      "---",
+      "related: '[[Today]]'",
+      "---",
+      "`[[Today]]`",
+      "[ordinary [[Today]] label](https://example.com)",
+      "> [!NOTE] [[Today]]",
+      "```dataview",
+      "LIST FROM [[Today]]",
+      "```",
+      "Text <span>[[Today]]</span> tail",
+      "![[Today]] [[#Same]] [[unfinished",
+    ].join("\n");
+
+    expect(readableMarkdownRanges(stateFor(source)).filter((range) => range.kind === "wikilink"))
+      .toEqual([]);
   });
 
   it("keeps leading YAML frontmatter literal and editable", () => {
@@ -162,10 +198,17 @@ describe("DASH-E001/DASH-004 readable Markdown projection", () => {
   it("keeps incomplete wiki and embed openers literal through the end of the line", () => {
     const source = [
       "[[Wiki](https://example.com)",
+      "[[unfinished [[Today]]",
       "![[unfinished **strong** source",
     ].join("\n");
 
     expect(readableMarkdownRanges(stateFor(source))).toEqual([]);
+  });
+
+  it("bounds pathological visible lines and keeps nested siblings literal", () => {
+    const source = `${"a".repeat(65_536)} [[Today]]\n[[outer [[Today]] [[Other]] tail]]`;
+    expect(readableMarkdownRanges(stateFor(source)).filter((range) => range.kind === "wikilink"))
+      .toEqual([]);
   });
 
   it("emits non-overlapping replacement ranges", () => {

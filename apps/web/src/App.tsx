@@ -38,6 +38,7 @@ import {
   type AutosaveSnapshot,
   type AutosaveWriteRequest,
 } from "./autosaveCoordinator.js";
+import { resolveCompleteNoteWikilink } from "./wikilinks.js";
 
 interface NoteSummary {
   path: string;
@@ -609,6 +610,10 @@ export function App() {
 
   const noteTree = useMemo(
     () => buildMarkdownNoteTree(notes.map((note) => note.path)),
+    [notes],
+  );
+  const wikilinkResolutionKey = useMemo(
+    () => notes.map((note) => note.path).join("\u0000"),
     [notes],
   );
 
@@ -1378,6 +1383,18 @@ export function App() {
     if (isIntermediateViewport) closeIntermediateOverlay({ restoreFocus: false });
   }
 
+  function requestNoteSelection(path: string, label: string) {
+    if (path === selectedPath) {
+      return;
+    }
+    requestDraftDiscard(`open ${label}`, () => {
+      setSelectedPath(path);
+      if (isMobileViewport || isIntermediateViewport) {
+        closeMobileDrawerForNoteSelection();
+      }
+    });
+  }
+
   function handleMobileTabKeyDown(event: KeyboardEvent<HTMLButtonElement>) {
     const nextTab =
       event.key === "Home"
@@ -1905,12 +1922,7 @@ export function App() {
             type="button"
             className={isSelected ? "tree-row file-row active" : "tree-row file-row"}
             style={depthStyle}
-            onClick={() =>
-              requestDraftDiscard(`open ${node.name}`, () => {
-                setSelectedPath(node.path);
-                if (isMobileViewport || isIntermediateViewport) closeMobileDrawerForNoteSelection();
-              })
-            }
+            onClick={() => requestNoteSelection(node.path, node.name)}
             aria-current={isSelected ? "true" : undefined}
           >
             <span className="tree-file-marker" aria-hidden="true">
@@ -1927,10 +1939,7 @@ export function App() {
   }
 
   function selectSearchResult(result: DashboardSearchResult) {
-    requestDraftDiscard(`open ${result.title}`, () => {
-      setSelectedPath(result.path);
-      if (isMobileViewport || isIntermediateViewport) closeMobileDrawerForNoteSelection();
-    });
+    requestNoteSelection(result.path, result.title);
   }
 
   function renderSearchResults() {
@@ -2302,6 +2311,12 @@ export function App() {
                 message={saveMessage || readonlySaveMessage}
                 onRetry={saveState === "error" ? () => void retrySaveRecovery() : undefined}
                 onReload={saveState === "conflict" ? requestSourceReload : undefined}
+                resolveWikilink={(wikilink) => resolveCompleteNoteWikilink(wikilink, notes)}
+                onOpenWikilink={(path) => {
+                  const note = notes.find((candidate) => candidate.path === path);
+                  requestNoteSelection(path, note?.title ?? path);
+                }}
+                wikilinkResolutionKey={wikilinkResolutionKey}
               />
             ) : (
               <div className="markdown-editor markdown-editor-empty" aria-label="Markdown editor">

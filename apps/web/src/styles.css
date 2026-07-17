@@ -991,6 +991,35 @@ h2 {
   text-underline-offset: 2px;
 }
 
+.markdown-editor-rendered .cm-readable-wikilink {
+  color: var(--color-action);
+  font: inherit;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 2px;
+}
+
+.markdown-editor-rendered a.cm-readable-wikilink {
+  cursor: pointer;
+}
+
+.markdown-editor-rendered a.cm-readable-wikilink:hover {
+  color: var(--color-action-hover);
+  text-decoration-thickness: 2px;
+}
+
+.markdown-editor-rendered a.cm-readable-wikilink:focus-visible {
+  border-radius: 2px;
+  outline: 2px solid var(--color-action);
+  outline-offset: 2px;
+}
+
+.markdown-editor-rendered .cm-readable-wikilink[aria-disabled="true"] {
+  color: var(--color-text-secondary);
+  cursor: not-allowed;
+  text-decoration-style: dotted;
+}
+
 .markdown-editor-rendered .cm-readable-quote {
   border-left: 2px solid var(--color-control-boundary);
   color: var(--color-text-secondary);

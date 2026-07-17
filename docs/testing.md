@@ -2,7 +2,7 @@
 
 ## Strategy
 
-Dashboard should prove filesystem safety and Markdown behavior below the UI when possible, use fake-timer unit tests for autosave coordination, then use Playwright for user-visible workflows such as directory selection, source-preserving presentation, editing, autosave, Retry/conflict recovery, renaming, read-only blocking, and write-path confirmation.
+Dashboard should prove filesystem safety and Markdown behavior below the UI when possible, use pure tests for bounded wikilink parsing and deterministic inventory resolution, use fake-timer unit tests for autosave coordination, then use Playwright for user-visible workflows such as directory selection, source-preserving presentation, accessible wikilink navigation, editing, autosave, Retry/conflict recovery, renaming, read-only blocking, and write-path confirmation.
 
 ## Commands
 
@@ -20,13 +20,13 @@ pnpm test:e2e:write
 
 | Command | Use When |
 |---|---|
-| `pnpm test` | Shared vault logic, fake-timer autosave coordination, exact line-ending changes, parser-backed Markdown presentation, root-bound Pi prompt context, or server behavior changes. |
+| `pnpm test` | Shared vault logic, bounded wikilink parsing/resolution, fake-timer autosave coordination, exact line-ending changes, parser-backed Markdown presentation, root-bound Pi prompt context, or server behavior changes. |
 | `pnpm typecheck` | TypeScript shape changes anywhere in the workspace. |
 | `pnpm build` | Release readiness or changes to app/package build behavior. |
 | `pnpm test:storybook` | Production-component stories, fixture-backed interactions, and automated accessibility checks. |
 | `pnpm build-storybook` | Static Storybook configuration and bundle integrity. |
 | `pnpm test:e2e` | Fixture-backed browser behavior that should avoid writes. |
-| `pnpm test:e2e:write` | Intentional write-path coverage for autosave timing/flush, queued generations, Retry, external-edit and cross-root stale-tab conflicts, transitions, rename, writable search-result navigation, and app-state behavior. |
+| `pnpm test:e2e:write` | Intentional write-path coverage for autosave timing/flush, queued generations, Retry, external-edit and cross-root stale-tab conflicts, transitions including wikilink navigation during an in-flight save, rename, writable search-result navigation, and app-state behavior. |
 
 ## Fixtures And Write Safety
 
@@ -49,3 +49,4 @@ For tracked SDD changes, record manual UI confirmation status in the active `doc
 - Keep two-root same-path coverage for any Pi prompt/context authority change so stale tabs cannot redirect provider context.
 - Keep raw private note bodies out of logs, review artifacts, and durable docs unless explicitly requested.
 - Verify read-only mode fails closed for new write paths.
+- Keep complete-note wikilink coverage split across pure target resolution, Storybook pointer/keyboard/unavailable states, and disposable-vault E2E for clean and dirty guarded navigation. Missing, ambiguous, embedded, same-note, malformed, external, and unsafe targets must never navigate by guess.

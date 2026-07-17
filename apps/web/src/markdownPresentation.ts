@@ -1,12 +1,18 @@
 import { syntaxTree } from "@codemirror/language";
 import type { EditorState } from "@codemirror/state";
+import {
+  MAX_WIKILINK_LINE_LENGTH,
+  parseCompleteNoteWikilinks,
+  type CompleteNoteWikilink,
+} from "./wikilinks.js";
 
 type ReadableMarkdownRangeValue =
   | { from: number; to: number; kind: "syntax" | "strong" | "emphasis" | "code" | "link"; source: string }
   | { from: number; to: number; kind: "heading"; source: string; level: number }
   | { from: number; to: number; kind: "quote-marker" | "fence-marker" | "horizontal-rule"; source: string }
   | { from: number; to: number; kind: "unordered-marker" | "ordered-marker"; source: string }
-  | { from: number; to: number; kind: "task-marker"; source: string; checked: boolean };
+  | { from: number; to: number; kind: "task-marker"; source: string; checked: boolean }
+  | { from: number; to: number; kind: "wikilink"; source: string; wikilink: CompleteNoteWikilink };
 
 export type ReadableMarkdownRange = ReadableMarkdownRangeValue & {
   activeFrom?: number;
@@ -42,8 +48,9 @@ function unsupportedIntervals(
   state: EditorState,
   bounds: SourceInterval,
   tree: ReturnType<typeof syntaxTree>,
-): readonly SourceInterval[] {
+): { all: readonly SourceInterval[]; literalContexts: readonly SourceInterval[] } {
   const intervals: SourceInterval[] = [];
+  const wikilinkIntervals: SourceInterval[] = [];
   let unsupportedFenceStart: number | null = null;
   let calloutDepth: number | null = null;
 
@@ -143,13 +150,18 @@ function unsupportedIntervals(
       intervals.push(sourceInterval(state, number));
     }
 
+    if (line.text.length > MAX_WIKILINK_LINE_LENGTH) {
+      intervals.push(sourceInterval(state, number));
+      continue;
+    }
+
     const wikiOpener = /!?\[\[/g;
     let wikiMatch: RegExpExecArray | null;
     while ((wikiMatch = wikiOpener.exec(line.text))) {
       const openerFrom = wikiMatch.index;
       const closeFrom = line.text.indexOf("]]", openerFrom + wikiMatch[0].length);
       const syntaxTo = closeFrom === -1 ? line.text.length : closeFrom + 2;
-      intervals.push({
+      wikilinkIntervals.push({
         from: line.from + openerFrom,
         to: line.from + syntaxTo,
       });
@@ -164,7 +176,10 @@ function unsupportedIntervals(
     intervals.push({ from: unsupportedFenceStart, to: bounds.to });
   }
 
-  return intervals;
+  return {
+    all: [...intervals, ...wikilinkIntervals],
+    literalContexts: intervals,
+  };
 }
 
 function overlaps(intervals: readonly SourceInterval[], from: number, to: number): boolean {
@@ -189,6 +204,20 @@ function ancestorNamed(node: { name: string; parent: typeof node | null }, name:
     current = current.parent;
   }
   return false;
+}
+
+function wikilinkHasLiteralTreeContext(
+  tree: ReturnType<typeof syntaxTree>,
+  from: number,
+): boolean {
+  const node = tree.resolve(from, 1);
+  return ["InlineCode", "FencedCode", "CodeText", "HTMLTag", "HTMLBlock", "Image", "URL"]
+    .some((name) => ancestorNamed(node, name));
+}
+
+function wikilinkIsInsideMarkdownLink(line: string, from: number, to: number): boolean {
+  const outerLabelStart = line.slice(0, from).lastIndexOf("[");
+  return outerLabelStart >= 0 && /^[^\]\r\n]*\]\([^\)\r\n]+\)/.test(line.slice(to));
 }
 
 export function rangeTouchesActiveLine(
@@ -230,7 +259,7 @@ export function readableMarkdownRanges(
       const add = <T extends Omit<ReadableMarkdownRange, "source">>(range: T) => {
         const from = Math.max(range.from, projectionBounds.from);
         const to = Math.min(range.to, projectionBounds.to);
-        if (to <= from || overlaps(unsupported, from, to)) {
+        if (to <= from || overlaps(unsupported.all, from, to)) {
           return;
         }
         ranges.push({
@@ -368,6 +397,30 @@ export function readableMarkdownRanges(
       });
     },
   });
+
+  const firstLine = state.doc.lineAt(projectionBounds.from).number;
+  const lastLine = state.doc.lineAt(Math.max(projectionBounds.from, projectionBounds.to - 1)).number;
+  for (let number = firstLine; number <= lastLine; number += 1) {
+    const line = state.doc.line(number);
+    for (const wikilink of parseCompleteNoteWikilinks(line.text)) {
+      const from = line.from + wikilink.from;
+      const to = line.from + wikilink.to;
+      if (
+        overlaps(unsupported.literalContexts, from, to)
+        || wikilinkHasLiteralTreeContext(tree, from)
+        || wikilinkIsInsideMarkdownLink(line.text, wikilink.from, wikilink.to)
+      ) {
+        continue;
+      }
+      ranges.push({
+        from,
+        to,
+        kind: "wikilink",
+        source: wikilink.source,
+        wikilink,
+      });
+    }
+  }
 
   return ranges.sort((left, right) => left.from - right.from || right.to - left.to);
 }

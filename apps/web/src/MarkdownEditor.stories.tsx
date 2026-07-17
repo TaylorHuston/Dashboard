@@ -10,6 +10,7 @@ import {
   type MarkdownEditorProps,
 } from "./MarkdownEditor.js";
 import { sampleMarkdown } from "./storyFixtures.js";
+import { resolveCompleteNoteWikilink } from "./wikilinks.js";
 
 function EditorFixture(props: MarkdownEditorProps) {
   const [value, setValue] = useState(props.value);
@@ -69,7 +70,13 @@ export const RenderedAndSource: Story = {
     );
     await expect(rendered).toHaveTextContent("Project Atlas");
     await userEvent.click(rendered);
-    await userEvent.type(rendered, "draft-marker ", { delay: 5 });
+    const renderedView = EditorView.findFromDOM(renderedEditor as HTMLElement);
+    renderedView!.dispatch({
+      changes: {
+        from: renderedView!.state.selection.main.from,
+        insert: "draft-marker ",
+      },
+    });
     await expect(canvas.getByText("Unsaved changes.")).toBeVisible();
     await userEvent.click(canvas.getByRole("button", { name: "Source" }));
     const sourceEditor = await canvas.findByRole("textbox", { name: "Source Markdown source" });
@@ -114,7 +121,7 @@ export const RenderedListsAndTasks: Story = {
       "1. [x]",
       "",
       "Text <span>**literal inline HTML**</span> tail",
-      "[[unsupported wiki link]]",
+      "[[#unsupported same-note link]]",
       "",
     ].join("\n"),
   },
@@ -135,11 +142,66 @@ export const RenderedListsAndTasks: Story = {
       Array.from(rendered.querySelectorAll(".cm-readable-strong"))
         .some((element) => element.textContent === "literal inline HTML"),
     ).toBe(false);
-    await expect(rendered).toHaveTextContent("[[unsupported wiki link]]");
+    await expect(rendered).toHaveTextContent("[[#unsupported same-note link]]");
     for (const marker of rendered.querySelectorAll(".cm-readable-marker")) {
       await expect(marker).not.toHaveAttribute("tabindex");
       await expect(marker.querySelector("input, button")).toBeNull();
     }
+  },
+};
+
+const openWikilink = fn();
+const wikilinkNotes = [
+  { path: "Today.md", title: "Today" },
+  { path: "Areas/Alpha.md", title: "Alpha" },
+  { path: "Archive/Alpha.md", title: "Alpha" },
+];
+
+export const WikilinkNavigation: Story = {
+  args: {
+    value: [
+      "caret line",
+      "",
+      "Open [[Today|today note]].",
+      "Missing [[Unknown]].",
+      "Ambiguous [[Alpha]].",
+      "Literal ![[Embed.png]] and [[#Same note]].",
+    ].join("\n"),
+    resolveWikilink: (wikilink) => resolveCompleteNoteWikilink(wikilink, wikilinkNotes),
+    onOpenWikilink: openWikilink,
+    wikilinkResolutionKey: "wikilink-story-inventory",
+  },
+  play: async ({ canvasElement }) => {
+    openWikilink.mockClear();
+    const canvas = within(canvasElement);
+    const editor = await canvas.findByRole("textbox", { name: "Rendered Markdown source" });
+    const resolved = await canvas.findByRole("link", { name: "Open note today note" });
+    await expect(resolved).toHaveTextContent("today note");
+    await userEvent.click(resolved);
+    await expect(openWikilink).toHaveBeenCalledTimes(1);
+    await expect(openWikilink).toHaveBeenLastCalledWith("Today.md");
+
+    resolved.focus();
+    await expect(resolved).toHaveFocus();
+    await expect(window.getComputedStyle(resolved).outlineStyle).not.toBe("none");
+    await userEvent.keyboard("{Enter}");
+    await expect(openWikilink).toHaveBeenCalledTimes(2);
+
+    const unavailable = canvas.getByLabelText("Unknown, note not found");
+    const ambiguous = canvas.getByLabelText("Alpha, multiple matching notes");
+    await expect(unavailable).toHaveAttribute("aria-disabled", "true");
+    await expect(ambiguous).toHaveAttribute("aria-disabled", "true");
+    await expect(canvas.queryByRole("link", { name: /Unknown|Alpha/ })).toBeNull();
+    await expect(editor).toHaveTextContent("![[Embed.png]]");
+    await expect(editor).toHaveTextContent("[[#Same note]]");
+
+    const editorElement = editor.closest(".cm-editor");
+    const view = EditorView.findFromDOM(editorElement as HTMLElement);
+    const targetFrom = view!.state.doc.toString().indexOf("[[Today");
+    view!.dispatch({ selection: { anchor: targetFrom + 3 } });
+    await waitFor(() => expect(canvas.queryByRole("link", { name: "Open note today note" })).toBeNull());
+    await expect(editor).toHaveTextContent("[[Today|today note]]");
+    await expect(openWikilink).toHaveBeenCalledTimes(2);
   },
 };
 
