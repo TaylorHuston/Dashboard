@@ -103,7 +103,7 @@ Recommended scale:
 - Use a `4px` spacing rhythm. Prefer `4`, `8`, `12`, `16`, `20`, `24`, and `32px` values.
 - Use `2px` radii for compact rows, `4px` for controls, and `6px` for dialogs or grouped floating surfaces.
 - Use compact `28px`, standard `32px`, and prominent `36px` control heights.
-- Preserve a minimum `44px` touch target at narrow widths without visually inflating every control.
+- Preserve a minimum `44px` touch target for discrete controls at narrow widths without visually inflating every control. Inline note links retain the standard inline-text target exception so their hit areas do not overlap adjacent source-backed lines; keep them underlined, visibly focused, and supported by the Rendered body line height instead of imposing a 44px inline box.
 - Do not use borders as routine pane or section scaffolding. Reserve restrained 1px boundaries for controls, state indicators, or adjacent same-tone regions that genuinely need separation.
 - Avoid shadows throughout the workbench, including dialogs and popovers; use boundary contrast and surface hierarchy instead.
 - Communicate hover, selected, active, and pressed states with controlled surface changes and sparse state indicators.

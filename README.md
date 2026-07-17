@@ -22,7 +22,7 @@ The current Epics explicitly defer broader file management beyond selected-note 
 - Dashboard is a local application, not a hosted SaaS product. Configured Markdown directories should be treated as private and write-sensitive.
 - Markdown files remain the source of truth. Dashboard preserves raw Markdown, YAML frontmatter, wiki links, embeds, Dataview blocks, and Tasks syntax; readable wikilink actions are projections over unchanged source, not rewritten links.
 - The browser does not receive unrestricted filesystem access. Privileged path validation, reads, writes, renames, indexing, and root switching stay in the local API and shared vault package.
-- Read-only mode must fail closed for note and app-configuration writes. Read-write note autosaves compare the opened source version and root before replacing a file; title renames carry the same opened-root authority, while app-configuration changes remain explicit.
+- Read-only mode must fail closed for note and app-configuration writes. Read-write note autosaves and title renames compare the opened source version and root before mutating a file, while app-configuration changes remain explicit.
 - Pi chat receives saved-note context and indexed search results only through Dashboard-mediated operations. Prompt requests carry the browser's opened directory root, and stale-root requests are rejected before context reaches the provider. Its built-in shell, write, edit, and raw filesystem tools are disabled for this surface.
 
 Dedicated task management is not part of the Dashboard surface.

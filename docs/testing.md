@@ -26,7 +26,7 @@ pnpm test:e2e:write
 | `pnpm test:storybook` | Production-component stories, fixture-backed interactions, and automated accessibility checks. |
 | `pnpm build-storybook` | Static Storybook configuration and bundle integrity. |
 | `pnpm test:e2e` | Fixture-backed browser behavior that should avoid writes. |
-| `pnpm test:e2e:write` | Intentional write-path coverage for autosave timing/flush, queued generations, Retry, external-edit and cross-root stale-tab conflicts, transitions including wikilink navigation during an in-flight save, rename, writable search-result navigation, and app-state behavior. |
+| `pnpm test:e2e:write` | Intentional write-path coverage for autosave timing/flush, queued generations, Retry, external-edit and cross-root stale-tab conflicts, transitions including wikilink navigation during an in-flight save, version-bound clean/dirty rename, writable search-result navigation, and app-state behavior. |
 
 ## Fixtures And Write Safety
 
@@ -49,4 +49,5 @@ For tracked SDD changes, record manual UI confirmation status in the active `doc
 - Keep two-root same-path coverage for any Pi prompt/context authority change so stale tabs cannot redirect provider context.
 - Keep raw private note bodies out of logs, review artifacts, and durable docs unless explicitly requested.
 - Verify read-only mode fails closed for new write paths.
-- Keep complete-note wikilink coverage split across pure target resolution, Storybook pointer/keyboard/unavailable states, and disposable-vault E2E for clean and dirty guarded navigation. Missing, ambiguous, embedded, same-note, malformed, external, and unsafe targets must never navigate by guess.
+- Keep complete-note wikilink coverage split across pure target resolution, Storybook pointer/keyboard/unavailable states, and disposable-vault E2E for clean and dirty guarded navigation. Include case-insensitive `.md` extension handling because vault discovery accepts `.md` and `.MD`; missing, ambiguous, embedded, same-note, malformed, external, and unsafe targets must never navigate by guess.
+- Keep stale-version rename coverage at vault-core, HTTP, and disposable-vault browser boundaries. A canonical edit before a clean rename or between a dirty flush and rename must reject the move, retain the local title/source state, and leave a later body save version-guarded.

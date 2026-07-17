@@ -457,7 +457,8 @@ The system SHALL reconfigure presentation without recreating the active editor a
 - WHEN a keyboard or assistive-technology user reaches the editor toolbar
 - THEN the named mode group exposes pressed state distinct from visible focus
 - AND the CodeMirror content has a mode-specific accessible name over the same source
-- AND desktop, intermediate, and mobile controls remain reachable and touch-safe.
+- AND desktop, intermediate, and mobile controls remain reachable and touch-safe
+- AND discrete controls retain 44px narrow targets while inline note actions keep visible underline/focus treatment and the standard inline-text target exception so adjacent source-backed lines do not receive overlapping hit areas.
 
 ###### Scenario R4-S4: Mode State Is Local Only
 
@@ -683,9 +684,9 @@ The system SHALL keep editing and saving local to the selected Markdown director
 | `package.json` | Supporting | Provides `test:e2e:write` for isolated write-mode browser tests. |
 | `playwright.config.ts`, `playwright.server.ts`, `playwright.global-setup.ts`, and `playwright.paths.ts` | Current supporting | Prepare ignored disposable read-only and write fixture workspaces, build their derived indexes before local-server startup, and keep source fixtures untouched. |
 | `apps/web/src/autosaveCoordinator.test.ts`, `MarkdownEditor.stories.tsx`, `App.stories.tsx`, and `storyFixtures.ts` | Verification support | Exercise debounce/flush/single-flight/generation/recovery/source-isolation policy plus Source/Rendered, read-only, conflict/reload, failed-save Retry, and responsive production states without a real vault. |
-| `apps/server/src/http.ts` | Primary HTTP boundary | Requires `expectedVersion` plus `expectedVaultRoot` for writes and opened-root authority for renames, guards browser source reads/reloads, captures immutable request root authority, maps stale writes/root changes to stable content-free 409 conflicts, and skips unintended index refresh. |
-| `packages/vault-core/src/index.ts` | Primary filesystem boundary | Derives exact-content versions and performs serialized compare-and-save through same-directory atomic replacement while preserving existing safety checks and file mode. |
-| `tests/e2e/dashboard-fixture.spec.ts` | Verification support | Covers autosave persistence, keyboard flush, delayed in-flight edits, external-edit and cross-root stale-tab conflict retention, Retry/no-loop behavior, canceled/accepted reload, read-only blocking, tree/search/wikilink source transitions including clean, dirty, and in-flight cases, writable search selection, dirty rename, and exact persistence. |
+| `apps/server/src/http.ts` | Primary HTTP boundary | Requires `expectedVersion` plus `expectedVaultRoot` for writes and renames, guards browser source reads/reloads, captures immutable request root authority, maps stale mutations/root changes to stable content-free 409 conflicts, and skips unintended index refresh. |
+| `packages/vault-core/src/index.ts` | Primary filesystem boundary | Derives exact-content versions, performs serialized compare-and-save through same-directory atomic replacement, and version-checks title renames under the source-path lock while preserving existing safety checks and file mode. |
+| `tests/e2e/dashboard-fixture.spec.ts` | Verification support | Covers autosave persistence, keyboard flush, delayed in-flight edits, external-edit and cross-root stale-tab conflict retention, Retry/no-loop behavior, canceled/accepted reload, read-only blocking, tree/search/wikilink source transitions including clean, dirty, and in-flight cases, writable search selection, clean/dirty/version-stale rename, and exact persistence. |
 | `README.md` | Supporting | Documents Source/Rendered editing, versioned autosave, conflict/Retry recovery, draft protection, and write-mode test workflows. |
 
 #### Verified By
@@ -698,7 +699,7 @@ The system SHALL keep editing and saving local to the selected Markdown director
 | R3-S3, R3-S4, R3-S9 | Coordinator transition/source-isolation tests, reordered/failed/retried note-read E2E, file-tree/search transition evidence, and clean/dirty/in-flight wikilink E2E | Tree, search, and Rendered wikilink selection plus refresh/directory transitions flush or wait when safe, retain discard guards when blocked, abort/ignore obsolete reads, fail closed on a newly selected read failure while permitting same-note retry, and reject cross-source late responses. | Passing |
 | R3-S5, R3-S6 | Existing backend tests plus autosave-triggered conflict/reload E2E | A stale write returns 409 without overwrite/index refresh, stops autosave, retains the draft, and confirmed Reload adopts canonical content/version. | Passing |
 | R3-S10, R4-S1 | `apps/server/src/http.test.ts` - `DASH-005 R3-S10 binds stale-client reads, writes, and renames to the opened vault root`; `rejects a stale-tab autosave after another tab switches the active vault root @write` | Source reads, autosaves, and renames remain bound to their opened root; identical path/content in another active root produces a content-free conflict and retains the draft without mutating either file. | Passing via `pnpm test` and `pnpm test:e2e:write` |
-| R3-S7 | `dirty rename flushes first and retains the draft when that save conflicts @write` and successful flush-before-rename E2E | Rename waits for autosave, retains coherent identity/version/path, and external edits still conflict without a rename. | Passing |
+| R3-S7 | Dirty/conflict rename E2E plus clean-stale and post-flush external-edit rename E2E | Rename waits for autosave, submits the current opened version, retains coherent identity/version/path, and rejects external edits without moving the file or enabling a later stale overwrite. | Passing |
 | R4-S1 | Full server/vault-core suites and browser request inspection | Save stays within the local API and confined vault-core boundary; no editor operation sends source externally. | Passing via `pnpm test` and Playwright |
 
 #### Verification Gaps
@@ -781,6 +782,13 @@ The system SHALL reject unsafe or unavailable rename targets while preserving th
 - AND the local API rejects the root mismatch without renaming a same-path note in either root
 - AND Dashboard keeps the selected note and attempted title available for recovery.
 
+###### Scenario R2-S5: External Source Change Rejects A Stale Rename
+
+- WHEN the canonical note content changes after the source version used for title rename was opened or flushed
+- THEN the local API rejects the rename with a version conflict without moving either path
+- AND Dashboard keeps the local source and attempted title available while the external content remains authoritative
+- AND a later body edit still uses the older opened version and conflicts instead of silently overwriting that external content.
+
 ##### Requirement R3: Rename State Coherence
 
 The system SHALL keep selected-note, file-tree, draft, metadata, and save-state behavior coherent after rename attempts.
@@ -819,14 +827,14 @@ The system SHALL present long note names without incoherent clipping, overlap, o
 
 | Path | Role | Recheck Trigger |
 |---|---|---|
-| `packages/vault-core/src/index.ts` | Primary | Owns root-scoped Markdown note rename validation, title normalization, collision checks, case-only rename handling, and filesystem rename. |
-| `apps/server/src/http.ts` | Primary | Exposes `PUT /api/notes/rename`, requires opened-root authority, captures the accepted root before asynchronous mutation, and enforces read-only mode. |
-| `apps/web/src/App.tsx` | Primary | Owns editable title state, submit/cancel/no-op behavior, opened-root propagation, read-only client blocking, recoverable errors, selected-path refresh, and unsaved draft preservation after rename. |
+| `packages/vault-core/src/index.ts` | Primary | Owns root-scoped Markdown note rename validation, opened-version comparison under the source-path lock, title normalization, collision checks, case-only rename handling, and filesystem rename. |
+| `apps/server/src/http.ts` | Primary | Exposes `PUT /api/notes/rename`, requires opened-version and opened-root authority, captures the accepted root before asynchronous mutation, maps version/root conflicts, and enforces read-only mode. |
+| `apps/web/src/App.tsx` | Primary | Owns editable title state, submit/cancel/no-op behavior, opened-version/root propagation, read-only client blocking, recoverable errors, selected-path refresh, and unsaved draft preservation after rename. |
 | `apps/web/src/styles.css` | Supporting | Styles the editable title control, title status messages, and long-name overflow treatment. |
 | `apps/web/src/App.stories.tsx` and `apps/web/src/storyFixtures.ts` | Verification support | Exercise ready and read-only production title controls under the reconciled visual foundation. |
-| `packages/vault-core/src/index.test.ts` | Verification support | Covers rename success, collisions, invalid titles, path separators, non-Markdown paths, and preservation of the original note on failure. |
-| `apps/server/src/http.test.ts` | Verification support | Covers API read-only blocking, read-write rename success, post-rename listing, and collision 400 responses. |
-| `tests/e2e/dashboard-fixture.spec.ts` | Verification support | Covers browser title rename, cancel/no-op/read-only behavior, collision recovery, unsaved draft preservation, selected tree refresh, and long-name layout. |
+| `packages/vault-core/src/index.test.ts` | Verification support | Covers rename success, opened-version conflicts, same-path save/rename serialization, collisions, invalid titles, path separators, non-Markdown paths, and preservation of the original note on failure. |
+| `apps/server/src/http.test.ts` | Verification support | Covers required rename versions, stale-version 409 responses, read-only blocking, read-write rename success, post-rename listing, and collision 400 responses. |
+| `tests/e2e/dashboard-fixture.spec.ts` | Verification support | Covers browser title rename, cancel/no-op/read-only behavior, collision recovery, clean and post-flush external-edit conflicts, unsaved draft preservation, selected tree refresh, and long-name layout. |
 | `README.md` | Supporting | Documents the implemented title-rename feature in the current feature list. |
 
 #### Verified By
@@ -840,10 +848,11 @@ The system SHALL present long note names without incoherent clipping, overlap, o
 | R2-S2 | `tests/e2e/dashboard-fixture.spec.ts` - `keeps a colliding rename recoverable @write` | A collision error leaves the current note selected and keeps the attempted title available for correction. | Passing via `pnpm test:e2e:write` |
 | R2-S3 | `tests/e2e/dashboard-fixture.spec.ts` - `rejects invalid title input before unsafe rename` | A title with a path separator shows a visible validation error, leaves the current note selected, and does not call the rename API. | Passing via `pnpm test:e2e` |
 | R2-S4 | `apps/server/src/http.test.ts` - `DASH-005 R3-S10 binds stale-client reads, writes, and renames to the opened vault root` | A stale client cannot rename an identical same-path note after another client switches the server to a different root. | Passing via `pnpm test` |
+| R2-S5 | Vault-core/server stale-rename tests plus `rejects a clean rename after an external edit without enabling a later overwrite @write` and `rejects an external edit that lands between a dirty flush and rename @write` | Clean and just-flushed renames carry the opened version, reject canonical changes without moving the note, preserve the external content, and keep later autosave conflict-safe. | Passing via `pnpm test` and `pnpm test:e2e:write` |
 | R3-S2 | `flushes draft content before renaming the selected note @write` and conflict-before-rename E2E | Body draft content is saved before rename when eligible; conflict blocks rename and retains source/version identity plus the local draft. | Passing |
 | R4 | `tests/e2e/dashboard-fixture.spec.ts` - `keeps long note names identifiable without horizontal overflow @write` | A long renamed title remains visible without textarea clipping, the tree row wraps without label clipping while exposing the full filename through `title`, and the page does not horizontally overflow at a narrow viewport. | Passing via `pnpm test:e2e:write` |
-| R1, R2 | `packages/vault-core/src/index.test.ts` - rename cases | Vault-core renames Markdown files under the active root and rejects collisions, empty titles, path separators, and non-Markdown source paths before unsafe writes. | Passing via `pnpm test` |
-| R2, R3 | `apps/server/src/http.test.ts` - rename API cases | The local API blocks rename in read-only mode, permits read-write rename, updates note listing after rename, and returns recoverable collision errors. | Passing via `pnpm test` |
+| R1, R2 | `packages/vault-core/src/index.test.ts` - rename cases | Vault-core renames only the opened source version under the active root and rejects stale versions, collisions, empty titles, path separators, and non-Markdown source paths before unsafe mutation. | Passing via `pnpm test` |
+| R2, R3 | `apps/server/src/http.test.ts` - rename API cases | The local API requires the opened version/root, blocks rename in read-only mode, permits read-write rename, updates note listing after rename, and returns recoverable version/collision errors. | Passing via `pnpm test` |
 | R1, R2-S1 | `apps/web/src/App.stories.tsx` - `Ready` and `ReadOnly`, plus computed-style E2E | The production title region retains shared geometry and visible read-only presentation; Rename computes to the contrast-safe blue/white primary treatment and Cancel to the borderless secondary surface without changing behavior. | Passing via `pnpm test:storybook` and Playwright |
 
 #### Verification Gaps

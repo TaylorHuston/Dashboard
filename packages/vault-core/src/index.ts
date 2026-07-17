@@ -1276,6 +1276,7 @@ export async function renameMarkdownNote(
   vaultRoot: string,
   notePath: string,
   targetTitle: string,
+  expectedVersion: string,
 ): Promise<MarkdownNote> {
   if (!isMarkdownFile(notePath)) {
     throw new Error("Only Markdown notes can be renamed");
@@ -1288,12 +1289,15 @@ export async function renameMarkdownNote(
     currentDirectory === "." ? `${titleStem}.md` : path.join(currentDirectory, `${titleStem}.md`);
   const targetAbsolutePath = await assertNoteContentPath(vaultRoot, targetRelativePath);
 
-  if (path.resolve(currentAbsolutePath) === path.resolve(targetAbsolutePath)) {
-    return readMarkdownNote(vaultRoot, notePath);
-  }
-
   return withNoteWriteLocks([currentAbsolutePath, targetAbsolutePath], async () => {
-    await fs.stat(currentAbsolutePath);
+    const currentNote = await readMarkdownNote(vaultRoot, notePath);
+    if (currentNote.version !== expectedVersion) {
+      throw new MarkdownNoteVersionConflictError(expectedVersion, currentNote.version);
+    }
+
+    if (path.resolve(currentAbsolutePath) === path.resolve(targetAbsolutePath)) {
+      return currentNote;
+    }
 
     try {
       const [currentRealPath, targetRealPath] = await Promise.all([

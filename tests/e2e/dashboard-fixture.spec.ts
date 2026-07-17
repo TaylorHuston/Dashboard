@@ -1311,6 +1311,14 @@ test.describe("Dashboard fixture vault", () => {
     await expect(page.getByLabel("Note title")).toHaveValue("Today");
 
     await dashboard.click();
+    await page.getByRole("link", { name: "Open note uppercase stem" }).click();
+    await expect(page.getByLabel("Rendered Markdown source")).toContainText("Uppercase Extension");
+
+    await dashboard.click();
+    await page.getByRole("link", { name: "Open note uppercase extension" }).click();
+    await expect(page.getByLabel("Rendered Markdown source")).toContainText("Uppercase Extension");
+
+    await dashboard.click();
     for (const viewport of [
       { width: 900, height: 800 },
       { width: 390, height: 844 },
@@ -1942,6 +1950,71 @@ test.describe("Dashboard fixture vault", () => {
       });
       await expect(page.getByLabel("Rendered Markdown source")).toContainText("Local renamed draft");
       expect(fs.existsSync(renamedPath)).toBe(false);
+    } finally {
+      if (fs.existsSync(renamedPath)) {
+        fs.renameSync(renamedPath, originalPath);
+      }
+      fs.writeFileSync(originalPath, originalSource, "utf8");
+    }
+  });
+
+  test("rejects a clean rename after an external edit without enabling a later overwrite @write", async ({ page }) => {
+    const originalPath = path.join(fixtureVaultPath, "Areas", "Alpha.md");
+    const renamedPath = path.join(fixtureVaultPath, "Areas", "Alpha External.md");
+    const originalSource = fs.readFileSync(originalPath, "utf8");
+    const externalSource = "# External content before clean rename\n";
+
+    try {
+      await page.goto("/");
+      await openAreasNote(page, "Alpha\\.md");
+      fs.writeFileSync(originalPath, externalSource, "utf8");
+
+      await page.getByLabel("Note title").fill("Alpha External");
+      await page.getByRole("button", { name: "Rename", exact: true }).click();
+
+      await expect(page.getByText("Note changed on disk")).toBeVisible();
+      expect(fs.existsSync(renamedPath)).toBe(false);
+      expect(fs.readFileSync(originalPath, "utf8")).toBe(externalSource);
+
+      await replaceEditorSource(page, "# Local edit after rejected rename\n");
+      await page.locator(".cm-content").press(process.platform === "darwin" ? "Meta+s" : "Control+s");
+      await expect(page.locator(".save-message")).toContainText("Source changed externally");
+      expect(fs.readFileSync(originalPath, "utf8")).toBe(externalSource);
+    } finally {
+      if (fs.existsSync(renamedPath)) {
+        fs.renameSync(renamedPath, originalPath);
+      }
+      fs.writeFileSync(originalPath, originalSource, "utf8");
+    }
+  });
+
+  test("rejects an external edit that lands between a dirty flush and rename @write", async ({ page }) => {
+    const originalPath = path.join(fixtureVaultPath, "Areas", "Alpha.md");
+    const renamedPath = path.join(fixtureVaultPath, "Areas", "Alpha Post Flush.md");
+    const originalSource = fs.readFileSync(originalPath, "utf8");
+    const externalSource = "# External content after flush\n";
+    let renamePayload: { expectedVersion?: string } | undefined;
+
+    await page.route("**/api/notes/rename", async (route) => {
+      renamePayload = route.request().postDataJSON() as typeof renamePayload;
+      fs.writeFileSync(originalPath, externalSource, "utf8");
+      await route.continue();
+    });
+
+    try {
+      await page.goto("/");
+      await openAreasNote(page, "Alpha\\.md");
+      await replaceEditorSource(page, "# Locally flushed before rename\n");
+      await page.getByLabel("Note title").fill("Alpha Post Flush");
+      await page.getByRole("button", { name: "Rename", exact: true }).click();
+
+      await expect(page.getByText("Note changed on disk")).toBeVisible();
+      expect(renamePayload?.expectedVersion).toMatch(/^[a-f0-9]{64}$/);
+      expect(fs.existsSync(renamedPath)).toBe(false);
+      expect(fs.readFileSync(originalPath, "utf8")).toBe(externalSource);
+      await expect(page.getByLabel("Rendered Markdown source")).toContainText(
+        "Locally flushed before rename",
+      );
     } finally {
       if (fs.existsSync(renamedPath)) {
         fs.renameSync(renamedPath, originalPath);

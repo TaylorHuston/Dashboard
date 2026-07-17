@@ -145,7 +145,7 @@ export function parseCompleteNoteWikilinks(line: string): CompleteNoteWikilink[]
 }
 
 function withoutMarkdownExtension(value: string): string {
-  return value.endsWith(".md") ? value.slice(0, -3) : value;
+  return /\.md$/i.test(value) ? value.slice(0, -3) : value;
 }
 
 export function resolveCompleteNoteWikilink(

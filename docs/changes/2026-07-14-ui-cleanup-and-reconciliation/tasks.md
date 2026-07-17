@@ -173,6 +173,14 @@ status: in_review
 - [x] 16.6 Reconcile `Implemented By`, scenario-mapped `Verified By`, real verification gaps, style/testing/architecture docs where affected, `CHANGELOG.md`, this ledger, and the manual walkthrough; run focused tests, `pnpm test`, `pnpm typecheck`, `pnpm build`, `pnpm test:storybook`, `pnpm build-storybook`, `pnpm test:e2e`, `pnpm test:e2e:write`, dependency audit if packages change, scoped `sdd validate`, and diff hygiene.
 - [ ] 16.7 Complete the `/sdd-apply` self-check, commit only when authorized by that workflow/project policy, return the Change to `in_review`, obtain a fresh independent `/sdd-review` covering the new implementation head, and collect updated owner confirmation before merge or closeout.
 
+### 17. Fresh Wikilink And Rename Review Remediation
+
+- [x] 17.1 Harden read-only E2E selectors so the new duplicate-stem fixture proves ambiguity without invalidating unrelated selected-note assertions.
+- [x] 17.2 Resolve optional Markdown extensions case-insensitively and prove exact-path plus unique-stem navigation to an uppercase `.MD` fixture.
+- [x] 17.3 Require the current opened source version for title rename at the browser, HTTP, and vault-core lock boundaries; reproduce and cover an external edit before a clean rename and between a dirty flush and rename so neither can enable a later silent overwrite.
+- [x] 17.4 Document the accepted standard inline-text target exception for Rendered wikilinks while retaining underline, hover, visible focus, body-line-height geometry, and 44px narrow targets for discrete controls.
+- [ ] 17.5 Reconcile review evidence, run the complete regression gate wave, commit the safe remediation, regression-rereview the exact commit, and leave owner desktop/900px/390px confirmation as the distinct closeout gate.
+
 ## Implementation Ledger
 
 | Date | Slice | Agent / Guidance | Files / Areas | Result | Commit / Ref |

@@ -658,17 +658,19 @@ async function routeRequest(
     const payload = JSON.parse(await readBody(request)) as {
       path?: string;
       title?: string;
+      expectedVersion?: string;
       expectedVaultRoot?: string;
     };
 
     if (
       !payload.path ||
       typeof payload.title !== "string" ||
+      typeof payload.expectedVersion !== "string" ||
       typeof payload.expectedVaultRoot !== "string"
     ) {
       sendJson(response, {
         status: 400,
-        body: { error: "Expected path, title, and expectedVaultRoot" },
+        body: { error: "Expected path, title, expectedVersion, and expectedVaultRoot" },
       });
       return;
     }
@@ -686,7 +688,12 @@ async function routeRequest(
     }
 
     try {
-      const note = await renameMarkdownNote(requestVaultRoot, payload.path, payload.title);
+      const note = await renameMarkdownNote(
+        requestVaultRoot,
+        payload.path,
+        payload.title,
+        payload.expectedVersion,
+      );
       try {
         await index.refreshEntry(requestVaultRoot, payload.path);
         await index.refreshEntry(requestVaultRoot, note.path);
@@ -700,6 +707,19 @@ async function routeRequest(
       }
       sendJson(response, { body: note });
     } catch (error) {
+      if (error instanceof MarkdownNoteVersionConflictError) {
+        sendJson(response, {
+          status: 409,
+          body: {
+            error: error.message,
+            code: error.code,
+            expectedVersion: error.expectedVersion,
+            currentVersion: error.currentVersion,
+          },
+        });
+        return;
+      }
+
       const message = error instanceof Error ? error.message : "Failed to rename note";
       sendJson(response, { status: 400, body: { error: message } });
     }

@@ -1486,8 +1486,10 @@ export function App() {
     setRenameMessage("Renaming…");
 
     try {
-      const expectedVaultRoot = autosaveCoordinator.getSnapshot().vaultRoot;
-      if (!expectedVaultRoot) {
+      const renameSourceSnapshot = autosaveCoordinator.getSnapshot();
+      const expectedVaultRoot = renameSourceSnapshot.vaultRoot;
+      const expectedVersion = renameSourceSnapshot.version;
+      if (!expectedVaultRoot || !expectedVersion) {
         throw new Error("Opened note authority is unavailable. Reload the source.");
       }
       const response = await fetch("/api/notes/rename", {
@@ -1496,6 +1498,7 @@ export function App() {
         body: JSON.stringify({
           path: selectedNote.path,
           title: nextTitle,
+          expectedVersion,
           expectedVaultRoot,
         }),
       });

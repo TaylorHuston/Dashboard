@@ -975,6 +975,7 @@ describe("Dashboard API", () => {
         body: JSON.stringify({
           path: "Same.md",
           title: "Stale Rename",
+          expectedVersion: openedVersion,
           expectedVaultRoot: vaultRoot,
         }),
       });
@@ -1076,11 +1077,13 @@ describe("Dashboard API", () => {
 
   it("allows renames when read-write mode is explicit", async () => {
     await withServer(false, async (baseUrl) => {
+      const expectedVersion = await readNoteVersion(baseUrl, "Daily.md");
       const response = await fetch(`${baseUrl}/api/notes/rename`, {
         method: "PUT",
         body: JSON.stringify({
           path: "Daily.md",
           title: "Renamed Daily",
+          expectedVersion,
           expectedVaultRoot: vaultRoot,
         }),
       });
@@ -1099,13 +1102,65 @@ describe("Dashboard API", () => {
     });
   });
 
-  it("DASH-008 R3-S2 refreshes the index after API renames", async () => {
+  it("requires the opened source version for renames", async () => {
     await withServer(false, async (baseUrl) => {
       const response = await fetch(`${baseUrl}/api/notes/rename`, {
         method: "PUT",
         body: JSON.stringify({
           path: "Daily.md",
           title: "Renamed Daily",
+          expectedVaultRoot: vaultRoot,
+        }),
+      });
+
+      expect(response.status).toBe(400);
+      await expect(response.json()).resolves.toEqual({
+        error: "Expected path, title, expectedVersion, and expectedVaultRoot",
+      });
+      await expect(readFile(path.join(vaultRoot, "Daily.md"), "utf8")).resolves.toBe(
+        "# Daily\n\n- [ ] Review\n",
+      );
+    });
+  });
+
+  it("rejects a stale opened version before renaming a note", async () => {
+    await withServer(false, async (baseUrl) => {
+      const expectedVersion = await readNoteVersion(baseUrl, "Daily.md");
+      const externalContent = "# External rename edit\n";
+      await writeFile(path.join(vaultRoot, "Daily.md"), externalContent, "utf8");
+
+      const response = await fetch(`${baseUrl}/api/notes/rename`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          path: "Daily.md",
+          title: "Renamed Daily",
+          expectedVersion,
+          expectedVaultRoot: vaultRoot,
+        }),
+      });
+
+      expect(response.status).toBe(409);
+      await expect(response.json()).resolves.toEqual({
+        error: "Note changed on disk",
+        code: "note_version_conflict",
+        expectedVersion,
+        currentVersion: createHash("sha256").update(externalContent).digest("hex"),
+      });
+      await expect(readFile(path.join(vaultRoot, "Daily.md"), "utf8")).resolves.toBe(externalContent);
+      await expect(stat(path.join(vaultRoot, "Renamed Daily.md"))).rejects.toThrow();
+    });
+  });
+
+  it("DASH-008 R3-S2 refreshes the index after API renames", async () => {
+    await withServer(false, async (baseUrl) => {
+      const expectedVersion = await readNoteVersion(baseUrl, "Daily.md");
+      const response = await fetch(`${baseUrl}/api/notes/rename`, {
+        method: "PUT",
+        body: JSON.stringify({
+          path: "Daily.md",
+          title: "Renamed Daily",
+          expectedVersion,
           expectedVaultRoot: vaultRoot,
         }),
       });
@@ -1121,11 +1176,13 @@ describe("Dashboard API", () => {
     await writeFile(path.join(vaultRoot, "Existing.md"), "# Existing\n", "utf8");
 
     await withServer(false, async (baseUrl) => {
+      const expectedVersion = await readNoteVersion(baseUrl, "Daily.md");
       const response = await fetch(`${baseUrl}/api/notes/rename`, {
         method: "PUT",
         body: JSON.stringify({
           path: "Daily.md",
           title: "Existing",
+          expectedVersion,
           expectedVaultRoot: vaultRoot,
         }),
       });
@@ -1212,6 +1269,7 @@ describe("Dashboard API", () => {
         body: JSON.stringify({
           path: ".dashboard/Internal.md",
           title: "Changed",
+          expectedVersion: "irrelevant",
           expectedVaultRoot: vaultRoot,
         }),
       });

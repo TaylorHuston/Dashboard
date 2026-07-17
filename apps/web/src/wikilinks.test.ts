@@ -8,6 +8,7 @@ const notes = [
   { path: "Note.md", title: "Note" },
   { path: "Folder/Note.md", title: "Note" },
   { path: "Folder/Unique.md", title: "Unique" },
+  { path: "Folder/Upper.MD", title: "Upper" },
 ];
 
 function parseOne(source: string) {
@@ -105,6 +106,13 @@ describe("DASH-E001/DASH-004 complete-note wikilinks", () => {
         displayText: "Nested",
         fragment: null,
       });
+    expect(resolveCompleteNoteWikilink(parseOne("[[Folder/Upper.md]]"), notes))
+      .toEqual({
+        status: "resolved",
+        path: "Folder/Upper.MD",
+        displayText: "Folder/Upper.md",
+        fragment: null,
+      });
   });
 
   it("R3-S6 resolves an unqualified filename stem only when it is unique", () => {
@@ -119,6 +127,13 @@ describe("DASH-E001/DASH-004 complete-note wikilinks", () => {
       .toEqual({
         status: "ambiguous",
         displayText: "Note",
+        fragment: null,
+      });
+    expect(resolveCompleteNoteWikilink(parseOne("[[Upper]]"), notes))
+      .toEqual({
+        status: "resolved",
+        path: "Folder/Upper.MD",
+        displayText: "Upper",
         fragment: null,
       });
   });

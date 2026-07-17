@@ -39,6 +39,8 @@ The format is based on Keep a Changelog 1.1.0.
 
 - Avoid blocking Dashboard startup and search responsiveness on full-vault index reconciliation.
 - Prevent stale tabs from redirecting note autosaves or title renames into a newly active directory, and keep closed responsive scrims out of the accessibility tree.
+- Prevent an externally changed note from being renamed with a stale source version or silently overwritten by a later autosave.
+- Resolve complete-note wikilinks consistently when the target file uses an uppercase `.MD` extension.
 
 ### Security
 

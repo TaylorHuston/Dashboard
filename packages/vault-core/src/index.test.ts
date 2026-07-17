@@ -59,6 +59,11 @@ afterEach(async () => {
   await rm(vaultRoot, { force: true, recursive: true });
 });
 
+async function renameCurrentMarkdownNote(notePath: string, title: string) {
+  const opened = await readMarkdownNote(vaultRoot, notePath);
+  return renameMarkdownNote(vaultRoot, notePath, title, opened.version);
+}
+
 describe("vault path safety", () => {
   it("allows paths inside the vault", () => {
     expect(resolveVaultPath(vaultRoot, "Today.md")).toBe(path.join(vaultRoot, "Today.md"));
@@ -373,7 +378,7 @@ describe("dashboard index catalog", () => {
   it("DASH-008 R3-S2 refreshes old and new entries after a Dashboard rename", async () => {
     await reconcileDashboardIndex(vaultRoot);
 
-    await renameMarkdownNote(vaultRoot, "Today.md", "Renamed Today");
+    await renameCurrentMarkdownNote("Today.md", "Renamed Today");
     await refreshDashboardIndexEntry(vaultRoot, "Today.md");
     await refreshDashboardIndexEntry(vaultRoot, "Renamed Today.md");
 
@@ -456,7 +461,7 @@ describe("dashboard index catalog", () => {
       { path: "Today.md", title: "Today" },
     ]);
 
-    await renameMarkdownNote(vaultRoot, "Today.md", "Renamed Today");
+    await renameCurrentMarkdownNote("Today.md", "Renamed Today");
     await refreshDashboardIndexEntry(vaultRoot, "Today.md");
     await refreshDashboardIndexEntry(vaultRoot, "Renamed Today.md");
 
@@ -751,7 +756,12 @@ describe("markdown notes", () => {
     await expect(
       writeMarkdownNote(vaultRoot, ".dashboard/Internal.md", "# Changed\n", "irrelevant"),
     ).rejects.toThrow("Dashboard app state files are not Markdown notes");
-    await expect(renameMarkdownNote(vaultRoot, ".dashboard/Internal.md", "Changed")).rejects.toThrow(
+    await expect(renameMarkdownNote(
+      vaultRoot,
+      ".dashboard/Internal.md",
+      "Changed",
+      "irrelevant",
+    )).rejects.toThrow(
       "Dashboard app state files are not Markdown notes",
     );
     await expect(readFile(path.join(vaultRoot, ".dashboard", "Internal.md"), "utf8")).resolves.toBe(
@@ -771,7 +781,7 @@ describe("markdown notes", () => {
     await expect(writeMarkdownNote(vaultRoot, "Alias.md", "# Changed\n", "irrelevant")).rejects.toThrow(
       "Symbolic link Markdown notes are not supported",
     );
-    await expect(renameMarkdownNote(vaultRoot, "Alias.md", "Changed")).rejects.toThrow(
+    await expect(renameMarkdownNote(vaultRoot, "Alias.md", "Changed", "irrelevant")).rejects.toThrow(
       "Symbolic link Markdown notes are not supported",
     );
     await expect(readFile(path.join(vaultRoot, ".dashboard", "Internal.md"), "utf8")).resolves.toBe(
@@ -810,7 +820,12 @@ describe("markdown notes", () => {
     await symlink(path.join(vaultRoot, ".dashboard"), path.join(vaultRoot, "Notes", "AliasDir"), "dir");
     await writeFile(path.join(vaultRoot, "Notes", "Current.md"), "# Current\n", "utf8");
 
-    await expect(renameMarkdownNote(vaultRoot, "Notes/AliasDir/Current.md", "Renamed")).rejects
+    await expect(renameMarkdownNote(
+      vaultRoot,
+      "Notes/AliasDir/Current.md",
+      "Renamed",
+      "irrelevant",
+    )).rejects
       .toThrow("Symbolic link Markdown notes are not supported");
     await expect(stat(path.join(vaultRoot, ".dashboard", "Renamed.md"))).rejects.toThrow();
     await expect(readFile(path.join(vaultRoot, "Notes", "Current.md"), "utf8")).resolves.toBe(
@@ -831,7 +846,7 @@ describe("markdown notes", () => {
       await expect(writeMarkdownNote(vaultRoot, "Hard.md", "# Mutated\n", "irrelevant")).rejects.toThrow(
         "Hard link Markdown notes are not supported",
       );
-      await expect(renameMarkdownNote(vaultRoot, "Hard.md", "Renamed")).rejects.toThrow(
+      await expect(renameMarkdownNote(vaultRoot, "Hard.md", "Renamed", "irrelevant")).rejects.toThrow(
         "Hard link Markdown notes are not supported",
       );
       await expect(readFile(outsideNotePath, "utf8")).resolves.toBe("# Outside\n");
@@ -896,19 +911,32 @@ describe("markdown notes", () => {
     const opened = await readMarkdownNote(vaultRoot, "Today.md");
     const [writeResult, renameResult] = await Promise.allSettled([
       writeMarkdownNote(vaultRoot, "Today.md", "# Concurrent local draft\n", opened.version),
-      renameMarkdownNote(vaultRoot, "Today.md", "Renamed During Save"),
+      renameMarkdownNote(vaultRoot, "Today.md", "Renamed During Save", opened.version),
     ]);
 
-    expect(renameResult.status).toBe("fulfilled");
-    expect(["fulfilled", "rejected"]).toContain(writeResult.status);
-    await expect(readMarkdownNote(vaultRoot, "Today.md")).rejects.toThrow();
-    await expect(readMarkdownNote(vaultRoot, "Renamed During Save.md")).resolves.toMatchObject({
-      content: expect.stringMatching(/^# (Today|Concurrent local draft)/),
-    });
+    expect([writeResult.status, renameResult.status].filter((status) => status === "fulfilled"))
+      .toHaveLength(1);
+    if (renameResult.status === "fulfilled") {
+      await expect(readMarkdownNote(vaultRoot, "Today.md")).rejects.toThrow();
+      await expect(readMarkdownNote(vaultRoot, "Renamed During Save.md")).resolves.toMatchObject({
+        content: expect.stringContaining("# Today"),
+      });
+    } else {
+      await expect(readMarkdownNote(vaultRoot, "Today.md")).resolves.toMatchObject({
+        content: "# Concurrent local draft\n",
+      });
+      await expect(readMarkdownNote(vaultRoot, "Renamed During Save.md")).rejects.toThrow();
+    }
   });
 
   it("renames a Markdown note within its current directory", async () => {
-    await expect(renameMarkdownNote(vaultRoot, "Today.md", "Renamed Today")).resolves.toMatchObject({
+    const opened = await readMarkdownNote(vaultRoot, "Today.md");
+    await expect(renameMarkdownNote(
+      vaultRoot,
+      "Today.md",
+      "Renamed Today",
+      opened.version,
+    )).resolves.toMatchObject({
       path: "Renamed Today.md",
       title: "Renamed Today",
       content: expect.stringContaining("# Today"),
@@ -920,10 +948,35 @@ describe("markdown notes", () => {
     await expect(readMarkdownNote(vaultRoot, "Today.md")).rejects.toThrow();
   });
 
+  it("rejects a rename when the opened source version changed externally", async () => {
+    const opened = await readMarkdownNote(vaultRoot, "Today.md");
+    const externalContent = "# External rename edit\n";
+    await writeFile(path.join(vaultRoot, "Today.md"), externalContent, "utf8");
+
+    await expect(renameMarkdownNote(
+      vaultRoot,
+      "Today.md",
+      "Renamed Today",
+      opened.version,
+    )).rejects.toMatchObject({
+      name: "MarkdownNoteVersionConflictError",
+      expectedVersion: opened.version,
+      currentVersion: createHash("sha256").update(externalContent).digest("hex"),
+    });
+    await expect(readFile(path.join(vaultRoot, "Today.md"), "utf8")).resolves.toBe(externalContent);
+    await expect(stat(path.join(vaultRoot, "Renamed Today.md"))).rejects.toThrow();
+  });
+
   it("rejects rename targets that collide with existing Markdown notes", async () => {
     await writeFile(path.join(vaultRoot, "Existing.md"), "# Existing\n", "utf8");
 
-    await expect(renameMarkdownNote(vaultRoot, "Today.md", "Existing")).rejects.toThrow(
+    const opened = await readMarkdownNote(vaultRoot, "Today.md");
+    await expect(renameMarkdownNote(
+      vaultRoot,
+      "Today.md",
+      "Existing",
+      opened.version,
+    )).rejects.toThrow(
       "A note already exists at Existing.md",
     );
     await expect(readMarkdownNote(vaultRoot, "Today.md")).resolves.toMatchObject({
@@ -932,16 +985,16 @@ describe("markdown notes", () => {
   });
 
   it("rejects unsafe rename titles before writing", async () => {
-    await expect(renameMarkdownNote(vaultRoot, "Today.md", "")).rejects.toThrow(
+    await expect(renameMarkdownNote(vaultRoot, "Today.md", "", "irrelevant")).rejects.toThrow(
       "Note title is required",
     );
-    await expect(renameMarkdownNote(vaultRoot, "Today.md", "../Escaped")).rejects.toThrow(
+    await expect(renameMarkdownNote(vaultRoot, "Today.md", "../Escaped", "irrelevant")).rejects.toThrow(
       "Note title cannot include path separators",
     );
-    await expect(renameMarkdownNote(vaultRoot, "Today.md", "Nested/Name")).rejects.toThrow(
+    await expect(renameMarkdownNote(vaultRoot, "Today.md", "Nested/Name", "irrelevant")).rejects.toThrow(
       "Note title cannot include path separators",
     );
-    await expect(renameMarkdownNote(vaultRoot, "draft.txt", "Draft")).rejects.toThrow(
+    await expect(renameMarkdownNote(vaultRoot, "draft.txt", "Draft", "irrelevant")).rejects.toThrow(
       "Only Markdown notes can be renamed",
     );
 
