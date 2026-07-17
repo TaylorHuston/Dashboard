@@ -5,9 +5,9 @@ status: in_review
 
 ## Resume Here
 
-- Last completed action: implemented the bounded app-owned control layer, expanded integrated Storybook state coverage, passed all broad and browser gates, ran a fresh matched comparison, and fixed the comparison-discovered intermediate error-banner overlap.
-- Next action: run fresh independent `/sdd-review`, then obtain Taylor's manual UI confirmation before any close or merge workflow.
-- Active branch/ref: `change/ui-foundations-alignment` at implementation commit `13b0524`; implementation is complete and the Change is `in_review`.
+- Last completed action: completed independent `/sdd-review`, remediated the complete safe finding set at `331f336`, and passed the focused, broad, browser, security, accessibility, and SDD gates.
+- Next action: obtain Taylor's manual UI confirmation before any close or merge workflow.
+- Active branch/ref: `change/ui-foundations-alignment` at reviewed remediation commit `331f336`; implementation and independent review are complete and the Change remains `in_review`.
 - Expected dirty files: none after the implementation and ledger commits.
 - Known blockers: none. The former promotion blockers are resolved.
 
@@ -78,7 +78,7 @@ status: in_review
 - [x] 7.1 Update Dashboard's style guide only where actual adopted tokens, component ownership, dark-only boundary, or candidate classification changed.
 - [x] 7.2 Assess testing guidance for app-owned Storybook health and comparison evidence; no command or obligation changed, so no testing-guide edit was required.
 - [x] 7.3 Add only the user-facing alignment outcome to `CHANGELOG.md`; exclude internal refactors, tests, and SDD bookkeeping.
-- [ ] 7.4 Run `/sdd-review` against the implementation branch and resolve the complete safe finding set.
+- [x] 7.4 Run `/sdd-review` against the implementation branch and resolve the complete safe finding set.
 - [ ] 7.5 Complete the manual walkthrough and record status as `user confirmed` or an explicitly accepted gap before closeout.
 - [x] 7.6 Confirm no artifact claims UI Foundations runtime ownership, light-mode support, Foundation standardization, or changed product behavior.
 - [x] 7.7 Keep `status: in_review` during review and closeout gates; obtain user authorization before merge, push, or `sdd change close`.
@@ -94,6 +94,7 @@ status: in_review
 | 2026-07-17 | `DASH-012 R5-S2/R5-S4`, `DASH-009`, and `DASH-011` Storybook state evidence | delegated Storybook-only implementation with `building-components`, `tdd`, and existing fixture seams | `App.stories.tsx`, `storyFixtures.ts` | Added deterministic search-loading, Pi-ready/failure, and both 900px intermediate overlay states without changing production behavior or the five comparison IDs. | `fa8cf34` |
 | 2026-07-17 | `DASH-012 R5-S1/R5-S3` field and ordinary-action completion | orchestrator after bounded delegated RED; `building-components` and `tdd` | TextField/Textarea, remaining ordinary actions, search/Pi announcements, empty-YAML story | GREEN completed app-owned fields and ordinary semantic actions, preserved specialized controls, and repaired concrete loading/failure announcement gaps. | `13b0524` |
 | 2026-07-17 | `DASH-012 R5-S2/R5-S4` matched comparison remediation | orchestrator visual inspection; `before-and-after` comparison workflow | `comparison/Workbench.stories.tsx`, service error alert, responsive inset | Fresh capture exposed one clipped intermediate error banner; RED failed on the missing alert contract, GREEN added the semantic alert and 60px trigger-safe inset, and recapture confirmed the repair. | `13b0524` |
+| 2026-07-17 | Independent review remediation | `/sdd-review`; bounded artifact, code/security, and UI verification review | production-context button styles, Pi prompt metadata, E2-E004 evidence dates, Change design truth | Removed legacy container paint overrides, restored the intended primary/secondary control grammar, added production-context assertions, reconciled stale evidence, and retained all product authority boundaries. | `331f336` |
 
 ## Verification Ledger
 
@@ -116,6 +117,11 @@ status: in_review
 | 2026-07-17 | `npm run compare:capture` from UI Foundations; visual inspection of all ten captures | matched visual evidence | Dashboard preserves its editor-first PKM identity while sharing the accepted dense dark control grammar; the intermediate error state is trigger-safe after remediation. | passed against Dashboard working branch, clean Coordinator `718bdf1`, and dirty UI Foundations hub `840ebca`; report at `spaces/code/ui-foundations/comparison-report/index.html` |
 | 2026-07-17 | `sdd_orphan_audit.py . --format json --epic <DASH-E001..E004> --changed-from develop` | advisory reverse traceability | Changed source and tests have appropriate owning-Epic evidence; reported missing fixture/config paths and peer-Epic component files are parser/path-shorthand or deliberate ownership false positives, not orphaned runtime code. | passed with no test files lacking Verified By ownership and no deletion candidates |
 | 2026-07-17 | `sdd validate dashboard --change 2026-07-17-ui-foundations-alignment --repo spaces/code/dashboard-spike --workspace /Users/taylor/src/my-life/my-vault --json` | deterministic artifact validation | Promoted Change status, task structure, and all four affected Epic evidence maps are coherent before independent review. | passed; 0 errors and 12 intentionally preserved legacy-ID warnings |
+| 2026-07-17 | independent review of source `2ce5d468`; regression review of remediation `331f336` | artifact truth, focused security/data-safety, current Web Interface Guidelines, code, Storybook, and browser review | The complete finding set is resolved; filesystem, HTTP, editor, responsive, and provider authority boundaries remain unchanged. | ready; no unresolved required findings |
+| 2026-07-17 | focused `App.stories.tsx` RED then GREEN; `pnpm test:storybook` | production-context semantic-style and accessibility evidence | Refresh and Abort use the borderless secondary contract, Choose Directory uses blue/white primary hierarchy, and the Pi prompt has stable form metadata. | RED exposed three integrated-context failures; GREEN passed 25 focused and 44 full Storybook tests |
+| 2026-07-17 | `pnpm test`; `pnpm typecheck`; `pnpm build`; `pnpm build-storybook`; affected Playwright slice | post-review broad and affected regression gates | Remediation preserves package behavior, types, production output, static stories, Settings, Pi, directory chooser, and responsive pane behavior. | passed; 182 tests, typecheck, build, static Storybook, and 7 affected browser journeys; one stale Pi style expectation was reconciled and passed on rerun |
+| 2026-07-17 | `pnpm test:e2e`; `pnpm test:e2e:write` | full pre-remediation review browser gates | The reviewed implementation's complete read-only and write-mode workflows were healthy before the CSS/evidence-only remediation. | passed; 52 read-only and 22 write-mode journeys |
+| 2026-07-17 | scoped `sdd validate` after review remediation | deterministic artifact validation | Change and four-Epic truth remain structurally coherent after evidence reconciliation. | passed; 0 errors and 12 intentionally preserved legacy-ID warnings |
 
 ## Manual Feedback
 
@@ -157,8 +163,8 @@ status: in_review
 - Superseded earlier Epic truth reconciled: yes; no current product behavior was superseded.
 - ADR status: not applicable; existing UI Foundations copy-owned ADR is the reference decision.
 - Release communication current: yes; one user-facing alignment outcome is recorded under `Unreleased / Changed`.
-- `sdd-review` verdict: not run; fresh independent review is the next workflow.
-- Review record: none.
+- `sdd-review` verdict: ready; the only remaining gate is Taylor's manual UI confirmation, so no changes-requested state remains.
+- Review record: this task ledger; implementation source `2ce5d468`, reviewed remediation `331f336`, and the complete safe finding set are recorded above.
 - `review.md` findings resolved: not applicable.
 - Planning updates resolved: none required.
 - Manual UI confirmation status: pending user after implementation.
