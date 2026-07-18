@@ -56,7 +56,7 @@ None.
 | `pnpm test:e2e` | Passed; 41 tests | Read-only navigation, exact source, wikilink activation including `Upper.MD`, and responsive behavior pass. |
 | `pnpm test:e2e:write` | Passed; 19 tests | Autosave, conflicts, recovery, source transitions, and clean/post-flush stale-version rename rejection pass. |
 | `pnpm audit --prod --audit-level=high` | Passed; no known vulnerabilities | Production dependency graph is clean at the configured threshold. |
-| `sdd validate dashboard --repo spaces/code/dashboard-spike --change 2026-07-14-ui-cleanup-and-reconciliation --workspace /Users/taylor/src/my-life/my-vault --json` | Passed; 4 Epics, 0 errors, 12 expected warnings | Active Change structure and affected-Epic references are valid; warnings are retained legacy Story IDs. |
+| `sdd validate dashboard --repo <repo-root> --change 2026-07-14-ui-cleanup-and-reconciliation --workspace <workspace-root> --json` | Passed; 4 Epics, 0 errors, 12 expected warnings | Active Change structure and affected-Epic references are valid; warnings are retained legacy Story IDs. |
 | `git diff --check` | Passed | Implementation and review remediation contain no whitespace/error-marker defects. |
 | `git merge-tree --write-tree develop 7e6721a` | Passed; tree `ec3b1e7ce61d5f39dd1c401122b4004c070345a5` | The exact reviewed implementation merges cleanly into the current target. |
 

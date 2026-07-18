@@ -2,7 +2,7 @@
 id: DASH-E002
 status: active
 created: 2026-07-14
-modified: 2026-07-17
+modified: 2026-07-18
 last_verified: 2026-07-17
 stories:
   - DASH-003

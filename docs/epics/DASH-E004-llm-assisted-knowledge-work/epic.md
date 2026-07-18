@@ -2,8 +2,8 @@
 id: DASH-E004
 status: active
 created: 2026-07-14
-modified: 2026-07-17
-last_verified: 2026-07-17
+modified: 2026-07-18
+last_verified: 2026-07-18
 stories:
   - DASH-011
 ---
@@ -250,7 +250,7 @@ The system SHALL preserve Dashboard's local-first safety model while the chat fe
 | R4-S1, R4-S2, R4-S3 | `apps/server/src/http.test.ts` - `DASH-011 R4 uses Dashboard-mediated read and search tools` | Agent tools read selected notes through Dashboard note logic, use the injected Dashboard index search boundary, and reject `.dashboard/` as note content. | Passing |
 | R5-S1, R5-S2, R5-S5 | `apps/server/src/http.test.ts` - `DASH-011 R5-S2 returns recoverable unavailable state when Pi is not configured` | Read-only mode still returns read-only tool policy, raw filesystem/shell/write tools remain disabled, and missing Pi/provider setup returns recoverable unavailable state. | Passing |
 | R5-S3 | `apps/server/src/http.test.ts` - `DASH-011 R5-S3 requires opened-root authority before starting a Pi prompt`; `DASH-011 R5-S3 rejects stale-root prompts and binds later context to the active root` | Missing authority and stale two-root same-path prompts fail before the agent runs or note bodies are returned; an accepted later prompt binds selected-note context to the captured active root. | Passing |
-| R5-S3 | `apps/server/src/http.test.ts` - `DASH-011 R5-S3 rejects a stale plugin toggle after the active root changes`; `tests/e2e/dashboard-fixture.spec.ts` - `aborts and clears old-root Pi output before adopting a new directory` | Stale plugin writes cannot redirect into a new root, and an old-root stream/transcript cannot remain visible after the browser adopts another directory. | Passing via server tests and `pnpm test:e2e` |
+| R5-S3 | `apps/server/src/http.test.ts` - `DASH-011 R5-S3 rejects a stale plugin toggle after the active root changes`, `DASH-011 R5-S3 aborts an active agent before adopting a different vault root`; `tests/e2e/dashboard-fixture.spec.ts` - `aborts and clears old-root Pi output before adopting a new directory`, `clears an in-flight Pi response after an external root change is refreshed` | Stale plugin writes cannot redirect into a new root; server-side adoption aborts the active agent; and user-driven or externally detected root changes invalidate the browser generation and clear old-root output. | Passing via server tests and `pnpm test:e2e` |
 | R5-S4 | `tests/e2e/dashboard-fixture.spec.ts` - `shows saved-file context for unsaved drafts in Pi chat` | Pi chat discloses that saved file context is used and unsaved draft edits are not sent. | Passing |
 | R5-S5 | `apps/server/src/http.test.ts` - `DASH-011 R5-S5 exposes an opt-in Pi SDK agent status without prompting a provider` | Live Pi SDK mode is opt-in and reports the no-raw-tool policy without making a model call. | Passing |
 | R4-S3, R5-S5 | `apps/server/src/pi-chat-agent.test.ts` - `reserves the active run before async setup and rejects a concurrent run` | The live SDK session receives an in-memory settings manager, empty resource loader, and all-tools-disabled policy, so vault/ancestor project resources are not discovered or executed. | Passing via `pnpm --filter @dashboard/server test -- --runInBand` |

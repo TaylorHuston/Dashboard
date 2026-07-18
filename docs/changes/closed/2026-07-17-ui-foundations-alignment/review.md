@@ -9,7 +9,7 @@ The implementation and repository verification are clean. Fresh scoped SDD valid
 ## Release PR Stewardship Addendum
 
 - The Change is closed and integrated into `develop`; PR #1 publishes `develop` to `main`.
-- Release stewardship added exact-head technical, security, and artifact review beyond the original Change review. Findings were remediated through `b34e690` plus a final runtime/artifact reconciliation successor.
+- Release stewardship added exact-head technical, security, and artifact review beyond the original Change review. Three remediation waves culminated in runtime head `7b25c03`, including final filename-casing and vault-transition isolation fixes.
 - The accepted manual UI gap remains authoritative; no manual visual inspection is claimed. The startup-default behavior was separately smoke-verified against the repository fixture in read-only mode.
 - The portable `.sdd/config.yaml` repository contract is release-owned and tracked so validation does not depend on untracked local state.
 
@@ -27,7 +27,7 @@ The implementation and repository verification are clean. Fresh scoped SDD valid
 | Manual UI confirmation | ACCEPTED GAP | Taylor explicitly authorized close and merge without claiming a completed visual walkthrough. |
 | Code review | PASS | No required implementation finding. |
 | Visual / UX consistency | PASS | Changed UI follows the accepted dense Dashboard grammar and current Web Interface Guidelines. |
-| Security review | PASS | Filesystem, HTTP, editor, responsive, and provider authority boundaries remain unchanged. |
+| Security review | PASS | Filesystem, HTTP, editor, and provider boundaries are root-bound; Pi resources and tools are suppressed, and root transitions abort and clear old-root output. |
 | Documentation | PASS | The real TextField path and reviewed implementation/documentation SHAs are reconciled. |
 | Idea repository / current-state truth | PASS | The adjacent Folder Note draft now treats UI/editor reconciliation as integrated baseline truth. |
 | Release communication | PASS | The user-facing outcome is present in `CHANGELOG.md`. |
@@ -52,14 +52,14 @@ The implementation and repository verification are clean. Fresh scoped SDD valid
 
 | Command / Scenario | Evidence Type | Requirement / Scenario | Result | What It Proves |
 |---|---|---|---|---|
-| `pnpm test` | broad supporting gate | affected Epic regression surface | PASS; 196 tests at final remediation baseline | Package behavior remains healthy. |
+| `pnpm test` | broad supporting gate | affected Epic regression surface | PASS; 197 tests at final remediation baseline | Package behavior remains healthy. |
 | `pnpm typecheck`; `pnpm build` | broad supporting gates | affected implementation | PASS | Types and production output remain healthy; only the existing nonblocking chunk warning remains. |
 | `pnpm test:storybook`; `pnpm build-storybook` | focused automated and broad supporting gates | `DASH-012 R5-S1-R5-S4` | PASS; 44 interactions and static build | Component states, accessibility assertions, and the catalog remain healthy. |
-| `pnpm test:e2e`; `pnpm test:e2e:write` | deterministic E2E | affected Dashboard workflows | PASS; 52 read-only and 22 write journeys | Preserved workbench and write behavior remain intact. |
+| `pnpm test:e2e`; `pnpm test:e2e:write` | deterministic E2E | affected Dashboard workflows | PASS; 54 read-only and 22 write journeys | Preserved workbench, root-transition isolation, and write behavior remain intact. |
 | Four-Epic reverse orphan audit | reverse traceability | `DASH-E001` through `DASH-E004` | PASS | No changed test is unowned and no deletion candidate exists. |
 | Current Web Interface Guidelines review | UI / accessibility review | `DASH-012 R5` | PASS | Changed controls, focus, semantics, responsive states, and motion remain consistent. |
 | Focused security/data-safety review | security review | all affected Stories | PASS | No authority moved and no unsafe rendering or navigation primitive was added. |
-| `sdd validate dashboard --change 2026-07-17-ui-foundations-alignment --repo /Users/taylor/src/my-life/spaces/dashboard-spike --workspace /Users/taylor/src/my-life/my-vault --json` | deterministic artifact validation | Change and affected Epics | PASS | Fresh validation reports 0 errors and 12 intentionally preserved legacy-ID warnings. |
+| `sdd validate dashboard --change 2026-07-17-ui-foundations-alignment --repo <repo-root> --workspace <workspace-root> --json` | deterministic artifact validation | Change and affected Epics | PASS | Fresh validation reports 0 errors and 12 intentionally preserved legacy-ID warnings. |
 
 ## Original Change Review Bundle (Historical)
 
@@ -83,7 +83,7 @@ The implementation and repository verification are clean. Fresh scoped SDD valid
 - Epic ownership reconciled: `DASH-E001` through `DASH-E004`.
 - Support/generated/framework classifications: fixture/config path shorthand and peer-Epic component ownership are supporting evidence, not orphans.
 - Stranded refactor surfaces checked: legacy container paint, ordinary actions, fields, Storybook fixtures, comparison stories, and responsive inset.
-- Explicit gaps or tracked cleanup: manual visual confirmation and fresh scoped SDD validation only.
+- Explicit gaps or tracked cleanup: the manual visual confirmation is an accepted gap; no release-blocking cleanup remains after the final gate.
 
 ## Discovery Wave
 
@@ -110,9 +110,9 @@ The implementation and repository verification are clean. Fresh scoped SDD valid
 ## Release PR / Merge Readiness
 
 - Source branch: `develop`
-- Reviewed runtime/evidence commit entering final reconciliation: `b34e6906a457baaab602c37dc1ec0615e1e7fccc`
+- Reviewed runtime/evidence commit entering final artifact reconciliation: `7b25c03d19411dcc9a6425f6ffdd4ab7a600abc0`
 - Target branch: `main` at `a478fa0153730578504f48c909fe6882cd1c873e`
-- Conflict check: GitHub reports PR #1 mergeable with clean merge state; refresh after the final reconciliation push.
+- Conflict check: GitHub reports PR #1 mergeable with clean merge state; refresh after the final artifact reconciliation push.
 - Commit state: runtime, tests, active Epic evidence, release notes, and portable SDD contract are intentionally scoped to the release PR.
 - PR status: open at `https://github.com/TaylorHuston/Dashboard-Spike/pull/1`
 - Merge status: awaiting final exact-head review and explicit `/sdd-pr` merge approval.
@@ -121,3 +121,4 @@ The implementation and repository verification are clean. Fresh scoped SDD valid
 
 - 2026-07-17: Independent review found no implementation remediation, reconciled safe artifact-truth drift, and recorded the then-current external SDD configuration and manual-confirmation blockers.
 - 2026-07-18: Fresh scoped validation passed, and Taylor explicitly authorized close and merge with the manual walkthrough accepted as a gap.
+- 2026-07-18: Final release review hardened watched case-only rename reconciliation and invalidated Pi output across every detected vault-root transition at runtime head `7b25c03`.
