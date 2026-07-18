@@ -9,7 +9,7 @@ The implementation and repository verification are clean. Fresh scoped SDD valid
 ## Release PR Stewardship Addendum
 
 - The Change is closed and integrated into `develop`; PR #1 publishes `develop` to `main`.
-- Release stewardship added exact-head technical, security, and artifact review beyond the original Change review. The final consolidated remediation culminated in runtime head `1d8186a`, including root-mutation linearization, complete read-only index bootstrap, content-proven reconciliation, portable nested rename identity, CR-only YAML, and fail-closed Pi admission/context/error lifecycle.
+- Release stewardship added exact-head technical, security, and artifact review beyond the original Change review. The final consolidated remediation culminated in runtime head `79c95b5`, including root-mutation linearization, non-persistent read-only search, content-proven reconciliation, portable nested rename identity, CR-only YAML, and serialized fail-closed Pi admission/context/error lifecycle.
 - The accepted manual UI gap remains authoritative; no manual visual inspection is claimed. The startup-default behavior was separately smoke-verified against the repository fixture in read-only mode.
 - The portable `.sdd/config.yaml` repository contract is release-owned and tracked so validation does not depend on untracked local state.
 
@@ -52,7 +52,7 @@ The implementation and repository verification are clean. Fresh scoped SDD valid
 
 | Command / Scenario | Evidence Type | Requirement / Scenario | Result | What It Proves |
 |---|---|---|---|---|
-| `pnpm test` | broad supporting gate | affected Epic regression surface | PASS; 211 tests at final remediation baseline | Package behavior remains healthy. |
+| `pnpm test` | broad supporting gate | affected Epic regression surface | PASS; 215 tests at final remediation baseline | Package behavior remains healthy. |
 | `pnpm typecheck`; `pnpm build` | broad supporting gates | affected implementation | PASS | Types and production output remain healthy; only the existing nonblocking chunk warning remains. |
 | `pnpm test:storybook`; `pnpm build-storybook` | focused automated and broad supporting gates | affected component and Pi lifecycle states | PASS; 45 interactions and static build | Component states, accessibility assertions, disable-during-stream behavior, and the catalog remain healthy. |
 | `pnpm test:e2e`; `pnpm test:e2e:write` | deterministic E2E | affected Dashboard workflows | PASS; 54 read-only and 22 write journeys | Preserved workbench, root-transition isolation, and write behavior remain intact. |
@@ -89,11 +89,11 @@ The implementation and repository verification are clean. Fresh scoped SDD valid
 
 | Pass | Reviewer | Result | Notes |
 |---|---|---|---|
-| Artifact truth | fresh exact-head review plus regression rereview | PASS after remediation | Added durable root-ordering, read-only index-bootstrap, plugin-disable, Pi search/error, path portability, YAML, evidence-count, and watermark truth. |
+| Artifact truth | fresh exact-head review plus regression rereview | PASS after remediation | Added durable root-ordering, non-persistent read-only search, plugin-disable, Pi search/error, path portability, YAML, evidence-count, and watermark truth; removed unsupported external-state claims. |
 | Reverse traceability | four Epic-scoped and aggregate audits | PASS | No behavior test is unowned and no deletion candidate exists; path shorthand, fixtures, framework support, and peer-Epic ownership remain classified false positives. |
-| Code diff and risk-shaped evidence | fresh exact-head technical review plus regression rereview | PASS after remediation | Read-only search now returns current matches, pre-stream failures remain non-successful, and deterministic concurrency/platform regressions cover accepted edge behavior. |
+| Code diff and risk-shaped evidence | fresh exact-head technical review plus regression rereview | PASS after remediation | Read-only search returns current matches without persisted writes, pre-stream failures remain non-successful, and deterministic concurrency/platform regressions cover accepted edge behavior. |
 | Verification coverage | complete local gate | PASS | Package, Storybook, static Storybook, E2E, typecheck, build, and scoped SDD validation pass. |
-| Security and data safety | fresh exact-head security review plus regression rereview | PASS after remediation | Disable admission is persisted before abort, every provider-bound search force-reconciles its captured root, provider setup fails closed, and filesystem confinement remains intact. |
+| Security and data safety | fresh exact-head security review plus regression rereview | PASS after remediation | Prompt admission is serialized with disable/root mutations, read-only search writes no vault state, provider-bound context is current and root-bound, provider setup fails closed, and filesystem confinement remains intact. |
 | UI / visual identity | prior complete review plus affected disable-stream Storybook regression | PASS | Dashboard identity/component grammar remain preserved and late Pi output is cleared when the plugin is disabled. |
 | Docs / Idea truth / release communication / PRD | fresh artifact review | PASS after remediation | Runtime SHA, evidence counts, current repository routing, public fixes/security notes, and preserved product boundary agree. |
 | Integration readiness | local/remote bundle review | PASS technically | Merge-tree is clean and PR #1 remains the production handoff; actual merge awaits final explicit approval. |
@@ -101,16 +101,16 @@ The implementation and repository verification are clean. Fresh scoped SDD valid
 ## Consolidated Remediation
 
 - Root causes addressed: asynchronous root/config/agent admission gaps, metadata-only index freshness assumptions, platform-native path leakage, incomplete classic-Mac frontmatter recognition, and stale release evidence.
-- Safe-fix batch: root-scoped mutations share one authorization queue; read-only search creates/reconciles only disposable index state; every Pi context search force-reconciles its captured root; plugin disable persists admission before abort; pre-stream failures remain non-successful; source hashing and portable path/YAML regressions characterize the edge contracts.
-- Finding classification: the read-only app-state review concern was narrowed to permitted disposable index initialization without app-config persistence; delayed-prompt and directory-watcher findings were already fixed at `bdbbf0e`; every other validated final finding was remediated.
-- Affected verification union: 211 package tests, typecheck, production build, 45 Storybook interactions, static Storybook build, 54 read-only and 22 write E2E journeys, scoped SDD validation, reverse traceability, security/data-safety review, and merge-tree refresh.
-- Regression-focused rereview: no blocking or required finding remains after runtime head `1d8186a` and final artifact reconciliation.
+- Safe-fix batch: root-scoped mutations and Pi prompt admission share one authorization queue; read-only search uses only ephemeral in-memory FTS; writable Pi context remains current and root-bound; plugin disable persists admission before abort; pre-stream failures remain non-successful; source hashing and portable path/YAML regressions characterize the edge contracts.
+- Finding classification: the repository's strict read-only invariant is satisfied without losing current search results; unsupported `DASHBOARD_STATE_PATH` claims and nonexistent evidence were removed; delayed-prompt and directory-watcher findings were already fixed at `bdbbf0e`; every other validated final finding was remediated.
+- Affected verification union: 215 package tests, typecheck, production build, 45 Storybook interactions, static Storybook build, 54 read-only and 22 write E2E journeys, scoped SDD validation, reverse traceability, security/data-safety review, and merge-tree refresh.
+- Regression-focused rereview: no blocking or required finding remains after runtime head `79c95b5` and final artifact reconciliation.
 - New regressions introduced by remediation: none.
 
 ## Release PR / Merge Readiness
 
 - Source branch: `develop`
-- Reviewed runtime/evidence commit entering final artifact reconciliation: `1d8186a735a4e03d7ba2c3b8a44a8a433714c498`
+- Reviewed runtime/evidence commit entering final artifact reconciliation: `79c95b5398c2c3a24c14f667045bf5811790fc41`
 - Target branch: `main` at `a478fa0153730578504f48c909fe6882cd1c873e`
 - Conflict check: GitHub reports PR #1 mergeable with clean merge state; refresh after the final artifact reconciliation push.
 - Commit state: runtime, tests, active Epic evidence, release notes, and portable SDD contract are intentionally scoped to the release PR.
@@ -124,3 +124,4 @@ The implementation and repository verification are clean. Fresh scoped SDD valid
 - 2026-07-18: Final release review hardened watched case-only rename reconciliation and invalidated Pi output across every detected vault-root transition at runtime head `7b25c03`.
 - 2026-07-18: Follow-up exact-head review made all non-app-state rename events reconcile fully and rejected old-root prompts delayed across a concurrent root switch at runtime head `bdbbf0e`.
 - 2026-07-18: Fresh `/sdd-review` found first-run read-only search, pre-stream error status, disable admission, provider-context freshness, portable path characterization, root-mutation evidence, and artifact-watermark gaps; the consolidated runtime fix landed at `1d8186a` with all active Scenarios and evidence reconciled.
+- 2026-07-18: Exact-head regression review then removed unsupported external-state claims, replaced read-only vault writes with ephemeral in-memory FTS, and serialized prompt admission with disable/root mutations at runtime head `79c95b5`.
