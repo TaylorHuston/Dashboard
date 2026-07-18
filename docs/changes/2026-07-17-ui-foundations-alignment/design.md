@@ -282,7 +282,7 @@ Implement in capability slices: foundational tokens and controls; shell/file-bro
 - Applicability: required and resolved by existing accepted direction.
 - Confirmed direction: retain Dashboard's dense, dark-first, file-native PKM workbench and align only the reusable foundational grammar.
 - User confirmation: the user explicitly confirmed deliberate alignment, app identity preservation, classification, app-owned Storybook, comparison participation, and no runtime dependency.
-- Reference artifacts: `spaces/code/dashboard-spike/docs/style-guide.md`; `spaces/ideas/dashboard/.stitch/DESIGN.md` as non-authoritative identity context; UI Foundations Storybook groups `Components/Controls`, `Components/Behavior`, and `Patterns/Workbench`; Dashboard Storybook groups `Application/Workbench`, `Markdown/Editor`, and `Comparison/Workbench`; comparison viewports `1440x900`, `390x844`, `1000x800`, and `1000x700`.
+- Reference artifacts: `spaces/dashboard-spike/docs/style-guide.md`; `spaces/ideas/dashboard/.stitch/DESIGN.md` as non-authoritative identity context; UI Foundations Storybook groups `Components/Controls`, `Components/Behavior`, and `Patterns/Workbench`; Dashboard Storybook groups `Application/Workbench`, `Markdown/Editor`, and `Comparison/Workbench`; comparison viewports `1440x900`, `390x844`, `1000x800`, and `1000x700`.
 
 ### User Flow And Information Architecture
 
@@ -363,7 +363,7 @@ It applies the Foundation where it reduces repeated decisions and strengthens ac
 
 - Required: no.
 - ADR path: not applicable.
-- Decision summary: app-owned copying and no runtime dependency already follow `spaces/code/ui-foundations/docs/adrs/2026-07-17-copy-owned-reference-components.md`; this Change introduces no new durable Dashboard architecture decision.
+- Decision summary: app-owned copying and no runtime dependency already follow `spaces/ui-foundations/docs/adrs/2026-07-17-copy-owned-reference-components.md`; this Change introduces no new durable Dashboard architecture decision.
 - Reconsider when: multiple applications require synchronized fixes to the same proven API or Dashboard adopts a broader theming architecture.
 
 ## Implementation Constraints

@@ -24,7 +24,7 @@ pnpm test:e2e:write
 
 ## Branch And Review Gates
 
-- Use the branch policy in `AGENTS.md` and `../../developer-guide.md`.
+- Use the branch policy in `AGENTS.md`; when this checkout is nested in a larger workspace, applicable parent guidance provides the fallback policy.
 - Run `/sdd-review` before routine integration of tracked implementation changes.
 - Record manual UI confirmation status for browser-visible changes.
 

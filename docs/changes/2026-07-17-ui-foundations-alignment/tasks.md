@@ -6,10 +6,10 @@ status: in_review
 ## Resume Here
 
 - Last completed action: reconciled review-watermark and component-path artifact drift, retained the reviewed implementation unchanged, and reran the complete repository handoff gates.
-- Next action: reconcile the unrelated shared SDD configuration, rerun scoped validation, and obtain Taylor's manual UI confirmation before any close or merge workflow.
+- Next action: close and merge the validated Change into `develop` under Taylor's explicit authorization.
 - Active branch/ref: `change/ui-foundations-alignment`; reviewed implementation `331f3364e7498ab412e44ba1f08451a0c135a271`, documentation SHA entering reconciliation `c5264b7d1772046f9ff50f8a53b58c8ca4543678`, and exact branch/documentation SHA independently reviewed before this safe documentation batch `5f8ca96a38c082667c1005780da8063386bca7a4`. Any later implementation commit invalidates the implementation review; any later documentation commit must be classified in `review.md` and the handoff.
 - Expected dirty files: none after the implementation and ledger commits.
-- Known blockers: the unrelated dirty shared workspace `.sdd/config.yaml` contains a parent-traversing repository root and prevents scoped SDD validation; Taylor's manual UI confirmation also remains pending. The former promotion blockers are resolved.
+- Known blockers: none. Scoped SDD validation is healthy, and Taylor explicitly authorized close and merge with the manual walkthrough recorded as an accepted gap.
 
 ## Task Checklist
 
@@ -79,7 +79,7 @@ status: in_review
 - [x] 7.2 Assess testing guidance for app-owned Storybook health and comparison evidence; no command or obligation changed, so no testing-guide edit was required.
 - [x] 7.3 Add only the user-facing alignment outcome to `CHANGELOG.md`; exclude internal refactors, tests, and SDD bookkeeping.
 - [x] 7.4 Run `/sdd-review` against the implementation branch and resolve the complete safe finding set.
-- [ ] 7.5 Complete the manual walkthrough and record status as `user confirmed` or an explicitly accepted gap before closeout.
+- [x] 7.5 Complete the manual walkthrough and record status as `user confirmed` or an explicitly accepted gap before closeout.
 - [x] 7.6 Confirm no artifact claims UI Foundations runtime ownership, light-mode support, Foundation standardization, or changed product behavior.
 - [x] 7.7 Keep `status: in_review` during review and closeout gates; obtain user authorization before merge, push, or `sdd change close`.
 - [ ] 7.8 Close only through the deterministic folder move after Epic truth, evidence, docs, review, manual confirmation, release communication, and branch state agree.
@@ -115,7 +115,7 @@ status: in_review
 | 2026-07-17 | `pnpm test:storybook`; web typecheck; focused Playwright workbench/search/Pi/settings/directory journeys | focused component, accessibility, and deterministic E2E | Field contract, selected-note empty YAML, announced loading/failure, ordinary action migrations, and preserved responsive/product workflows. | passed; 44 Storybook tests and 9 focused Playwright journeys |
 | 2026-07-17 | `pnpm test`; `pnpm typecheck`; `pnpm build`; `pnpm build-storybook` | broad supporting gates | All package behavior, types, production output, and the static component catalog remain healthy after implementation. | passed; 60 vault-core, 66 web, 56 server tests; one initial watcher timing miss passed on isolated and complete rerun |
 | 2026-07-17 | `pnpm test:e2e`; `pnpm test:e2e:write` | deterministic browser gates | Read-only and write-mode file, editor, recovery, search, Pi, responsive, and lifecycle behavior remain intact. | passed; 52 read-only and 22 write-mode journeys |
-| 2026-07-17 | `npm run compare:capture` from UI Foundations; visual inspection of all ten captures | matched visual evidence | Dashboard preserves its editor-first PKM identity while sharing the accepted dense dark control grammar; the intermediate error state is trigger-safe after remediation. | passed against Dashboard working branch, clean Coordinator `718bdf1`, and dirty UI Foundations hub `840ebca`; report at `spaces/code/ui-foundations/comparison-report/index.html` |
+| 2026-07-17 | `npm run compare:capture` from UI Foundations; visual inspection of all ten captures | matched visual evidence | Dashboard preserves its editor-first PKM identity while sharing the accepted dense dark control grammar; the intermediate error state is trigger-safe after remediation. | passed against Dashboard working branch, clean Coordinator `718bdf1`, and dirty UI Foundations hub `840ebca`; report at `spaces/ui-foundations/comparison-report/index.html` |
 | 2026-07-17 | `sdd_orphan_audit.py . --format json --epic <DASH-E001..E004> --changed-from develop` | advisory reverse traceability | Changed source and tests have appropriate owning-Epic evidence; reported missing fixture/config paths and peer-Epic component files are parser/path-shorthand or deliberate ownership false positives, not orphaned runtime code. | passed with no test files lacking Verified By ownership and no deletion candidates |
 | 2026-07-17 | `sdd validate dashboard --change 2026-07-17-ui-foundations-alignment --repo spaces/code/dashboard-spike --workspace /Users/taylor/src/my-life/my-vault --json` | deterministic artifact validation | Promoted Change status, task structure, and all four affected Epic evidence maps are coherent before independent review. | passed; 0 errors and 12 intentionally preserved legacy-ID warnings |
 | 2026-07-17 | independent review of source `2ce5d468`; regression review of remediation `331f336` | artifact truth, focused security/data-safety, current Web Interface Guidelines, code, Storybook, and browser review | The complete finding set is resolved; filesystem, HTTP, editor, responsive, and provider authority boundaries remain unchanged. | ready; no unresolved required findings |
@@ -124,12 +124,14 @@ status: in_review
 | 2026-07-17 | `pnpm test:e2e`; `pnpm test:e2e:write` | full pre-remediation review browser gates | The reviewed implementation's complete read-only and write-mode workflows were healthy before the CSS/evidence-only remediation. | passed; 52 read-only and 22 write-mode journeys |
 | 2026-07-17 | scoped `sdd validate` after review remediation | deterministic artifact validation | Change and four-Epic truth remain structurally coherent after evidence reconciliation. | passed; 0 errors and 12 intentionally preserved legacy-ID warnings |
 | 2026-07-17 | complete post-reconciliation repository, Storybook, E2E, build, SDD, reverse-traceability, and merge-tree gates | full integration handoff | The documentation-only reconciliation leaves the reviewed implementation and all four Epic behavior/evidence maps intact on the exact branch proposed for integration. | passed: 182 repository tests, typecheck, production build, 44 Storybook interactions, static Storybook build, 52 read-only and 22 write E2E journeys, scoped SDD validation with 0 errors and 12 intentional legacy-ID warnings, no changed test without Verified By ownership, and clean final merge-tree reported in the apply handoff |
+| 2026-07-18 | scoped `sdd validate` with the repository's current absolute mapping | deterministic artifact validation | The shared workspace configuration no longer blocks this Change and its four affected Epics. | passed; 0 errors and 12 intentionally preserved legacy-ID warnings |
 
 ## Manual Feedback
 
 | Date | Feedback | Classification | Action / Artifact Updates | Status |
 |---|---|---|---|---|
-| 2026-07-17 | Distinguish the implementation review SHA from later documentation commits, cover the actual integration branch with the final watermark, and correct the stale TextField path. | artifact drift / verification gap | Updated `design.md` and this ledger only; preserved implementation and Epic behavior truth. | resolved; manual visual confirmation remains pending user |
+| 2026-07-17 | Distinguish the implementation review SHA from later documentation commits, cover the actual integration branch with the final watermark, and correct the stale TextField path. | artifact drift / verification gap | Updated `design.md` and this ledger only; preserved implementation and Epic behavior truth. | resolved |
+| 2026-07-18 | Close and merge. | acceptance / integration authorization | Treated the unperformed manual walkthrough as an explicit accepted gap; no claim of visual inspection was added. | accepted gap; merge authorized |
 
 ## Planning Updates
 
@@ -143,7 +145,7 @@ status: in_review
 
 ## Manual UI Confirmation
 
-- Status: pending user
+- Status: accepted gap
 - App URL / route: Dashboard workbench at `http://127.0.0.1:5175/`; Dashboard Storybook at `http://127.0.0.1:6006/`; comparison hub at `http://127.0.0.1:6008/`.
 - Required setup or test data: safe MSW Storybook fixtures and disposable Playwright vaults only; Dashboard and Coordinator comparison Storybooks available on their configured ports.
 - Steps for the user: inspect foundational controls; desktop/intermediate/mobile workbench composition; file browser and search; Source/Rendered controls; save/recovery states; Properties; Pi states; and matched desktop/mobile/file-browser/empty/error captures.
@@ -155,7 +157,7 @@ status: in_review
 - Reviewed implementation SHA: `331f3364e7498ab412e44ba1f08451a0c135a271` (`fix ui foundation review findings`). This is the latest commit that changes application code, tests, Epic evidence, or implemented behavior in the review-remediation sequence.
 - Documentation SHA entering this reconciliation: `c5264b7d1772046f9ff50f8a53b58c8ca4543678` (`record ui foundations review`). It changes only this task ledger and does not supersede the reviewed implementation.
 - Branch/documentation SHA independently reviewed before the current safe documentation batch: `5f8ca96a38c082667c1005780da8063386bca7a4` (`record ui foundations review watermark`). It changes documentation only relative to the reviewed implementation, and the review handoff classifies the later review-record commit separately.
-- Manual visual confirmation: `pending user`; the review watermark does not convert that acceptance gate into an automated pass.
+- Manual visual confirmation: `accepted gap` under Taylor's explicit close-and-merge authorization; no visual inspection is claimed.
 
 ## Blockers / Open Questions
 
@@ -169,15 +171,15 @@ status: in_review
 - Epic files updated: yes; all four affected active Dashboard Epics carry current implementation, state, and evidence truth.
 - Story labels/references and Requirement/Scenario IDs current: yes; legacy IDs remain preserved and only `DASH-012 R5/R5-S1-R5-S4` were added.
 - Implemented By maps current: yes for the bounded app-owned control, Storybook, and consumer surfaces.
-- Scenario-mapped Verified By maps current: yes; manual confirmation remains explicitly pending.
+- Scenario-mapped Verified By maps current: yes; the manual walkthrough is explicitly recorded as an accepted gap.
 - Superseded earlier Epic truth reconciled: yes; no current product behavior was superseded.
 - ADR status: not applicable; existing UI Foundations copy-owned ADR is the reference decision.
 - Release communication current: yes; one user-facing alignment outcome is recorded under `Unreleased / Changed`.
-- `sdd-review` verdict: blocked by the unrelated invalid shared workspace SDD configuration; implementation review found no required code, security, or UI remediation, and Taylor's manual UI confirmation remains pending.
+- `sdd-review` verdict: ready after fresh scoped validation passed; implementation review found no required code, security, or UI remediation, and the manual walkthrough is an accepted gap.
 - Review record: this task ledger distinguishes initial reviewed source `2ce5d468`, reviewed implementation/remediation `331f3364e7498ab412e44ba1f08451a0c135a271`, documentation input `c5264b7d1772046f9ff50f8a53b58c8ca4543678`, and exact pre-review-record branch/documentation SHA `5f8ca96a38c082667c1005780da8063386bca7a4`.
-- `review.md` findings resolved: safe documentation-truth repairs are recorded; the external SDD configuration blocker remains open.
+- `review.md` findings resolved: safe documentation-truth repairs are recorded and fresh scoped validation passes.
 - Planning updates resolved: none required.
-- Manual UI confirmation status: pending user after implementation.
-- PR / merge state: not started.
+- Manual UI confirmation status: accepted gap under explicit close-and-merge authorization.
+- PR / merge state: local merge authorized; this repository has no remote `develop` branch or PR for the source branch.
 - Deferred scope accepted: light mode, runtime package ownership, cross-repository Foundation edits, wholesale refactors, and product behavior expansion are recorded.
 - Change moved to `docs/changes/closed/`: no.

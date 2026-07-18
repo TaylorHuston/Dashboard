@@ -2,9 +2,9 @@
 
 ## Verdict
 
-blocked
+ready
 
-The implementation and repository verification are clean. Integration readiness is blocked by an unrelated invalid shared workspace SDD configuration, and manual visual confirmation remains pending Taylor.
+The implementation and repository verification are clean. Fresh scoped SDD validation passes, and Taylor's explicit close-and-merge authorization records the unperformed manual walkthrough as an accepted gap.
 
 ## Gate Scorecard
 
@@ -16,23 +16,22 @@ The implementation and repository verification are clean. Integration readiness 
 | Requirements and Scenarios | PASS | `DASH-012 R5/R5-S1-R5-S4` remain observable and scenario mapped. |
 | Story reference traceability | PASS | Implemented By and Verified By evidence is current. |
 | Reverse traceability | PASS | No changed test lacks Verified By ownership; path-shorthand and peer-Epic reports are classified false positives. |
-| Tests and verification | BLOCKED | Repository, Storybook, E2E, typecheck, and build gates pass; fresh SDD validation cannot start because the unrelated shared config is invalid. |
-| Manual UI confirmation | PENDING | Taylor's explicit visual confirmation is still required before close or merge. |
+| Tests and verification | PASS | Repository, Storybook, E2E, typecheck, build, and fresh scoped SDD validation pass. |
+| Manual UI confirmation | ACCEPTED GAP | Taylor explicitly authorized close and merge without claiming a completed visual walkthrough. |
 | Code review | PASS | No required implementation finding. |
 | Visual / UX consistency | PASS | Changed UI follows the accepted dense Dashboard grammar and current Web Interface Guidelines. |
 | Security review | PASS | Filesystem, HTTP, editor, responsive, and provider authority boundaries remain unchanged. |
 | Documentation | PASS | The real TextField path and reviewed implementation/documentation SHAs are reconciled. |
 | Idea repository / current-state truth | PASS | The adjacent Folder Note draft now treats UI/editor reconciliation as integrated baseline truth. |
 | Release communication | PASS | The user-facing outcome is present in `CHANGELOG.md`. |
-| Branch and merge readiness | BLOCKED | Merge-tree is clean, but SDD validation and manual confirmation are unresolved. |
+| Branch and merge readiness | PASS | Merge-tree is clean, scoped validation passes, and close and merge are explicitly authorized. |
 | PRD alignment | PASS | No product-flow, backend, light-theme, or ownership expansion was introduced. |
 
 ## Findings
 
 ### BLOCKING
 
-- [ ] `/Users/taylor/src/my-life/my-vault/.sdd/config.yaml:11` - The unrelated dirty shared workspace configuration sets `repositories.roots.archived` to `../spaces/archived`; `sdd validate` rejects parent traversal before it can validate this Change. Recommendation: reconcile that shared configuration separately, then rerun scoped validation and refresh the review watermark.
-- [ ] Manual visual confirmation - Taylor has not yet confirmed the implemented UI. Recommendation: complete the recorded walkthrough before close or merge.
+- None.
 
 ### REQUIRED
 
@@ -53,7 +52,7 @@ The implementation and repository verification are clean. Integration readiness 
 | Four-Epic reverse orphan audit | reverse traceability | `DASH-E001` through `DASH-E004` | PASS | No changed test is unowned and no deletion candidate exists. |
 | Current Web Interface Guidelines review | UI / accessibility review | `DASH-012 R5` | PASS | Changed controls, focus, semantics, responsive states, and motion remain consistent. |
 | Focused security/data-safety review | security review | all affected Stories | PASS | No authority moved and no unsafe rendering or navigation primitive was added. |
-| `sdd validate dashboard --change 2026-07-17-ui-foundations-alignment --repo spaces/code/dashboard-spike --workspace /Users/taylor/src/my-life/my-vault --json` | deterministic artifact validation | Change and affected Epics | BLOCKED before validation | Shared invalid config reports `repositories.roots.archived must be relative and cannot traverse to a parent directory`. |
+| `sdd validate dashboard --change 2026-07-17-ui-foundations-alignment --repo /Users/taylor/src/my-life/spaces/dashboard-spike --workspace /Users/taylor/src/my-life/my-vault --json` | deterministic artifact validation | Change and affected Epics | PASS | Fresh validation reports 0 errors and 12 intentionally preserved legacy-ID warnings. |
 
 ## Review Bundle
 
@@ -108,9 +107,10 @@ The implementation and repository verification are clean. Integration readiness 
 - Target branch: `develop`
 - Conflict check: clean before safe documentation remediation; refresh required after its commit
 - Commit state: scoped review documentation committed; exact review-record commits reported in the handoff
-- PR status: not started
-- Merge status: blocked; not authorized
+- PR status: not applicable; no remote `develop` branch or source PR exists
+- Merge status: ready and explicitly authorized
 
 ## Review Log
 
-- 2026-07-17: Independent review found no implementation remediation, reconciled safe artifact-truth drift, and recorded the external SDD configuration and manual-confirmation blockers.
+- 2026-07-17: Independent review found no implementation remediation, reconciled safe artifact-truth drift, and recorded the then-current external SDD configuration and manual-confirmation blockers.
+- 2026-07-18: Fresh scoped validation passed, and Taylor explicitly authorized close and merge with the manual walkthrough accepted as a gap.
