@@ -1,46 +1,81 @@
 # Dashboard Agent Guide
 
-Dashboard is a local-first vault workbench, not a hosted SaaS app. Treat the user's vault as private and write-sensitive.
+## Purpose
 
-## Stack
+Local-first workbench for Markdown directories, including Obsidian vaults. It is separate from Coordinator-Local and is not a hosted SaaS product. Treat every configured vault as private and write-sensitive.
 
-- Package manager: `pnpm`
-- Web app: Vite + React in `apps/web`
-- Local API: Node HTTP server in `apps/server`
-- Shared vault logic: `packages/vault-core`
-- Editor: CodeMirror 6
+## Operating Order
+
+1. Inspect the current branch, worktree status, and relevant diff. Preserve unrelated changes.
+2. Read `README.md` and the root `package.json` scripts.
+3. When this repo is inside an initialized SDD workspace, run `sdd context . --json`; read `<workspaceRoot>/.sdd/story-driven-development.md`, applicable workspace guidance, and the resolved idea PRD when product scope matters.
+4. Before changing behavior, read the matching `docs/changes/<change>/` artifacts and affected `docs/epics/**/epic.md` files. Epic/Story truth must remain aligned with implementation.
+5. Read `docs/architecture.md`, `docs/testing.md`, and `docs/style-guide.md` before changing those surfaces.
+
+Default to fixture-scoped or read-only verification. Stop before any broad or destructive vault write, ambiguous path operation, unconfined filesystem access, wrong-branch edit, or behavior change absent from Epic truth.
+
+## Git And Mutation Policy
+
+- `main` is production.
+- `develop` is integration.
+- Short-lived work branches branch from `develop`.
+- Use `change/`, `fix/`, or `misc/` branches before changing application code, tests, schemas, configuration, generated app artifacts, or runtime behavior.
+- Planning-only edits may land on `develop`; documentation accompanying implementation travels with its implementation branch.
+- Local commits require explicit user authorization or an invoked workflow that explicitly authorizes policy-compliant commits. Never stage unrelated files.
+- Push, merge, deploy, rebase, amend, tag, publish, branch deletion, production migration, and other remote or destructive mutations require explicit user authorization.
+
+## Repository Map
+
+- `apps/web`: browser workbench.
+- `apps/server`: privileged local HTTP API and process boundary.
+- `packages/vault-core`: shared vault parsing, path, and mutation behavior.
+- `docs/`: public-safe architecture guidance and canonical SDD artifacts.
+- `.dashboard/`: Dashboard-owned app state under the selected Markdown root; never treat it as note content or as compatible with `.obsidian/`.
+
+## Invariants
+
+- Keep private product direction and raw vault content outside this public repository. Never copy note bodies, local indexes, `.dashboard/` state, env files, generated caches, or machine-local paths into tracked files without explicit approval of the exact content.
+- Preserve raw Markdown, YAML frontmatter, wiki links, embeds, Dataview blocks, and Tasks syntax.
+- Validate and confine every filesystem path before reading, writing, renaming, indexing, or switching roots.
+- Keep read-only mode working; every write path must fail closed when `DASHBOARD_READONLY=true`.
+- Keep privileged filesystem behavior in `apps/server` or `packages/vault-core`; the browser calls the local API and does not own filesystem or product rules.
+- Keep local API contracts explicit and tested. Follow OpenAPI for stable reusable HTTP boundaries when practical; document an intentional typed-contract alternative when OpenAPI does not fit.
+- Follow `docs/style-guide.md` and existing workbench conventions. Keep controls dense, predictable, responsive, and keyboard-accessible; avoid marketing surfaces, decorative-only composition, oversized cards, and nested cards.
 
 ## Commands
+
+Use `pnpm` and the existing package scripts:
 
 ```bash
 pnpm install
 pnpm dev
+pnpm dev:server
+pnpm dev:web
 pnpm test
 pnpm typecheck
 pnpm build
+pnpm test:e2e
+pnpm test:e2e:write
+pnpm test:storybook
 ```
 
-`pnpm dev` defaults to `test/fixtures/vault`. Do not point the app at a real vault unless the user explicitly asks or the task requires it.
+Use explicit environment configuration for fixture-scoped or read-only work:
 
-## Branch Policy
+```bash
+DASHBOARD_READONLY=true pnpm dev
+DASHBOARD_VAULT_PATH=/path/to/vault pnpm dev
+```
 
-- `main` is the stable integration branch.
-- Do not do feature or bug-fix implementation work directly on `main` unless the user explicitly asks for a direct commit.
-- Work branches branch from `main`.
-- Use `feature/<story-or-feature-slug>` for story or user-facing feature work.
-- Use `bug/<issue-or-fix-slug>` for defect fixes.
-- Use `task/<maintenance-slug>` for maintenance, docs, tooling, process, infrastructure, and other non-feature work.
-- Do not use `codex/` branches unless the user explicitly asks for that branch name.
+Automated Playwright runs provide their own fixture vault configuration unless a write test explicitly opts into write behavior.
 
-## Vault Safety
+## Completion Gate
 
-- Keep `/Users/taylor/src/my-life/my-vault` read-only unless the user explicitly asks for real-vault write testing.
-- Preserve raw Markdown, YAML frontmatter, wiki links, embeds, Dataview blocks, and Tasks syntax.
-- Add path traversal tests for any new file access surface.
-- Keep privileged filesystem operations in `apps/server` or `packages/vault-core`; the browser UI should call local API endpoints.
-
-## UI Guidance
-
-- Build the working app as the first screen.
-- Keep controls dense, predictable, and keyboard-accessible.
-- Avoid marketing copy, hero pages, and decorative-only UI.
+- Run the smallest relevant verification before calling work done.
+- Use `pnpm test`, `pnpm typecheck`, and `pnpm build` for normal code-shape and package verification.
+- Use `pnpm test:e2e` for fixture-backed browser behavior.
+- Use `pnpm test:e2e:write` only when write-path coverage is required and the target vault is intentionally selected.
+- Run `pnpm test:storybook` for changed production-component stories or shared UI states.
+- Add or update path traversal tests for any new file access surface.
+- Manually smoke the local UI when a change affects browsing, editing, saving, directory switching, Markdown rendering, or other user-visible behavior.
+- Update affected Epic `Implemented By`, scenario-mapped `Verified By`, and `Verification Gaps`; record chronological command results in the active `tasks.md`.
+- If a relevant check cannot run, state exactly why.

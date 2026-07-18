@@ -1,14 +1,14 @@
 import { defineConfig, devices } from "@playwright/test";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
+import {
+  fixtureSourceVaultPath,
+  fixtureVaultPath,
+  readonlyMode,
+} from "./playwright.paths.js";
 
-const webPort = Number(process.env.DASHBOARD_WEB_PORT ?? "5174");
-const serverPort = Number(process.env.DASHBOARD_SERVER_PORT ?? "4318");
+const webPort = Number(process.env.DASHBOARD_WEB_PORT ?? "5176");
+const serverPort = Number(process.env.DASHBOARD_SERVER_PORT ?? "4319");
 const baseURL = process.env.PLAYWRIGHT_BASE_URL ?? `http://127.0.0.1:${webPort}`;
 const apiURL = process.env.PLAYWRIGHT_API_URL ?? `http://127.0.0.1:${serverPort}/api/vault/summary`;
-const projectRoot = path.dirname(fileURLToPath(import.meta.url));
-const fixtureVaultPath =
-  process.env.DASHBOARD_VAULT_PATH ?? path.join(projectRoot, "test", "fixtures", "vault");
 
 export default defineConfig({
   testDir: "./tests/e2e",
@@ -28,13 +28,24 @@ export default defineConfig({
   },
   webServer: [
     {
-      command: `DASHBOARD_READONLY=true DASHBOARD_SERVER_PORT=${serverPort} DASHBOARD_VAULT_PATH=${fixtureVaultPath} pnpm dev:server`,
+      command: "pnpm --filter @dashboard/server exec tsx ../../playwright.server.ts",
+      env: {
+        DASHBOARD_FAKE_PI_AGENT: "true",
+        DASHBOARD_READONLY: readonlyMode,
+        DASHBOARD_SERVER_PORT: String(serverPort),
+        DASHBOARD_VAULT_PATH: fixtureVaultPath,
+        PLAYWRIGHT_FIXTURE_SOURCE_PATH: fixtureSourceVaultPath,
+      },
       url: apiURL,
       reuseExistingServer: false,
       timeout: 120_000,
     },
     {
-      command: `DASHBOARD_WEB_PORT=${webPort} DASHBOARD_API_URL=http://127.0.0.1:${serverPort} pnpm --filter @dashboard/web exec vite --host 127.0.0.1 --port ${webPort}`,
+      command: "pnpm dev:web",
+      env: {
+        DASHBOARD_API_URL: `http://127.0.0.1:${serverPort}`,
+        DASHBOARD_WEB_PORT: String(webPort),
+      },
       url: baseURL,
       reuseExistingServer: false,
       timeout: 120_000,

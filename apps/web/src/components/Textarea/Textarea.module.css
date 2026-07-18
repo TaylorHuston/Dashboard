@@ -1,0 +1,56 @@
+.field {
+  display: grid;
+  gap: 4px;
+  min-inline-size: 0;
+}
+
+.label {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: 0.76rem;
+  font-weight: 600;
+}
+
+.visuallyHidden {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  clip-path: inset(50%);
+  margin: 0;
+}
+
+textarea.textarea {
+  inline-size: 100%;
+  min-block-size: 84px;
+  resize: vertical;
+  border: 1px solid var(--color-control-boundary);
+  border-radius: var(--radius-control);
+  padding: 8px 12px;
+  background: var(--color-canvas);
+  color: var(--color-text-primary);
+  line-height: 1.5;
+}
+
+textarea.textarea::placeholder {
+  color: var(--color-text-muted);
+}
+
+textarea.textarea[aria-invalid="true"] {
+  border-color: var(--color-danger);
+}
+
+.supporting,
+.error {
+  font-size: 0.72rem;
+}
+
+.supporting {
+  color: var(--color-text-muted);
+}
+
+.error {
+  color: var(--color-danger);
+}

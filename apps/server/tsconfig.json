@@ -3,5 +3,5 @@
   "compilerOptions": {
     "types": ["node", "vitest"]
   },
-  "include": ["src/**/*.ts"]
+  "include": ["src/**/*.ts", "../../plugins/**/*.ts"]
 }

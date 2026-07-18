@@ -2,7 +2,7 @@ import { loadConfig } from "./config.js";
 import { createDashboardServer } from "./http.js";
 
 const config = loadConfig();
-const server = createDashboardServer(config);
+const server = createDashboardServer(config, { watchFiles: true });
 
 server.listen(config.port, config.host, () => {
   console.log(`Dashboard API listening on http://${config.host}:${config.port}`);

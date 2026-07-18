@@ -14,9 +14,11 @@ node_modules/
 /coverage
 /playwright-report
 /test-results
+/.playwright-vault
 
 # app outputs
 apps/*/dist
+apps/*/storybook-static
 packages/*/dist
 
 # production
