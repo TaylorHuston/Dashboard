@@ -8,7 +8,6 @@ The format is based on Keep a Changelog 1.1.0.
 
 ### Added
 
-- Add optional `DASHBOARD_STATE_PATH` configuration for keeping Dashboard config and its disposable SQLite index outside the active Markdown root.
 - Add URL-backed selected-note navigation with reload restoration and native Browser Back/Forward history across tree, search, and Rendered wikilink entry points.
 - Add local note rename from the editor title and improve long note-name handling.
 - Store Dashboard-owned local app configuration and the SQLite index database under `.dashboard/` at the active Markdown directory root.
@@ -57,6 +56,7 @@ The format is based on Keep a Changelog 1.1.0.
 - Serialize directory switches with root-scoped note, plugin, and layout mutations so accepted work completes against one directory or fails closed, and return portable slash-normalized nested rename paths.
 - Reconcile same-size Markdown edits even when external tools restore the prior timestamp, and recognize CR-only YAML frontmatter without rewriting source content.
 - Abort and clear active Pi output when the plugin is disabled, retain aborted-run ownership until settlement, and require current reconciled search context before provider setup.
+- Keep read-only search fully non-persistent with an ephemeral in-memory index, and serialize Pi prompt admission with plugin disablement and directory switches.
 
 ### Security
 

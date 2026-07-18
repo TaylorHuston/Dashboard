@@ -1004,20 +1004,20 @@ The system SHALL present long note names without incoherent clipping, overlap, o
 - Broader file creation, move, delete, folder rename, and bulk rename workflows remain deferred.
 - Implementation preserves unsaved body drafts by carrying the local draft state across the selected-path rename instead of reloading saved disk content over the draft.
 
-### Story DASH-007: Store Dashboard App State
+### Story DASH-007: Store Dashboard App State Under Root
 
 Status: implemented
 Created: 2026-06-30
 Modified: 2026-07-18
 Last verified: 2026-07-18
 
-As a local Dashboard user, I want Dashboard-owned configuration and index files to use a clear, configurable local boundary, so that app state remains separate from note content and can avoid burdening the selected Markdown system.
+As a local Dashboard user, I want Dashboard-owned configuration and index files to live under the selected Markdown root, so that app state remains visible, portable, and separate from my note content.
 
 #### Requirements And Scenarios
 
-##### Requirement R1: Resolved App-State Directory
+##### Requirement R1: Root-Level App-State Directory
 
-The system SHALL create or use one resolved directory for Dashboard-owned local state, defaulting to `.dashboard/` at the active Markdown root unless startup configuration explicitly selects an external state directory.
+The system SHALL create or use a `.dashboard/` directory at the active Markdown root for Dashboard-owned local state.
 
 ###### Scenario R1-S1: App State Directory Is Created For Writable Root
 
@@ -1025,13 +1025,7 @@ The system SHALL create or use one resolved directory for Dashboard-owned local 
 - THEN `.dashboard/` exists directly under the active root
 - AND Dashboard-owned config and index paths resolve inside that directory.
 
-###### Scenario R1-S2: Explicit External State Directory Is Used
-
-- WHEN Dashboard starts with `DASHBOARD_STATE_PATH` set to a valid local directory path
-- THEN Dashboard-owned config and index paths resolve inside that explicit directory
-- AND Dashboard does not create `.dashboard/` under the active Markdown root.
-
-###### Scenario R1-S3: Existing App State Directory Is Reused
+###### Scenario R1-S2: Existing App State Directory Is Reused
 
 - WHEN the active root already contains `.dashboard/`
 - THEN Dashboard reuses that directory for app-owned files
@@ -1039,47 +1033,47 @@ The system SHALL create or use one resolved directory for Dashboard-owned local 
 
 ##### Requirement R2: File-Based App Configuration
 
-The system SHALL store Dashboard app configuration inside the resolved app-state directory.
+The system SHALL store Dashboard app configuration in files under `.dashboard/`.
 
 ###### Scenario R2-S1: Config File Loads With Defaults
 
 - WHEN no Dashboard config file exists yet
 - THEN Dashboard uses safe defaults
-- AND the first persisted app config file is written inside the resolved app-state directory.
+- AND the first persisted app config file is written under `.dashboard/`.
 
-###### Scenario R2-S2: Config File Stays State Scoped
+###### Scenario R2-S2: Config File Stays Root Scoped
 
 - WHEN Dashboard reads or writes app configuration
-- THEN all config paths stay within the resolved app-state directory
-- AND path traversal input cannot read or write outside that directory.
+- THEN all config paths stay within `<active-root>/.dashboard/`
+- AND path traversal input cannot read or write outside the active root.
 
 ##### Requirement R3: SQLite Index Location
 
-The system SHALL place the local SQLite index database inside the resolved app-state directory and expose that resolved path as read-only Settings information.
+The system SHALL place the local SQLite index database under `.dashboard/` and expose that resolved path as read-only Settings information.
 
-###### Scenario R3-S1: Index Database Path Is Inside App State
+###### Scenario R3-S1: Index Database Path Is Under App State
 
 - WHEN Dashboard initializes or opens the local index
-- THEN the SQLite database path resolves inside the resolved app-state directory
-- AND no local index database is created outside that directory.
+- THEN the SQLite database path resolves under `<active-root>/.dashboard/`
+- AND no local index database is created outside the active root.
 
 ###### Scenario R3-S2: Index Database Survives Server Restart
 
 - WHEN Dashboard restarts against the same active root
-- THEN it can reuse the existing SQLite index database in the resolved app-state directory
+- THEN it can reuse the existing SQLite index database under `.dashboard/`
 - AND it does not require rebuilding solely because the server process restarted.
 
 ###### Scenario R3-S3: Index Database Path Is Visible In Settings
 
 - WHEN the user opens Settings
-- THEN Dashboard shows the current resolved `index.sqlite` path
+- THEN Dashboard shows the current `.dashboard/index.sqlite` path for the active root
 - AND the path is displayed as read-only information.
 
-###### Scenario R3-S4: Read-Only Search Can Bootstrap The Disposable Index
+###### Scenario R3-S4: Read-Only Search Avoids Persisted App State
 
 - WHEN read-only note mode searches a root that does not yet contain Dashboard app state
-- THEN Dashboard creates and reconciles the disposable SQLite index inside the resolved app-state directory before answering
-- AND it does not create or persist `config.json`
+- THEN Dashboard answers through an ephemeral in-memory index built from confined Markdown reads
+- AND it does not create `.dashboard/`, `index.sqlite`, or `config.json`
 - AND Markdown source remains unchanged and note writes or renames remain blocked.
 
 ##### Requirement R4: App-State Directory Excluded From Notes
@@ -1102,15 +1096,15 @@ The system SHALL exclude `.dashboard/` from Markdown note browsing, scanning, an
 
 | Path | Role | Recheck Trigger |
 |---|---|---|
-| `packages/vault-core/src/index.ts` | Primary | Owns default and explicit app-state path resolution, config loading/persistence, SQLite index initialization, state-directory confinement, note-scan exclusion, and note-operation rejection for `.dashboard/` paths. |
-| `apps/server/src/http.ts` | Primary | Threads the configured state root through summaries, config persistence, indexing, search, and validated root switches while preserving note-root isolation. |
-| `apps/web/src/App.tsx` | Primary | Displays the summary-provided resolved index path in Settings as read-only app-state information. |
+| `packages/vault-core/src/index.ts` | Primary | Owns `.dashboard/` path resolution, config loading/persistence, SQLite index database initialization, root containment, note-scan exclusion, and note-operation rejection for app-state paths. |
+| `apps/server/src/http.ts` | Primary | Surfaces app-state paths through vault summary, initializes app state during validated root switches, and converts app-state note-operation rejections into recoverable 400 API responses. |
+| `apps/web/src/App.tsx` | Primary | Displays the summary-provided `.dashboard/index.sqlite` path in Settings as read-only app-state information. |
 | `apps/web/src/styles.css` | Supporting | Keeps long local Settings paths readable without implying direct editability. |
 | `apps/server/src/server.ts` | Primary | Initializes Dashboard app state during normal server startup before the local API listens. |
-| `apps/server/src/config.ts` | Primary | Resolves optional `DASHBOARD_STATE_PATH` startup configuration while preserving the active-root default. |
+| `apps/server/src/config.ts` | Supporting | Keeps startup root/read-only configuration that drives app-state initialization under the active root. |
 | `packages/vault-core/src/index.test.ts` | Verification support | Covers app-state path creation, config reuse, traversal rejection, SQLite file creation/reuse, symlink and hard-link containment, browse/list exclusion, and note-operation rejection. |
 | `apps/server/src/http.test.ts` | Verification support | Covers startup-initialized app-state paths, side-effect-free summary reads, root-switch app-state initialization, and 400 responses for app-state note API targets. |
-| `README.md` | Supporting | Documents root-scoped default state and the optional explicit external state directory. |
+| `README.md` | Supporting | Documents `.dashboard/` as Dashboard-owned local app state. |
 | `CHANGELOG.md` | Supporting | Records the user-visible local app-state behavior under `Unreleased` / `Added`. |
 | `package.json` | Supporting | Declares the Node runtime floor needed for built-in `node:sqlite` support. |
 
@@ -1119,17 +1113,14 @@ The system SHALL exclude `.dashboard/` from Markdown note browsing, scanning, an
 | Requirement / Scenario | Evidence | Proves | Status |
 |---|---|---|---|
 | R1-S1, R2-S1, R3-S1 | `packages/vault-core/src/index.test.ts` - `creates root-scoped app state paths, config, and SQLite index database` | `ensureDashboardAppState` creates `<root>/.dashboard/`, writes `.dashboard/config.json`, and creates `.dashboard/index.sqlite` as a local SQLite database under the active root. | Passing via `pnpm --filter @dashboard/vault-core test` |
-| R1-S2, R2-S1, R3-S1 | `packages/vault-core/src/index.test.ts` - `stores app state outside the vault when an explicit state root is provided` | Explicit app-state config and index paths resolve outside the Markdown root without creating root-local `.dashboard/`. | Passing via `pnpm --filter @dashboard/vault-core test` |
-| R1-S3, R2-S1 | `packages/vault-core/src/index.test.ts` - `reuses an existing Dashboard config file without overwriting it` | Existing app config stays intact and is loaded rather than overwritten by defaults. | Passing via `pnpm --filter @dashboard/vault-core test` |
+| R1-S2, R2-S1 | `packages/vault-core/src/index.test.ts` - `reuses an existing Dashboard config file without overwriting it` | Existing app config stays intact and is loaded rather than overwritten by defaults. | Passing via `pnpm --filter @dashboard/vault-core test` |
 | R3-S2 | `packages/vault-core/src/index.test.ts` - `reuses the existing SQLite index database across app-state initialization` | Reinitializing app state against the same root preserves an existing SQLite metadata marker instead of replacing the database. | Passing via `pnpm --filter @dashboard/vault-core test` |
 | R2-S2 | `packages/vault-core/src/index.test.ts` - `rejects app state path traversal` | App-state path helpers reject relative paths that escape `<root>/.dashboard/`. | Passing via `pnpm --filter @dashboard/vault-core test` |
-| R1-S2, R2-S2 | `packages/vault-core/src/index.test.ts` - `confines paths to an explicit external state root` | Explicit external state paths retain the same child-path traversal protection as root-local state. | Passing via `pnpm --filter @dashboard/vault-core test` |
 | R2-S2, R3-S1 | `packages/vault-core/src/index.test.ts` - `rejects symlinked Dashboard app-state directories`, `rejects symlinked Dashboard app-state files`, `rejects hard-linked Dashboard config files`, `rejects symlinked Dashboard index database files`, `rejects hard-linked Dashboard index database files` | App-state initialization rejects symlinked `.dashboard/` directories, symlinked config/index files, and hard-linked config/index files before app-owned writes can escape the active root. | Passing via `pnpm --filter @dashboard/vault-core test` |
 | R4-S1 | `packages/vault-core/src/index.test.ts` - `skips dependency, generated, and Dashboard app-state directories when listing Markdown notes`, `does not include the Dashboard app-state directory` | Markdown scans and directory browsing exclude `.dashboard/` even when it contains Markdown-looking files. | Passing via `pnpm --filter @dashboard/vault-core test` |
 | R4-S2 | `packages/vault-core/src/index.test.ts` - `rejects note operations that target Dashboard app-state files`, `rejects symlinked note operations that target Dashboard app-state files`, `rejects note writes through symlinked parent directories`, `rejects note writes through symlinked parent directories outside the vault`, `rejects note renames through symlinked parent directories`, `rejects hard-linked Markdown notes before reading, writing, or renaming` | Core note read, write, and rename operations reject direct `.dashboard/*.md` targets, symlink aliases into `.dashboard/`, symlinked parent directory escapes, and hard-linked note files while preserving app-state and outside files. | Passing via `pnpm --filter @dashboard/vault-core test` |
 | R1, R2, R3 | `apps/server/src/http.test.ts` - `returns Dashboard app state paths under the initialized active vault root`, `does not create Dashboard app state from the summary GET route` | Startup initialization establishes `.dashboard/`; summary GET returns app-state paths without creating config/index files itself. | Passing via `pnpm --filter @dashboard/server test` |
-| R1-S2, R2-S1, R3-S1 | `apps/server/src/http.test.ts` - `returns and uses an explicitly configured external app-state root`; `apps/server/src/config.test.ts` - `enables write mode only when explicitly requested` | Startup configuration resolves an external directory and the server uses it for config/index state while leaving the Markdown root free of `.dashboard/`. | Passing via `pnpm --filter @dashboard/server test` |
-| R3-S4 | `apps/server/src/http.test.ts` - `DASH-009 R4-S1 permits read-only search to initialize disposable app state` | First-run read-only search creates and reconciles the disposable SQLite database in the resolved state directory, returns current matches, leaves Markdown unchanged, and does not create `config.json`. | Passing via `pnpm --filter @dashboard/server test` |
+| R3-S4 | `packages/vault-core/src/index.test.ts` - `DASH-009 R4-S1 searches through an in-memory index without creating app state`; `apps/server/src/http.test.ts` - `DASH-009 R4-S1 keeps read-only search current without creating app state` | First-run read-only search returns current matches through an ephemeral in-memory FTS index while leaving Markdown and the entire `.dashboard/` namespace absent. | Passing via vault-core and server tests |
 | R1-S1, R3-S1 | `apps/server/src/http.test.ts` - `switches the active vault root after validating the path` | Switching roots initializes and rebinds app-state paths to the newly active root before changing the active root. | Passing via `pnpm --filter @dashboard/server test` |
 | R1, R2 | `apps/server/src/http.test.ts` - `preserves the active vault when app-state initialization fails during root switch` | A root switch with invalid app-state config fails recoverably before mutating the active root. | Passing via `pnpm --filter @dashboard/server test` |
 | R4-S2 | `apps/server/src/http.test.ts` - `rejects note API requests that target Dashboard app-state files` | Read, write, and rename API requests for `.dashboard/*.md` return recoverable 400 responses while preserving the original app-state file and avoiding a renamed app-state note. | Passing via `pnpm --filter @dashboard/server test` |
@@ -1143,10 +1134,10 @@ The system SHALL exclude `.dashboard/` from Markdown note browsing, scanning, an
 
 #### Story Notes
 
-- Dashboard uses Obsidian's root-level app-directory pattern as the portable default, not as a compatibility target. `.dashboard/` is Dashboard-owned and separate from `.obsidian/`; advanced local deployments may select an external directory with `DASHBOARD_STATE_PATH`.
+- Dashboard uses Obsidian's root-level app-directory pattern as inspiration, not as a compatibility target. `.dashboard/` is Dashboard-owned and separate from `.obsidian/`.
 - App config currently starts with `.dashboard/config.json` containing a version marker and may grow through future tracked changes.
-- The local SQLite database initializes `index.sqlite` inside the resolved app-state directory with a metadata table; it remains disposable and rebuildable.
-- Read-only note mode still allows app-state initialization needed for read/index behavior; note writes and renames remain blocked by read-only mode and `.dashboard/` note-operation rejection.
+- The local SQLite database initializes `.dashboard/index.sqlite` with a metadata table; it remains disposable and rebuildable.
+- Read-only note mode performs no persisted app-state initialization; search uses an ephemeral in-memory index while note, config, index, and layout writes remain blocked.
 - Dashboard requires Node `>=22.19.0` because it uses the built-in `node:sqlite` module and the Pi SDK dependency requires that runtime floor.
 
 ### Story DASH-008: Keep Dashboard Index Current

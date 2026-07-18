@@ -527,6 +527,29 @@ export async function setDashboardPluginEnabled(
   });
 }
 
+function initializeDashboardIndexDatabase(database: DatabaseSync): void {
+  database.exec(`
+    CREATE TABLE IF NOT EXISTS dashboard_index_metadata (
+      key TEXT PRIMARY KEY,
+      value TEXT NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS dashboard_markdown_files (
+      path TEXT PRIMARY KEY,
+      title TEXT NOT NULL,
+      size_bytes INTEGER NOT NULL,
+      mtime_ms REAL NOT NULL,
+      mtime_iso TEXT NOT NULL,
+      content_hash TEXT NOT NULL,
+      indexed_at TEXT NOT NULL
+    );
+    CREATE VIRTUAL TABLE IF NOT EXISTS dashboard_markdown_search
+    USING fts5(path, title, content);
+    INSERT INTO dashboard_index_metadata (key, value)
+    VALUES ('schema_version', '1')
+    ON CONFLICT(key) DO UPDATE SET value = excluded.value;
+  `);
+}
+
 async function ensureDashboardIndexDatabase(indexDatabasePath: string): Promise<void> {
   const existingDatabase = await lstatIfExists(indexDatabasePath);
 
@@ -545,26 +568,7 @@ async function ensureDashboardIndexDatabase(indexDatabasePath: string): Promise<
   const database = new DatabaseSync(indexDatabasePath);
 
   try {
-    database.exec(`
-      CREATE TABLE IF NOT EXISTS dashboard_index_metadata (
-        key TEXT PRIMARY KEY,
-        value TEXT NOT NULL
-      );
-      CREATE TABLE IF NOT EXISTS dashboard_markdown_files (
-        path TEXT PRIMARY KEY,
-        title TEXT NOT NULL,
-        size_bytes INTEGER NOT NULL,
-        mtime_ms REAL NOT NULL,
-        mtime_iso TEXT NOT NULL,
-        content_hash TEXT NOT NULL,
-        indexed_at TEXT NOT NULL
-      );
-      CREATE VIRTUAL TABLE IF NOT EXISTS dashboard_markdown_search
-      USING fts5(path, title, content);
-      INSERT INTO dashboard_index_metadata (key, value)
-      VALUES ('schema_version', '1')
-      ON CONFLICT(key) DO UPDATE SET value = excluded.value;
-    `);
+    initializeDashboardIndexDatabase(database);
   } finally {
     database.close();
   }
@@ -901,6 +905,66 @@ function normalizeDashboardSearchQuery(query: string): string | null {
   return uniqueTerms.map((term) => `"${term.replaceAll('"', '""')}"*`).join(" AND ");
 }
 
+function queryDashboardSearchDatabase(
+  database: DatabaseSync,
+  searchQuery: string,
+  limit: number,
+): DashboardSearchResult[] {
+  const rows = database
+    .prepare(`
+      SELECT
+        files.path AS path,
+        files.title AS title,
+        snippet(dashboard_markdown_search, -1, '', '', ' ... ', 16) AS snippet,
+        files.mtime_iso AS mtimeIso,
+        bm25(dashboard_markdown_search) AS rank
+      FROM dashboard_markdown_search
+      JOIN dashboard_markdown_files AS files
+        ON files.path = dashboard_markdown_search.path
+      WHERE dashboard_markdown_search MATCH ?
+      ORDER BY rank, files.path
+      LIMIT ?
+    `)
+    .all(searchQuery, limit) as unknown as DashboardSearchRow[];
+
+  return rows.map(({ path: resultPath, title, snippet, mtimeIso }) => ({
+    path: resultPath,
+    title,
+    snippet: snippet || null,
+    mtimeIso,
+  }));
+}
+
+export async function searchMarkdownNotesInMemory(
+  vaultRoot: string,
+  query: string,
+  options: { limit?: number } = {},
+): Promise<DashboardSearchResult[]> {
+  const searchQuery = normalizeDashboardSearchQuery(query);
+
+  if (!searchQuery) {
+    return [];
+  }
+
+  const database = new DatabaseSync(":memory:");
+  const indexedAt = new Date().toISOString();
+  const limit = Math.max(1, Math.min(options.limit ?? 30, 100));
+
+  try {
+    initializeDashboardIndexDatabase(database);
+    const notes = await listMarkdownNotes(vaultRoot);
+    for (const note of notes) {
+      const entry = await readIndexedFileFromDisk(vaultRoot, note.path, indexedAt);
+      if (entry?.content !== null && entry?.content !== undefined) {
+        upsertIndexedFile(database, { ...entry, content: entry.content });
+      }
+    }
+    return queryDashboardSearchDatabase(database, searchQuery, limit);
+  } finally {
+    database.close();
+  }
+}
+
 export async function searchDashboardIndex(
   vaultRoot: string,
   query: string,
@@ -917,29 +981,7 @@ export async function searchDashboardIndex(
   const limit = Math.max(1, Math.min(options.limit ?? 30, 100));
 
   try {
-    const rows = database
-      .prepare(`
-        SELECT
-          files.path AS path,
-          files.title AS title,
-          snippet(dashboard_markdown_search, -1, '', '', ' ... ', 16) AS snippet,
-          files.mtime_iso AS mtimeIso,
-          bm25(dashboard_markdown_search) AS rank
-        FROM dashboard_markdown_search
-        JOIN dashboard_markdown_files AS files
-          ON files.path = dashboard_markdown_search.path
-        WHERE dashboard_markdown_search MATCH ?
-        ORDER BY rank, files.path
-        LIMIT ?
-      `)
-      .all(searchQuery, limit) as unknown as DashboardSearchRow[];
-
-    return rows.map(({ path: resultPath, title, snippet, mtimeIso }) => ({
-      path: resultPath,
-      title,
-      snippet: snippet || null,
-      mtimeIso,
-    }));
+    return queryDashboardSearchDatabase(database, searchQuery, limit);
   } finally {
     database.close();
   }

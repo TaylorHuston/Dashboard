@@ -284,6 +284,110 @@ describe("Dashboard API", () => {
     );
   });
 
+  it("DASH-011 R1-S4 rejects a prompt queued behind plugin disablement", async () => {
+    const abortStarted = deferred();
+    const releaseAbort = deferred();
+    let runCalls = 0;
+    const disablingAgent: PiChatAgentService = {
+      status() {
+        return {
+          available: true,
+          running: false,
+          message: "Disable admission test",
+          toolPolicy: {
+            rawFilesystemToolsEnabled: false,
+            shellToolsEnabled: false,
+            writeToolsEnabled: false,
+            dashboardTools: ["dashboard.searchIndex"],
+          },
+        };
+      },
+      async run(): Promise<void> {
+        runCalls += 1;
+      },
+      async abort(): Promise<void> {
+        abortStarted.resolve();
+        await releaseAbort.promise;
+      },
+    };
+
+    await withServer(
+      false,
+      async (baseUrl) => {
+        const disableRequest = fetch(`${baseUrl}/api/plugins/core.pi-chat/enabled`, {
+          method: "PUT",
+          body: JSON.stringify({ enabled: false, expectedVaultRoot: vaultRoot }),
+        });
+        await abortStarted.promise;
+
+        const promptRequest = fetch(`${baseUrl}/api/agent/prompt`, {
+          method: "POST",
+          body: JSON.stringify({ prompt: "Must not run", expectedVaultRoot: vaultRoot }),
+        });
+        releaseAbort.resolve();
+
+        expect((await disableRequest).status).toBe(200);
+        const promptResponse = await promptRequest;
+        expect(promptResponse.status).toBe(403);
+        expect(runCalls).toBe(0);
+      },
+      { agent: disablingAgent, piChatEnabled: true },
+    );
+  });
+
+  it("DASH-011 R1-S4 lets disablement abort a prompt reserved first", async () => {
+    const runStarted = deferred();
+    const releaseRun = deferred();
+    let running = false;
+    let abortCalls = 0;
+    const reservedAgent: PiChatAgentService = {
+      status() {
+        return {
+          available: true,
+          running,
+          message: "Reserved prompt test",
+          toolPolicy: {
+            rawFilesystemToolsEnabled: false,
+            shellToolsEnabled: false,
+            writeToolsEnabled: false,
+            dashboardTools: ["dashboard.searchIndex"],
+          },
+        };
+      },
+      async run(): Promise<void> {
+        running = true;
+        runStarted.resolve();
+        await releaseRun.promise;
+        running = false;
+      },
+      async abort(): Promise<void> {
+        abortCalls += 1;
+        releaseRun.resolve();
+      },
+    };
+
+    await withServer(
+      false,
+      async (baseUrl) => {
+        const promptRequest = fetch(`${baseUrl}/api/agent/prompt`, {
+          method: "POST",
+          body: JSON.stringify({ prompt: "Reserve first", expectedVaultRoot: vaultRoot }),
+        });
+        await runStarted.promise;
+
+        const disableResponse = await fetch(`${baseUrl}/api/plugins/core.pi-chat/enabled`, {
+          method: "PUT",
+          body: JSON.stringify({ enabled: false, expectedVaultRoot: vaultRoot }),
+        });
+
+        expect(disableResponse.status).toBe(200);
+        expect(abortCalls).toBe(1);
+        expect((await promptRequest).status).toBe(200);
+      },
+      { agent: reservedAgent, piChatEnabled: true },
+    );
+  });
+
   it("DASH-011 R1-S2 rejects Pi chat enablement updates in read-only mode", async () => {
     await withServer(
       true,
@@ -799,6 +903,60 @@ describe("Dashboard API", () => {
     );
   });
 
+  it("DASH-011 R5-S3 aborts a prompt reserved before a root switch", async () => {
+    const runStarted = deferred();
+    const releaseRun = deferred();
+    let running = false;
+    let abortCalls = 0;
+    const reservedAgent: PiChatAgentService = {
+      status() {
+        return {
+          available: true,
+          running,
+          message: "Root admission test",
+          toolPolicy: {
+            rawFilesystemToolsEnabled: false,
+            shellToolsEnabled: false,
+            writeToolsEnabled: false,
+            dashboardTools: ["dashboard.selectedNoteContext"],
+          },
+        };
+      },
+      async run(): Promise<void> {
+        running = true;
+        runStarted.resolve();
+        await releaseRun.promise;
+        running = false;
+      },
+      async abort(): Promise<void> {
+        abortCalls += 1;
+        releaseRun.resolve();
+      },
+    };
+
+    await withServer(
+      false,
+      async (baseUrl) => {
+        const promptRequest = fetch(`${baseUrl}/api/agent/prompt`, {
+          method: "POST",
+          body: JSON.stringify({ prompt: "Reserve first", expectedVaultRoot: vaultRoot }),
+        });
+        await runStarted.promise;
+
+        const switchResponse = await fetch(`${baseUrl}/api/vault/root`, {
+          method: "PUT",
+          body: JSON.stringify({ path: otherVaultRoot }),
+        });
+
+        expect(switchResponse.status).toBe(200);
+        expect(abortCalls).toBe(1);
+        expect((await promptRequest).status).toBe(200);
+        await expect(switchResponse.json()).resolves.toMatchObject({ vaultRoot: otherVaultRoot });
+      },
+      { agent: reservedAgent, piChatEnabled: true },
+    );
+  });
+
   it("DASH-011 R5-S3 rejects an old-root prompt whose body completes after a root switch", async () => {
     let runCalls = 0;
     const delayedPromptAgent: PiChatAgentService = {
@@ -1080,7 +1238,7 @@ describe("Dashboard API", () => {
     });
   });
 
-  it("DASH-009 R4-S1 permits read-only search to initialize disposable app state", async () => {
+  it("DASH-009 R4-S1 keeps read-only search current without creating app state", async () => {
     await withServer(
       true,
       async (baseUrl) => {
@@ -1090,8 +1248,7 @@ describe("Dashboard API", () => {
         await expect(response.json()).resolves.toMatchObject([
           { path: "Daily.md", title: "Daily" },
         ]);
-        expect((await stat(path.join(vaultRoot, ".dashboard", "index.sqlite"))).isFile()).toBe(true);
-        await expect(stat(path.join(vaultRoot, ".dashboard", "config.json"))).rejects.toThrow();
+        await expect(stat(path.join(vaultRoot, ".dashboard"))).rejects.toThrow();
         await expect(readFile(path.join(vaultRoot, "Daily.md"), "utf8")).resolves.toBe(
           "# Daily\n\n- [ ] Review\n",
         );

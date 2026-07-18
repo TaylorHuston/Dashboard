@@ -88,7 +88,7 @@ The system SHALL provide a local search UI for the active Markdown root.
 
 ##### Requirement R2: Local Indexed Search Source
 
-The system SHALL answer search queries from the disposable local index for the active root.
+The system SHALL answer search queries from a disposable local index for the active root, using root-scoped SQLite in writable mode and ephemeral in-memory FTS in read-only mode.
 
 ###### Scenario R2-S1: Search Covers Title, Path, And Body Text
 
@@ -136,12 +136,12 @@ The system SHALL keep search local, read-safe, and recoverable when the derived 
 - WHEN the user searches in read-write or read-only mode
 - THEN Dashboard does not write Markdown files
 - AND read-only mode does not block searching
-- AND a first read-only search lazily creates and reconciles only the disposable local index before returning current matches, without persisting app configuration.
+- AND read-only search returns current matches through an ephemeral in-memory index without creating or updating `.dashboard/` state.
 
 ###### Scenario R4-S2: Search Remains Local
 
 - WHEN the user searches
-- THEN the query is handled by the local Dashboard API and local SQLite index
+- THEN the query is handled by the local Dashboard API and a local SQLite or in-memory index
 - AND Dashboard does not send note content or search queries to an external service.
 
 ###### Scenario R4-S3: Index Error Shows Recoverable UI State
@@ -156,14 +156,14 @@ The system SHALL keep search local, read-safe, and recoverable when the derived 
 | Path | Role | Recheck Trigger |
 |---|---|---|
 | `packages/vault-core/src/index.ts` | Primary | Owns the derived FTS schema, title/path/body indexing, query normalization, snippets, rebuild behavior, stale-row deletion, targeted refresh, and `.dashboard/` exclusion through existing Markdown scan/path-safety rules. |
-| `apps/server/src/http.ts` | Primary | Exposes a shared opened-root-bound search boundary for `GET /api/search` and Pi context, reconciles first-run/every-read-only search plus stale writable UI search, forces reconciliation before every Pi context search, serializes index mutation work, and reports recoverable search/index failures without mutating Markdown files. |
+| `apps/server/src/http.ts` | Primary | Exposes a shared opened-root-bound search boundary for `GET /api/search` and Pi context, uses ephemeral in-memory FTS without persisted writes in read-only mode, reconciles stale writable UI search, forces current root-bound context before every Pi prompt, serializes index mutation work, and reports recoverable search/index failures without mutating Markdown files. |
 | `apps/web/src/App.tsx` | Primary | Owns the sidebar search input, sends opened-root authority with each debounced query, renders loading/empty/error states, and routes result selection through the shared autosave transition/confirmed-discard guard. |
 | `apps/web/src/components/TextField/TextField.tsx` | Supporting | Provides the app-owned labeled field and invalid semantics used by recoverable search failures. |
 | `apps/web/src/components/TextField/TextField.module.css` | Supporting | Provides the 36px geometry and focus/disabled/error presentation used by search. |
 | `apps/web/src/styles.css` | Supporting | Keeps result titles, paths, and snippets legible in the sidebar without horizontal overflow. |
 | `apps/web/src/App.stories.tsx` and `apps/web/src/storyFixtures.ts` | Verification support | Provide deterministic production-component loading, result, no-result, and recoverable-error presentation states. |
-| `packages/vault-core/src/index.test.ts` | Verification support | Covers indexed title/path/body search, deleted database rebuild, stale path repair, write/rename refreshes, and empty/punctuation-only query safety. |
-| `apps/server/src/http.test.ts` | Verification support | Covers search authority, in-flight root isolation, startup/write serialization, read-only compatibility and permitted disposable index initialization, Pi context reconciliation, empty query behavior, and index failure recovery. |
+| `packages/vault-core/src/index.test.ts` | Verification support | Covers indexed title/path/body search, ephemeral read-only indexing without app-state creation, deleted database rebuild, stale path repair, write/rename refreshes, and empty/punctuation-only query safety. |
+| `apps/server/src/http.test.ts` | Verification support | Covers search authority, in-flight root isolation, startup/write serialization, read-only compatibility without persisted state, Pi context reconciliation, empty query behavior, and index failure recovery. |
 | `tests/e2e/dashboard-fixture.spec.ts` | Verification support | Covers visible search results, result selection, no-results recovery, clearing search back to the tree, writable draft flush, and blocked-draft confirmation on result selection. |
 | `README.md` | Supporting | Documents local indexed search and preserves the disposable-index/source-of-truth model. |
 | `CHANGELOG.md` | Supporting | Records indexed Markdown search under `Unreleased` / `Added`. |
@@ -177,8 +177,8 @@ The system SHALL keep search local, read-safe, and recoverable when the derived 
 | R2-S3 | `packages/vault-core/src/index.test.ts` - `DASH-009 R2-S3 reconciles stale search paths after external delete, move, and rename` | Source reconciliation removes old/deleted search paths and indexes new paths for moved or renamed Markdown files. | Passing via `pnpm --filter @dashboard/vault-core test -- --runInBand` |
 | R2, R4-S1 | `packages/vault-core/src/index.test.ts` - `DASH-009 R2 keeps search rows current after targeted write and rename refreshes` | API-style targeted refreshes update search rows after content writes and title/path renames without making SQLite canonical. | Passing via `pnpm --filter @dashboard/vault-core test -- --runInBand` |
 | R4-S1, R4-S3 | `packages/vault-core/src/index.test.ts` - `DASH-009 R4 handles empty and punctuation-only search queries without mutation` | Empty and unsupported search queries return no results without changing Markdown or index content. | Passing via `pnpm --filter @dashboard/vault-core test -- --runInBand` |
-| R2-S1, R4-S1, R4-S2 | `apps/server/src/http.test.ts` - `DASH-009 R2-S1 returns indexed search results from the active root in read-only mode` | The local API searches the active root from the index in read-only mode and leaves Markdown content unchanged. | Passing via `pnpm --filter @dashboard/server test -- --runInBand` |
-| R4-S1, R4-S2 | `apps/server/src/http.test.ts` - `DASH-009 R4-S1 permits read-only search to initialize disposable app state` | First-run read-only search initializes and reconciles only the root-scoped disposable SQLite index, returns current matches, preserves Markdown content, avoids app-config persistence, and continues to block note writes. | Passing via `pnpm --filter @dashboard/server test -- --runInBand` |
+| R2-S1, R4-S1, R4-S2 | `apps/server/src/http.test.ts` - `DASH-009 R2-S1 returns indexed search results from the active root in read-only mode` | The local API searches the active root through the ephemeral in-memory index in read-only mode and leaves Markdown content unchanged. | Passing via `pnpm --filter @dashboard/server test -- --runInBand` |
+| R2-S1, R4-S1, R4-S2 | `packages/vault-core/src/index.test.ts` - `DASH-009 R4-S1 searches through an in-memory index without creating app state`; `apps/server/src/http.test.ts` - `DASH-009 R4-S1 keeps read-only search current without creating app state` | First-run read-only search returns current matches without creating `.dashboard/`, config, SQLite, or Markdown writes. | Passing via vault-core and server tests |
 | R1-S2 | `apps/server/src/http.test.ts` - `DASH-009 R1-S2 returns an empty result list for missing or empty search queries` | Missing or empty query parameters clear search state at the API boundary. | Passing via `pnpm --filter @dashboard/server test -- --runInBand` |
 | R4-S3 | `apps/server/src/http.test.ts` - `DASH-009 R4-S3 reports search index errors without changing selected content` | Search failures return a recoverable error and mark the derived index stale while preserving selected Markdown content. | Passing via `pnpm --filter @dashboard/server test -- --runInBand` |
 | R2, R4-S3 | `apps/server/src/http.test.ts` - `DASH-008 R3-S1 serializes startup reconciliation, API refresh, and immediate search`; `DASH-009 R4-S3 never redirects an in-flight search into a newly active root` | Search waits for serialized index mutation work and remains bound to the root that authorized the request even while another client changes the active root. | Passing via `pnpm --filter @dashboard/server test -- --runInBand` |

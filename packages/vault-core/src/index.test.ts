@@ -37,6 +37,7 @@ import {
   resolveDashboardPluginStates,
   resolveVaultPath,
   searchDashboardIndex,
+  searchMarkdownNotesInMemory,
   setDashboardSidebarLayout,
   setDashboardPluginEnabled,
   validateVaultRoot,
@@ -444,6 +445,13 @@ describe("dashboard index catalog", () => {
     const bodyResults = await searchDashboardIndex(vaultRoot, "alpenglow");
     expect(bodyResults).toMatchObject([{ path: "Projects/Plan.md", title: "Plan" }]);
     expect(bodyResults[0]?.snippet).toContain("alpenglow");
+  });
+
+  it("DASH-009 R4-S1 searches through an in-memory index without creating app state", async () => {
+    await expect(searchMarkdownNotesInMemory(vaultRoot, "Ship scaffold")).resolves.toMatchObject([
+      { path: "Today.md", title: "Today" },
+    ]);
+    await expect(stat(path.join(vaultRoot, ".dashboard"))).rejects.toThrow();
   });
 
   it("DASH-009 R2-S2 restores search after deleting the disposable database", async () => {
