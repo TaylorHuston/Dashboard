@@ -532,6 +532,16 @@ export function App() {
   const chatAbortController = useRef<AbortController | null>(null);
   const latestChatMessageContent = chatMessages.at(-1)?.content ?? "";
 
+  const invalidateChatForVaultChange = useCallback(async (message: string) => {
+    chatRunGenerationRef.current += 1;
+    chatAbortController.current?.abort();
+    chatAbortController.current = null;
+    await fetch("/api/agent/abort", { method: "POST" }).catch(() => undefined);
+    setChatMessages([]);
+    setChatState("idle");
+    setChatMessage(message);
+  }, []);
+
   const directoryCounts = useMemo(() => {
     const entries = directoryBrowser?.entries ?? [];
     return {
@@ -979,13 +989,19 @@ export function App() {
         refreshPlugins(),
       ]);
 
+      const rootChanged = inventoryRootRef.current !== null
+        ? inventoryRootRef.current !== nextSummary.vaultRoot
+        : initialHistoryEntryRef.current !== null;
+      if (rootChanged) {
+        await invalidateChatForVaultChange(
+          "Pi chat context cleared after the active directory changed.",
+        );
+      }
+
       setSummary(nextSummary);
       autosaveCoordinator.setEligibility(nextSummary.readonly ? "read-only" : "ready");
       setNotes(nextNotes);
       notesRef.current = nextNotes;
-      const rootChanged = inventoryRootRef.current !== null
-        ? inventoryRootRef.current !== nextSummary.vaultRoot
-        : initialHistoryEntryRef.current !== null;
       if (rootChanged) {
         historyRootEpochRef.current = window.crypto.randomUUID();
         writeNoteHistory(null, "replace");
@@ -1034,7 +1050,13 @@ export function App() {
       setError(errorMessage(currentError, "Failed to load directory"));
       setStatus("Local API unavailable");
     }
-  }, [autosaveCoordinator, refreshPlugins, setActiveSelectedPath, writeNoteHistory]);
+  }, [
+    autosaveCoordinator,
+    invalidateChatForVaultChange,
+    refreshPlugins,
+    setActiveSelectedPath,
+    writeNoteHistory,
+  ]);
 
   const requestDraftDiscard = useCallback(
     (actionLabel: string, run: () => void | Promise<void>) => {
@@ -1470,15 +1492,9 @@ export function App() {
     setDirectoryBrowserError(null);
 
     try {
-      chatRunGenerationRef.current += 1;
-      const activeChatController = chatAbortController.current;
-      activeChatController?.abort();
-      if (activeChatController || chatState === "streaming") {
-        await fetch("/api/agent/abort", { method: "POST" }).catch(() => undefined);
-        setChatState("idle");
-        setChatMessage("Response aborted before changing directories.");
-      }
-      chatAbortController.current = null;
+      await invalidateChatForVaultChange(
+        "Pi chat context cleared before changing directories.",
+      );
 
       const response = await fetch("/api/vault/root", {
         method: "PUT",
@@ -1491,8 +1507,6 @@ export function App() {
       }
 
       const nextSummary = (await response.json()) as VaultSummary;
-      setChatMessages([]);
-      setChatState("idle");
       setChatMessage("Pi chat context cleared after changing directories.");
       setSummary(nextSummary);
       setStatus(`Loaded ${nextSummary.notes} notes from selected directory`);

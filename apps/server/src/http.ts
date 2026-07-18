@@ -139,17 +139,17 @@ class DashboardIndexWatcher {
 
     try {
       try {
-        this.watcher = watch(vaultRoot, { recursive: true }, (_eventType, filename) => {
+        this.watcher = watch(vaultRoot, { recursive: true }, (eventType, filename) => {
           const refreshPath = this.refreshPathFromWatcherFilename(filename);
           if (refreshPath !== false) {
-            this.scheduleReconciliation(refreshPath);
+            this.scheduleReconciliation(eventType === "rename" ? null : refreshPath);
           }
         });
       } catch {
-        this.watcher = watch(vaultRoot, (_eventType, filename) => {
+        this.watcher = watch(vaultRoot, (eventType, filename) => {
           const refreshPath = this.refreshPathFromWatcherFilename(filename);
           if (refreshPath !== false) {
-            this.scheduleReconciliation(refreshPath);
+            this.scheduleReconciliation(eventType === "rename" ? null : refreshPath);
           }
         });
       }
@@ -472,6 +472,9 @@ async function routeRequest(
         ...(await getVaultSummary(nextVaultRoot, state.readonly)),
         index: { needsReconciliation: state.readonly },
       };
+      if (nextVaultRoot !== state.vaultRoot) {
+        await agent.abort();
+      }
       state.vaultRoot = nextVaultRoot;
       state.indexNeedsReconciliation = state.readonly;
       if (!state.readonly) {

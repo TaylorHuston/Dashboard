@@ -822,11 +822,25 @@ export async function refreshDashboardIndexEntry(
   const paths = await ensureDashboardAppState(vaultRoot);
   const indexedAt = new Date().toISOString();
   const normalizedNotePath = normalizeVaultPathSeparators(notePath);
-  const entry = await readIndexedFileFromDisk(vaultRoot, normalizedNotePath, indexedAt);
+  let canonicalNotePath = normalizedNotePath;
+  const requestedAbsolutePath = await assertNoteContentPath(vaultRoot, normalizedNotePath);
+  const requestedNote = await lstatIfExists(requestedAbsolutePath);
+  if (requestedNote) {
+    const [rootRealPath, noteRealPath] = await Promise.all([
+      fs.realpath(vaultRoot),
+      fs.realpath(requestedAbsolutePath),
+    ]);
+    canonicalNotePath = normalizeVaultPathSeparators(toVaultPath(rootRealPath, noteRealPath));
+  }
+  const entry = await readIndexedFileFromDisk(vaultRoot, canonicalNotePath, indexedAt);
   const database = openDashboardIndexDatabase(paths.indexDatabasePath);
 
   try {
     database.exec("BEGIN");
+    if (canonicalNotePath !== normalizedNotePath) {
+      database.prepare("DELETE FROM dashboard_markdown_files WHERE path = ?").run(normalizedNotePath);
+      database.prepare("DELETE FROM dashboard_markdown_search WHERE path = ?").run(normalizedNotePath);
+    }
     if (entry && entry.content !== null) {
       upsertIndexedFile(database, { ...entry, content: entry.content });
     } else {

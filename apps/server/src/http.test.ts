@@ -703,6 +703,44 @@ describe("Dashboard API", () => {
     );
   });
 
+  it("DASH-011 R5-S3 aborts an active agent before adopting a different vault root", async () => {
+    let abortCalls = 0;
+    const rootBoundAgent: PiChatAgentService = {
+      status() {
+        return {
+          available: true,
+          running: true,
+          message: "Root-bound test",
+          toolPolicy: {
+            rawFilesystemToolsEnabled: false,
+            shellToolsEnabled: false,
+            writeToolsEnabled: false,
+            dashboardTools: ["dashboard.selectedNoteContext"],
+          },
+        };
+      },
+      async run(): Promise<void> {},
+      async abort(): Promise<void> {
+        abortCalls += 1;
+      },
+    };
+
+    await withServer(
+      false,
+      async (baseUrl) => {
+        const response = await fetch(`${baseUrl}/api/vault/root`, {
+          method: "PUT",
+          body: JSON.stringify({ path: otherVaultRoot }),
+        });
+
+        expect(response.status).toBe(200);
+        expect(abortCalls).toBe(1);
+        await expect(response.json()).resolves.toMatchObject({ vaultRoot: otherVaultRoot });
+      },
+      { agent: rootBoundAgent },
+    );
+  });
+
   it("DASH-011 R3-S2 aborts the active agent when the streaming client disconnects", async () => {
     let observeAbort: (() => void) | null = null;
     const abortObserved = new Promise<void>((resolve) => {
@@ -1425,26 +1463,31 @@ describe("Dashboard API", () => {
     });
   });
 
-  it("DASH-008 R3-S2 removes stale index casing after a case-only API rename", async () => {
+  it("DASH-008 R3-S2 removes stale index casing after a watched case-only API rename", async () => {
     await reconcileDashboardIndex(vaultRoot);
 
-    await withServer(false, async (baseUrl) => {
-      const expectedVersion = await readNoteVersion(baseUrl, "Daily.md");
-      const response = await fetch(`${baseUrl}/api/notes/rename`, {
-        method: "PUT",
-        body: JSON.stringify({
-          path: "Daily.md",
-          title: "daily",
-          expectedVersion,
-          expectedVaultRoot: vaultRoot,
-        }),
-      });
+    await withServer(
+      false,
+      async (baseUrl) => {
+        const expectedVersion = await readNoteVersion(baseUrl, "Daily.md");
+        const response = await fetch(`${baseUrl}/api/notes/rename`, {
+          method: "PUT",
+          body: JSON.stringify({
+            path: "Daily.md",
+            title: "daily",
+            expectedVersion,
+            expectedVaultRoot: vaultRoot,
+          }),
+        });
 
-      expect(response.status).toBe(200);
-      await expect(getDashboardIndexedFiles(vaultRoot)).resolves.toEqual([
-        expect.objectContaining({ path: "daily.md", title: "daily" }),
-      ]);
-    });
+        expect(response.status).toBe(200);
+        await sleep(500);
+        await expect(getDashboardIndexedFiles(vaultRoot)).resolves.toEqual([
+          expect.objectContaining({ path: "daily.md", title: "daily" }),
+        ]);
+      },
+      { watchFiles: true },
+    );
   });
 
   it("rejects colliding rename targets with a recoverable 400 response", async () => {
@@ -1702,18 +1745,16 @@ describe("Dashboard API", () => {
     await withServer(
       false,
       async () => {
-        await writeFile(path.join(vaultRoot, "External.md"), "# External\n", "utf8");
+        await writeFile(path.join(vaultRoot, "Daily.md"), "# External edit\n", "utf8");
         await waitFor(async () => {
-          expect(refreshCalls).toBeGreaterThanOrEqual(1);
+          expect(reconcileCalls + refreshCalls).toBeGreaterThanOrEqual(1);
         });
 
-        const refreshCallsAfterMarkdownChange = refreshCalls;
-        const callsAfterMarkdownChange = reconcileCalls;
+        const callsAfterMarkdownChange = reconcileCalls + refreshCalls;
         await writeFile(path.join(vaultRoot, ".dashboard", "ignored.md"), "# Ignored\n", "utf8");
         await sleep(500);
 
-        expect(reconcileCalls).toBe(callsAfterMarkdownChange);
-        expect(refreshCalls).toBe(refreshCallsAfterMarkdownChange);
+        expect(reconcileCalls + refreshCalls).toBe(callsAfterMarkdownChange);
       },
       {
         watchFiles: true,
@@ -1732,41 +1773,50 @@ describe("Dashboard API", () => {
     );
   });
 
-  it("DASH-009 keeps queued watcher refreshes targeted in write mode", async () => {
+  it("DASH-009 queues a follow-up full reconcile for rename-class watcher events", async () => {
     let reconcileCalls = 0;
     const refreshedPaths: string[] = [];
-    let releaseFirstRefresh: (() => void) | null = null;
-    const firstRefreshStarted = new Promise<void>((resolve) => {
-      releaseFirstRefresh = resolve;
+    let releaseFirstReconcile: (() => void) | null = null;
+    const firstReconcileReleased = new Promise<void>((resolve) => {
+      releaseFirstReconcile = resolve;
     });
+    let markFirstReconcileStarted: (() => void) | null = null;
+    const firstReconcileStarted = new Promise<void>((resolve) => {
+      markFirstReconcileStarted = resolve;
+    });
+
+    await Promise.all([
+      writeFile(path.join(vaultRoot, "First.md"), "# First\n", "utf8"),
+      writeFile(path.join(vaultRoot, "Second.md"), "# Second\n", "utf8"),
+    ]);
 
     await withServer(
       false,
       async () => {
-        await writeFile(path.join(vaultRoot, "First.md"), "# First\n", "utf8");
-        await waitFor(async () => {
-          expect(refreshedPaths).toContain("First.md");
-        });
+        await writeFile(path.join(vaultRoot, "First.md"), "# First changed\n", "utf8");
+        await firstReconcileStarted;
 
-        await writeFile(path.join(vaultRoot, "Second.md"), "# Second\n", "utf8");
-        releaseFirstRefresh?.();
+        await writeFile(path.join(vaultRoot, "Second.md"), "# Second changed\n", "utf8");
+        await sleep(300);
+        releaseFirstReconcile?.();
 
         await waitFor(async () => {
-          expect(refreshedPaths).toContain("Second.md");
+          expect(reconcileCalls).toBeGreaterThanOrEqual(2);
         });
-        expect(reconcileCalls).toBe(0);
+        expect(refreshedPaths).toEqual([]);
       },
       {
         watchFiles: true,
         index: {
           async reconcile(): Promise<void> {
             reconcileCalls += 1;
+            if (reconcileCalls === 1) {
+              markFirstReconcileStarted?.();
+              await firstReconcileReleased;
+            }
           },
           async refreshEntry(_vaultRoot: string, notePath: string): Promise<void> {
             refreshedPaths.push(notePath);
-            if (notePath === "First.md") {
-              await firstRefreshStarted;
-            }
           },
           async search(): Promise<[]> {
             return [];
@@ -1776,17 +1826,17 @@ describe("Dashboard API", () => {
     );
   });
 
-  it("DASH-008 R4-S2 keeps in-flight watcher refreshes bound to their original root", async () => {
-    const refreshCalls: Array<{ vaultRoot: string; notePath: string }> = [];
-    let releaseRefresh: (() => void) | null = null;
-    const refreshReleased = new Promise<void>((resolve) => {
-      releaseRefresh = resolve;
+  it("DASH-008 R4-S2 keeps in-flight watcher reconciles bound to their original root", async () => {
+    const reconcileCalls: string[] = [];
+    let releaseReconcile: (() => void) | null = null;
+    const reconcileReleased = new Promise<void>((resolve) => {
+      releaseReconcile = resolve;
     });
-    let firstRefreshStarted: (() => void) | null = null;
-    const firstRefresh = new Promise<void>((resolve) => {
-      firstRefreshStarted = resolve;
+    let firstReconcileStarted: (() => void) | null = null;
+    const firstReconcile = new Promise<void>((resolve) => {
+      firstReconcileStarted = resolve;
     });
-    let blockFirstRefresh = true;
+    let blockFirstReconcile = true;
 
     await withServer(
       false,
@@ -1795,45 +1845,36 @@ describe("Dashboard API", () => {
           writeFile(path.join(vaultRoot, "First.md"), "# First\n", "utf8"),
           writeFile(path.join(vaultRoot, "Second.md"), "# Second\n", "utf8"),
         ]);
-        await firstRefresh;
+        await firstReconcile;
 
         const switchRequest = fetch(`${baseUrl}/api/vault/root`, {
           method: "PUT",
           body: JSON.stringify({ path: otherVaultRoot }),
         });
-        releaseRefresh?.();
+        releaseReconcile?.();
         expect((await switchRequest).status).toBe(200);
 
-        await waitFor(async () => {
-          expect(refreshCalls.filter((call) => call.vaultRoot === vaultRoot).length)
-            .toBeGreaterThanOrEqual(2);
-        });
-        expect(refreshCalls.filter((call) => call.notePath === "First.md" || call.notePath === "Second.md"))
-          .toEqual(expect.arrayContaining([
-            { vaultRoot, notePath: "First.md" },
-            { vaultRoot, notePath: "Second.md" },
-          ]));
+        expect(reconcileCalls).toContain(vaultRoot);
+        expect(reconcileCalls).toContain(otherVaultRoot);
 
         await writeFile(path.join(otherVaultRoot, "NewRoot.md"), "# New root\n", "utf8");
         await waitFor(async () => {
-          expect(refreshCalls).toContainEqual({
-            vaultRoot: otherVaultRoot,
-            notePath: "NewRoot.md",
-          });
+          expect(reconcileCalls.filter((root) => root === otherVaultRoot).length)
+            .toBeGreaterThanOrEqual(2);
         });
       },
       {
         watchFiles: true,
         index: {
-          async reconcile(): Promise<void> {},
-          async refreshEntry(refreshVaultRoot, notePath): Promise<void> {
-            refreshCalls.push({ vaultRoot: refreshVaultRoot, notePath });
-            if (blockFirstRefresh) {
-              blockFirstRefresh = false;
-              firstRefreshStarted?.();
-              await refreshReleased;
+          async reconcile(reconcileVaultRoot): Promise<void> {
+            reconcileCalls.push(reconcileVaultRoot);
+            if (blockFirstReconcile) {
+              blockFirstReconcile = false;
+              firstReconcileStarted?.();
+              await reconcileReleased;
             }
           },
+          async refreshEntry(): Promise<void> {},
           async search(): Promise<[]> {
             return [];
           },

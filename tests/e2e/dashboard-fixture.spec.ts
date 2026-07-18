@@ -1549,6 +1549,31 @@ test.describe("Dashboard fixture vault", () => {
     }
   });
 
+  test("clears an in-flight Pi response after an external root change is refreshed", async ({ page }) => {
+    writeFixtureDashboardConfig({ piChatEnabled: true });
+    writeFixtureDashboardConfig({ piChatEnabled: true, vaultPath: fixtureAlternateVaultPath });
+    await page.route("**/api/agent/prompt", async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 1_200));
+      await route.fulfill({ contentType: "text/plain", body: "Old external-root response" })
+        .catch(() => undefined);
+    });
+    await page.goto("/");
+
+    const rightbar = page.getByLabel("Note properties");
+    await rightbar.getByLabel("Pi chat prompt").fill("Keep external context running");
+    await rightbar.getByRole("button", { name: "Send" }).click();
+    await expect(rightbar.getByRole("button", { name: "Abort" })).toBeVisible();
+
+    await page.request.put("/api/vault/root", { data: { path: fixtureAlternateVaultPath } });
+    await page.getByRole("button", { name: "Refresh" }).click();
+
+    await expect(page.getByText(/Loaded 1 notes from local directory/)).toBeVisible();
+    await expect(rightbar.getByText("Pi chat context cleared after the active directory changed."))
+      .toBeVisible();
+    await page.waitForTimeout(1_300);
+    await expect(rightbar.getByText("Old external-root response")).toHaveCount(0);
+  });
+
   test("does not rebind an old relative note path after an external root change and reload", async ({ page }) => {
     const sharedPath = "Same.md";
     fs.writeFileSync(path.join(fixtureVaultPath, sharedPath), "# Original root\n", "utf8");
