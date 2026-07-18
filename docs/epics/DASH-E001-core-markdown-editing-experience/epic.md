@@ -68,9 +68,9 @@ Candidate Stories are planning signals only. They are not accepted Epic/Story tr
 | DASH-004 | implemented | Edit In Source And Rendered Markdown | 2026-07-17 | Persistent parser-backed Source/Rendered editor, background-parser refresh, deterministic complete-note wikilinks, and source-preserving GFM table presentation are implemented; the representative owner comparison is an accepted gap. |
 | DASH-005 | implemented | Edit With Conflict-Safe Autosave | 2026-07-17 | Versioned authority, guarded single-flight autosave, keyboard flush, recovery, internal history guards, and dirty outer-history confirmation are independently reviewed. |
 | DASH-006 | implemented | Rename Note From Title | 2026-07-17 | Rename is a primary action and Cancel is a secondary action; successful URL replacement is independently reviewed. |
-| DASH-007 | implemented | Store Dashboard App State Under Root |  |  |
+| DASH-007 | implemented | Store Dashboard App State Under Root | 2026-07-18 | Root-scoped config/index state, read-only non-creation, portable defaults, and active-root switching are verified. |
 | DASH-008 | implemented | Keep Dashboard Index Current | 2026-07-18 | Writable startup, serialized mutation/reconciliation, case-only rename repair, and root-bound watcher batches are verified. |
-| DASH-010 | implemented | Open Settings Panel | 2026-07-17 |  |
+| DASH-010 | implemented | Open Settings Panel | 2026-07-18 | Settings exposes active-root state and keeps directory, plugin, and layout changes bound to the root the user opened. |
 | DASH-012 | implemented | Adjustable Workbench Sidebars | 2026-07-18 | Left/right resize, collapse/expand, opened-root-bound persistence, responsive overlays, and single anchored tablet dismissal controls. |
 
 ## Stories
@@ -1004,8 +1004,8 @@ The system SHALL present long note names without incoherent clipping, overlap, o
 
 Status: implemented
 Created: 2026-06-30
-Modified:
-Last verified:
+Modified: 2026-07-18
+Last verified: 2026-07-18
 
 As a local Dashboard user, I want Dashboard-owned configuration and index files to live under the selected Markdown root, so that app state remains visible, portable, and separate from my note content.
 
@@ -1244,7 +1244,7 @@ The system SHALL make index freshness failures recoverable without treating SQLi
 | R2-S1, R2-S2, R2-S3 | `packages/vault-core/src/index.test.ts` - `DASH-008 R2 reconciles external create, edit, delete, move, and rename changes` | Source reconciliation inserts new paths, updates content hashes after edits, removes deleted/old paths, and indexes moved/renamed files at their new paths. | Passing via `pnpm --filter @dashboard/vault-core test -- --runInBand` |
 | R3-S1 | `packages/vault-core/src/index.test.ts` - `DASH-008 R3-S1 refreshes an affected entry after a Dashboard write`; `apps/server/src/http.test.ts` - `DASH-008 R3-S1 refreshes the index after API writes`, `DASH-008 R3-S1 serializes startup reconciliation, API refresh, and immediate search` | Core targeted refresh and the production write API hook update the catalog after successful Markdown writes, while search cannot overtake an in-flight startup reconciliation plus accepted API refresh. | Passing via `pnpm --filter @dashboard/vault-core test -- --runInBand` and `pnpm --filter @dashboard/server test -- --runInBand` |
 | R3-S2 | `packages/vault-core/src/index.test.ts` - `DASH-008 R3-S2 refreshes old and new entries after a Dashboard rename`; `apps/server/src/http.test.ts` - `DASH-008 R3-S2 refreshes the index after API renames`, `DASH-008 R3-S2 removes stale index casing after a watched case-only API rename` | Core targeted refresh and production rename hooks remove the old path, catalog the renamed note, and keep watcher-delivered old casing from recreating a duplicate row. | Passing via `pnpm --filter @dashboard/vault-core test -- --runInBand` and `pnpm --filter @dashboard/server test -- --runInBand` |
-| R3-S3 | `apps/server/src/http.test.ts` - `DASH-008 R3-S3 treats watcher events as debounced reconciliation hints` | A running server watcher can observe a root-level external Markdown create and drive debounced reconciliation into the catalog. | Passing via `pnpm --filter @dashboard/server test -- --runInBand` |
+| R3-S3 | `apps/server/src/http.test.ts` - `DASH-008 R3-S3 treats watcher events as debounced reconciliation hints`, `DASH-008 R3-S3 fully reconciles a watched directory rename` | A running server watcher can observe a root-level external Markdown create and drive debounced reconciliation; directory rename events fully repair nested old/new catalog paths. | Passing via `pnpm --filter @dashboard/server test -- --runInBand` |
 | R4-S1 | `apps/server/src/http.test.ts` - `DASH-008 R4-S1 keeps successful writes when index refresh fails and reports stale state` | Successful Markdown writes are preserved when derived index refresh fails, and summary reports `index.needsReconciliation: true`. | Passing via `pnpm --filter @dashboard/server test -- --runInBand` |
 | R4-S2 | `apps/server/src/http.test.ts` - `DASH-008 R4-S2 reconciles the index when switching vault roots`, `DASH-008 R4-S2 keeps in-flight watcher reconciles bound to their original root` | Root switches initialize/reconcile the next root before activation, while watcher work already in flight cannot redirect remaining old-root work into the new root. | Passing via `pnpm --filter @dashboard/server test -- --runInBand` |
 | R4-S3 | `packages/vault-core/src/index.test.ts` - `DASH-008 R2 reconciles external create, edit, delete, move, and rename changes`; `packages/vault-core/src/index.test.ts` - `DASH-009 keeps unchanged search rows stable during repeated reconciliation`; `apps/server/src/http.test.ts` - `DASH-008 R3-S3 treats watcher events as debounced reconciliation hints`, `DASH-009 queues a follow-up full reconcile for rename-class watcher events`, `DASH-009 ignores Dashboard app-state watcher events` | Authoritative reconciliation repairs stale, missing, and deleted rows; repeated reconciliation leaves unchanged search rows stable; rename-class watcher events coalesce into full repair while Dashboard-owned index changes do not self-trigger reconciliation. | Passing via `pnpm --filter @dashboard/vault-core test -- --runInBand` and `pnpm --filter @dashboard/server test -- --runInBand` |
