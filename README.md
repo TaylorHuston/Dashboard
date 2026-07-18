@@ -67,22 +67,22 @@ Then open `http://127.0.0.1:5175`.
 
 ## Configuration
 
-Set the active Markdown root explicitly rather than relying on the server's environment-specific development fallback:
+Set the active Markdown root explicitly rather than relying on the safe repository fixture fallback:
 
 ```bash
 DASHBOARD_VAULT_PATH=/absolute/path/to/markdown-root pnpm dev
 ```
 
-The server is read-write by default. Use read-only mode when inspecting a real Markdown directory unless writes are intentional:
+The server starts read-only by default. Enable write mode explicitly only when writes are intentional:
 
 ```bash
-DASHBOARD_VAULT_PATH=/absolute/path/to/markdown-root DASHBOARD_READONLY=true pnpm dev
+DASHBOARD_VAULT_PATH=/absolute/path/to/markdown-root DASHBOARD_READONLY=false pnpm dev
 ```
 
 | Variable | Effect |
 |---|---|
 | `DASHBOARD_VAULT_PATH` | Sets the active Markdown directory root. Use an absolute path and set it explicitly for local development. |
-| `DASHBOARD_READONLY=true` | Blocks note, plugin-setting, and persisted layout writes. Directory switches retain the current read-only mode. |
+| `DASHBOARD_READONLY=true` | Blocks note, plugin-setting, and persisted layout writes. This is the default; set `false` explicitly to enable writes. Directory switches retain the current mode. |
 | `DASHBOARD_FAKE_PI_AGENT=true` | Enables the deterministic fake Pi agent for local UI and E2E work without provider credentials. |
 | `DASHBOARD_PI_AGENT=true` | Enables the live Pi SDK adapter when provider credentials and local Pi settings are intentionally configured. |
 | `DASHBOARD_WEB_PORT` | Changes the Vite development-server port from Dashboard's default `5175`. |

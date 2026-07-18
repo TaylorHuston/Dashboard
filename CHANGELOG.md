@@ -52,5 +52,6 @@ The format is based on Keep a Changelog 1.1.0.
 
 ### Security
 
+- Replace the machine-local startup vault fallback with the read-only repository fixture so unset configuration cannot target or write to a private developer vault.
 - Block Dashboard app-configuration writes while the local server is in read-only mode.
 - Reject stale-tab Pi prompts before selected-note or indexed-search context from a different active directory can reach the configured provider.

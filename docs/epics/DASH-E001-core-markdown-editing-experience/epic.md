@@ -2,8 +2,8 @@
 id: DASH-E001
 status: active
 created: 2026-06-12
-modified: 2026-07-17
-last_verified: 2026-07-17
+modified: 2026-07-18
+last_verified: 2026-07-18
 stories:
   - DASH-001
   - DASH-002
@@ -63,7 +63,7 @@ Candidate Stories are planning signals only. They are not accepted Epic/Story tr
 
 | Story | Status | Capability | Last Verified | Notes |
 |---|---|---|---|---|
-| DASH-001 | implemented | Choose Markdown Directory in UI | 2026-07-17 | Revised so active-directory visibility and directory changing live in Settings; URL/root isolation is independently reviewed. |
+| DASH-001 | implemented | Choose Markdown Directory in UI | 2026-07-18 | Revised so active-directory visibility and directory changing live in Settings; startup falls back to the repository fixture in read-only mode; URL/root isolation is independently reviewed. |
 | DASH-002 | implemented | Browse Markdown Files as Directory Tree | 2026-07-17 | URL-backed selection, deep-link restoration, guarded Browser Back/Forward, and reload-safe root isolation are implemented; owner manual confirmation remains pending. |
 | DASH-004 | implemented | Edit In Source And Rendered Markdown | 2026-07-17 | Persistent parser-backed Source/Rendered editor, background-parser refresh, deterministic complete-note wikilinks, and source-preserving GFM table presentation are implemented; owner comparison remains pending. |
 | DASH-005 | implemented | Edit With Conflict-Safe Autosave | 2026-07-17 | Versioned authority, guarded single-flight autosave, keyboard flush, recovery, internal history guards, and dirty outer-history confirmation are independently reviewed. |
@@ -79,8 +79,8 @@ Candidate Stories are planning signals only. They are not accepted Epic/Story tr
 
 Status: implemented
 Created: 2026-06-11
-Modified: 2026-07-16
-Last verified: 2026-07-17
+Modified: 2026-07-18
+Last verified: 2026-07-18
 
 As a user, I want to browse for and choose a local directory from the UI, so that Dashboard can surface the Markdown files in that directory without requiring a command-line restart or environment variable edit.
 
@@ -168,11 +168,29 @@ The system SHALL validate selected directories before use and keep Markdown read
 - THEN source reload, autosave, and title rename requests from the stale tab remain bound to the directory root that was opened
 - AND the local API rejects a root mismatch without reading, writing, renaming, or indexing a same-path note under the newly active root.
 
+##### Requirement R5: Safe Startup Defaults
+
+The system SHALL use a portable repository fixture and read-only mode when startup configuration is absent, while allowing an explicit configured root and write-mode opt-in.
+
+###### Scenario R5-S1: Unconfigured Startup Is Fixture-Scoped And Read-Only
+
+- WHEN Dashboard starts without `DASHBOARD_VAULT_PATH` or `DASHBOARD_READONLY`
+- THEN the active root is the repository fixture vault
+- AND write mode is disabled.
+
+###### Scenario R5-S2: Write Mode Requires Explicit Opt-In
+
+- WHEN Dashboard starts with `DASHBOARD_READONLY=false`
+- THEN write mode is enabled
+- AND the configured root remains authoritative when `DASHBOARD_VAULT_PATH` is supplied.
+
 #### Implemented By
 
 | Path | Role | Recheck Trigger |
 |---|---|---|
 | `apps/server/src/http.ts` | Primary support | Recheck when `GET /api/directories/browse`, active root switching, or note read/write endpoints change. |
+| `apps/server/src/config.ts` | Supporting | Defaults startup to the portable repository fixture while preserving explicit root and read-only/read-write environment configuration. |
+| `apps/server/src/config.test.ts` | Verification support | Recheck when startup root or read-only/read-write defaults change. |
 | `packages/vault-core/src/index.ts` | Primary support | Recheck when directory browsing, local directory validation, path normalization, Markdown listing, or root-scoped read/write behavior changes. |
 | `apps/server/src/http.test.ts` | Verification support | Recheck when API tests for directory listing, invalid directory handling, or active root switching change. |
 | `packages/vault-core/src/index.test.ts` | Verification support | Recheck when directory validation, one-level browsing, Markdown eligibility, or Markdown-only file surfacing tests change. |
@@ -186,6 +204,8 @@ The system SHALL validate selected directories before use and keep Markdown read
 | Requirement / Scenario | Evidence | Proves | Status |
 |---|---|---|---|
 | R4-S1 | `apps/server/src/http.test.ts` - `switches the active vault root after validating the path` | A valid submitted vault root becomes active and note listing reads from the new root. | Passing |
+| R5-S1 | `apps/server/src/config.test.ts` - `defaults to the portable fixture vault in read-only mode` | Starting without explicit configuration uses the repository fixture rather than a private machine path and disables writes. | Passing via `pnpm --filter @dashboard/server test` |
+| R5-S2 | `apps/server/src/config.test.ts` - `enables write mode only when explicitly requested` | Startup enables writes only for the documented explicit `DASHBOARD_READONLY=false` setting. | Passing via `pnpm --filter @dashboard/server test` |
 | R3-S2 | `apps/server/src/http.test.ts` - `rejects invalid vault roots without changing the active vault` | Invalid submitted roots return an error and preserve the previous active root. | Passing |
 | R4-S2 | `apps/server/src/http.test.ts` - `keeps read-only mode unchanged when switching vaults` | Runtime vault switching does not change write safety mode. | Passing |
 | R4-S3 | `apps/server/src/http.test.ts` - `DASH-005 R3-S10 binds stale-client reads, writes, and renames to the opened vault root`; write E2E stale-tab case | Identical note paths and content versions in two roots cannot redirect a stale read, autosave, or rename after another client switches the active root. | Passing via `pnpm test` and `pnpm test:e2e:write` |
