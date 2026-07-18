@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import {
   ensureDashboardAppState,
   getDashboardIndexedFiles,
@@ -738,6 +738,82 @@ describe("Dashboard API", () => {
         await expect(response.json()).resolves.toMatchObject({ vaultRoot: otherVaultRoot });
       },
       { agent: rootBoundAgent },
+    );
+  });
+
+  it("DASH-011 R5-S3 rejects an old-root prompt whose body completes after a root switch", async () => {
+    let runCalls = 0;
+    const delayedPromptAgent: PiChatAgentService = {
+      status() {
+        return {
+          available: true,
+          running: false,
+          message: "Delayed prompt test",
+          toolPolicy: {
+            rawFilesystemToolsEnabled: false,
+            shellToolsEnabled: false,
+            writeToolsEnabled: false,
+            dashboardTools: ["dashboard.selectedNoteContext"],
+          },
+        };
+      },
+      async run(): Promise<void> {
+        runCalls += 1;
+      },
+      async abort(): Promise<void> {},
+    };
+
+    await withServer(
+      false,
+      async (baseUrl) => {
+        const payload = JSON.stringify({
+          prompt: "Delayed old-root prompt",
+          expectedVaultRoot: vaultRoot,
+        });
+        const splitAt = payload.indexOf("expectedVaultRoot");
+        const firstChunk = payload.slice(0, splitAt);
+        const secondChunk = payload.slice(splitAt);
+        const promptControl: { finish: () => void } = { finish: () => undefined };
+        const promptResponse = new Promise<{ status: number; body: string }>((resolve, reject) => {
+          const request = http.request(
+            `${baseUrl}/api/agent/prompt`,
+            {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                "Content-Length": Buffer.byteLength(payload),
+              },
+            },
+            (response) => {
+              let body = "";
+              response.setEncoding("utf8");
+              response.on("data", (chunk) => {
+                body += chunk;
+              });
+              response.on("end", () => resolve({ status: response.statusCode ?? 0, body }));
+            },
+          );
+          request.on("error", reject);
+          request.write(firstChunk);
+          promptControl.finish = () => {
+            request.end(secondChunk);
+          };
+        });
+
+        await sleep(50);
+        const switchResponse = await fetch(`${baseUrl}/api/vault/root`, {
+          method: "PUT",
+          body: JSON.stringify({ path: otherVaultRoot }),
+        });
+        expect(switchResponse.status).toBe(200);
+        promptControl.finish();
+
+        const result = await promptResponse;
+        expect(result.status).toBe(409);
+        expect(JSON.parse(result.body)).toMatchObject({ code: "vault_root_conflict" });
+        expect(runCalls).toBe(0);
+      },
+      { agent: delayedPromptAgent, piChatEnabled: true },
     );
   });
 
@@ -1732,6 +1808,30 @@ describe("Dashboard API", () => {
               expect.objectContaining({ path: "External.md", title: "External" }),
             ]),
           );
+        });
+      },
+      { watchFiles: true },
+    );
+  });
+
+  it("DASH-008 R3-S3 fully reconciles a watched directory rename", async () => {
+    await mkdir(path.join(vaultRoot, "Original"));
+    await writeFile(path.join(vaultRoot, "Original", "Nested.md"), "# Nested\n", "utf8");
+    await reconcileDashboardIndex(vaultRoot);
+
+    await withServer(
+      false,
+      async () => {
+        await rename(path.join(vaultRoot, "Original"), path.join(vaultRoot, "Renamed"));
+
+        await waitFor(async () => {
+          await expect(getDashboardIndexedFiles(vaultRoot)).resolves.toEqual(
+            expect.arrayContaining([
+              expect.objectContaining({ path: "Renamed/Nested.md", title: "Nested" }),
+            ]),
+          );
+          expect((await getDashboardIndexedFiles(vaultRoot)).map((entry) => entry.path))
+            .not.toContain("Original/Nested.md");
         });
       },
       { watchFiles: true },

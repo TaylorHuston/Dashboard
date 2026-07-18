@@ -140,16 +140,16 @@ class DashboardIndexWatcher {
     try {
       try {
         this.watcher = watch(vaultRoot, { recursive: true }, (eventType, filename) => {
-          const refreshPath = this.refreshPathFromWatcherFilename(filename);
+          const refreshPath = this.reconciliationHintFromWatcherEvent(eventType, filename);
           if (refreshPath !== false) {
-            this.scheduleReconciliation(eventType === "rename" ? null : refreshPath);
+            this.scheduleReconciliation(refreshPath);
           }
         });
       } catch {
         this.watcher = watch(vaultRoot, (eventType, filename) => {
-          const refreshPath = this.refreshPathFromWatcherFilename(filename);
+          const refreshPath = this.reconciliationHintFromWatcherEvent(eventType, filename);
           if (refreshPath !== false) {
-            this.scheduleReconciliation(eventType === "rename" ? null : refreshPath);
+            this.scheduleReconciliation(refreshPath);
           }
         });
       }
@@ -207,7 +207,10 @@ class DashboardIndexWatcher {
     this.debounceTimer.unref();
   }
 
-  private refreshPathFromWatcherFilename(filename: string | Buffer | null): string | null | false {
+  private reconciliationHintFromWatcherEvent(
+    eventType: string,
+    filename: string | Buffer | null,
+  ): string | null | false {
     if (!filename) {
       return null;
     }
@@ -219,6 +222,10 @@ class DashboardIndexWatcher {
       normalizedFilename.startsWith(".dashboard/")
     ) {
       return false;
+    }
+
+    if (eventType === "rename") {
+      return null;
     }
 
     if (!normalizedFilename.toLowerCase().endsWith(".md")) {
@@ -663,6 +670,16 @@ async function routeRequest(
 
       const abortController = promptAbortController;
       if (!abortController || abortController.signal.aborted || response.destroyed) {
+        return;
+      }
+      if (state.vaultRoot !== requestVaultRoot) {
+        sendJson(response, {
+          status: 409,
+          body: {
+            error: "Active directory changed. Reload before prompting Pi.",
+            code: "vault_root_conflict",
+          },
+        });
         return;
       }
       response.writeHead(200, {
