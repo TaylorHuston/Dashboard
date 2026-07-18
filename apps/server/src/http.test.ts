@@ -126,6 +126,11 @@ async function readNoteVersion(baseUrl: string, notePath: string): Promise<strin
   return note.version;
 }
 
+function searchUrl(baseUrl: string, query: string, expectedVaultRoot = vaultRoot): string {
+  const parameters = new URLSearchParams({ query, expectedVaultRoot });
+  return `${baseUrl}/api/search?${parameters}`;
+}
+
 describe("Dashboard API", () => {
   it("returns Dashboard app state paths under the initialized active vault root", async () => {
     await withServer(true, async (baseUrl) => {
@@ -203,7 +208,7 @@ describe("Dashboard API", () => {
     await withServer(false, async (baseUrl) => {
       const response = await fetch(`${baseUrl}/api/plugins/core.pi-chat/enabled`, {
         method: "PUT",
-        body: JSON.stringify({ enabled: true }),
+        body: JSON.stringify({ enabled: true, expectedVaultRoot: vaultRoot }),
       });
 
       expect(response.status).toBe(200);
@@ -227,7 +232,7 @@ describe("Dashboard API", () => {
       async (baseUrl) => {
         const response = await fetch(`${baseUrl}/api/plugins/core.pi-chat/enabled`, {
           method: "PUT",
-          body: JSON.stringify({ enabled: true }),
+          body: JSON.stringify({ enabled: true, expectedVaultRoot: vaultRoot }),
         });
 
         expect(response.status).toBe(403);
@@ -254,6 +259,28 @@ describe("Dashboard API", () => {
       },
       { initializeAppState: false },
     );
+  });
+
+  it("DASH-011 R5-S3 rejects a stale plugin toggle after the active root changes", async () => {
+    await withServer(false, async (baseUrl) => {
+      const switchResponse = await fetch(`${baseUrl}/api/vault/root`, {
+        method: "PUT",
+        body: JSON.stringify({ path: otherVaultRoot }),
+      });
+      expect(switchResponse.status).toBe(200);
+
+      const response = await fetch(`${baseUrl}/api/plugins/core.pi-chat/enabled`, {
+        method: "PUT",
+        body: JSON.stringify({ enabled: true, expectedVaultRoot: vaultRoot }),
+      });
+
+      expect(response.status).toBe(409);
+      await expect(response.json()).resolves.toMatchObject({ code: "vault_root_conflict" });
+      const pluginsResponse = await fetch(`${baseUrl}/api/plugins`);
+      await expect(pluginsResponse.json()).resolves.toMatchObject([
+        { id: "core.pi-chat", enabled: false },
+      ]);
+    });
   });
 
   it("DASH-012 R3-S1 saves and reloads sidebar layout config for the active root when writable", async () => {
@@ -870,7 +897,7 @@ describe("Dashboard API", () => {
     await writeFile(path.join(vaultRoot, "Projects", "Searchable.md"), "# Searchable\n\nalpenglow body\n", "utf8");
     await reconcileDashboardIndex(vaultRoot);
     await withServer(true, async (baseUrl) => {
-      const response = await fetch(`${baseUrl}/api/search?query=alpenglow`);
+      const response = await fetch(searchUrl(baseUrl, "alpenglow"));
 
       expect(response.status).toBe(200);
       await expect(response.json()).resolves.toMatchObject([
@@ -891,7 +918,7 @@ describe("Dashboard API", () => {
     await withServer(
       false,
       async (baseUrl) => {
-        const response = await fetch(`${baseUrl}/api/search?query=fresh-on-launch`);
+        const response = await fetch(searchUrl(baseUrl, "fresh-on-launch"));
 
         expect(response.status).toBe(200);
         await expect(response.json()).resolves.toMatchObject([
@@ -899,6 +926,110 @@ describe("Dashboard API", () => {
         ]);
       },
       { initializeAppState: false, reconcileOnStart: true },
+    );
+  });
+
+  it("DASH-008 R3-S1 serializes startup reconciliation, API refresh, and immediate search", async () => {
+    const operations: string[] = [];
+    let releaseReconcile: (() => void) | null = null;
+    const reconcileReleased = new Promise<void>((resolve) => {
+      releaseReconcile = resolve;
+    });
+    let reconcileStarted: (() => void) | null = null;
+    const started = new Promise<void>((resolve) => {
+      reconcileStarted = resolve;
+    });
+
+    await withServer(
+      false,
+      async (baseUrl) => {
+        await started;
+        const expectedVersion = await readNoteVersion(baseUrl, "Daily.md");
+        const writeRequest = fetch(`${baseUrl}/api/notes/write`, {
+          method: "PUT",
+          body: JSON.stringify({
+            path: "Daily.md",
+            content: "# Updated during startup\n",
+            expectedVersion,
+            expectedVaultRoot: vaultRoot,
+          }),
+        });
+        await waitFor(async () => {
+          await expect(readFile(path.join(vaultRoot, "Daily.md"), "utf8"))
+            .resolves.toBe("# Updated during startup\n");
+        });
+        const searchRequest = fetch(searchUrl(baseUrl, "Updated"));
+
+        releaseReconcile?.();
+        expect((await writeRequest).status).toBe(200);
+        expect((await searchRequest).status).toBe(200);
+        expect(operations).toEqual(["reconcile", "refresh:Daily.md", "search:Updated"]);
+      },
+      {
+        reconcileOnStart: true,
+        index: {
+          async reconcile(): Promise<void> {
+            operations.push("reconcile");
+            reconcileStarted?.();
+            await reconcileReleased;
+          },
+          async refreshEntry(_root, notePath): Promise<void> {
+            operations.push(`refresh:${notePath}`);
+          },
+          async search(_root, query): Promise<[]> {
+            operations.push(`search:${query}`);
+            return [];
+          },
+        },
+      },
+    );
+  });
+
+  it("DASH-009 R4-S3 never redirects an in-flight search into a newly active root", async () => {
+    const searchedRoots: string[] = [];
+    let releaseStartup: (() => void) | null = null;
+    const startupReleased = new Promise<void>((resolve) => {
+      releaseStartup = resolve;
+    });
+    let startupStarted: (() => void) | null = null;
+    const started = new Promise<void>((resolve) => {
+      startupStarted = resolve;
+    });
+    let reconcileCalls = 0;
+
+    await withServer(
+      false,
+      async (baseUrl) => {
+        await started;
+        const searchRequest = fetch(searchUrl(baseUrl, "private", vaultRoot));
+        const switchRequest = fetch(`${baseUrl}/api/vault/root`, {
+          method: "PUT",
+          body: JSON.stringify({ path: otherVaultRoot }),
+        });
+        releaseStartup?.();
+
+        const searchResponse = await searchRequest;
+        expect(searchResponse.status).toBe(200);
+        expect(searchedRoots).toEqual([vaultRoot]);
+        expect((await switchRequest).status).toBe(200);
+      },
+      {
+        reconcileOnStart: true,
+        index: {
+          async reconcile(): Promise<void> {
+            reconcileCalls += 1;
+            if (reconcileCalls === 1) {
+              startupStarted?.();
+              await startupReleased;
+            }
+          },
+          async refreshEntry(): Promise<void> {},
+          async search(root): Promise<[]> {
+            searchedRoots.push(root);
+            return [];
+          },
+        },
+      },
     );
   });
 
@@ -918,7 +1049,7 @@ describe("Dashboard API", () => {
     await withServer(
       true,
       async (baseUrl) => {
-        const response = await fetch(`${baseUrl}/api/search?query=Daily`);
+        const response = await fetch(searchUrl(baseUrl, "Daily"));
 
         expect(response.status).toBe(500);
         await expect(response.json()).resolves.toMatchObject({
@@ -1666,12 +1797,12 @@ describe("Dashboard API", () => {
         ]);
         await firstRefresh;
 
-        const switchResponse = await fetch(`${baseUrl}/api/vault/root`, {
+        const switchRequest = fetch(`${baseUrl}/api/vault/root`, {
           method: "PUT",
           body: JSON.stringify({ path: otherVaultRoot }),
         });
-        expect(switchResponse.status).toBe(200);
         releaseRefresh?.();
+        expect((await switchRequest).status).toBe(200);
 
         await waitFor(async () => {
           expect(refreshCalls.filter((call) => call.vaultRoot === vaultRoot).length)

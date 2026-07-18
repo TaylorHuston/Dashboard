@@ -214,7 +214,7 @@ export function createPiSdkChatAgentService(): PiChatAgentService {
       let unsubscribe: (() => void) | null = null;
 
       try {
-        const [{ createAgentSession, SessionManager }, prompt] = await Promise.all([
+        const [{ createAgentSession, createExtensionRuntime, SessionManager, SettingsManager }, prompt] = await Promise.all([
           import("@earendil-works/pi-coding-agent"),
           buildDashboardContextPrompt(request),
         ]);
@@ -222,8 +222,27 @@ export function createPiSdkChatAgentService(): PiChatAgentService {
           throw new Error("Pi chat response aborted.");
         }
 
+        const resourceLoader = {
+          getExtensions: () => ({
+            extensions: [],
+            errors: [],
+            runtime: createExtensionRuntime(),
+          }),
+          getSkills: () => ({ skills: [], diagnostics: [] }),
+          getPrompts: () => ({ prompts: [], diagnostics: [] }),
+          getThemes: () => ({ themes: [], diagnostics: [] }),
+          getAgentsFiles: () => ({ agentsFiles: [] }),
+          getSystemPrompt: () =>
+            "You are Dashboard's read-only Pi chat assistant. Use only the context in the user prompt.",
+          getAppendSystemPrompt: () => [],
+          extendResources: () => {},
+          reload: async () => {},
+        };
         const { session } = await createAgentSession({
           cwd: request.vaultRoot,
+          noTools: "all",
+          resourceLoader,
+          settingsManager: SettingsManager.inMemory(),
           tools: [],
           sessionManager: SessionManager.inMemory(request.vaultRoot),
         });

@@ -582,7 +582,7 @@ function openDashboardIndexDatabase(indexDatabasePath: string): DatabaseSync {
 }
 
 function normalizeVaultPathSeparators(notePath: string): string {
-  return notePath.replace(/\\/g, "/");
+  return notePath.split(path.sep).join("/");
 }
 
 function contentHash(content: string): string {

@@ -31,11 +31,13 @@ function contrastRatio(foreground: string, background: string) {
 function writeFixtureDashboardConfig({
   piChatEnabled = false,
   sidebarLayout = defaultSidebarLayout,
+  vaultPath = fixtureVaultPath,
 }: {
   piChatEnabled?: boolean;
   sidebarLayout?: typeof defaultSidebarLayout;
+  vaultPath?: string;
 } = {}) {
-  const dashboardDirectory = path.join(fixtureVaultPath, ".dashboard");
+  const dashboardDirectory = path.join(vaultPath, ".dashboard");
   fs.mkdirSync(dashboardDirectory, { recursive: true });
   fs.writeFileSync(
     path.join(dashboardDirectory, "config.json"),
@@ -1489,6 +1491,34 @@ test.describe("Dashboard fixture vault", () => {
     const settings = page.getByRole("dialog", { name: "Settings" });
     await expect(settings).toContainText(fixtureAlternateVaultPath);
     await expect(settings.locator(".settings-value").filter({ hasText: "alternate-vault/.dashboard/index.sqlite" })).toBeVisible();
+  });
+
+  test("aborts and clears old-root Pi output before adopting a new directory", async ({ page }) => {
+    writeFixtureDashboardConfig({ piChatEnabled: true });
+    writeFixtureDashboardConfig({ piChatEnabled: true, vaultPath: fixtureAlternateVaultPath });
+    await page.route("**/api/agent/prompt", async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 1_200));
+      await route.fulfill({ contentType: "text/plain", body: "Old vault private response" }).catch(() => undefined);
+    });
+    await page.goto("/");
+
+    const rightbar = page.getByLabel("Note properties");
+    await rightbar.getByLabel("Pi chat prompt").fill("Keep old context running");
+    await rightbar.getByRole("button", { name: "Send" }).click();
+    await expect(rightbar.getByRole("button", { name: "Abort" })).toBeVisible();
+
+    await page.getByRole("button", { name: "Open settings" }).click();
+    await page.getByRole("dialog", { name: "Settings" }).getByRole("button", { name: "Choose Directory" }).click();
+    const chooser = page.getByRole("dialog", { name: "Choose Directory" });
+    await chooser.getByRole("button", { name: "Parent Directory" }).click();
+    await chooser.getByRole("button", { name: /alternate-vault/ }).click();
+    await chooser.getByRole("button", { name: "Use Directory" }).click();
+
+    await expect(page.getByText(/Loaded 1 notes from (selected|local) directory/)).toBeVisible();
+    await expect(rightbar.getByText("Pi chat context cleared after changing directories.")).toBeVisible();
+    await expect(rightbar.getByText("Old vault private response")).toHaveCount(0);
+    await page.waitForTimeout(1_300);
+    await expect(rightbar.getByText("Old vault private response")).toHaveCount(0);
   });
 
   test("does not rebind an old relative note path after an external root change", async ({ page }) => {

@@ -738,9 +738,11 @@ describe("markdown notes", () => {
     await writeFile(path.join(vaultRoot, "Areas", "Alpha.md"), "# Alpha\n", "utf8");
 
     const relative = path.relative;
+    const separatorDescriptor = Object.getOwnPropertyDescriptor(path, "sep");
     const relativeSpy = vi.spyOn(path, "relative").mockImplementation((from, to) =>
       relative(from, to).replace(/\//g, "\\"),
     );
+    Object.defineProperty(path, "sep", { configurable: true, value: "\\" });
 
     try {
       await expect(listMarkdownNotes(vaultRoot)).resolves.toEqual(
@@ -749,8 +751,24 @@ describe("markdown notes", () => {
         ]),
       );
     } finally {
+      if (separatorDescriptor) {
+        Object.defineProperty(path, "sep", separatorDescriptor);
+      }
       relativeSpy.mockRestore();
     }
+  });
+
+  it.runIf(path.sep === "/")("preserves literal backslashes in POSIX note filenames", async () => {
+    await mkdir(path.join(vaultRoot, "foo"));
+    await writeFile(path.join(vaultRoot, "foo", "bar.md"), "# Nested\n", "utf8");
+    await writeFile(path.join(vaultRoot, "foo\\bar.md"), "# Literal backslash\n", "utf8");
+
+    await expect(listMarkdownNotes(vaultRoot)).resolves.toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ path: "foo/bar.md", title: "bar" }),
+        expect.objectContaining({ path: "foo\\bar.md", title: "foo\\bar" }),
+      ]),
+    );
   });
 
   it("skips dependency, generated, and Dashboard app-state directories when listing Markdown notes", async () => {

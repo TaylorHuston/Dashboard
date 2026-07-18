@@ -6,12 +6,16 @@ import {
 
 const sdkMocks = vi.hoisted(() => ({
   createAgentSession: vi.fn(),
+  createExtensionRuntime: vi.fn(() => ({ kind: "empty-extension-runtime" })),
   inMemory: vi.fn(() => ({ kind: "in-memory-session" })),
+  settingsInMemory: vi.fn(() => ({ kind: "in-memory-settings" })),
 }));
 
 vi.mock("@earendil-works/pi-coding-agent", () => ({
   createAgentSession: sdkMocks.createAgentSession,
+  createExtensionRuntime: sdkMocks.createExtensionRuntime,
   SessionManager: { inMemory: sdkMocks.inMemory },
+  SettingsManager: { inMemory: sdkMocks.settingsInMemory },
 }));
 
 function deferred<T>() {
@@ -62,7 +66,9 @@ function createRunRequest(
 describe("createPiSdkChatAgentService", () => {
   beforeEach(() => {
     sdkMocks.createAgentSession.mockReset();
+    sdkMocks.createExtensionRuntime.mockClear();
     sdkMocks.inMemory.mockClear();
+    sdkMocks.settingsInMemory.mockClear();
   });
 
   it("reserves the active run before async setup and rejects a concurrent run", async () => {
@@ -83,6 +89,20 @@ describe("createPiSdkChatAgentService", () => {
 
     context.resolve(null);
     await vi.waitFor(() => expect(session.prompt).toHaveBeenCalledOnce());
+    expect(sdkMocks.createAgentSession).toHaveBeenCalledWith(expect.objectContaining({
+      noTools: "all",
+      tools: [],
+      settingsManager: { kind: "in-memory-settings" },
+      resourceLoader: expect.objectContaining({
+        getAgentsFiles: expect.any(Function),
+        getExtensions: expect.any(Function),
+        getSkills: expect.any(Function),
+      }),
+    }));
+    const [{ resourceLoader }] = sdkMocks.createAgentSession.mock.calls[0]!;
+    expect(resourceLoader.getAgentsFiles()).toEqual({ agentsFiles: [] });
+    expect(resourceLoader.getExtensions()).toMatchObject({ extensions: [], errors: [] });
+    expect(resourceLoader.getSkills()).toEqual({ skills: [], diagnostics: [] });
     prompt.resolve();
     await firstRun;
 

@@ -58,4 +58,7 @@ The format is based on Keep a Changelog 1.1.0.
 
 - Replace the machine-local startup vault fallback with the read-only repository fixture so unset configuration cannot target or write to a private developer vault.
 - Block Dashboard app-configuration writes while the local server is in read-only mode.
+- Bind search and Core Plugin configuration requests to their originating directory so concurrent root changes cannot redirect private snippets or config writes.
+- Disable Pi project extensions, skills, templates, themes, context files, and all SDK tools; only Dashboard-built prompt context reaches the provider.
+- Abort and generation-isolate Pi streams across client disconnects and directory changes, clearing old-root transcript state before adopting a new root.
 - Reject stale-tab Pi prompts before selected-note or indexed-search context from a different active directory can reach the configured provider.

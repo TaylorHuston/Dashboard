@@ -6,12 +6,19 @@ ready
 
 The implementation and repository verification are clean. Fresh scoped SDD validation passes, and Taylor's explicit close-and-merge authorization records the unperformed manual walkthrough as an accepted gap.
 
+## Release PR Stewardship Addendum
+
+- The Change is closed and integrated into `develop`; PR #1 publishes `develop` to `main`.
+- Release stewardship added exact-head technical, security, and artifact review beyond the original Change review. Findings were remediated through `b34e690` plus a final runtime/artifact reconciliation successor.
+- The accepted manual UI gap remains authoritative; no manual visual inspection is claimed. The startup-default behavior was separately smoke-verified against the repository fixture in read-only mode.
+- The portable `.sdd/config.yaml` repository contract is release-owned and tracked so validation does not depend on untracked local state.
+
 ## Gate Scorecard
 
 | Gate | Result | Notes |
 |---|---|---|
 | Change artifacts | PASS | Proposal, design, tasks, and review evidence agree on the bounded alignment scope. |
-| Change status | PASS | `in_review` is correct while validation and manual confirmation remain open. |
+| Change status | PASS | Deterministic placement under `docs/changes/closed/` records closure; validator-compatible frontmatter remains `in_review` because the current schema has no `closed` enum value. |
 | Epic truth | PASS | All four affected active Dashboard Epics reflect current implementation and evidence. |
 | Requirements and Scenarios | PASS | `DASH-012 R5/R5-S1-R5-S4` remain observable and scenario mapped. |
 | Story reference traceability | PASS | Implemented By and Verified By evidence is current. |
@@ -45,7 +52,7 @@ The implementation and repository verification are clean. Fresh scoped SDD valid
 
 | Command / Scenario | Evidence Type | Requirement / Scenario | Result | What It Proves |
 |---|---|---|---|---|
-| `pnpm test` | broad supporting gate | affected Epic regression surface | PASS; 182 tests | Package behavior remains healthy. |
+| `pnpm test` | broad supporting gate | affected Epic regression surface | PASS; 196 tests at final remediation baseline | Package behavior remains healthy. |
 | `pnpm typecheck`; `pnpm build` | broad supporting gates | affected implementation | PASS | Types and production output remain healthy; only the existing nonblocking chunk warning remains. |
 | `pnpm test:storybook`; `pnpm build-storybook` | focused automated and broad supporting gates | `DASH-012 R5-S1-R5-S4` | PASS; 44 interactions and static build | Component states, accessibility assertions, and the catalog remain healthy. |
 | `pnpm test:e2e`; `pnpm test:e2e:write` | deterministic E2E | affected Dashboard workflows | PASS; 52 read-only and 22 write journeys | Preserved workbench and write behavior remain intact. |
@@ -54,7 +61,7 @@ The implementation and repository verification are clean. Fresh scoped SDD valid
 | Focused security/data-safety review | security review | all affected Stories | PASS | No authority moved and no unsafe rendering or navigation primitive was added. |
 | `sdd validate dashboard --change 2026-07-17-ui-foundations-alignment --repo /Users/taylor/src/my-life/spaces/dashboard-spike --workspace /Users/taylor/src/my-life/my-vault --json` | deterministic artifact validation | Change and affected Epics | PASS | Fresh validation reports 0 errors and 12 intentionally preserved legacy-ID warnings. |
 
-## Review Bundle
+## Original Change Review Bundle (Historical)
 
 - Source branch/ref: `change/ui-foundations-alignment`
 - Reviewed source commit: `5f8ca96a38c082667c1005780da8063386bca7a4`; later review-record-only commit classified in the handoff
@@ -95,20 +102,20 @@ The implementation and repository verification are clean. Fresh scoped SDD valid
 
 - Root causes addressed: ambiguous reviewed-SHA wording and stale adjacent planned-Change sequencing.
 - Safe-fix batch: exact pre-review-record branch/documentation SHA recorded; Folder Note draft now names the closed reconciliation Change as integrated baseline.
-- Deferred or unsafe findings: the dirty shared `.sdd/config.yaml` is outside this Change and was not modified.
+- Deferred or unsafe findings at the original Change review: the then-dirty `.sdd/config.yaml`; release stewardship later adopted the portable repository contract explicitly.
 - Affected verification union: documentation diff checks, scoped validation attempt, regression review, and merge-tree refresh.
 - Regression-focused rereview: the safe batch changes documentation only and does not alter implementation evidence.
 - New regressions introduced by remediation: none.
 
-## PR / Merge Readiness
+## Release PR / Merge Readiness
 
-- Source branch: `change/ui-foundations-alignment`
-- Reviewed source commit: `5f8ca96a38c082667c1005780da8063386bca7a4`; review-record-only successor reported in the handoff
-- Target branch: `develop`
-- Conflict check: clean before safe documentation remediation; refresh required after its commit
-- Commit state: scoped review documentation committed; exact review-record commits reported in the handoff
-- PR status: not applicable; no remote `develop` branch or source PR exists
-- Merge status: ready and explicitly authorized
+- Source branch: `develop`
+- Reviewed runtime/evidence commit entering final reconciliation: `b34e6906a457baaab602c37dc1ec0615e1e7fccc`
+- Target branch: `main` at `a478fa0153730578504f48c909fe6882cd1c873e`
+- Conflict check: GitHub reports PR #1 mergeable with clean merge state; refresh after the final reconciliation push.
+- Commit state: runtime, tests, active Epic evidence, release notes, and portable SDD contract are intentionally scoped to the release PR.
+- PR status: open at `https://github.com/TaylorHuston/Dashboard-Spike/pull/1`
+- Merge status: awaiting final exact-head review and explicit `/sdd-pr` merge approval.
 
 ## Review Log
 

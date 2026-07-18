@@ -64,14 +64,14 @@ Candidate Stories are planning signals only. They are not accepted Epic/Story tr
 | Story | Status | Capability | Last Verified | Notes |
 |---|---|---|---|---|
 | DASH-001 | implemented | Choose Markdown Directory in UI | 2026-07-18 | Revised so active-directory visibility and directory changing live in Settings; startup falls back to the repository fixture in read-only mode; URL/root isolation is independently reviewed. |
-| DASH-002 | implemented | Browse Markdown Files as Directory Tree | 2026-07-17 | URL-backed selection, deep-link restoration, guarded Browser Back/Forward, and reload-safe root isolation are implemented; owner manual confirmation remains pending. |
-| DASH-004 | implemented | Edit In Source And Rendered Markdown | 2026-07-17 | Persistent parser-backed Source/Rendered editor, background-parser refresh, deterministic complete-note wikilinks, and source-preserving GFM table presentation are implemented; owner comparison remains pending. |
+| DASH-002 | implemented | Browse Markdown Files as Directory Tree | 2026-07-18 | URL-backed selection, cross-platform deep-link restoration, guarded Browser Back/Forward, and reload-safe root isolation are implemented; the manual walkthrough is an accepted gap. |
+| DASH-004 | implemented | Edit In Source And Rendered Markdown | 2026-07-17 | Persistent parser-backed Source/Rendered editor, background-parser refresh, deterministic complete-note wikilinks, and source-preserving GFM table presentation are implemented; the representative owner comparison is an accepted gap. |
 | DASH-005 | implemented | Edit With Conflict-Safe Autosave | 2026-07-17 | Versioned authority, guarded single-flight autosave, keyboard flush, recovery, internal history guards, and dirty outer-history confirmation are independently reviewed. |
 | DASH-006 | implemented | Rename Note From Title | 2026-07-17 | Rename is a primary action and Cancel is a secondary action; successful URL replacement is independently reviewed. |
 | DASH-007 | implemented | Store Dashboard App State Under Root |  |  |
-| DASH-008 | implemented | Keep Dashboard Index Current | 2026-06-30 |  |
+| DASH-008 | implemented | Keep Dashboard Index Current | 2026-07-18 | Writable startup, serialized mutation/reconciliation, case-only rename repair, and root-bound watcher batches are verified. |
 | DASH-010 | implemented | Open Settings Panel | 2026-07-17 |  |
-| DASH-012 | implemented | Adjustable Workbench Sidebars | 2026-07-17 | Left/right resize, collapse/expand, root-scoped persistence, responsive overlays, and single anchored tablet dismissal controls. |
+| DASH-012 | implemented | Adjustable Workbench Sidebars | 2026-07-18 | Left/right resize, collapse/expand, opened-root-bound persistence, responsive overlays, and single anchored tablet dismissal controls. |
 
 ## Stories
 
@@ -224,7 +224,7 @@ The system SHALL use a portable repository fixture and read-only mode when start
 
 #### Verification Gaps
 
-- Taylor manual UI acceptance is pending for the revised Settings entry path and reconciled dialog hierarchy, focus, disabled, and recovery presentation.
+- The revised Settings hierarchy walkthrough is an accepted gap under Taylor's 2026-07-18 close-and-merge authorization; no manual inspection is claimed.
 - Removed-directory recovery remains covered by earlier recorded manual browser evidence; add deterministic E2E if this recovery path changes again.
 
 #### Story Notes
@@ -400,8 +400,8 @@ The system SHALL expose directory expansion, file selection, focus, and selected
 
 #### Verification Gaps
 
-- Taylor manual confirmation is pending for reconciled tree density, long-name wrapping, quiet markers, and selected-versus-focused distinction; accepted browse behavior remains automated and previously verified.
-- Owner confirmation remains pending for mixed-entry Back/Forward feel, outer browser-history departure, and focus behavior across desktop, intermediate, and mobile layouts.
+- Reconciled tree-density and selected/focused-state confirmation is an accepted gap under Taylor's 2026-07-18 close-and-merge authorization; browse behavior remains covered by automated evidence.
+- Mixed-entry Back/Forward feel and focus confirmation is part of the accepted manual-walkthrough gap; no manual inspection is claimed.
 
 #### Story Notes
 
@@ -613,11 +613,11 @@ The system SHALL reconfigure presentation without recreating the active editor a
 | R4-S1 | `keeps the same focused editor, draft, selection, scroll, and undo history across modes` | The same CodeMirror DOM retains focus, selection, scroll, draft, and undo history across compartment reconfiguration. | Passing via `pnpm test:e2e` |
 | R4-S2 | `apps/web/src/MarkdownEditor.stories.tsx` (`LongSource`); `apps/web/src/markdownPresentation.test.ts`; responsive journeys in `tests/e2e/dashboard-fixture.spec.ts` | Long source remains usable in the centered 800px column; projection clips syntax-tree nodes to visible line bounds without horizontal page overflow. | Passing |
 | R4-S3, R4-S4 | `apps/web/src/MarkdownEditor.stories.tsx`; mode-continuity and visual-foundation journeys in `tests/e2e/dashboard-fixture.spec.ts` | Named pressed-state controls, mode-specific editor labels, keyboard focus, semantic page/editor landmarks, skip navigation, and local-only mode switching remain accessible. | Passing |
-| R4-S5 | `apps/web/src/MarkdownEditor.stories.tsx` (`RenderedAndSource`); `tests/e2e/dashboard-fixture.spec.ts` - `applies the bundled visual foundation, keyboard focus, and reduced motion` | Source resolves to the Coordinator-effective `1.4`, Rendered remains `1.68`, gutter/segmented-control/wrapping/inclusive 800px metrics remain exact, and title/actions/metadata/toolbar share the live text-column inset across desktop, intermediate, and mobile widths. | Passing; manual comparison pending |
+| R4-S5 | `apps/web/src/MarkdownEditor.stories.tsx` (`RenderedAndSource`); `tests/e2e/dashboard-fixture.spec.ts` - `applies the bundled visual foundation, keyboard focus, and reduced motion` | Source resolves to the Coordinator-effective `1.4`, Rendered remains `1.68`, gutter/segmented-control/wrapping/inclusive 800px metrics remain exact, and title/actions/metadata/toolbar share the live text-column inset across desktop, intermediate, and mobile widths. | Passing; manual comparison accepted as an unperformed gap |
 
 #### Verification Gaps
 
-- Representative manual comparison against Coordinator remains pending; include valid, malformed, long, and wide GFM tables alongside Setext headings, nested emphasis/strong, empty task markers, inline HTML, and a CRLF note.
+- Representative manual comparison against Coordinator is an accepted gap; automated source-preservation and presentation evidence remains authoritative for this release.
 
 #### Story Notes
 
@@ -829,8 +829,8 @@ The system SHALL keep editing and saving local to the selected Markdown director
 - The local filesystem cannot provide a portable atomic compare-and-swap against non-cooperating external editors. Dashboard detects changes present at its final pre-replacement comparison and serializes its own save/rename operations, but an external write landing in the final compare/rename interval remains a residual race.
 - Browser-tab close cannot reliably await an asynchronous autosave; Dashboard therefore uses native leave confirmation while dirty rather than claiming an unload-time save.
 - Superseded pop intent is covered in the pure history controller and passed fresh rapid Back/Forward runtime probes, but a deterministic overlapping-pop browser integration test remains a low-risk evidence opportunity.
-- Taylor acceptance and the representative-Markdown manual comparison against Coordinator remain `pending user` after implementation.
-- Owner confirmation remains pending for the feel and focus behavior of guarded Back/Forward on representative desktop and responsive layouts.
+- Taylor's 2026-07-18 close-and-merge authorization accepts the representative-Markdown comparison as an unperformed gap; no visual inspection is claimed.
+- Guarded Back/Forward feel and focus confirmation is included in that accepted manual-walkthrough gap.
 
 #### Story Notes
 
@@ -990,9 +990,9 @@ The system SHALL present long note names without incoherent clipping, overlap, o
 
 #### Verification Gaps
 
-- Taylor manual UI confirmation is pending for reconciled title, validation, read-only, and long-name presentation before this Story can move from `implemented` to `verified`.
-- Autosave/rename serialization and source-identity retention pass focused coordinator tests and deterministic write-mode E2E; manual title and long-name presentation confirmation remains pending.
-- Owner confirmation of the browser Back/Forward feel after rename remains pending with the Change-level manual walkthrough.
+- Reconciled title, validation, read-only, and long-name presentation confirmation is an accepted gap; the Story remains `implemented` because no manual inspection is claimed.
+- Autosave/rename serialization and source-identity retention pass focused coordinator tests and deterministic write-mode E2E; title and long-name presentation are covered by the accepted manual gap.
+- Browser Back/Forward feel after rename is included in the accepted Change-level manual gap.
 
 #### Story Notes
 
@@ -1118,7 +1118,7 @@ The system SHALL exclude `.dashboard/` from Markdown note browsing, scanning, an
 
 #### Verification Gaps
 
-- Taylor manual UI acceptance is pending for the new browser-visible Settings display of the index database path.
+- Manual confirmation of the browser-visible Settings index path is an accepted gap under the 2026-07-18 close-and-merge authorization.
 
 #### Story Notes
 
@@ -1228,7 +1228,7 @@ The system SHALL make index freshness failures recoverable without treating SQLi
 |---|---|---|
 | `packages/vault-core/src/index.ts` | Primary | Owns `.dashboard/index.sqlite` schema initialization, rebuildable Markdown file catalog rows, source reconciliation, targeted entry refresh, content hashing, stale-row deletion, and `.dashboard/` exclusion through the existing Markdown scan/path-safety rules. |
 | `apps/server/src/server.ts` | Supporting | Starts the local API while writable-mode index reconciliation proceeds through the server-owned lifecycle. |
-| `apps/server/src/http.ts` | Primary | Starts writable reconciliation, makes the first search await the shared fresh-index result, reconciles on active-root switch and case-only rename, refreshes other successful write/rename API mutations, records stale derived-index state after failures, ignores Dashboard-owned watcher events, and binds each debounced watcher batch to the root that produced it. |
+| `apps/server/src/http.ts` | Primary | Serializes index mutation operations, starts writable reconciliation, makes search await prior mutation work, reconciles on active-root switch and case-only rename, refreshes other successful write/rename API mutations, records stale derived-index state after failures, ignores Dashboard-owned watcher events, and binds each debounced watcher batch to the root that produced it. |
 | `packages/vault-core/src/index.test.ts` | Verification support | Covers rebuildable catalog population, deleted database rebuild, source-file reconciliation for create/edit/delete/move/rename, unchanged-row preservation, and targeted refresh after Dashboard write/rename operations. |
 | `apps/server/src/http.test.ts` | Verification support | Covers first-search startup reconciliation, API write/rename index hooks including case-only rename, index failure recovery without write rollback, root-switch and in-flight watcher-root isolation, watcher-hint reconciliation, and `.dashboard/` watcher-event exclusion. |
 | `README.md` | Supporting | Documents `.dashboard/index.sqlite` as a derived, rebuildable, file-level Markdown catalog. |
@@ -1242,7 +1242,7 @@ The system SHALL make index freshness failures recoverable without treating SQLi
 | R1-S1 | `apps/server/src/http.test.ts` - `DASH-008 R1-S1 reconciles the writable index before the first search` | Writable startup begins reconciliation and an immediate first search observes the current Markdown source rather than stale or missing catalog rows. | Passing via `pnpm --filter @dashboard/server test -- --runInBand` |
 | R1-S2 | `packages/vault-core/src/index.test.ts` - `DASH-008 R1-S2 rebuilds the disposable database from source files after deletion` | Deleted `.dashboard/index.sqlite` is recreated and repopulated from Markdown source files while `.dashboard/config.json` remains intact. | Passing via `pnpm --filter @dashboard/vault-core test -- --runInBand` |
 | R2-S1, R2-S2, R2-S3 | `packages/vault-core/src/index.test.ts` - `DASH-008 R2 reconciles external create, edit, delete, move, and rename changes` | Source reconciliation inserts new paths, updates content hashes after edits, removes deleted/old paths, and indexes moved/renamed files at their new paths. | Passing via `pnpm --filter @dashboard/vault-core test -- --runInBand` |
-| R3-S1 | `packages/vault-core/src/index.test.ts` - `DASH-008 R3-S1 refreshes an affected entry after a Dashboard write`; `apps/server/src/http.test.ts` - `DASH-008 R3-S1 refreshes the index after API writes` | Core targeted refresh and the production write API hook update the catalog after successful Markdown writes. | Passing via `pnpm --filter @dashboard/vault-core test -- --runInBand` and `pnpm --filter @dashboard/server test -- --runInBand` |
+| R3-S1 | `packages/vault-core/src/index.test.ts` - `DASH-008 R3-S1 refreshes an affected entry after a Dashboard write`; `apps/server/src/http.test.ts` - `DASH-008 R3-S1 refreshes the index after API writes`, `DASH-008 R3-S1 serializes startup reconciliation, API refresh, and immediate search` | Core targeted refresh and the production write API hook update the catalog after successful Markdown writes, while search cannot overtake an in-flight startup reconciliation plus accepted API refresh. | Passing via `pnpm --filter @dashboard/vault-core test -- --runInBand` and `pnpm --filter @dashboard/server test -- --runInBand` |
 | R3-S2 | `packages/vault-core/src/index.test.ts` - `DASH-008 R3-S2 refreshes old and new entries after a Dashboard rename`; `apps/server/src/http.test.ts` - `DASH-008 R3-S2 refreshes the index after API renames`, `DASH-008 R3-S2 removes stale index casing after a case-only API rename` | Core targeted refresh and production rename hooks remove the old path, catalog the renamed note, and reconcile case-only renames without retaining a duplicate old-casing row. | Passing via `pnpm --filter @dashboard/vault-core test -- --runInBand` and `pnpm --filter @dashboard/server test -- --runInBand` |
 | R3-S3 | `apps/server/src/http.test.ts` - `DASH-008 R3-S3 treats watcher events as debounced reconciliation hints` | A running server watcher can observe a root-level external Markdown create and drive debounced reconciliation into the catalog. | Passing via `pnpm --filter @dashboard/server test -- --runInBand` |
 | R4-S1 | `apps/server/src/http.test.ts` - `DASH-008 R4-S1 keeps successful writes when index refresh fails and reports stale state` | Successful Markdown writes are preserved when derived index refresh fails, and summary reports `index.needsReconciliation: true`. | Passing via `pnpm --filter @dashboard/server test -- --runInBand` |
@@ -1373,7 +1373,7 @@ The system SHALL keep Settings local and preserve autosave plus existing dirty-d
 
 #### Verification Gaps
 
-- Taylor manual UI acceptance is pending for the reconciled modal hierarchy, technical values, focus, and disabled/read-only controls.
+- Reconciled Settings modal hierarchy, technical values, focus, and disabled/read-only control confirmation is an accepted gap; no manual inspection is claimed.
 
 #### Story Notes
 
@@ -1386,8 +1386,8 @@ The system SHALL keep Settings local and preserve autosave plus existing dirty-d
 
 Status: implemented
 Created: 2026-07-07
-Modified: 2026-07-17
-Last verified: 2026-07-17
+Modified: 2026-07-18
+Last verified: 2026-07-18
 
 As a Markdown knowledge-base maintainer, I want to resize and collapse the navigation and context sidebars, so that I can balance browsing, editing, and note context space for the task I am doing.
 
@@ -1608,8 +1608,8 @@ The system SHALL present Dashboard's workbench through app-owned semantic contro
 
 #### Verification Gaps
 
-- `DASH-012 R5` automated component, production-story, responsive, and fresh matched-comparison evidence is current; Taylor manual confirmation remains pending.
-- Taylor manual UI confirmation is pending for the reconciled desktop foundation, the intermediate overlays' triggers, direction, width, focus, and practical feel at 900px, and the mobile drawer's tabs, layering, motion, and practical feel at 390px.
+- `DASH-012 R5` automated component, production-story, responsive, and fresh matched-comparison evidence is current; Taylor accepted the unperformed manual walkthrough as a gap on 2026-07-18.
+- Desktop/intermediate/mobile practical-feel confirmation remains intentionally unclaimed under that accepted gap.
 
 #### Story Notes
 
@@ -1649,7 +1649,7 @@ This Epic is healthy when:
 - This file replaces the migration-era flat Epic file at `docs/epics/DASH-E001-basic-markdown-file-editing.md`.
 - The embedded Stories replace legacy standalone Story files under `docs/stories/`.
 - `DASH-001` is revised back to `implemented` because its visible entry path moved from the persistent sidebar Active Directory panel into Settings.
-- `DASH-004` and `DASH-005` are implemented under the active editor-convergence Change with fresh unit, Storybook, read-only browser, isolated write-path, and independent review-remediation evidence; representative owner comparison remains pending.
+- `DASH-004` and `DASH-005` are implemented with fresh unit, Storybook, read-only browser, isolated write-path, and independent review-remediation evidence; representative owner comparison is an accepted gap.
 - `DASH-006` and `DASH-007` remain `implemented` until Taylor acceptance and normal SDD review/closeout decide whether to mark them verified.
 - On 2026-07-14, capability ownership moved without changing runtime behavior, Story text, status, Requirements, Scenarios, or evidence:
 

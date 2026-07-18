@@ -48,7 +48,7 @@ Candidate Stories are planning signals only. They are not accepted Epic/Story tr
 
 | Story | Status | Capability | Last Verified | Notes |
 |---|---|---|---|---|
-| DASH-011 | implemented | Core Plugin Pi Chat Agent | 2026-07-17 | Optional read-only Pi chat baseline; Taylor UI acceptance and live-provider testing remain gaps. |
+| DASH-011 | implemented | Core Plugin Pi Chat Agent | 2026-07-18 | Optional read-only Pi chat with locked-down resources and root-bound lifecycle; UI acceptance is an accepted gap and live-provider testing remains optional. |
 
 ## Stories
 
@@ -165,7 +165,8 @@ The system SHALL provide Pi with read-only context through Dashboard-owned tools
 
 - WHEN the Pi session is created for Dashboard chat
 - THEN Pi built-in shell, write, edit, and raw vault read tools are disabled by default
-- AND enabled tools are limited to Dashboard-owned read-only context tools.
+- AND project extensions, skills, prompt templates, themes, and context files are not discovered or loaded
+- AND enabled context is limited to Dashboard-owned read-only prompt construction.
 
 ##### Requirement R5: Safety, Locality, And Failure Recovery
 
@@ -188,6 +189,7 @@ The system SHALL preserve Dashboard's local-first safety model while the chat fe
 
 - WHEN the active Markdown root changes
 - THEN a stale browser prompt carrying the previous opened root is rejected before agent or provider work begins
+- AND an active old-root response is aborted and its transcript is cleared before the browser adopts the new root
 - AND a later prompt opened against the new root binds selected-note reads, index search, and the agent session to that one captured root
 - AND stale selected-note or search context from either root is not sent as current context for the other.
 
@@ -209,20 +211,20 @@ The system SHALL preserve Dashboard's local-first safety model while the chat fe
 | Path | Role | Recheck Trigger |
 |---|---|---|
 | `plugins/core/pi-chat/manifest.ts` | Primary | Recheck when `core.pi-chat` metadata, capabilities, contribution points, or default enablement changes. |
-| `plugins/core/pi-chat/server/agent.ts` | Primary | Recheck when the agent adapter, synchronous active-run reservation, setup-time abort retention, fake-agent behavior, Dashboard-mediated tools, tool policy, or unavailable state changes. |
+| `plugins/core/pi-chat/server/agent.ts` | Primary | Recheck when the agent adapter, empty resource loader, no-tools policy, synchronous active-run reservation, setup-time abort retention, fake-agent behavior, Dashboard-mediated context, tool policy, or unavailable state changes. |
 | `package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml` | Supporting | Recheck when Pi SDK dependency ownership or dependency build-script policy changes. |
 | `packages/vault-core/src/index.ts` | Primary | Recheck when `.dashboard/config.json` loading, plugin enablement resolution, or config persistence changes. |
 | `apps/server/src/http.ts` | Primary | Recheck when plugin status routes, enablement routes, agent status/prompt/abort routes, route disabled behavior, or agent tool wiring changes. |
-| `apps/web/src/App.tsx` | Primary | Recheck when Settings plugin enablement, desktop/mobile Context Pi chat UI, prompt streaming, abort behavior, selected-note context display, drawer visibility independence, or unavailable state changes. |
+| `apps/web/src/App.tsx` | Primary | Recheck when root-bound Settings plugin enablement, desktop/mobile Context Pi chat UI, prompt streaming, abort/generation behavior, root-switch transcript clearing, selected-note context display, drawer visibility independence, or unavailable state changes. |
 | `apps/web/src/components/Button/Button.tsx` | Supporting | Provides semantic enable and Abort actions while Pi lifecycle authority remains in the application. |
 | `apps/web/src/components/IconButton/IconButton.tsx` | Supporting | Provides the labeled Send action while Pi lifecycle authority remains in the application. |
 | `apps/web/src/components/Textarea/Textarea.tsx` | Supporting | Provides the described compact prompt field while provider authority remains in the application. |
 | `apps/web/src/styles.css` | Supporting | Recheck when desktop/mobile Context chat layout, settings plugin controls, transcript sizing, or responsive drawer behavior changes. |
 | `apps/web/src/App.stories.tsx` and `apps/web/src/storyFixtures.ts` | Verification support | Provide deterministic disabled, ready, unavailable, streaming, Abort, failed-prompt, and recovery presentation states through public API fixtures. |
 | `apps/web/src/components/Controls.stories.tsx` | Verification support | Verifies the reusable field and action semantics consumed by Pi without moving Pi state into the controls. |
-| `tests/e2e/dashboard-fixture.spec.ts` | Verification support | Covers enabling Pi chat from Settings, fake-agent prompt/response, transcript auto-scroll, no-selected-note state, saved-file context disclosure for unsaved drafts, and narrow viewport layout. |
-| `apps/server/src/http.test.ts` | Verification support | Covers plugin registry, config-backed enablement, disabled routes, unavailable state, live SDK status selection, fake-agent streaming, explicit abort, client-disconnect abort, queue blocking, root rebinding, and Dashboard-mediated tools. |
-| `apps/server/src/pi-chat-agent.test.ts` | Verification support | Covers synchronous live-run reservation, deterministic concurrent rejection, and abort retention while SDK context/session setup is still pending. |
+| `tests/e2e/dashboard-fixture.spec.ts` | Verification support | Covers enabling Pi chat from Settings, fake-agent prompt/response, transcript auto-scroll, no-selected-note state, saved-file context disclosure, old-root stream clearing, and narrow viewport layout. |
+| `apps/server/src/http.test.ts` | Verification support | Covers plugin registry, root-bound config enablement, disabled routes, unavailable state, live SDK status selection, fake-agent streaming, explicit/early client-disconnect abort, queue blocking, root rebinding, and Dashboard-mediated tools. |
+| `apps/server/src/pi-chat-agent.test.ts` | Verification support | Covers the empty resource loader/no-tools session contract, synchronous live-run reservation, deterministic concurrent rejection, and abort retention while SDK context/session setup is still pending. |
 | `packages/vault-core/src/index.test.ts` | Verification support | Covers plugin enablement defaults and `.dashboard/config.json` persistence. |
 | `playwright.config.ts` | Supporting | Enables deterministic fake-agent mode for fixture-backed browser checks. |
 
@@ -248,14 +250,16 @@ The system SHALL preserve Dashboard's local-first safety model while the chat fe
 | R4-S1, R4-S2, R4-S3 | `apps/server/src/http.test.ts` - `DASH-011 R4 uses Dashboard-mediated read and search tools` | Agent tools read selected notes through Dashboard note logic, use the injected Dashboard index search boundary, and reject `.dashboard/` as note content. | Passing |
 | R5-S1, R5-S2, R5-S5 | `apps/server/src/http.test.ts` - `DASH-011 R5-S2 returns recoverable unavailable state when Pi is not configured` | Read-only mode still returns read-only tool policy, raw filesystem/shell/write tools remain disabled, and missing Pi/provider setup returns recoverable unavailable state. | Passing |
 | R5-S3 | `apps/server/src/http.test.ts` - `DASH-011 R5-S3 requires opened-root authority before starting a Pi prompt`; `DASH-011 R5-S3 rejects stale-root prompts and binds later context to the active root` | Missing authority and stale two-root same-path prompts fail before the agent runs or note bodies are returned; an accepted later prompt binds selected-note context to the captured active root. | Passing |
+| R5-S3 | `apps/server/src/http.test.ts` - `DASH-011 R5-S3 rejects a stale plugin toggle after the active root changes`; `tests/e2e/dashboard-fixture.spec.ts` - `aborts and clears old-root Pi output before adopting a new directory` | Stale plugin writes cannot redirect into a new root, and an old-root stream/transcript cannot remain visible after the browser adopts another directory. | Passing via server tests and `pnpm test:e2e` |
 | R5-S4 | `tests/e2e/dashboard-fixture.spec.ts` - `shows saved-file context for unsaved drafts in Pi chat` | Pi chat discloses that saved file context is used and unsaved draft edits are not sent. | Passing |
 | R5-S5 | `apps/server/src/http.test.ts` - `DASH-011 R5-S5 exposes an opt-in Pi SDK agent status without prompting a provider` | Live Pi SDK mode is opt-in and reports the no-raw-tool policy without making a model call. | Passing |
+| R4-S3, R5-S5 | `apps/server/src/pi-chat-agent.test.ts` - `reserves the active run before async setup and rejects a concurrent run` | The live SDK session receives an in-memory settings manager, empty resource loader, and all-tools-disabled policy, so vault/ancestor project resources are not discovered or executed. | Passing via `pnpm --filter @dashboard/server test -- --runInBand` |
 | R1-S3, R2-S1, R2-S2, R2-S3, R3-S1, R3-S2, R5-S2 | `apps/web/src/App.stories.tsx` - `NoSelection`, `PiReady`, `PiUnavailable`, `PiStreaming`, `PiFailure`, `MobileContextDrawer`, `MobileContextNoSelection`, `MobilePiUnavailable`, and `MobilePiStreaming`; `apps/web/src/components/Controls.stories.tsx` - `FieldContract` | Production UI keeps the editor primary while showing selected/no-selected context, labeled prompt state, concise provider unavailability, visible streaming/Abort lifecycle, and a non-color-only alert after failure that retains the draft and returns controls to a retryable state. | Passing via `pnpm test:storybook` |
 | R1-R5 | `pnpm --filter @dashboard/server typecheck`; `pnpm --filter @dashboard/web typecheck` | Server and web implementation types compile across plugin imports, route contracts, and UI state. | Passing |
 
 #### Verification Gaps
 
-- Taylor manual UI acceptance is pending for reconciled placement, transcript readability, prompt ergonomics, streaming/Abort distinction, and unavailable-state clarity.
+- Reconciled placement, transcript readability, prompt ergonomics, streaming/Abort distinction, and unavailable-state confirmation is an accepted gap under Taylor's 2026-07-18 close-and-merge authorization; no manual inspection is claimed.
 - Live-provider testing depends on an intentionally configured Pi provider/model and is not required for deterministic CI-style coverage.
 
 #### Story Notes

@@ -424,6 +424,7 @@ export function App() {
   const pendingSelectedNoteState = useRef<PendingSelectedNoteState | null>(null);
   const titleInputRef = useRef<HTMLTextAreaElement | null>(null);
   const chatTranscriptRef = useRef<HTMLDivElement | null>(null);
+  const chatRunGenerationRef = useRef(0);
   const sidebarLayoutRef = useRef(sidebarLayout);
   const resizePointerRef = useRef<{
     side: SidebarSide;
@@ -681,7 +682,8 @@ export function App() {
   );
 
   useEffect(() => {
-    if (!normalizedSearchQuery) {
+    const expectedVaultRoot = summary?.vaultRoot;
+    if (!normalizedSearchQuery || !expectedVaultRoot) {
       setSearchResults([]);
       setSearchState("idle");
       setSearchMessage("");
@@ -693,9 +695,12 @@ export function App() {
       setSearchState("loading");
       setSearchMessage("");
 
-      fetch(`/api/search?query=${encodeURIComponent(normalizedSearchQuery)}`, {
+      fetch(
+        `/api/search?query=${encodeURIComponent(normalizedSearchQuery)}&expectedVaultRoot=${encodeURIComponent(expectedVaultRoot)}`,
+        {
         signal: abortController.signal,
-      })
+        },
+      )
         .then(async (response) => {
           if (!response.ok) {
             throw new Error(await readApiError(response));
@@ -723,7 +728,7 @@ export function App() {
       abortController.abort();
       window.clearTimeout(searchTimer);
     };
-  }, [normalizedSearchQuery, searchRevision, vaultRevision]);
+  }, [normalizedSearchQuery, searchRevision, summary?.vaultRoot, vaultRevision]);
 
   useEffect(() => {
     sidebarLayoutRef.current = sidebarLayout;
@@ -1465,6 +1470,16 @@ export function App() {
     setDirectoryBrowserError(null);
 
     try {
+      chatRunGenerationRef.current += 1;
+      const activeChatController = chatAbortController.current;
+      activeChatController?.abort();
+      if (activeChatController || chatState === "streaming") {
+        await fetch("/api/agent/abort", { method: "POST" }).catch(() => undefined);
+        setChatState("idle");
+        setChatMessage("Response aborted before changing directories.");
+      }
+      chatAbortController.current = null;
+
       const response = await fetch("/api/vault/root", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
@@ -1476,6 +1491,9 @@ export function App() {
       }
 
       const nextSummary = (await response.json()) as VaultSummary;
+      setChatMessages([]);
+      setChatState("idle");
+      setChatMessage("Pi chat context cleared after changing directories.");
       setSummary(nextSummary);
       setStatus(`Loaded ${nextSummary.notes} notes from selected directory`);
       historyRootEpochRef.current = window.crypto.randomUUID();
@@ -1955,12 +1973,19 @@ export function App() {
   }
 
   async function setPiChatEnabled(enabled: boolean) {
+    const expectedVaultRoot = summary?.vaultRoot;
+    if (!expectedVaultRoot) {
+      setChatState("error");
+      setChatMessage("Opened directory authority is unavailable. Reload Dashboard before updating Pi chat.");
+      return;
+    }
+
     setIsUpdatingPlugin(true);
     try {
       const response = await fetch("/api/plugins/core.pi-chat/enabled", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ enabled }),
+        body: JSON.stringify({ enabled, expectedVaultRoot }),
       });
 
       if (!response.ok) {
@@ -2000,6 +2025,8 @@ export function App() {
     }
 
     const abortController = new AbortController();
+    const runGeneration = chatRunGenerationRef.current + 1;
+    chatRunGenerationRef.current = runGeneration;
     chatAbortController.current = abortController;
     setChatPrompt("");
     setChatState("streaming");
@@ -2031,6 +2058,9 @@ export function App() {
 
       if (!reader) {
         const text = await response.text();
+        if (chatRunGenerationRef.current !== runGeneration) {
+          return;
+        }
         setChatMessages((current) => {
           const next = [...current];
           const last = next[next.length - 1];
@@ -2051,6 +2081,9 @@ export function App() {
         }
 
         const chunk = decoder.decode(value, { stream: true });
+        if (chatRunGenerationRef.current !== runGeneration) {
+          return;
+        }
         setChatMessages((current) => {
           const next = [...current];
           const last = next[next.length - 1];
@@ -2061,10 +2094,15 @@ export function App() {
         });
       }
 
-      setChatState("idle");
-      setChatMessage("Response complete.");
-      await refreshPiAgentStatus();
+      if (chatRunGenerationRef.current === runGeneration) {
+        setChatState("idle");
+        setChatMessage("Response complete.");
+        await refreshPiAgentStatus();
+      }
     } catch (currentError) {
+      if (chatRunGenerationRef.current !== runGeneration) {
+        return;
+      }
       if (abortController.signal.aborted) {
         setChatState("idle");
         setChatMessage("Response aborted.");
@@ -2074,11 +2112,14 @@ export function App() {
       setChatState("error");
       setChatMessage(errorMessage(currentError, "Pi chat failed"));
     } finally {
-      chatAbortController.current = null;
+      if (chatRunGenerationRef.current === runGeneration) {
+        chatAbortController.current = null;
+      }
     }
   }
 
   async function abortChatResponse() {
+    chatRunGenerationRef.current += 1;
     chatAbortController.current?.abort();
     await fetch("/api/agent/abort", { method: "POST" }).catch(() => undefined);
     setChatState("idle");
