@@ -39,6 +39,18 @@ export interface PiChatAgentService {
   abort(): Promise<void>;
 }
 
+interface PiSdkSession {
+  abort(): Promise<void>;
+  dispose(): void;
+  prompt(prompt: string): Promise<void>;
+  subscribe(listener: (event: unknown) => void): () => void;
+}
+
+interface ActivePiSdkRun {
+  abortRequested: boolean;
+  session: PiSdkSession | null;
+}
+
 export interface CreatePiChatAgentToolsOptions {
   vaultRoot: string;
   selectedNotePath: string | null;
@@ -173,56 +185,78 @@ async function buildDashboardContextPrompt(request: PiChatAgentRunRequest): Prom
 }
 
 export function createPiSdkChatAgentService(): PiChatAgentService {
-  let currentSession: { abort(): Promise<void>; dispose(): void } | null = null;
+  let activeRun: ActivePiSdkRun | null = null;
 
   return {
     status(): PiChatAgentStatus {
       return {
         available: true,
-        running: currentSession !== null,
+        running: activeRun !== null,
         message: "Pi SDK chat agent is enabled.",
         toolPolicy: piChatToolPolicy(),
       };
     },
     async run(request: PiChatAgentRunRequest): Promise<void> {
-      if (currentSession) {
+      if (activeRun) {
         throw new Error("Pi chat is already responding.");
       }
 
-      const [{ createAgentSession, SessionManager }, prompt] = await Promise.all([
-        import("@earendil-works/pi-coding-agent"),
-        buildDashboardContextPrompt(request),
-      ]);
-      const { session } = await createAgentSession({
-        cwd: request.vaultRoot,
-        tools: [],
-        sessionManager: SessionManager.inMemory(request.vaultRoot),
-      });
-      currentSession = session;
-      const abortListener = () => {
-        void session.abort();
+      const run: ActivePiSdkRun = {
+        abortRequested: request.signal.aborted,
+        session: null,
       };
-      const unsubscribe = session.subscribe((event: unknown) => {
-        const delta = textDeltaFromPiEvent(event);
-        if (delta) {
-          void request.emit(delta);
-        }
-      });
+      activeRun = run;
+      const abortListener = () => {
+        run.abortRequested = true;
+        void run.session?.abort();
+      };
       request.signal.addEventListener("abort", abortListener, { once: true });
+      let unsubscribe: (() => void) | null = null;
 
       try {
+        const [{ createAgentSession, SessionManager }, prompt] = await Promise.all([
+          import("@earendil-works/pi-coding-agent"),
+          buildDashboardContextPrompt(request),
+        ]);
+        if (run.abortRequested) {
+          throw new Error("Pi chat response aborted.");
+        }
+
+        const { session } = await createAgentSession({
+          cwd: request.vaultRoot,
+          tools: [],
+          sessionManager: SessionManager.inMemory(request.vaultRoot),
+        });
+        run.session = session;
+        if (run.abortRequested) {
+          await session.abort();
+          throw new Error("Pi chat response aborted.");
+        }
+
+        unsubscribe = session.subscribe((event: unknown) => {
+          const delta = textDeltaFromPiEvent(event);
+          if (delta) {
+            void request.emit(delta);
+          }
+        });
         await session.prompt(prompt);
       } finally {
         request.signal.removeEventListener("abort", abortListener);
-        unsubscribe();
-        session.dispose();
-        currentSession = null;
+        unsubscribe?.();
+        run.session?.dispose();
+        if (activeRun === run) {
+          activeRun = null;
+        }
       }
     },
     async abort(): Promise<void> {
-      await currentSession?.abort();
-      currentSession?.dispose();
-      currentSession = null;
+      const run = activeRun;
+      if (!run) {
+        return;
+      }
+
+      run.abortRequested = true;
+      await run.session?.abort();
     },
   };
 }

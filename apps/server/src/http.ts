@@ -39,6 +39,7 @@ interface DashboardIndexController {
 interface DashboardServerOptions {
   agent?: PiChatAgentService;
   index?: DashboardIndexController;
+  reconcileOnStart?: boolean;
   watchFiles?: boolean;
 }
 
@@ -48,6 +49,7 @@ interface JsonResponse {
 }
 
 interface DashboardServerState extends ServerConfig {
+  indexReconciliation: { root: string; promise: Promise<boolean> } | null;
   indexNeedsReconciliation: boolean;
 }
 
@@ -94,6 +96,7 @@ class DashboardIndexWatcher {
   private reconcileQueued = false;
   private needsFullReconciliation = false;
   private pendingRefreshPaths = new Set<string>();
+  private bindingGeneration = 0;
 
   constructor(
     private vaultRoot: string,
@@ -139,6 +142,7 @@ class DashboardIndexWatcher {
   }
 
   stop(): void {
+    this.bindingGeneration += 1;
     if (this.debounceTimer) {
       clearTimeout(this.debounceTimer);
       this.debounceTimer = null;
@@ -206,6 +210,8 @@ class DashboardIndexWatcher {
     }
 
     this.isReconciling = true;
+    const bindingGeneration = this.bindingGeneration;
+    const reconciliationRoot = this.vaultRoot;
 
     try {
       const needsFullReconciliation = this.needsFullReconciliation;
@@ -214,23 +220,63 @@ class DashboardIndexWatcher {
       this.pendingRefreshPaths.clear();
 
       if (needsFullReconciliation) {
-        await this.index.reconcile(this.vaultRoot);
+        await this.index.reconcile(reconciliationRoot);
       } else {
         for (const refreshPath of refreshPaths) {
-          await this.index.refreshEntry(this.vaultRoot, refreshPath);
+          await this.index.refreshEntry(reconciliationRoot, refreshPath);
         }
       }
     } catch {
-      this.markNeedsReconciliation();
+      if (this.bindingGeneration === bindingGeneration) {
+        this.markNeedsReconciliation();
+      }
     } finally {
-      this.isReconciling = false;
+      if (this.bindingGeneration === bindingGeneration) {
+        this.isReconciling = false;
+      }
     }
 
-    if (this.reconcileQueued) {
+    if (this.bindingGeneration === bindingGeneration && this.reconcileQueued) {
       this.reconcileQueued = false;
       this.armDebounceTimer();
     }
   }
+}
+
+function reconcileActiveIndex(
+  state: DashboardServerState,
+  index: DashboardIndexController,
+  vaultRoot: string,
+): Promise<boolean> {
+  if (state.indexReconciliation?.root === vaultRoot) {
+    return state.indexReconciliation.promise;
+  }
+
+  state.indexNeedsReconciliation = true;
+  const reconciliation = {
+    root: vaultRoot,
+    promise: Promise.resolve(false),
+  };
+  reconciliation.promise = index.reconcile(vaultRoot)
+    .then(() => {
+      if (state.vaultRoot === vaultRoot) {
+        state.indexNeedsReconciliation = false;
+      }
+      return true;
+    })
+    .catch(() => {
+      if (state.vaultRoot === vaultRoot) {
+        state.indexNeedsReconciliation = true;
+      }
+      return false;
+    })
+    .finally(() => {
+      if (state.indexReconciliation === reconciliation) {
+        state.indexReconciliation = null;
+      }
+    });
+  state.indexReconciliation = reconciliation;
+  return reconciliation.promise;
 }
 
 function sendJson(response: ServerResponse, { status = 200, body }: JsonResponse): void {
@@ -325,8 +371,28 @@ async function routeRequest(
       return;
     }
 
-    const payload = JSON.parse(await readBody(request)) as unknown;
-    sendJson(response, { body: await setDashboardSidebarLayout(state.vaultRoot, payload) });
+    const requestVaultRoot = state.vaultRoot;
+    const payload = JSON.parse(await readBody(request)) as {
+      expectedVaultRoot?: unknown;
+      layout?: unknown;
+    };
+    if (typeof payload.expectedVaultRoot !== "string") {
+      sendJson(response, {
+        status: 400,
+        body: { error: "Expected expectedVaultRoot and layout" },
+      });
+      return;
+    }
+    if (payload.expectedVaultRoot !== requestVaultRoot) {
+      sendJson(response, {
+        status: 409,
+        body: { error: "Active vault changed", code: "vault_root_conflict" },
+      });
+      return;
+    }
+    sendJson(response, {
+      body: await setDashboardSidebarLayout(requestVaultRoot, payload.layout),
+    });
     return;
   }
 
@@ -395,6 +461,12 @@ async function routeRequest(
     }
 
     try {
+      if (!state.readonly && state.indexNeedsReconciliation) {
+        const reconciled = await reconcileActiveIndex(state, index, state.vaultRoot);
+        if (!reconciled) {
+          throw new Error("Index reconciliation failed");
+        }
+      }
       const results = await index.search(state.vaultRoot, query);
       sendJson(response, { body: results });
     } catch {
@@ -503,7 +575,12 @@ async function routeRequest(
       }
 
       const abortController = new AbortController();
-      request.on("close", () => abortController.abort());
+      const abortOnResponseClose = () => {
+        if (!response.writableEnded) {
+          abortController.abort();
+        }
+      };
+      response.once("close", abortOnResponseClose);
       response.writeHead(200, {
         "Content-Type": "text/plain; charset=utf-8",
         "Cache-Control": "no-store",
@@ -527,6 +604,9 @@ async function routeRequest(
         });
         response.end();
       } catch (error) {
+        if (response.destroyed) {
+          return;
+        }
         if (!response.headersSent) {
           const message = error instanceof Error ? error.message : "Pi chat failed";
           sendJson(response, { status: 500, body: { error: message } });
@@ -535,6 +615,8 @@ async function routeRequest(
 
         response.write("\n[Pi chat stopped]");
         response.end();
+      } finally {
+        response.off("close", abortOnResponseClose);
       }
       return;
     }
@@ -695,8 +777,14 @@ async function routeRequest(
         payload.expectedVersion,
       );
       try {
-        await index.refreshEntry(requestVaultRoot, payload.path);
-        await index.refreshEntry(requestVaultRoot, note.path);
+        const isCaseOnlyRename = payload.path !== note.path &&
+          payload.path.toLowerCase() === note.path.toLowerCase();
+        if (isCaseOnlyRename) {
+          await index.reconcile(requestVaultRoot);
+        } else {
+          await index.refreshEntry(requestVaultRoot, payload.path);
+          await index.refreshEntry(requestVaultRoot, note.path);
+        }
         if (state.vaultRoot === requestVaultRoot) {
           state.indexNeedsReconciliation = false;
         }
@@ -730,7 +818,11 @@ async function routeRequest(
 }
 
 export function createDashboardServer(config: ServerConfig, options: DashboardServerOptions = {}) {
-  const state: DashboardServerState = { ...config, indexNeedsReconciliation: false };
+  const state: DashboardServerState = {
+    ...config,
+    indexReconciliation: null,
+    indexNeedsReconciliation: !config.readonly,
+  };
   const agent = options.agent ?? (
     process.env.DASHBOARD_FAKE_PI_AGENT === "true"
       ? createFakePiChatAgentService()
@@ -745,6 +837,9 @@ export function createDashboardServer(config: ServerConfig, options: DashboardSe
       })
     : null;
   indexWatcher?.start();
+  if (!state.readonly && (options.reconcileOnStart ?? true)) {
+    void reconcileActiveIndex(state, index, state.vaultRoot);
+  }
 
   const server = createServer((request, response) => {
     routeRequest(request, response, state, index, agent, indexWatcher).catch((error: unknown) => {

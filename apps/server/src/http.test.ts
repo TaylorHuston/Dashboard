@@ -42,6 +42,7 @@ async function withServer<T>(
     initializeAppState?: boolean;
     index?: DashboardServerTestOptions["index"];
     piChatEnabled?: boolean;
+    reconcileOnStart?: boolean;
     watchFiles?: boolean;
   } = { initializeAppState: true },
 ): Promise<T> {
@@ -60,7 +61,12 @@ async function withServer<T>(
       readonly,
       vaultRoot,
     },
-    { agent: options.agent, index: options.index, watchFiles: options.watchFiles },
+    {
+      agent: options.agent,
+      index: options.index,
+      reconcileOnStart: options.reconcileOnStart ?? false,
+      watchFiles: options.watchFiles,
+    },
   );
 
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
@@ -98,6 +104,18 @@ async function waitFor(assertion: () => Promise<void>, timeoutMs = 2_000): Promi
 
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function sidebarLayoutPayload(
+  expectedVaultRoot: string,
+  layout: {
+    leftWidth: number;
+    rightWidth: number;
+    leftCollapsed: boolean;
+    rightCollapsed: boolean;
+  },
+) {
+  return { expectedVaultRoot, layout };
 }
 
 async function readNoteVersion(baseUrl: string, notePath: string): Promise<string> {
@@ -242,12 +260,12 @@ describe("Dashboard API", () => {
     await withServer(false, async (baseUrl) => {
       const updateResponse = await fetch(`${baseUrl}/api/layout/sidebars`, {
         method: "PUT",
-        body: JSON.stringify({
+        body: JSON.stringify(sidebarLayoutPayload(vaultRoot, {
           leftWidth: 336,
           rightWidth: 384,
           leftCollapsed: true,
           rightCollapsed: false,
-        }),
+        })),
       });
 
       expect(updateResponse.status).toBe(200);
@@ -276,12 +294,12 @@ describe("Dashboard API", () => {
       async (baseUrl) => {
         const response = await fetch(`${baseUrl}/api/layout/sidebars`, {
           method: "PUT",
-          body: JSON.stringify({
+          body: JSON.stringify(sidebarLayoutPayload(vaultRoot, {
             leftWidth: 336,
             rightWidth: 384,
             leftCollapsed: true,
             rightCollapsed: false,
-          }),
+          })),
         });
 
         expect(response.status).toBe(403);
@@ -317,12 +335,12 @@ describe("Dashboard API", () => {
     await withServer(false, async (baseUrl) => {
       await fetch(`${baseUrl}/api/layout/sidebars`, {
         method: "PUT",
-        body: JSON.stringify({
+        body: JSON.stringify(sidebarLayoutPayload(vaultRoot, {
           leftWidth: 336,
           rightWidth: 384,
           leftCollapsed: true,
           rightCollapsed: false,
-        }),
+        })),
       });
 
       await fetch(`${baseUrl}/api/vault/root`, {
@@ -337,6 +355,34 @@ describe("Dashboard API", () => {
         leftCollapsed: false,
         rightCollapsed: false,
       });
+    });
+  });
+
+  it("DASH-012 R3-S2 rejects a stale sidebar layout write after the active root changes", async () => {
+    await withServer(false, async (baseUrl) => {
+      const switchResponse = await fetch(`${baseUrl}/api/vault/root`, {
+        method: "PUT",
+        body: JSON.stringify({ path: otherVaultRoot }),
+      });
+      expect(switchResponse.status).toBe(200);
+
+      const response = await fetch(`${baseUrl}/api/layout/sidebars`, {
+        method: "PUT",
+        body: JSON.stringify(sidebarLayoutPayload(vaultRoot, {
+          leftWidth: 336,
+          rightWidth: 384,
+          leftCollapsed: true,
+          rightCollapsed: false,
+        })),
+      });
+
+      expect(response.status).toBe(409);
+      await expect(response.json()).resolves.toEqual({
+        error: "Active vault changed",
+        code: "vault_root_conflict",
+      });
+      await expect(readFile(path.join(otherVaultRoot, ".dashboard", "config.json"), "utf8"))
+        .resolves.not.toContain('"leftWidth": 336');
     });
   });
 
@@ -630,6 +676,61 @@ describe("Dashboard API", () => {
     );
   });
 
+  it("DASH-011 R3-S2 aborts the active agent when the streaming client disconnects", async () => {
+    let observeAbort: (() => void) | null = null;
+    const abortObserved = new Promise<void>((resolve) => {
+      observeAbort = resolve;
+    });
+    const disconnectAgent: PiChatAgentService = {
+      status() {
+        return {
+          available: true,
+          running: false,
+          message: "Disconnect test",
+          toolPolicy: {
+            rawFilesystemToolsEnabled: false,
+            shellToolsEnabled: false,
+            writeToolsEnabled: false,
+            dashboardTools: ["dashboard.selectedNoteContext"],
+          },
+        };
+      },
+      async run(request): Promise<void> {
+        await request.emit("streaming");
+        await new Promise<void>((resolve) => {
+          const handleAbort = () => {
+            observeAbort?.();
+            resolve();
+          };
+          if (request.signal.aborted) {
+            handleAbort();
+          } else {
+            request.signal.addEventListener("abort", handleAbort, { once: true });
+          }
+        });
+      },
+      async abort(): Promise<void> {},
+    };
+
+    await withServer(
+      true,
+      async (baseUrl) => {
+        const controller = new AbortController();
+        const response = await fetch(`${baseUrl}/api/agent/prompt`, {
+          method: "POST",
+          body: JSON.stringify({ prompt: "Stream", expectedVaultRoot: vaultRoot }),
+          signal: controller.signal,
+        });
+        const reader = response.body?.getReader();
+        expect(reader).toBeDefined();
+        await reader?.read();
+        controller.abort();
+        await abortObserved;
+      },
+      { agent: disconnectAgent, piChatEnabled: true },
+    );
+  });
+
   it("DASH-011 R4 uses Dashboard-mediated read and search tools", async () => {
     const searchedQueries: string[] = [];
     const toolAgent: PiChatAgentService = {
@@ -778,6 +879,27 @@ describe("Dashboard API", () => {
       await expect(readFile(path.join(vaultRoot, "Projects", "Searchable.md"), "utf8")).resolves
         .toBe("# Searchable\n\nalpenglow body\n");
     });
+  });
+
+  it("DASH-008 R1-S1 reconciles the writable index before the first search", async () => {
+    await writeFile(
+      path.join(vaultRoot, "Projects", "Startup.md"),
+      "# Startup\n\nfresh-on-launch body\n",
+      "utf8",
+    );
+
+    await withServer(
+      false,
+      async (baseUrl) => {
+        const response = await fetch(`${baseUrl}/api/search?query=fresh-on-launch`);
+
+        expect(response.status).toBe(200);
+        await expect(response.json()).resolves.toMatchObject([
+          { path: "Projects/Startup.md", title: "Startup" },
+        ]);
+      },
+      { initializeAppState: false, reconcileOnStart: true },
+    );
   });
 
   it("DASH-009 R1-S2 returns an empty result list for missing or empty search queries", async () => {
@@ -1172,6 +1294,28 @@ describe("Dashboard API", () => {
     });
   });
 
+  it("DASH-008 R3-S2 removes stale index casing after a case-only API rename", async () => {
+    await reconcileDashboardIndex(vaultRoot);
+
+    await withServer(false, async (baseUrl) => {
+      const expectedVersion = await readNoteVersion(baseUrl, "Daily.md");
+      const response = await fetch(`${baseUrl}/api/notes/rename`, {
+        method: "PUT",
+        body: JSON.stringify({
+          path: "Daily.md",
+          title: "daily",
+          expectedVersion,
+          expectedVaultRoot: vaultRoot,
+        }),
+      });
+
+      expect(response.status).toBe(200);
+      await expect(getDashboardIndexedFiles(vaultRoot)).resolves.toEqual([
+        expect.objectContaining({ path: "daily.md", title: "daily" }),
+      ]);
+    });
+  });
+
   it("rejects colliding rename targets with a recoverable 400 response", async () => {
     await writeFile(path.join(vaultRoot, "Existing.md"), "# Existing\n", "utf8");
 
@@ -1491,6 +1635,72 @@ describe("Dashboard API", () => {
             refreshedPaths.push(notePath);
             if (notePath === "First.md") {
               await firstRefreshStarted;
+            }
+          },
+          async search(): Promise<[]> {
+            return [];
+          },
+        },
+      },
+    );
+  });
+
+  it("DASH-008 R4-S2 keeps in-flight watcher refreshes bound to their original root", async () => {
+    const refreshCalls: Array<{ vaultRoot: string; notePath: string }> = [];
+    let releaseRefresh: (() => void) | null = null;
+    const refreshReleased = new Promise<void>((resolve) => {
+      releaseRefresh = resolve;
+    });
+    let firstRefreshStarted: (() => void) | null = null;
+    const firstRefresh = new Promise<void>((resolve) => {
+      firstRefreshStarted = resolve;
+    });
+    let blockFirstRefresh = true;
+
+    await withServer(
+      false,
+      async (baseUrl) => {
+        await Promise.all([
+          writeFile(path.join(vaultRoot, "First.md"), "# First\n", "utf8"),
+          writeFile(path.join(vaultRoot, "Second.md"), "# Second\n", "utf8"),
+        ]);
+        await firstRefresh;
+
+        const switchResponse = await fetch(`${baseUrl}/api/vault/root`, {
+          method: "PUT",
+          body: JSON.stringify({ path: otherVaultRoot }),
+        });
+        expect(switchResponse.status).toBe(200);
+        releaseRefresh?.();
+
+        await waitFor(async () => {
+          expect(refreshCalls.filter((call) => call.vaultRoot === vaultRoot).length)
+            .toBeGreaterThanOrEqual(2);
+        });
+        expect(refreshCalls.filter((call) => call.notePath === "First.md" || call.notePath === "Second.md"))
+          .toEqual(expect.arrayContaining([
+            { vaultRoot, notePath: "First.md" },
+            { vaultRoot, notePath: "Second.md" },
+          ]));
+
+        await writeFile(path.join(otherVaultRoot, "NewRoot.md"), "# New root\n", "utf8");
+        await waitFor(async () => {
+          expect(refreshCalls).toContainEqual({
+            vaultRoot: otherVaultRoot,
+            notePath: "NewRoot.md",
+          });
+        });
+      },
+      {
+        watchFiles: true,
+        index: {
+          async reconcile(): Promise<void> {},
+          async refreshEntry(refreshVaultRoot, notePath): Promise<void> {
+            refreshCalls.push({ vaultRoot: refreshVaultRoot, notePath });
+            if (blockFirstRefresh) {
+              blockFirstRefresh = false;
+              firstRefreshStarted?.();
+              await refreshReleased;
             }
           },
           async search(): Promise<[]> {

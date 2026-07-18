@@ -45,7 +45,11 @@ The format is based on Keep a Changelog 1.1.0.
 - Preserve escaped-pipe backslash parity, prevent collapsed table delimiter line numbers from overlapping visible rows, and reject stale prior-root note identity after a full reload.
 - Protect dirty drafts with native browser confirmation when Back would leave Dashboard rather than traverse another Dashboard-owned note.
 - Keep Browser Back/Forward behind the same autosave and confirmed-discard protections as other note transitions, and prevent old-root history entries from rebinding same-relative-path notes after a directory switch.
-- Avoid blocking Dashboard startup and search responsiveness on full-vault index reconciliation.
+- Keep Dashboard startup responsive while ensuring the first writable search waits for a current index.
+- Remove stale old-casing search rows after case-only note renames and keep watcher refreshes bound to their originating directory.
+- Restore nested-note URL identity on Windows by normalizing inventory paths to forward slashes.
+- Abort Pi streaming when the client disconnects and reserve live SDK runs before asynchronous setup so prompts cannot overlap.
+- Reject delayed sidebar-layout writes from a previously active directory instead of redirecting them into the current one.
 - Prevent stale tabs from redirecting note autosaves or title renames into a newly active directory, and keep closed responsive scrims out of the accessibility tree.
 - Prevent an externally changed note from being renamed with a stale source version or silently overwritten by a later autosave.
 - Resolve complete-note wikilinks consistently when the target file uses an uppercase `.MD` extension.

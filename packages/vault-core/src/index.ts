@@ -582,7 +582,7 @@ function openDashboardIndexDatabase(indexDatabasePath: string): DatabaseSync {
 }
 
 function normalizeVaultPathSeparators(notePath: string): string {
-  return notePath.split(path.sep).join("/");
+  return notePath.replace(/\\/g, "/");
 }
 
 function contentHash(content: string): string {
@@ -1173,7 +1173,7 @@ export async function listMarkdownNotes(vaultRoot: string): Promise<NoteSummary[
       }
 
       const stat = await fs.stat(absolutePath);
-      const notePath = toVaultPath(vaultRoot, absolutePath);
+      const notePath = normalizeVaultPathSeparators(toVaultPath(vaultRoot, absolutePath));
 
       notes.push({
         path: notePath,

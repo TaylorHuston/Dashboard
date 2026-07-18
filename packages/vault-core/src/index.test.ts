@@ -15,7 +15,7 @@ import { createHash } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
 import os from "node:os";
 import path from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   buildMarkdownNoteTree,
   browseDirectory,
@@ -731,6 +731,26 @@ describe("markdown notes", () => {
     await expect(listMarkdownNotes(vaultRoot)).resolves.toMatchObject([
       { path: "Today.md", title: "Today" },
     ]);
+  });
+
+  it("normalizes Windows inventory paths to forward slashes", async () => {
+    await mkdir(path.join(vaultRoot, "Areas"));
+    await writeFile(path.join(vaultRoot, "Areas", "Alpha.md"), "# Alpha\n", "utf8");
+
+    const relative = path.relative;
+    const relativeSpy = vi.spyOn(path, "relative").mockImplementation((from, to) =>
+      relative(from, to).replace(/\//g, "\\"),
+    );
+
+    try {
+      await expect(listMarkdownNotes(vaultRoot)).resolves.toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ path: "Areas/Alpha.md", title: "Alpha" }),
+        ]),
+      );
+    } finally {
+      relativeSpy.mockRestore();
+    }
   });
 
   it("skips dependency, generated, and Dashboard app-state directories when listing Markdown notes", async () => {

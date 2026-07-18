@@ -607,11 +607,16 @@ export function App() {
 
   const persistSidebarLayout = useCallback(async (layout: SidebarLayout) => {
     const sanitized = normalizeSidebarLayout(layout);
+    const expectedVaultRoot = summary?.vaultRoot;
+    if (!expectedVaultRoot) {
+      setStatus("Failed to save sidebar layout: opened directory authority is unavailable");
+      return;
+    }
     try {
       const response = await fetch("/api/layout/sidebars", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(sanitized),
+        body: JSON.stringify({ expectedVaultRoot, layout: sanitized }),
       });
 
       if (!response.ok) {
@@ -625,7 +630,7 @@ export function App() {
     } catch (currentError) {
       setStatus(errorMessage(currentError, "Failed to save sidebar layout"));
     }
-  }, [sanitizeLayoutForViewport]);
+  }, [sanitizeLayoutForViewport, summary?.vaultRoot]);
 
   const updateSidebarLayout = useCallback(
     (updater: (current: SidebarLayout) => SidebarLayout, options: { persist?: boolean } = {}) => {

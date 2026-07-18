@@ -56,8 +56,8 @@ Candidate Stories are planning signals only. They are not accepted Epic/Story tr
 
 Status: implemented
 Created: 2026-07-05
-Modified: 2026-07-17
-Last verified: 2026-07-17
+Modified: 2026-07-18
+Last verified: 2026-07-18
 
 As a Dashboard user, I want an optional built-in Pi chat plugin beside my note, so that I can ask a local agent about my Markdown workspace without leaving the editor or bypassing Dashboard's safety boundaries.
 
@@ -209,7 +209,7 @@ The system SHALL preserve Dashboard's local-first safety model while the chat fe
 | Path | Role | Recheck Trigger |
 |---|---|---|
 | `plugins/core/pi-chat/manifest.ts` | Primary | Recheck when `core.pi-chat` metadata, capabilities, contribution points, or default enablement changes. |
-| `plugins/core/pi-chat/server/agent.ts` | Primary | Recheck when the agent adapter, fake-agent behavior, Dashboard-mediated tools, tool policy, or unavailable state changes. |
+| `plugins/core/pi-chat/server/agent.ts` | Primary | Recheck when the agent adapter, synchronous active-run reservation, setup-time abort retention, fake-agent behavior, Dashboard-mediated tools, tool policy, or unavailable state changes. |
 | `package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml` | Supporting | Recheck when Pi SDK dependency ownership or dependency build-script policy changes. |
 | `packages/vault-core/src/index.ts` | Primary | Recheck when `.dashboard/config.json` loading, plugin enablement resolution, or config persistence changes. |
 | `apps/server/src/http.ts` | Primary | Recheck when plugin status routes, enablement routes, agent status/prompt/abort routes, route disabled behavior, or agent tool wiring changes. |
@@ -221,7 +221,8 @@ The system SHALL preserve Dashboard's local-first safety model while the chat fe
 | `apps/web/src/App.stories.tsx` and `apps/web/src/storyFixtures.ts` | Verification support | Provide deterministic disabled, ready, unavailable, streaming, Abort, failed-prompt, and recovery presentation states through public API fixtures. |
 | `apps/web/src/components/Controls.stories.tsx` | Verification support | Verifies the reusable field and action semantics consumed by Pi without moving Pi state into the controls. |
 | `tests/e2e/dashboard-fixture.spec.ts` | Verification support | Covers enabling Pi chat from Settings, fake-agent prompt/response, transcript auto-scroll, no-selected-note state, saved-file context disclosure for unsaved drafts, and narrow viewport layout. |
-| `apps/server/src/http.test.ts` | Verification support | Covers plugin registry, config-backed enablement, disabled routes, unavailable state, live SDK status selection, fake-agent streaming, abort, queue blocking, root rebinding, and Dashboard-mediated tools. |
+| `apps/server/src/http.test.ts` | Verification support | Covers plugin registry, config-backed enablement, disabled routes, unavailable state, live SDK status selection, fake-agent streaming, explicit abort, client-disconnect abort, queue blocking, root rebinding, and Dashboard-mediated tools. |
+| `apps/server/src/pi-chat-agent.test.ts` | Verification support | Covers synchronous live-run reservation, deterministic concurrent rejection, and abort retention while SDK context/session setup is still pending. |
 | `packages/vault-core/src/index.test.ts` | Verification support | Covers plugin enablement defaults and `.dashboard/config.json` persistence. |
 | `playwright.config.ts` | Supporting | Enables deterministic fake-agent mode for fixture-backed browser checks. |
 
@@ -240,8 +241,8 @@ The system SHALL preserve Dashboard's local-first safety model while the chat fe
 | R2-S2 | `tests/e2e/dashboard-fixture.spec.ts` - `shows Pi chat no-selected state when there is no selected note` | Pi chat remains visible and clearly indicates when selected-note context is unavailable. | Passing |
 | R2-S3 | `tests/e2e/dashboard-fixture.spec.ts` - `does not overflow the editor when Pi chat is enabled on narrow viewports`; `keeps a Pi response running while the mobile drawer is closed` | The editor remains overflow-free while Pi is available from the mobile Context tab, and closing/reopening the drawer does not cancel or reset an active response. | Passing via `pnpm test:e2e` |
 | R3-S1 | `apps/server/src/http.test.ts` - `DASH-011 R3-S1 streams a fake Pi response with selected-note context` | The prompt route streams a fake agent response with selected-note context through the server-owned agent seam. | Passing |
-| R3-S2 | `apps/server/src/http.test.ts` - `DASH-011 R3-S2 abort route stops the active agent run` | The abort route calls the active agent service and returns a recoverable aborted response. | Passing |
-| R3-S3 | `apps/server/src/http.test.ts` - `DASH-011 R3-S3 rejects a prompt while the agent is already running` | Concurrent prompt submission is rejected explicitly instead of silently dropped. | Passing |
+| R3-S2 | `apps/server/src/http.test.ts` - `DASH-011 R3-S2 abort route stops the active agent run`, `DASH-011 R3-S2 aborts the active agent when the streaming client disconnects`; `apps/server/src/pi-chat-agent.test.ts` - `retains an abort requested during setup until the owning run clears state` | Explicit abort, response-stream disconnect, and aborts arriving during SDK setup all stop or prevent the owning run without releasing its reservation early. | Passing via `pnpm --filter @dashboard/server test -- --runInBand` |
+| R3-S3 | `apps/server/src/http.test.ts` - `DASH-011 R3-S3 rejects a prompt while the agent is already running`; `apps/server/src/pi-chat-agent.test.ts` - `reserves the active run before async setup and rejects a concurrent run` | Concurrent prompt submission is rejected from the start of asynchronous setup instead of silently overlapping or being dropped. | Passing via `pnpm --filter @dashboard/server test -- --runInBand` |
 | R3-S4 | `tests/e2e/dashboard-fixture.spec.ts` - `keeps Pi chat scrolled to the latest message` | A long fake-agent chat transcript overflows its scroll container and remains pinned to the newest message after repeated prompts. | Passing |
 | R3-S5 | `tests/e2e/dashboard-fixture.spec.ts` - `sends Pi chat prompts with Enter and keeps Shift Enter for new lines` | Enter submits the prompt from the chat box, while Shift+Enter keeps a newline in the prompt before submission. | Passing |
 | R4-S1, R4-S2, R4-S3 | `apps/server/src/http.test.ts` - `DASH-011 R4 uses Dashboard-mediated read and search tools` | Agent tools read selected notes through Dashboard note logic, use the injected Dashboard index search boundary, and reject `.dashboard/` as note content. | Passing |

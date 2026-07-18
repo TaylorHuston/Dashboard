@@ -237,8 +237,8 @@ The system SHALL use a portable repository fixture and read-only mode when start
 
 Status: implemented
 Created: 2026-06-11
-Modified: 2026-07-16
-Last verified: 2026-07-17
+Modified: 2026-07-18
+Last verified: 2026-07-18
 
 As a user, I want the file browser to show Markdown files in a directory tree, so that I can understand which directory each file belongs to and expand or collapse directories as I navigate.
 
@@ -373,7 +373,7 @@ The system SHALL expose directory expansion, file selection, focus, and selected
 | `packages/vault-core/src/markdown-note-tree.ts` | Supporting | `buildMarkdownNoteTree` converts flat Markdown note paths into sorted directory and file nodes; recheck when note path normalization or tree grouping changes. |
 | `packages/vault-core/src/index.ts` | Supporting | Re-exports the tree helper from the package root for existing server/test imports and skips dependency/generated directories during Markdown scans. |
 | `packages/vault-core/package.json` | Supporting | Exposes the browser-safe `./markdown-note-tree` subpath used by the web app. |
-| `packages/vault-core/src/index.test.ts` | Verification support | Recheck when tree grouping, sibling ordering, or Markdown-descendant-only directory behavior changes. |
+| `packages/vault-core/src/index.test.ts` | Verification support | Recheck when inventory path normalization, tree grouping, sibling ordering, or Markdown-descendant-only directory behavior changes. |
 | `test/fixtures/vault/Areas/Alpha.md` | Fixture support | Recheck when browser smoke fixture ordering changes. |
 | `test/fixtures/vault/Areas/beta.md` | Fixture support | Recheck when browser smoke fixture ordering changes. |
 | `test/fixtures/vault/Areas/Deep/Roadmap.md` | Fixture support | Recheck when nested selected-file visibility fixtures change. |
@@ -389,6 +389,7 @@ The system SHALL expose directory expansion, file selection, focus, and selected
 | R3-S1, R3-S3, R3-S6 | `tests/e2e/dashboard-fixture.spec.ts` - `uses URL-backed browser history to revisit selected notes`, `protects a dirty draft before Browser Back leaves Dashboard`; `apps/web/src/browserHistory.test.ts` | Different-note selection pushes, same-note activation does not duplicate, native Back/Forward restores exact selected note/tree state, and outer traversal retains native behavior without silently discarding a dirty draft. | Passing |
 | R3-S2 | `tests/e2e/dashboard-fixture.spec.ts` - tree, search, resolved-wikilink, intermediate, and mobile selection journeys | Every supported entry point selects an exact inventory note and writes the full vault-relative note identity without changing responsive pane behavior. | Passing |
 | R3-S4, R3-S5 | `tests/e2e/dashboard-fixture.spec.ts` - `restores a deep-linked note and canonicalizes unsafe URL input without reading it`; `apps/web/src/browserHistory.test.ts` | Valid nested deep links survive reload; malformed, unsafe, missing, and empty-inventory candidates canonicalize without arbitrary reads. | Passing |
+| R3-S4 | `packages/vault-core/src/index.test.ts` - `normalizes Windows inventory paths to forward slashes` | Windows filesystem separators are normalized to the URL-compatible vault-relative note identity used by deep-link restoration. | Passing via `pnpm --filter @dashboard/vault-core test -- --runInBand` |
 | R3-S7 | `tests/e2e/dashboard-fixture.spec.ts` - root-switch, mounted/reloaded external-root-change, and old-root draft-guard journeys; `apps/web/src/browserHistory.test.ts` | Root changes replace stale URL identity, preserve a session-global traversal index, reject same-path rebinding across refresh or full reload, and canonicalize old-root entries without reading them under the new root. | Passing |
 | R3-S8 | `apps/web/src/browserHistory.test.ts`; `tests/e2e/dashboard-fixture.spec.ts` - deep-link history-state inspection | URL/history contain only vault-relative note identity and minimal opaque metadata, not the absolute root, source content, version, credentials, or `file://`. | Passing |
 | R1, R2, R3, R4 | Browser smoke `/` with mocked nested Markdown API responses | Directory rows expand/collapse with `aria-expanded`, nested file selection loads the editor, selected ancestors remain expanded after refresh, and sibling files display alphabetically. | Passing |
@@ -1131,8 +1132,8 @@ The system SHALL exclude `.dashboard/` from Markdown note browsing, scanning, an
 
 Status: implemented
 Created: 2026-06-30
-Modified:
-Last verified: 2026-06-30
+Modified: 2026-07-18
+Last verified: 2026-07-18
 
 As a local Dashboard user, I want Dashboard's local index to reflect Markdown files as they are created, edited, moved, renamed, or deleted, so that index-backed views stay trustworthy while my Markdown files remain the source of truth.
 
@@ -1226,10 +1227,10 @@ The system SHALL make index freshness failures recoverable without treating SQLi
 | Path | Role | Recheck Trigger |
 |---|---|---|
 | `packages/vault-core/src/index.ts` | Primary | Owns `.dashboard/index.sqlite` schema initialization, rebuildable Markdown file catalog rows, source reconciliation, targeted entry refresh, content hashing, stale-row deletion, and `.dashboard/` exclusion through the existing Markdown scan/path-safety rules. |
-| `apps/server/src/server.ts` | Supporting | Starts the local API without blocking on full-vault reconciliation so an existing disposable index can be used immediately. |
-| `apps/server/src/http.ts` | Primary | Reconciles on active-root switch, refreshes index entries after successful write/rename API calls, records stale derived-index state after refresh failures, ignores Dashboard-owned watcher events, and owns the debounced targeted watcher-hint lifecycle. |
+| `apps/server/src/server.ts` | Supporting | Starts the local API while writable-mode index reconciliation proceeds through the server-owned lifecycle. |
+| `apps/server/src/http.ts` | Primary | Starts writable reconciliation, makes the first search await the shared fresh-index result, reconciles on active-root switch and case-only rename, refreshes other successful write/rename API mutations, records stale derived-index state after failures, ignores Dashboard-owned watcher events, and binds each debounced watcher batch to the root that produced it. |
 | `packages/vault-core/src/index.test.ts` | Verification support | Covers rebuildable catalog population, deleted database rebuild, source-file reconciliation for create/edit/delete/move/rename, unchanged-row preservation, and targeted refresh after Dashboard write/rename operations. |
-| `apps/server/src/http.test.ts` | Verification support | Covers API write/rename index hooks, index failure recovery without write rollback, root-switch reconciliation, watcher-hint reconciliation, and `.dashboard/` watcher-event exclusion. |
+| `apps/server/src/http.test.ts` | Verification support | Covers first-search startup reconciliation, API write/rename index hooks including case-only rename, index failure recovery without write rollback, root-switch and in-flight watcher-root isolation, watcher-hint reconciliation, and `.dashboard/` watcher-event exclusion. |
 | `README.md` | Supporting | Documents `.dashboard/index.sqlite` as a derived, rebuildable, file-level Markdown catalog. |
 | `CHANGELOG.md` | Supporting | Records the index freshness behavior under `Unreleased` / `Added`. |
 
@@ -1238,13 +1239,14 @@ The system SHALL make index freshness failures recoverable without treating SQLi
 | Requirement / Scenario | Evidence | Proves | Status |
 |---|---|---|---|
 | R1-S1 | `packages/vault-core/src/index.test.ts` - `DASH-008 R1-S1 populates a file catalog from Markdown notes and excludes app state` | Reconciliation writes one catalog row per indexed Markdown note and excludes `.dashboard/` Markdown-looking files. | Passing via `pnpm --filter @dashboard/vault-core test -- --runInBand` |
+| R1-S1 | `apps/server/src/http.test.ts` - `DASH-008 R1-S1 reconciles the writable index before the first search` | Writable startup begins reconciliation and an immediate first search observes the current Markdown source rather than stale or missing catalog rows. | Passing via `pnpm --filter @dashboard/server test -- --runInBand` |
 | R1-S2 | `packages/vault-core/src/index.test.ts` - `DASH-008 R1-S2 rebuilds the disposable database from source files after deletion` | Deleted `.dashboard/index.sqlite` is recreated and repopulated from Markdown source files while `.dashboard/config.json` remains intact. | Passing via `pnpm --filter @dashboard/vault-core test -- --runInBand` |
 | R2-S1, R2-S2, R2-S3 | `packages/vault-core/src/index.test.ts` - `DASH-008 R2 reconciles external create, edit, delete, move, and rename changes` | Source reconciliation inserts new paths, updates content hashes after edits, removes deleted/old paths, and indexes moved/renamed files at their new paths. | Passing via `pnpm --filter @dashboard/vault-core test -- --runInBand` |
 | R3-S1 | `packages/vault-core/src/index.test.ts` - `DASH-008 R3-S1 refreshes an affected entry after a Dashboard write`; `apps/server/src/http.test.ts` - `DASH-008 R3-S1 refreshes the index after API writes` | Core targeted refresh and the production write API hook update the catalog after successful Markdown writes. | Passing via `pnpm --filter @dashboard/vault-core test -- --runInBand` and `pnpm --filter @dashboard/server test -- --runInBand` |
-| R3-S2 | `packages/vault-core/src/index.test.ts` - `DASH-008 R3-S2 refreshes old and new entries after a Dashboard rename`; `apps/server/src/http.test.ts` - `DASH-008 R3-S2 refreshes the index after API renames` | Core targeted refresh and the production rename API hook remove the old path and catalog the renamed Markdown note. | Passing via `pnpm --filter @dashboard/vault-core test -- --runInBand` and `pnpm --filter @dashboard/server test -- --runInBand` |
+| R3-S2 | `packages/vault-core/src/index.test.ts` - `DASH-008 R3-S2 refreshes old and new entries after a Dashboard rename`; `apps/server/src/http.test.ts` - `DASH-008 R3-S2 refreshes the index after API renames`, `DASH-008 R3-S2 removes stale index casing after a case-only API rename` | Core targeted refresh and production rename hooks remove the old path, catalog the renamed note, and reconcile case-only renames without retaining a duplicate old-casing row. | Passing via `pnpm --filter @dashboard/vault-core test -- --runInBand` and `pnpm --filter @dashboard/server test -- --runInBand` |
 | R3-S3 | `apps/server/src/http.test.ts` - `DASH-008 R3-S3 treats watcher events as debounced reconciliation hints` | A running server watcher can observe a root-level external Markdown create and drive debounced reconciliation into the catalog. | Passing via `pnpm --filter @dashboard/server test -- --runInBand` |
 | R4-S1 | `apps/server/src/http.test.ts` - `DASH-008 R4-S1 keeps successful writes when index refresh fails and reports stale state` | Successful Markdown writes are preserved when derived index refresh fails, and summary reports `index.needsReconciliation: true`. | Passing via `pnpm --filter @dashboard/server test -- --runInBand` |
-| R4-S2 | `apps/server/src/http.test.ts` - `DASH-008 R4-S2 reconciles the index when switching vault roots` | Root switches initialize/reconcile the next root before activation while normal startup can serve immediately from the existing local index. | Passing via `pnpm --filter @dashboard/server test -- --runInBand` |
+| R4-S2 | `apps/server/src/http.test.ts` - `DASH-008 R4-S2 reconciles the index when switching vault roots`, `DASH-008 R4-S2 keeps in-flight watcher refreshes bound to their original root` | Root switches initialize/reconcile the next root before activation, while watcher work already in flight cannot redirect remaining old-root paths into the new root. | Passing via `pnpm --filter @dashboard/server test -- --runInBand` |
 | R4-S3 | `packages/vault-core/src/index.test.ts` - `DASH-008 R2 reconciles external create, edit, delete, move, and rename changes`; `packages/vault-core/src/index.test.ts` - `DASH-009 keeps unchanged search rows stable during repeated reconciliation`; `apps/server/src/http.test.ts` - `DASH-008 R3-S3 treats watcher events as debounced reconciliation hints`; `apps/server/src/http.test.ts` - `DASH-009 ignores Dashboard app-state watcher events` | Authoritative reconciliation repairs stale, missing, and deleted rows; repeated reconciliation does not rewrite unchanged search rows; watcher events refresh affected Markdown paths without full-vault reconciliation; Dashboard-owned index file changes do not cause self-triggered reconciliation. | Passing via `pnpm --filter @dashboard/vault-core test -- --runInBand` and `pnpm --filter @dashboard/server test -- --runInBand` |
 | R1-R4 | `pnpm typecheck` | TypeScript remains valid across vault-core, server, and web packages after index catalog and server lifecycle changes. | Passing |
 
@@ -1257,14 +1259,14 @@ The system SHALL make index freshness failures recoverable without treating SQLi
 - SQLite remains disposable derived state. Markdown notes and Dashboard-owned plaintext config remain the source of truth.
 - File moves and renames are represented as old-path removal plus new-path insertion. Stable cross-rename file identity is deferred until a user-visible feature needs it.
 - The index includes a file-level catalog plus derived local title/path/body full-text search rows. Backlinks, chunking, embeddings, and relation-aware discovery remain deferred.
-- Watcher events are optimization hints and should refresh affected Markdown paths when the OS supplies a filename. Root-switch, explicit API hooks, periodic/source reconciliation, and explicit rebuilds remain the correctness path; startup must not block local API responsiveness on a full-vault reconciliation when an existing disposable index is available.
+- Watcher events are optimization hints and should refresh affected Markdown paths when the OS supplies a filename. Root-switch, explicit API hooks, periodic/source reconciliation, and explicit rebuilds remain the correctness path; writable startup keeps the local API responsive while search waits for the shared reconciliation result before serving its first non-empty query.
 
 ### Story DASH-010: Open Settings Panel
 
 Status: implemented
 Created: 2026-07-02
-Modified: 2026-07-17
-Last verified: 2026-07-17
+Modified: 2026-07-18
+Last verified: 2026-07-18
 
 As a local Dashboard user, I want a settings panel for app-level local state and controls, so that browsing and editing stay focused while configuration details remain discoverable.
 
@@ -1558,8 +1560,8 @@ The system SHALL present Dashboard's workbench through app-owned semantic contro
 | Path | Role | Recheck Trigger |
 |---|---|---|
 | `packages/vault-core/src/index.ts` | Primary | Defines default sidebar layout, width limits, layout normalization, and root-scoped `.dashboard/config.json` read/write helpers. |
-| `apps/server/src/http.ts` | Primary | Exposes `GET /api/layout/sidebars` and `PUT /api/layout/sidebars` so the browser persists layout through the local API instead of direct filesystem access. |
-| `apps/web/src/App.tsx` | Primary | Owns sidebar layout state, config loading after root changes, pointer and keyboard resize handlers, persistent desktop collapse/expand controls, panel-specific Lucide icon states, and the ephemeral intermediate overlay plus mobile drawer/tab/focus lifecycle. |
+| `apps/server/src/http.ts` | Primary | Exposes `GET /api/layout/sidebars` and opened-root-bound `PUT /api/layout/sidebars` so the browser persists layout through the local API without redirecting a stale request into another root. |
+| `apps/web/src/App.tsx` | Primary | Owns sidebar layout state, sends the opened-root authority with persistence requests, loads config after root changes, and owns pointer/keyboard resize, persistent desktop collapse/expand controls, panel-specific Lucide icon states, and the ephemeral intermediate overlay plus mobile drawer/tab/focus lifecycle. |
 | `apps/web/src/components/Button/Button.tsx` | Primary | Defines the app-owned semantic action variants, pending/busy behavior, and default non-submit semantics consumed by title and editor recovery actions. |
 | `apps/web/src/components/Button/Button.module.css` | Primary | Defines the 28/32/36px Dashboard-owned Zinc/Steel Blue action presentation. |
 | `apps/web/src/components/IconButton/IconButton.tsx` | Primary | Defines labeled icon actions with default non-submit semantics, native disabled behavior, and focus-return refs consumed by Settings, dialog close, and Pi Send actions. |
@@ -1572,7 +1574,7 @@ The system SHALL present Dashboard's workbench through app-owned semantic contro
 | `apps/web/src/styles.css` | Primary | Applies CSS grid variables, collapsed rails, resize handles, focus affordances, compact title scale, minimal semantic boundaries, intermediate opposite-edge overlays, mobile drawer/scrim/tabs, touch targets, reduced-motion handling, and responsive overflow safety. |
 | `apps/web/package.json` and `pnpm-lock.yaml` | Supporting | Pin the browser-only Fontsource variable-font and Lucide React dependencies used by the visual foundation. |
 | `packages/vault-core/src/index.test.ts` | Verification support | Covers layout normalization and `.dashboard/config.json` persistence. |
-| `apps/server/src/http.test.ts` | Verification support | Covers local API persistence, root scoping, and invalid config recovery. |
+| `apps/server/src/http.test.ts` | Verification support | Covers local API persistence, opened-root authority, stale-root rejection, root scoping, and invalid config recovery. |
 | `tests/e2e/dashboard-fixture.spec.ts` | Verification support | Covers visible resize, collapse/expand, reload persistence, Settings access while collapsed, mobile drawer/tab/focus/selection/breakpoint behavior, compact mobile controls, selected-note title scale, and no horizontal overflow. |
 | `apps/web/src/components/Controls.stories.tsx` | Verification support | Exercises app-owned control contracts independently of product state while production App and MarkdownEditor stories prove real consumers. |
 | `apps/web/src/comparison/Workbench.stories.tsx` | Verification support | Supplies the five stable matched comparison states and verifies that the intermediate error banner clears fixed overlay triggers. |
@@ -1588,6 +1590,7 @@ The system SHALL present Dashboard's workbench through app-owned semantic contro
 | R3-S1 | `apps/server/src/http.test.ts` - `DASH-012 R3-S1 saves and reloads sidebar layout config for the active root when writable` | The local API writes layout config in write mode and later reads the same active-root layout values. | Passing |
 | R3-S1 | `apps/server/src/http.test.ts` - `DASH-012 R3-S1 rejects sidebar layout updates in read-only mode`; `DASH-012 R3-S1 reads sidebar layout defaults without creating config in read-only mode` | Read-only mode rejects layout config writes with 403, while read-only layout reads return defaults without creating `.dashboard/config.json`. | Passing |
 | R3-S2 | `apps/server/src/http.test.ts` - `DASH-012 R3-S2 keeps sidebar layout config scoped to the active root` | Switching roots loads the new root's layout defaults instead of leaking the prior root's saved layout. | Passing |
+| R3-S2 | `apps/server/src/http.test.ts` - `DASH-012 R3-S2 rejects a stale sidebar layout write after the active root changes` | A delayed layout persistence request for the previous root returns a root conflict and does not overwrite the newly active root's config. | Passing |
 | R3-S2 | `apps/server/src/http.test.ts` - `switches the active vault root after validating the path` | Read-only root switching validates and reads the new root without creating `.dashboard`, reconciling the SQLite index, or starting watcher writes. | Passing |
 | R3-S3 | `apps/server/src/http.test.ts` - `DASH-012 R3-S3 returns sanitized sidebar layout values for invalid config` | The API returns safe values from invalid config while the app state remains loadable. | Passing |
 | R1, R2, R4 | `tests/e2e/dashboard-fixture.spec.ts` - `resizes, collapses, expands, and reloads both workbench sidebars` | Pointer-drag resizing changes both sidebars without transition lag, keyboard resizing reaches safe bounds, both sidebars collapse and expand independently, persistent panel-specific toggles retain their viewport coordinates and icon state, the Settings gear stays reachable while the left sidebar is collapsed, saved collapsed states reload, expanded sidebars restore saved widths, and the page has no horizontal overflow while collapsed. | Passing |

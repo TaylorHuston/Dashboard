@@ -136,9 +136,17 @@ export function dashboardHandlers(options: DashboardStoryOptions = {}) {
         rightCollapsed: false,
       }),
     ),
-    http.put("/api/layout/sidebars", async ({ request }) =>
-      HttpResponse.json(await request.json()),
-    ),
+    http.put("/api/layout/sidebars", async ({ request }) => {
+      const payload = await request.json() as {
+        layout: {
+          leftWidth: number;
+          rightWidth: number;
+          leftCollapsed: boolean;
+          rightCollapsed: boolean;
+        };
+      };
+      return HttpResponse.json(payload.layout);
+    }),
     http.get("/api/search", async () => {
       if (options.searchDelay !== undefined) {
         await delay(options.searchDelay);
