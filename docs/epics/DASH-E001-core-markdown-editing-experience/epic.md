@@ -68,7 +68,7 @@ Candidate Stories are planning signals only. They are not accepted Epic/Story tr
 | DASH-004 | implemented | Edit In Source And Rendered Markdown | 2026-07-17 | Persistent parser-backed Source/Rendered editor, background-parser refresh, deterministic complete-note wikilinks, and source-preserving GFM table presentation are implemented; the representative owner comparison is an accepted gap. |
 | DASH-005 | implemented | Edit With Conflict-Safe Autosave | 2026-07-17 | Versioned authority, guarded single-flight autosave, keyboard flush, recovery, internal history guards, and dirty outer-history confirmation are independently reviewed. |
 | DASH-006 | implemented | Rename Note From Title | 2026-07-17 | Rename is a primary action and Cancel is a secondary action; successful URL replacement is independently reviewed. |
-| DASH-007 | implemented | Store Dashboard App State Under Root | 2026-07-18 | Root-scoped config/index state, read-only non-creation, portable defaults, and active-root switching are verified. |
+| DASH-007 | implemented | Store Dashboard App State Under Root | 2026-07-18 | Root-scoped config/index state, non-creating read-only config reads, permitted disposable search initialization, portable defaults, and active-root switching are verified. |
 | DASH-008 | implemented | Keep Dashboard Index Current | 2026-07-18 | Writable startup, serialized mutation/reconciliation, case-only rename repair, and root-bound watcher batches are verified. |
 | DASH-010 | implemented | Open Settings Panel | 2026-07-18 | Settings exposes active-root state and keeps directory, plugin, and layout changes bound to the root the user opened. |
 | DASH-012 | implemented | Adjustable Workbench Sidebars | 2026-07-18 | Left/right resize, collapse/expand, opened-root-bound persistence, responsive overlays, and single anchored tablet dismissal controls. |
@@ -773,6 +773,8 @@ The system SHALL block unsafe writes, preserve unsaved drafts on failures, and a
 - AND another browser tab changes the server's active root before autosave, keyboard flush, Retry, or Reload runs
 - THEN the request carries the opened root alongside the captured source identity, path, generation, and version
 - AND the local API returns a content-free `vault_root_conflict` instead of applying the operation to a same-path note in the newly active root
+- AND an accepted root-scoped mutation already in flight settles against its captured root before the root switch can activate
+- AND an old-root write, rename, plugin toggle, or layout update queued behind the root switch fails with `vault_root_conflict` before mutating either root
 - AND Dashboard retains the local draft and shows a persistent active-directory conflict message.
 
 ###### Scenario R3-S11: Blocked Browser Navigation Restores And Replays Safely
@@ -819,7 +821,7 @@ The system SHALL keep editing and saving local to the selected Markdown director
 | R3-S1, R3-S2, R3-S8 | `apps/web/src/autosaveCoordinator.test.ts`; `apps/web/src/MarkdownEditor.stories.tsx` (`ReadOnly`); read-only/failure journeys in `tests/e2e/dashboard-fixture.spec.ts` | Ineligible sources issue no autosave; save or reload failures retain the latest draft and durable valid recovery without an uncontrolled loop. | Passing |
 | R3-S3, R3-S4, R3-S9 | `apps/web/src/autosaveCoordinator.test.ts`; reordered/failed/retried note-read, tree/search, and wikilink journeys in `tests/e2e/dashboard-fixture.spec.ts` | Tree, search, and Rendered wikilink selection plus refresh/directory transitions flush or wait when safe, retain discard guards when blocked, abort/ignore obsolete reads, fail closed on a newly selected read failure while permitting same-note retry, and reject cross-source late responses. | Passing |
 | R3-S5, R3-S6 | `packages/vault-core/src/index.test.ts`; `apps/server/src/http.test.ts`; conflict/reload journeys in `tests/e2e/dashboard-fixture.spec.ts` | A stale write returns 409 without overwrite/index refresh, stops autosave, retains the draft, and confirmed Reload adopts canonical content/version. | Passing |
-| R3-S10, R4-S1 | `apps/server/src/http.test.ts` - `DASH-005 R3-S10 binds stale-client reads, writes, and renames to the opened vault root`; `rejects a stale-tab autosave after another tab switches the active vault root @write` | Source reads, autosaves, and renames remain bound to their opened root; identical path/content in another active root produces a content-free conflict and retains the draft without mutating either file. | Passing via `pnpm test` and `pnpm test:e2e:write` |
+| R3-S10, R4-S1 | `apps/server/src/http.test.ts` - `DASH-005 R3-S10 binds stale-client reads, writes, and renames to the opened vault root`, `DASH-005 R3-S10 lets an active note write settle before switching roots`, `DASH-005 R3-S10 rejects old-root mutations queued behind a root switch`; `rejects a stale-tab autosave after another tab switches the active vault root @write` | Source reads, autosaves, renames, plugin config, and layout updates remain bound to their opened root; root switching is linearized with accepted mutations; identical path/content in another active root produces a content-free conflict and retains the draft without mutating either file. | Passing via `pnpm test` and `pnpm test:e2e:write` |
 | R3-S7 | `tests/e2e/dashboard-fixture.spec.ts` - dirty/conflict, clean-stale, and post-flush external-edit rename journeys | Rename waits for autosave, submits the current opened version, retains coherent identity/version/path, and rejects external edits without moving the file or enabling a later stale overwrite. | Passing |
 | R3-S3, R3-S9, R3-S11 | `tests/e2e/dashboard-fixture.spec.ts` - blocked Back, in-flight autosave Back, outer-history dirty guard, and failed/reloaded root guard journeys; `apps/web/src/browserHistory.test.ts` | Browser traversal restores the active entry before waiting, flushes eligible drafts, retains blocked drafts, protects outer traversal, cancels without stack mutation, replays once after discard, and ignores stale settlements. | Passing |
 | R4-S1 | Full server/vault-core suites and browser request inspection | Save stays within the local API and confined vault-core boundary; no editor operation sends source externally. | Passing via `pnpm test` and Playwright |
@@ -923,6 +925,7 @@ The system SHALL keep selected-note, file-tree, draft, metadata, and save-state 
 - THEN the file tree shows the new note name in sorted position
 - AND the old file name no longer appears as a selectable note
 - AND selected note metadata and save state still refer to the renamed note.
+- AND the returned nested note path uses canonical forward-slash vault-relative identity on every supported operating system.
 
 ###### Scenario R3-S2: Unsaved Draft Is Protected
 
@@ -936,6 +939,7 @@ The system SHALL keep selected-note, file-tree, draft, metadata, and save-state 
 - WHEN the selected note is renamed successfully
 - THEN Dashboard replaces the current browser-history entry with the renamed note's encoded vault-relative path
 - AND does not append an entry that points back to the stale pre-rename path
+- AND nested path separators remain portable forward slashes before URL encoding
 - AND a canceled, failed, colliding, or conflicted rename leaves the current URL and history entry unchanged.
 
 ##### Requirement R4: Long Note Name Readability
@@ -984,7 +988,7 @@ The system SHALL present long note names without incoherent clipping, overlap, o
 | R3-S2 | `tests/e2e/dashboard-fixture.spec.ts` - `flushes draft content before renaming the selected note @write` and conflict-before-rename journey | Body draft content is saved before rename when eligible; conflict blocks rename and retains source/version identity plus the local draft. | Passing |
 | R3-S3 | `tests/e2e/dashboard-fixture.spec.ts` - successful rename, cancel/no-op, collision, and conflict journeys | Success replaces the current URL without growing history; canceled or rejected rename paths retain the current note identity. | Passing via read-only and write Playwright suites |
 | R4 | `tests/e2e/dashboard-fixture.spec.ts` - `keeps long note names identifiable without horizontal overflow @write` | A long renamed title remains visible without textarea clipping, the tree row wraps without label clipping while exposing the full filename through `title`, and the page does not horizontally overflow at a narrow viewport. | Passing via `pnpm test:e2e:write` |
-| R1, R2 | `packages/vault-core/src/index.test.ts` - rename cases | Vault-core renames only the opened source version under the active root and rejects stale versions, collisions, empty titles, path separators, and non-Markdown source paths before unsafe mutation. | Passing via `pnpm test` |
+| R3-S1, R3-S3 | `packages/vault-core/src/index.test.ts` - rename cases, including `returns a slash-normalized path when renaming a nested Markdown note` and `builds a canonical nested rename path under Windows separator semantics` | Vault-core renames only the opened source version under the active root, characterizes portable vault-relative nested paths under Windows and POSIX separator semantics, and rejects stale versions, collisions, empty titles, path separators, and non-Markdown source paths before unsafe mutation. | Passing via `pnpm test` |
 | R2, R3 | `apps/server/src/http.test.ts` - rename API cases | The local API requires the opened version/root, blocks rename in read-only mode, permits read-write rename, updates note listing after rename, and returns recoverable version/collision errors. | Passing via `pnpm test` |
 | R1, R2-S1 | `apps/web/src/App.stories.tsx` (`Ready`, `ReadOnly`); computed-style journey in `tests/e2e/dashboard-fixture.spec.ts` | The production title region retains shared geometry and visible read-only presentation; Rename computes to the contrast-safe blue/white primary treatment and Cancel to the borderless secondary surface without changing behavior. | Passing via `pnpm test:storybook` and Playwright |
 
@@ -1000,20 +1004,20 @@ The system SHALL present long note names without incoherent clipping, overlap, o
 - Broader file creation, move, delete, folder rename, and bulk rename workflows remain deferred.
 - Implementation preserves unsaved body drafts by carrying the local draft state across the selected-path rename instead of reloading saved disk content over the draft.
 
-### Story DASH-007: Store Dashboard App State Under Root
+### Story DASH-007: Store Dashboard App State
 
 Status: implemented
 Created: 2026-06-30
 Modified: 2026-07-18
 Last verified: 2026-07-18
 
-As a local Dashboard user, I want Dashboard-owned configuration and index files to live under the selected Markdown root, so that app state remains visible, portable, and separate from my note content.
+As a local Dashboard user, I want Dashboard-owned configuration and index files to use a clear, configurable local boundary, so that app state remains separate from note content and can avoid burdening the selected Markdown system.
 
 #### Requirements And Scenarios
 
-##### Requirement R1: Root-Level App-State Directory
+##### Requirement R1: Resolved App-State Directory
 
-The system SHALL create or use a `.dashboard/` directory at the active Markdown root for Dashboard-owned local state.
+The system SHALL create or use one resolved directory for Dashboard-owned local state, defaulting to `.dashboard/` at the active Markdown root unless startup configuration explicitly selects an external state directory.
 
 ###### Scenario R1-S1: App State Directory Is Created For Writable Root
 
@@ -1021,7 +1025,13 @@ The system SHALL create or use a `.dashboard/` directory at the active Markdown 
 - THEN `.dashboard/` exists directly under the active root
 - AND Dashboard-owned config and index paths resolve inside that directory.
 
-###### Scenario R1-S2: Existing App State Directory Is Reused
+###### Scenario R1-S2: Explicit External State Directory Is Used
+
+- WHEN Dashboard starts with `DASHBOARD_STATE_PATH` set to a valid local directory path
+- THEN Dashboard-owned config and index paths resolve inside that explicit directory
+- AND Dashboard does not create `.dashboard/` under the active Markdown root.
+
+###### Scenario R1-S3: Existing App State Directory Is Reused
 
 - WHEN the active root already contains `.dashboard/`
 - THEN Dashboard reuses that directory for app-owned files
@@ -1029,41 +1039,48 @@ The system SHALL create or use a `.dashboard/` directory at the active Markdown 
 
 ##### Requirement R2: File-Based App Configuration
 
-The system SHALL store Dashboard app configuration in files under `.dashboard/`.
+The system SHALL store Dashboard app configuration inside the resolved app-state directory.
 
 ###### Scenario R2-S1: Config File Loads With Defaults
 
 - WHEN no Dashboard config file exists yet
 - THEN Dashboard uses safe defaults
-- AND the first persisted app config file is written under `.dashboard/`.
+- AND the first persisted app config file is written inside the resolved app-state directory.
 
-###### Scenario R2-S2: Config File Stays Root Scoped
+###### Scenario R2-S2: Config File Stays State Scoped
 
 - WHEN Dashboard reads or writes app configuration
-- THEN all config paths stay within `<active-root>/.dashboard/`
-- AND path traversal input cannot read or write outside the active root.
+- THEN all config paths stay within the resolved app-state directory
+- AND path traversal input cannot read or write outside that directory.
 
 ##### Requirement R3: SQLite Index Location
 
-The system SHALL place the local SQLite index database under `.dashboard/` and expose that resolved path as read-only Settings information.
+The system SHALL place the local SQLite index database inside the resolved app-state directory and expose that resolved path as read-only Settings information.
 
-###### Scenario R3-S1: Index Database Path Is Under App State
+###### Scenario R3-S1: Index Database Path Is Inside App State
 
 - WHEN Dashboard initializes or opens the local index
-- THEN the SQLite database path resolves under `<active-root>/.dashboard/`
-- AND no local index database is created outside the active root.
+- THEN the SQLite database path resolves inside the resolved app-state directory
+- AND no local index database is created outside that directory.
 
 ###### Scenario R3-S2: Index Database Survives Server Restart
 
 - WHEN Dashboard restarts against the same active root
-- THEN it can reuse the existing SQLite index database under `.dashboard/`
+- THEN it can reuse the existing SQLite index database in the resolved app-state directory
 - AND it does not require rebuilding solely because the server process restarted.
 
 ###### Scenario R3-S3: Index Database Path Is Visible In Settings
 
 - WHEN the user opens Settings
-- THEN Dashboard shows the current `.dashboard/index.sqlite` path for the active root
+- THEN Dashboard shows the current resolved `index.sqlite` path
 - AND the path is displayed as read-only information.
+
+###### Scenario R3-S4: Read-Only Search Can Bootstrap The Disposable Index
+
+- WHEN read-only note mode searches a root that does not yet contain Dashboard app state
+- THEN Dashboard creates and reconciles the disposable SQLite index inside the resolved app-state directory before answering
+- AND it does not create or persist `config.json`
+- AND Markdown source remains unchanged and note writes or renames remain blocked.
 
 ##### Requirement R4: App-State Directory Excluded From Notes
 
@@ -1085,15 +1102,15 @@ The system SHALL exclude `.dashboard/` from Markdown note browsing, scanning, an
 
 | Path | Role | Recheck Trigger |
 |---|---|---|
-| `packages/vault-core/src/index.ts` | Primary | Owns `.dashboard/` path resolution, config loading/persistence, SQLite index database initialization, root containment, note-scan exclusion, and note-operation rejection for app-state paths. |
-| `apps/server/src/http.ts` | Primary | Surfaces app-state paths through vault summary, initializes app state during validated root switches, and converts app-state note-operation rejections into recoverable 400 API responses. |
-| `apps/web/src/App.tsx` | Primary | Displays the summary-provided `.dashboard/index.sqlite` path in Settings as read-only app-state information. |
+| `packages/vault-core/src/index.ts` | Primary | Owns default and explicit app-state path resolution, config loading/persistence, SQLite index initialization, state-directory confinement, note-scan exclusion, and note-operation rejection for `.dashboard/` paths. |
+| `apps/server/src/http.ts` | Primary | Threads the configured state root through summaries, config persistence, indexing, search, and validated root switches while preserving note-root isolation. |
+| `apps/web/src/App.tsx` | Primary | Displays the summary-provided resolved index path in Settings as read-only app-state information. |
 | `apps/web/src/styles.css` | Supporting | Keeps long local Settings paths readable without implying direct editability. |
 | `apps/server/src/server.ts` | Primary | Initializes Dashboard app state during normal server startup before the local API listens. |
-| `apps/server/src/config.ts` | Supporting | Keeps startup root/read-only configuration that drives app-state initialization under the active root. |
+| `apps/server/src/config.ts` | Primary | Resolves optional `DASHBOARD_STATE_PATH` startup configuration while preserving the active-root default. |
 | `packages/vault-core/src/index.test.ts` | Verification support | Covers app-state path creation, config reuse, traversal rejection, SQLite file creation/reuse, symlink and hard-link containment, browse/list exclusion, and note-operation rejection. |
 | `apps/server/src/http.test.ts` | Verification support | Covers startup-initialized app-state paths, side-effect-free summary reads, root-switch app-state initialization, and 400 responses for app-state note API targets. |
-| `README.md` | Supporting | Documents `.dashboard/` as Dashboard-owned local app state. |
+| `README.md` | Supporting | Documents root-scoped default state and the optional explicit external state directory. |
 | `CHANGELOG.md` | Supporting | Records the user-visible local app-state behavior under `Unreleased` / `Added`. |
 | `package.json` | Supporting | Declares the Node runtime floor needed for built-in `node:sqlite` support. |
 
@@ -1102,13 +1119,17 @@ The system SHALL exclude `.dashboard/` from Markdown note browsing, scanning, an
 | Requirement / Scenario | Evidence | Proves | Status |
 |---|---|---|---|
 | R1-S1, R2-S1, R3-S1 | `packages/vault-core/src/index.test.ts` - `creates root-scoped app state paths, config, and SQLite index database` | `ensureDashboardAppState` creates `<root>/.dashboard/`, writes `.dashboard/config.json`, and creates `.dashboard/index.sqlite` as a local SQLite database under the active root. | Passing via `pnpm --filter @dashboard/vault-core test` |
-| R1-S2, R2-S1 | `packages/vault-core/src/index.test.ts` - `reuses an existing Dashboard config file without overwriting it` | Existing app config stays intact and is loaded rather than overwritten by defaults. | Passing via `pnpm --filter @dashboard/vault-core test` |
+| R1-S2, R2-S1, R3-S1 | `packages/vault-core/src/index.test.ts` - `stores app state outside the vault when an explicit state root is provided` | Explicit app-state config and index paths resolve outside the Markdown root without creating root-local `.dashboard/`. | Passing via `pnpm --filter @dashboard/vault-core test` |
+| R1-S3, R2-S1 | `packages/vault-core/src/index.test.ts` - `reuses an existing Dashboard config file without overwriting it` | Existing app config stays intact and is loaded rather than overwritten by defaults. | Passing via `pnpm --filter @dashboard/vault-core test` |
 | R3-S2 | `packages/vault-core/src/index.test.ts` - `reuses the existing SQLite index database across app-state initialization` | Reinitializing app state against the same root preserves an existing SQLite metadata marker instead of replacing the database. | Passing via `pnpm --filter @dashboard/vault-core test` |
 | R2-S2 | `packages/vault-core/src/index.test.ts` - `rejects app state path traversal` | App-state path helpers reject relative paths that escape `<root>/.dashboard/`. | Passing via `pnpm --filter @dashboard/vault-core test` |
+| R1-S2, R2-S2 | `packages/vault-core/src/index.test.ts` - `confines paths to an explicit external state root` | Explicit external state paths retain the same child-path traversal protection as root-local state. | Passing via `pnpm --filter @dashboard/vault-core test` |
 | R2-S2, R3-S1 | `packages/vault-core/src/index.test.ts` - `rejects symlinked Dashboard app-state directories`, `rejects symlinked Dashboard app-state files`, `rejects hard-linked Dashboard config files`, `rejects symlinked Dashboard index database files`, `rejects hard-linked Dashboard index database files` | App-state initialization rejects symlinked `.dashboard/` directories, symlinked config/index files, and hard-linked config/index files before app-owned writes can escape the active root. | Passing via `pnpm --filter @dashboard/vault-core test` |
 | R4-S1 | `packages/vault-core/src/index.test.ts` - `skips dependency, generated, and Dashboard app-state directories when listing Markdown notes`, `does not include the Dashboard app-state directory` | Markdown scans and directory browsing exclude `.dashboard/` even when it contains Markdown-looking files. | Passing via `pnpm --filter @dashboard/vault-core test` |
 | R4-S2 | `packages/vault-core/src/index.test.ts` - `rejects note operations that target Dashboard app-state files`, `rejects symlinked note operations that target Dashboard app-state files`, `rejects note writes through symlinked parent directories`, `rejects note writes through symlinked parent directories outside the vault`, `rejects note renames through symlinked parent directories`, `rejects hard-linked Markdown notes before reading, writing, or renaming` | Core note read, write, and rename operations reject direct `.dashboard/*.md` targets, symlink aliases into `.dashboard/`, symlinked parent directory escapes, and hard-linked note files while preserving app-state and outside files. | Passing via `pnpm --filter @dashboard/vault-core test` |
 | R1, R2, R3 | `apps/server/src/http.test.ts` - `returns Dashboard app state paths under the initialized active vault root`, `does not create Dashboard app state from the summary GET route` | Startup initialization establishes `.dashboard/`; summary GET returns app-state paths without creating config/index files itself. | Passing via `pnpm --filter @dashboard/server test` |
+| R1-S2, R2-S1, R3-S1 | `apps/server/src/http.test.ts` - `returns and uses an explicitly configured external app-state root`; `apps/server/src/config.test.ts` - `enables write mode only when explicitly requested` | Startup configuration resolves an external directory and the server uses it for config/index state while leaving the Markdown root free of `.dashboard/`. | Passing via `pnpm --filter @dashboard/server test` |
+| R3-S4 | `apps/server/src/http.test.ts` - `DASH-009 R4-S1 permits read-only search to initialize disposable app state` | First-run read-only search creates and reconciles the disposable SQLite database in the resolved state directory, returns current matches, leaves Markdown unchanged, and does not create `config.json`. | Passing via `pnpm --filter @dashboard/server test` |
 | R1-S1, R3-S1 | `apps/server/src/http.test.ts` - `switches the active vault root after validating the path` | Switching roots initializes and rebinds app-state paths to the newly active root before changing the active root. | Passing via `pnpm --filter @dashboard/server test` |
 | R1, R2 | `apps/server/src/http.test.ts` - `preserves the active vault when app-state initialization fails during root switch` | A root switch with invalid app-state config fails recoverably before mutating the active root. | Passing via `pnpm --filter @dashboard/server test` |
 | R4-S2 | `apps/server/src/http.test.ts` - `rejects note API requests that target Dashboard app-state files` | Read, write, and rename API requests for `.dashboard/*.md` return recoverable 400 responses while preserving the original app-state file and avoiding a renamed app-state note. | Passing via `pnpm --filter @dashboard/server test` |
@@ -1122,9 +1143,9 @@ The system SHALL exclude `.dashboard/` from Markdown note browsing, scanning, an
 
 #### Story Notes
 
-- Dashboard uses Obsidian's root-level app-directory pattern as inspiration, not as a compatibility target. `.dashboard/` is Dashboard-owned and separate from `.obsidian/`.
+- Dashboard uses Obsidian's root-level app-directory pattern as the portable default, not as a compatibility target. `.dashboard/` is Dashboard-owned and separate from `.obsidian/`; advanced local deployments may select an external directory with `DASHBOARD_STATE_PATH`.
 - App config currently starts with `.dashboard/config.json` containing a version marker and may grow through future tracked changes.
-- The local SQLite database currently initializes `.dashboard/index.sqlite` with a metadata table so the database path and persistence contract exist before broader search/discovery indexing work.
+- The local SQLite database initializes `index.sqlite` inside the resolved app-state directory with a metadata table; it remains disposable and rebuildable.
 - Read-only note mode still allows app-state initialization needed for read/index behavior; note writes and renames remain blocked by read-only mode and `.dashboard/` note-operation rejection.
 - Dashboard requires Node `>=22.19.0` because it uses the built-in `node:sqlite` module and the Pi SDK dependency requires that runtime floor.
 
@@ -1229,7 +1250,7 @@ The system SHALL make index freshness failures recoverable without treating SQLi
 | `packages/vault-core/src/index.ts` | Primary | Owns `.dashboard/index.sqlite` schema initialization, rebuildable Markdown file catalog rows, source reconciliation, targeted entry refresh, content hashing, stale-row deletion, and `.dashboard/` exclusion through the existing Markdown scan/path-safety rules. |
 | `apps/server/src/server.ts` | Supporting | Starts the local API while writable-mode index reconciliation proceeds through the server-owned lifecycle. |
 | `apps/server/src/http.ts` | Primary | Serializes index mutation operations, starts writable reconciliation, makes search await prior mutation work, reconciles on active-root switch and case-only rename, treats rename-class watcher events as full-reconcile hints, refreshes other successful write/rename API mutations, records stale derived-index state after failures, ignores Dashboard-owned watcher events, and binds each debounced watcher batch to the root that produced it. |
-| `packages/vault-core/src/index.test.ts` | Verification support | Covers rebuildable catalog population, deleted database rebuild, source-file reconciliation for create/edit/delete/move/rename, unchanged-row preservation, and targeted refresh after Dashboard write/rename operations. |
+| `packages/vault-core/src/index.test.ts` | Verification support | Covers rebuildable catalog population, deleted database rebuild, source-file reconciliation for create/edit/delete/move/rename including same-size/same-mtime edits, unchanged-row preservation, and targeted refresh after Dashboard write/rename operations. |
 | `apps/server/src/http.test.ts` | Verification support | Covers first-search startup reconciliation, API write/rename index hooks including case-only rename, index failure recovery without write rollback, root-switch and in-flight watcher-root isolation, watcher-hint reconciliation, and `.dashboard/` watcher-event exclusion. |
 | `README.md` | Supporting | Documents `.dashboard/index.sqlite` as a derived, rebuildable, file-level Markdown catalog. |
 | `CHANGELOG.md` | Supporting | Records the index freshness behavior under `Unreleased` / `Added`. |
@@ -1242,6 +1263,7 @@ The system SHALL make index freshness failures recoverable without treating SQLi
 | R1-S1 | `apps/server/src/http.test.ts` - `DASH-008 R1-S1 reconciles the writable index before the first search` | Writable startup begins reconciliation and an immediate first search observes the current Markdown source rather than stale or missing catalog rows. | Passing via `pnpm --filter @dashboard/server test -- --runInBand` |
 | R1-S2 | `packages/vault-core/src/index.test.ts` - `DASH-008 R1-S2 rebuilds the disposable database from source files after deletion` | Deleted `.dashboard/index.sqlite` is recreated and repopulated from Markdown source files while `.dashboard/config.json` remains intact. | Passing via `pnpm --filter @dashboard/vault-core test -- --runInBand` |
 | R2-S1, R2-S2, R2-S3 | `packages/vault-core/src/index.test.ts` - `DASH-008 R2 reconciles external create, edit, delete, move, and rename changes` | Source reconciliation inserts new paths, updates content hashes after edits, removes deleted/old paths, and indexes moved/renamed files at their new paths. | Passing via `pnpm --filter @dashboard/vault-core test -- --runInBand` |
+| R2-S1, R4-S3 | `packages/vault-core/src/index.test.ts` - `DASH-008 R2 reconciles same-size external edits when the file mtime is restored` | Full reconciliation hashes source content before classifying an indexed row as unchanged, so external edits cannot remain stale solely because size and timestamp metadata match. | Passing via `pnpm --filter @dashboard/vault-core test -- --runInBand` |
 | R3-S1 | `packages/vault-core/src/index.test.ts` - `DASH-008 R3-S1 refreshes an affected entry after a Dashboard write`; `apps/server/src/http.test.ts` - `DASH-008 R3-S1 refreshes the index after API writes`, `DASH-008 R3-S1 serializes startup reconciliation, API refresh, and immediate search` | Core targeted refresh and the production write API hook update the catalog after successful Markdown writes, while search cannot overtake an in-flight startup reconciliation plus accepted API refresh. | Passing via `pnpm --filter @dashboard/vault-core test -- --runInBand` and `pnpm --filter @dashboard/server test -- --runInBand` |
 | R3-S2 | `packages/vault-core/src/index.test.ts` - `DASH-008 R3-S2 refreshes old and new entries after a Dashboard rename`; `apps/server/src/http.test.ts` - `DASH-008 R3-S2 refreshes the index after API renames`, `DASH-008 R3-S2 removes stale index casing after a watched case-only API rename` | Core targeted refresh and production rename hooks remove the old path, catalog the renamed note, and keep watcher-delivered old casing from recreating a duplicate row. | Passing via `pnpm --filter @dashboard/vault-core test -- --runInBand` and `pnpm --filter @dashboard/server test -- --runInBand` |
 | R3-S3 | `apps/server/src/http.test.ts` - `DASH-008 R3-S3 treats watcher events as debounced reconciliation hints`, `DASH-008 R3-S3 fully reconciles a watched directory rename` | A running server watcher can observe a root-level external Markdown create and drive debounced reconciliation; directory rename events fully repair nested old/new catalog paths. | Passing via `pnpm --filter @dashboard/server test -- --runInBand` |

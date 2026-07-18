@@ -9,7 +9,7 @@ The implementation and repository verification are clean. Fresh scoped SDD valid
 ## Release PR Stewardship Addendum
 
 - The Change is closed and integrated into `develop`; PR #1 publishes `develop` to `main`.
-- Release stewardship added exact-head technical, security, and artifact review beyond the original Change review. Four remediation waves culminated in runtime head `bdbbf0e`, including filename-casing, directory-rename, delayed-prompt, and vault-transition isolation fixes.
+- Release stewardship added exact-head technical, security, and artifact review beyond the original Change review. The final consolidated remediation culminated in runtime head `1d8186a`, including root-mutation linearization, complete read-only index bootstrap, content-proven reconciliation, portable nested rename identity, CR-only YAML, and fail-closed Pi admission/context/error lifecycle.
 - The accepted manual UI gap remains authoritative; no manual visual inspection is claimed. The startup-default behavior was separately smoke-verified against the repository fixture in read-only mode.
 - The portable `.sdd/config.yaml` repository contract is release-owned and tracked so validation does not depend on untracked local state.
 
@@ -20,7 +20,7 @@ The implementation and repository verification are clean. Fresh scoped SDD valid
 | Change artifacts | PASS | Proposal, design, tasks, and review evidence agree on the bounded alignment scope. |
 | Change status | PASS | Deterministic placement under `docs/changes/closed/` records closure; validator-compatible frontmatter remains `in_review` because the current schema has no `closed` enum value. |
 | Epic truth | PASS | All four affected active Dashboard Epics reflect current implementation and evidence. |
-| Requirements and Scenarios | PASS | `DASH-012 R5/R5-S1-R5-S4` remain observable and scenario mapped. |
+| Requirements and Scenarios | PASS | Existing contracts plus `DASH-007 R3-S4`, `DASH-011 R1-S4`, and `DASH-012 R5/R5-S1-R5-S4` are observable and scenario mapped. |
 | Story reference traceability | PASS | Implemented By and Verified By evidence is current. |
 | Reverse traceability | PASS | No changed test lacks Verified By ownership; path-shorthand and peer-Epic reports are classified false positives. |
 | Tests and verification | PASS | Repository, Storybook, E2E, typecheck, build, and fresh scoped SDD validation pass. |
@@ -31,7 +31,7 @@ The implementation and repository verification are clean. Fresh scoped SDD valid
 | Documentation | PASS | The real TextField path and reviewed implementation/documentation SHAs are reconciled. |
 | Idea repository / current-state truth | PASS | The adjacent Folder Note draft now treats UI/editor reconciliation as integrated baseline truth. |
 | Release communication | PASS | The user-facing outcome is present in `CHANGELOG.md`. |
-| Branch and merge readiness | PASS | Merge-tree is clean, scoped validation passes, and close and merge are explicitly authorized. |
+| Branch and merge readiness | PASS | Merge-tree is clean and scoped validation passes; actual PR merge still awaits the final explicit `/sdd-pr` approval required after exact-head review. |
 | PRD alignment | PASS | No product-flow, backend, light-theme, or ownership expansion was introduced. |
 
 ## Findings
@@ -52,9 +52,9 @@ The implementation and repository verification are clean. Fresh scoped SDD valid
 
 | Command / Scenario | Evidence Type | Requirement / Scenario | Result | What It Proves |
 |---|---|---|---|---|
-| `pnpm test` | broad supporting gate | affected Epic regression surface | PASS; 199 tests at final remediation baseline | Package behavior remains healthy. |
+| `pnpm test` | broad supporting gate | affected Epic regression surface | PASS; 211 tests at final remediation baseline | Package behavior remains healthy. |
 | `pnpm typecheck`; `pnpm build` | broad supporting gates | affected implementation | PASS | Types and production output remain healthy; only the existing nonblocking chunk warning remains. |
-| `pnpm test:storybook`; `pnpm build-storybook` | focused automated and broad supporting gates | `DASH-012 R5-S1-R5-S4` | PASS; 44 interactions and static build | Component states, accessibility assertions, and the catalog remain healthy. |
+| `pnpm test:storybook`; `pnpm build-storybook` | focused automated and broad supporting gates | affected component and Pi lifecycle states | PASS; 45 interactions and static build | Component states, accessibility assertions, disable-during-stream behavior, and the catalog remain healthy. |
 | `pnpm test:e2e`; `pnpm test:e2e:write` | deterministic E2E | affected Dashboard workflows | PASS; 54 read-only and 22 write journeys | Preserved workbench, root-transition isolation, and write behavior remain intact. |
 | Four-Epic reverse orphan audit | reverse traceability | `DASH-E001` through `DASH-E004` | PASS | No changed test is unowned and no deletion candidate exists. |
 | Current Web Interface Guidelines review | UI / accessibility review | `DASH-012 R5` | PASS | Changed controls, focus, semantics, responsive states, and motion remain consistent. |
@@ -89,28 +89,28 @@ The implementation and repository verification are clean. Fresh scoped SDD valid
 
 | Pass | Reviewer | Result | Notes |
 |---|---|---|---|
-| Artifact truth | independent bounded review | BLOCKED | Change truth is coherent after safe fixes; unrelated shared config prevents validation. |
-| Reverse traceability | independent bounded review | PASS | No unowned changed test or deletion candidate. |
-| Code diff | independent bounded review | PASS | No required finding. |
-| Verification coverage | independent bounded review | PASS | Complete repository, Storybook, E2E, typecheck, and build gates pass. |
-| Security | independent bounded review | PASS | No authority or unsafe-boundary regression. |
-| UI / visual identity | independent bounded review | PASS | Dashboard identity and component grammar are preserved. |
-| Docs / Idea truth / release communication / PRD | independent bounded review | PASS | SHA truth, component path, adjacent planning baseline, and changelog are reconciled. |
-| Integration readiness | independent bounded review | BLOCKED | Clean merge-tree; validator and manual gates remain open. |
+| Artifact truth | fresh exact-head review plus regression rereview | PASS after remediation | Added durable root-ordering, read-only index-bootstrap, plugin-disable, Pi search/error, path portability, YAML, evidence-count, and watermark truth. |
+| Reverse traceability | four Epic-scoped and aggregate audits | PASS | No behavior test is unowned and no deletion candidate exists; path shorthand, fixtures, framework support, and peer-Epic ownership remain classified false positives. |
+| Code diff and risk-shaped evidence | fresh exact-head technical review plus regression rereview | PASS after remediation | Read-only search now returns current matches, pre-stream failures remain non-successful, and deterministic concurrency/platform regressions cover accepted edge behavior. |
+| Verification coverage | complete local gate | PASS | Package, Storybook, static Storybook, E2E, typecheck, build, and scoped SDD validation pass. |
+| Security and data safety | fresh exact-head security review plus regression rereview | PASS after remediation | Disable admission is persisted before abort, every provider-bound search force-reconciles its captured root, provider setup fails closed, and filesystem confinement remains intact. |
+| UI / visual identity | prior complete review plus affected disable-stream Storybook regression | PASS | Dashboard identity/component grammar remain preserved and late Pi output is cleared when the plugin is disabled. |
+| Docs / Idea truth / release communication / PRD | fresh artifact review | PASS after remediation | Runtime SHA, evidence counts, current repository routing, public fixes/security notes, and preserved product boundary agree. |
+| Integration readiness | local/remote bundle review | PASS technically | Merge-tree is clean and PR #1 remains the production handoff; actual merge awaits final explicit approval. |
 
 ## Consolidated Remediation
 
-- Root causes addressed: ambiguous reviewed-SHA wording and stale adjacent planned-Change sequencing.
-- Safe-fix batch: exact pre-review-record branch/documentation SHA recorded; Folder Note draft now names the closed reconciliation Change as integrated baseline.
-- Deferred or unsafe findings at the original Change review: the then-dirty `.sdd/config.yaml`; release stewardship later adopted the portable repository contract explicitly.
-- Affected verification union: documentation diff checks, scoped validation attempt, regression review, and merge-tree refresh.
-- Regression-focused rereview: the safe batch changes documentation only and does not alter implementation evidence.
+- Root causes addressed: asynchronous root/config/agent admission gaps, metadata-only index freshness assumptions, platform-native path leakage, incomplete classic-Mac frontmatter recognition, and stale release evidence.
+- Safe-fix batch: root-scoped mutations share one authorization queue; read-only search creates/reconciles only disposable index state; every Pi context search force-reconciles its captured root; plugin disable persists admission before abort; pre-stream failures remain non-successful; source hashing and portable path/YAML regressions characterize the edge contracts.
+- Finding classification: the read-only app-state review concern was narrowed to permitted disposable index initialization without app-config persistence; delayed-prompt and directory-watcher findings were already fixed at `bdbbf0e`; every other validated final finding was remediated.
+- Affected verification union: 211 package tests, typecheck, production build, 45 Storybook interactions, static Storybook build, 54 read-only and 22 write E2E journeys, scoped SDD validation, reverse traceability, security/data-safety review, and merge-tree refresh.
+- Regression-focused rereview: no blocking or required finding remains after runtime head `1d8186a` and final artifact reconciliation.
 - New regressions introduced by remediation: none.
 
 ## Release PR / Merge Readiness
 
 - Source branch: `develop`
-- Reviewed runtime/evidence commit entering final artifact reconciliation: `bdbbf0e12c1c62ed32c0f7f956a5a69155bffcce`
+- Reviewed runtime/evidence commit entering final artifact reconciliation: `1d8186a735a4e03d7ba2c3b8a44a8a433714c498`
 - Target branch: `main` at `a478fa0153730578504f48c909fe6882cd1c873e`
 - Conflict check: GitHub reports PR #1 mergeable with clean merge state; refresh after the final artifact reconciliation push.
 - Commit state: runtime, tests, active Epic evidence, release notes, and portable SDD contract are intentionally scoped to the release PR.
@@ -123,3 +123,4 @@ The implementation and repository verification are clean. Fresh scoped SDD valid
 - 2026-07-18: Fresh scoped validation passed, and Taylor explicitly authorized close and merge with the manual walkthrough accepted as a gap.
 - 2026-07-18: Final release review hardened watched case-only rename reconciliation and invalidated Pi output across every detected vault-root transition at runtime head `7b25c03`.
 - 2026-07-18: Follow-up exact-head review made all non-app-state rename events reconcile fully and rejected old-root prompts delayed across a concurrent root switch at runtime head `bdbbf0e`.
+- 2026-07-18: Fresh `/sdd-review` found first-run read-only search, pre-stream error status, disable admission, provider-context freshness, portable path characterization, root-mutation evidence, and artifact-watermark gaps; the consolidated runtime fix landed at `1d8186a` with all active Scenarios and evidence reconciled.

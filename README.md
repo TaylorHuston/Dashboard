@@ -23,7 +23,7 @@ The current Epics explicitly defer broader file management beyond selected-note 
 - Dashboard is a local application, not a hosted SaaS product. Configured Markdown directories should be treated as private and write-sensitive.
 - Markdown files remain the source of truth. Dashboard preserves raw Markdown, YAML frontmatter, wiki links, embeds, Dataview blocks, and Tasks syntax; readable wikilink actions are projections over unchanged source, not rewritten links.
 - The browser does not receive unrestricted filesystem access. Privileged path validation, reads, writes, renames, indexing, and root switching stay in the local API and shared vault package.
-- Read-only mode must fail closed for note and app-configuration writes. Read-write note autosaves and title renames compare the opened source version and root before mutating a file, while app-configuration changes remain explicit.
+- Read-only mode must fail closed for note and app-configuration writes; local search may still create and reconcile the disposable `.dashboard/index.sqlite` without persisting app configuration. Read-write note autosaves and title renames compare the opened source version and root before mutating a file, while app-configuration changes remain explicit.
 - Pi chat receives saved-note context and indexed search results only through Dashboard-mediated operations. Prompt requests carry the browser's opened directory root, and stale-root requests are rejected before context reaches the provider. Its built-in shell, write, edit, and raw filesystem tools are disabled for this surface.
 
 Dedicated task management is not part of the Dashboard surface.
@@ -82,6 +82,7 @@ DASHBOARD_VAULT_PATH=/absolute/path/to/markdown-root DASHBOARD_READONLY=false pn
 | Variable | Effect |
 |---|---|
 | `DASHBOARD_VAULT_PATH` | Sets the active Markdown directory root. Use an absolute path and set it explicitly for local development. |
+| `DASHBOARD_STATE_PATH` | Optionally stores Dashboard configuration and the disposable SQLite index in this explicit app-state directory instead of `<active-root>/.dashboard/`. |
 | `DASHBOARD_READONLY=true` | Blocks note, plugin-setting, and persisted layout writes. This is the default; set `false` explicitly to enable writes. Directory switches retain the current mode. |
 | `DASHBOARD_FAKE_PI_AGENT=true` | Enables the deterministic fake Pi agent for local UI and E2E work without provider credentials. |
 | `DASHBOARD_PI_AGENT=true` | Enables the live Pi SDK adapter when provider credentials and local Pi settings are intentionally configured. |
@@ -144,16 +145,16 @@ Open `http://127.0.0.1:6006`. Use `pnpm test:storybook` for Chromium interaction
 
 ## Local Data and Safety
 
-Dashboard stores app-owned state in `.dashboard/` under the active Markdown root:
+Dashboard stores app-owned state in `.dashboard/` under the active Markdown root by default. Set `DASHBOARD_STATE_PATH` to an explicit directory when app-owned state should live outside the Markdown root:
 
 - `.dashboard/config.json` contains Dashboard configuration, including optional plugin and sidebar layout state.
 - `.dashboard/index.sqlite` contains the derived Markdown catalog and full-text search rows.
 
-The `.dashboard/` namespace is excluded from note browsing and note read, write, and rename operations. It is Dashboard-owned and is not compatible with Obsidian's `.obsidian/` directory.
+The `.dashboard/` namespace is excluded from note browsing and note read, write, and rename operations. It is Dashboard-owned and is not compatible with Obsidian's `.obsidian/` directory. An external state directory receives the same config/index file protections and does not become part of the Markdown tree.
 
 Markdown and Dashboard-owned plaintext configuration are authoritative. The SQLite database is disposable derived state: deleting `.dashboard/index.sqlite` should require only a rebuild from source Markdown and configuration. Dashboard may use an existing index at startup, then reconcile it after root switches, API writes and renames, watcher hints, periodic checks, or an explicit rebuild.
 
-Every read, write, rename, browse, search, index, and root-switch path must remain confined to the active root. Keep private note bodies, local indexes, `.dashboard/` state, credentials, and environment dumps out of tracked files and test or CI logs.
+Every note read, write, rename, browse, and root-switch path must remain confined to the active Markdown root. App-state reads and writes must remain confined to the resolved Dashboard state directory. Keep private note bodies, local indexes, `.dashboard/` state, credentials, and environment dumps out of tracked files and test or CI logs.
 
 ## Documentation
 

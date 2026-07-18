@@ -5,11 +5,11 @@ status: in_review
 
 ## Resume Here
 
-- Last completed action: integrated the closed Change into `develop`, opened release PR #1 to `main`, and completed four PR-review remediation waves through runtime head `bdbbf0e`.
-- Next action: finish exact-head release stewardship and merge PR #1 only after its final fresh review remains clean.
-- Active branch/ref: `develop`; release target `main`; latest runtime/evidence head `bdbbf0e12c1c62ed32c0f7f956a5a69155bffcce` before final artifact reconciliation and publication.
+- Last completed action: completed fresh `/sdd-review` discovery and the consolidated final PR remediation at runtime head `1d8186a`.
+- Next action: commit final artifact truth, rerun exact-head release gates and remote review-surface checks, then request explicit merge approval.
+- Active branch/ref: `develop`; release target `main`; latest runtime head `1d8186a735a4e03d7ba2c3b8a44a8a433714c498` before final artifact reconciliation and publication.
 - Expected dirty files: only an intentional final reconciliation before its scoped commit; `.sdd/config.yaml` is now owned as the portable repository contract.
-- Known blockers: none in product direction or manual acceptance. The unperformed UI walkthrough is an explicit accepted gap; final PR review findings must remain resolved before merge.
+- Known blockers: none in product direction or manual acceptance. The unperformed UI walkthrough is an explicit accepted gap; final exact-head review and explicit `/sdd-pr` merge approval remain required.
 
 ## Task Checklist
 
@@ -97,6 +97,8 @@ status: in_review
 | 2026-07-17 | Independent review remediation | `/sdd-review`; bounded artifact, code/security, and UI verification review | production-context button styles, Pi prompt metadata, E2-E004 evidence dates, Change design truth | Removed legacy container paint overrides, restored the intended primary/secondary control grammar, added production-context assertions, reconciled stale evidence, and retained all product authority boundaries. | `331f336` |
 | 2026-07-17 | Review evidence reconciliation | `/sdd-apply`; artifact-drift remediation only | Change design and task ledger | Distinguished the reviewed implementation from later evidence-only documentation, corrected the TextField source path, and bound integration readiness to the exact branch/documentation SHA independently reviewed before this safe documentation batch. No application, test, Epic, or product behavior changed. | `5f8ca96` |
 | 2026-07-18 | Release PR remediation | `/sdd-pr`; exact-head technical, security, and artifact review | startup config, index/search lifecycle, cross-platform paths, Pi session/context lifecycle, root-bound config/layout requests, tests, active Epics, release notes | Resolved four review waves, including portable fail-closed startup, serialized/root-bound index access, watched file/directory rename repair, locked-down Pi resources, delayed-prompt rejection, disconnect/root-switch output isolation, and portable SDD contract ownership. | `434e4ef`, `b34e690`, `a5ebfa5`, `7b25c03`, `bdbbf0e` |
+| 2026-07-18 | Late automated-review remediation | `/sdd-pr`; focused root/index/YAML/Pi review and deterministic regressions | serialized root mutations, content-hash reconciliation, portable rename paths, CR-only frontmatter, root-bound Pi search, disable/abort lifecycle | Resolved the accepted automated findings at runtime head `788667fc6e84db804fb3546f60c710537aba028c`; the later fresh `/sdd-review` tightened read-only search bootstrap, provider-context freshness, disable admission, pre-stream failure, and evidence contracts. | `788667f` |
+| 2026-07-18 | Fresh review regression remediation | `/sdd-review`; exact-head technical, artifact, and security passes | first-run read-only indexing, Pi admission/context/error lifecycle, cross-platform rename characterization, root-mutation ordering, active Scenarios and release truth | Corrected read-only search to initialize only and fully reconcile the disposable index, forced every Pi context search through captured-root reconciliation, made pre-stream failures non-successful, persisted disable admission before abort, and completed deterministic Scenario evidence. | `1d8186a` |
 
 ## Verification Ledger
 
@@ -127,6 +129,8 @@ status: in_review
 | 2026-07-17 | complete post-reconciliation repository, Storybook, E2E, build, SDD, reverse-traceability, and merge-tree gates | full integration handoff | The documentation-only reconciliation leaves the reviewed implementation and all four Epic behavior/evidence maps intact on the exact branch proposed for integration. | passed: 182 repository tests, typecheck, production build, 44 Storybook interactions, static Storybook build, 52 read-only and 22 write E2E journeys, scoped SDD validation with 0 errors and 12 intentional legacy-ID warnings, no changed test without Verified By ownership, and clean final merge-tree reported in the apply handoff |
 | 2026-07-18 | scoped `sdd validate` with the repository's current absolute mapping | deterministic artifact validation | The shared workspace configuration no longer blocks this Change and its four affected Epics. | passed; 0 errors and 12 intentionally preserved legacy-ID warnings |
 | 2026-07-18 | PR remediation full gate | full integration handoff | Exact release candidate behavior, types, production output, Storybook, browser workflows, and artifact structure remain healthy after review remediation. | final rerun at runtime head `bdbbf0e`: 199 package tests plus the unchanged typecheck, production build, 44 Storybook tests, static Storybook build, 54 read-only and 22 write E2E journeys, and scoped SDD validation gate |
+| 2026-07-18 | Final automated-review focused gate | focused regression and broad package gate | Root mutation linearization, same-metadata source reconciliation, portable rename paths, CR-only YAML, Pi search/disable/abort behavior, types, and production output are healthy before exact-head release review. | passed at runtime head `788667f`: 209 package tests, typecheck, production build, and 45 Storybook interactions |
+| 2026-07-18 | Fresh review remediation gate | consolidated affected regression gate | First-run read-only matching without app-config persistence, forced Pi context reconciliation, disable admission ordering, pre-stream failure status, root mutation serialization, and Windows path characterization are healthy. | passed at runtime head `1d8186a`: 211 package tests (66 vault-core, 66 web, and 79 server), typecheck, production build, 45 Storybook interactions, static Storybook build, 54 read-only E2E journeys, and 22 fixture-write E2E journeys |
 
 ## Manual Feedback
 
@@ -156,7 +160,7 @@ status: in_review
 
 ## Review Watermark
 
-- Reviewed implementation SHA entering final artifact reconciliation: `bdbbf0e12c1c62ed32c0f7f956a5a69155bffcce` (`Close release edge races`); final exact-head review must include this runtime head and the artifact reconciliation commit before merge.
+- Reviewed implementation SHA entering final artifact reconciliation: `1d8186a735a4e03d7ba2c3b8a44a8a433714c498` (`Finish release race remediation`); final exact-head review must include this runtime head and the artifact reconciliation commit before merge.
 - Documentation SHA entering this reconciliation: `c5264b7d1772046f9ff50f8a53b58c8ca4543678` (`record ui foundations review`). It changes only this task ledger and does not supersede the reviewed implementation.
 - Branch/documentation SHA independently reviewed before the current safe documentation batch: `5f8ca96a38c082667c1005780da8063386bca7a4` (`record ui foundations review watermark`). It changes documentation only relative to the reviewed implementation, and the review handoff classifies the later review-record commit separately.
 - Manual visual confirmation: `accepted gap` under Taylor's explicit close-and-merge authorization; no visual inspection is claimed.
@@ -171,14 +175,14 @@ status: in_review
 
 - Change status: closed by deterministic placement under `docs/changes/closed/`; frontmatter remains validator-compatible `in_review` because the current SDD schema has no `closed` status value.
 - Epic files updated: yes; all four affected active Dashboard Epics carry current implementation, state, and evidence truth.
-- Story labels/references and Requirement/Scenario IDs current: yes; legacy IDs remain preserved and only `DASH-012 R5/R5-S1-R5-S4` were added.
+- Story labels/references and Requirement/Scenario IDs current: yes; legacy IDs remain preserved; `DASH-007 R3-S4`, `DASH-011 R1-S4`, and `DASH-012 R5/R5-S1-R5-S4` record the added observable contracts.
 - Implemented By maps current: yes for the bounded app-owned control, Storybook, and consumer surfaces.
 - Scenario-mapped Verified By maps current: yes; the manual walkthrough is explicitly recorded as an accepted gap.
 - Superseded earlier Epic truth reconciled: yes; no current product behavior was superseded.
 - ADR status: not applicable; existing UI Foundations copy-owned ADR is the reference decision.
-- Release communication current: yes; one user-facing alignment outcome is recorded under `Unreleased / Changed`.
+- Release communication current: yes; the alignment outcome remains under `Unreleased / Changed`, and final root/index/YAML/Pi corrections are recorded under `Fixed` and `Security`.
 - `sdd-review` verdict: the original Change review was ready; release PR stewardship subsequently found and remediated startup, concurrency, privacy-boundary, and artifact-truth issues before merge to `main`.
-- Review record: this task ledger distinguishes initial reviewed source `2ce5d468`, reviewed implementation/remediation `331f3364e7498ab412e44ba1f08451a0c135a271`, documentation input `c5264b7d1772046f9ff50f8a53b58c8ca4543678`, and exact pre-review-record branch/documentation SHA `5f8ca96a38c082667c1005780da8063386bca7a4`.
+- Review record: this task ledger preserves the original Change review SHAs and records release-remediation runtime head `1d8186a735a4e03d7ba2c3b8a44a8a433714c498`; the final artifact commit becomes the exact PR review watermark.
 - `review.md` findings resolved: safe documentation-truth repairs are recorded and fresh scoped validation passes.
 - Planning updates resolved: none required.
 - Manual UI confirmation status: accepted gap under explicit close-and-merge authorization.

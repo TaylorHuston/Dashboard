@@ -8,6 +8,7 @@ The format is based on Keep a Changelog 1.1.0.
 
 ### Added
 
+- Add optional `DASHBOARD_STATE_PATH` configuration for keeping Dashboard config and its disposable SQLite index outside the active Markdown root.
 - Add URL-backed selected-note navigation with reload restoration and native Browser Back/Forward history across tree, search, and Rendered wikilink entry points.
 - Add local note rename from the editor title and improve long note-name handling.
 - Store Dashboard-owned local app configuration and the SQLite index database under `.dashboard/` at the active Markdown directory root.
@@ -53,6 +54,9 @@ The format is based on Keep a Changelog 1.1.0.
 - Prevent stale tabs from redirecting note autosaves or title renames into a newly active directory, and keep closed responsive scrims out of the accessibility tree.
 - Prevent an externally changed note from being renamed with a stale source version or silently overwritten by a later autosave.
 - Resolve complete-note wikilinks consistently when the target file uses an uppercase `.MD` extension.
+- Serialize directory switches with root-scoped note, plugin, and layout mutations so accepted work completes against one directory or fails closed, and return portable slash-normalized nested rename paths.
+- Reconcile same-size Markdown edits even when external tools restore the prior timestamp, and recognize CR-only YAML frontmatter without rewriting source content.
+- Abort and clear active Pi output when the plugin is disabled, retain aborted-run ownership until settlement, and require current reconciled search context before provider setup.
 
 ### Security
 
@@ -62,3 +66,4 @@ The format is based on Keep a Changelog 1.1.0.
 - Disable Pi project extensions, skills, templates, themes, context files, and all SDK tools; only Dashboard-built prompt context reaches the provider.
 - Abort and generation-isolate Pi streams across client disconnects and directory changes, clearing old-root transcript state before adopting a new root.
 - Reject stale-tab Pi prompts before selected-note or indexed-search context from a different active directory can reach the configured provider.
+- Fail Pi provider setup when current root-bound index context cannot be reconciled instead of silently continuing with stale or missing search context.
