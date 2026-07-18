@@ -1994,6 +1994,14 @@ export function App() {
       return;
     }
 
+    if (!enabled) {
+      chatRunGenerationRef.current += 1;
+      chatAbortController.current?.abort();
+      chatAbortController.current = null;
+      setChatMessages([]);
+      setChatState("idle");
+    }
+
     setIsUpdatingPlugin(true);
     try {
       const response = await fetch("/api/plugins/core.pi-chat/enabled", {

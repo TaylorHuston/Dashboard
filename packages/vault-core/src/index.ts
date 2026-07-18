@@ -669,11 +669,14 @@ async function readIndexedFileFromDisk(
   const noteStat = await fs.stat(absolutePath);
   const normalizedNotePath = normalizeVaultPathSeparators(notePath);
   const mtimeIso = noteStat.mtime.toISOString();
+  const content = await fs.readFile(absolutePath, "utf8");
+  const nextContentHash = contentHash(content);
 
   if (
     existingEntry &&
     existingEntry.sizeBytes === noteStat.size &&
     existingEntry.mtimeIso === mtimeIso &&
+    existingEntry.contentHash === nextContentHash &&
     existingEntry.hasSearchRow > 0
   ) {
     return {
@@ -683,15 +686,13 @@ async function readIndexedFileFromDisk(
     };
   }
 
-  const content = await fs.readFile(absolutePath, "utf8");
-
   return {
     path: normalizedNotePath,
     title: noteTitleFromPath(normalizedNotePath),
     sizeBytes: noteStat.size,
     mtimeMs: noteStat.mtimeMs,
     mtimeIso,
-    contentHash: contentHash(content),
+    contentHash: nextContentHash,
     indexedAt,
     content,
     shouldWrite: true,
@@ -1094,14 +1095,14 @@ function normalizeYamlValue(value: unknown): MarkdownNoteYamlValue {
 }
 
 function frontmatterBlock(content: string): string | null {
-  const openingDelimiter = /^---[ \t]*(?:\r?\n)/.exec(content);
+  const openingDelimiter = /^---[ \t]*(?:\r\n|\r|\n)/.exec(content);
 
   if (!openingDelimiter) {
     return null;
   }
 
   const rest = content.slice(openingDelimiter[0].length);
-  const closingDelimiter = /(?:^|\r?\n)---[ \t]*(?:\r?\n|$)/.exec(rest);
+  const closingDelimiter = /(?:^|\r\n|\r|\n)---[ \t]*(?:(?:\r\n|\r|\n)|$)/.exec(rest);
 
   if (!closingDelimiter || closingDelimiter.index === undefined) {
     return null;
@@ -1117,7 +1118,7 @@ export function parseMarkdownYamlProperties(content: string): {
   const block = frontmatterBlock(content);
 
   if (block === null) {
-    if (content.startsWith("---\n") || content.startsWith("---\r\n")) {
+    if (/^---[ \t]*(?:\r\n|\r|\n)/.test(content)) {
       return {
         yamlProperties: [],
         yamlParseError: "YAML frontmatter is missing a closing delimiter",
@@ -1131,7 +1132,7 @@ export function parseMarkdownYamlProperties(content: string): {
     return { yamlProperties: [], yamlParseError: null };
   }
 
-  const document = parseDocument(block, { prettyErrors: false });
+  const document = parseDocument(block.replace(/\r\n|\r/g, "\n"), { prettyErrors: false });
 
   if (document.errors.length > 0) {
     return {
@@ -1297,14 +1298,17 @@ export async function renameMarkdownNote(
   }
 
   const titleStem = normalizeTargetNoteTitle(targetTitle);
-  const currentAbsolutePath = await assertNoteContentPath(vaultRoot, notePath);
-  const currentDirectory = path.dirname(notePath);
+  const normalizedNotePath = normalizeVaultPathSeparators(notePath);
+  const currentAbsolutePath = await assertNoteContentPath(vaultRoot, normalizedNotePath);
+  const currentDirectory = path.posix.dirname(normalizedNotePath);
   const targetRelativePath =
-    currentDirectory === "." ? `${titleStem}.md` : path.join(currentDirectory, `${titleStem}.md`);
+    currentDirectory === "."
+      ? `${titleStem}.md`
+      : path.posix.join(currentDirectory, `${titleStem}.md`);
   const targetAbsolutePath = await assertNoteContentPath(vaultRoot, targetRelativePath);
 
   return withNoteWriteLocks([currentAbsolutePath, targetAbsolutePath], async () => {
-    const currentNote = await readMarkdownNote(vaultRoot, notePath);
+    const currentNote = await readMarkdownNote(vaultRoot, normalizedNotePath);
     if (currentNote.version !== expectedVersion) {
       throw new MarkdownNoteVersionConflictError(expectedVersion, currentNote.version);
     }

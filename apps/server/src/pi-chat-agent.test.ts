@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  createFakePiChatAgentService,
   createPiSdkChatAgentService,
   type PiChatAgentRunRequest,
 } from "../../../plugins/core/pi-chat/server/agent.js";
@@ -41,6 +42,7 @@ function createSession(promptPromise: Promise<void> = Promise.resolve()) {
 function createRunRequest(
   options: {
     readSelectedNote?: PiChatAgentRunRequest["tools"]["readSelectedNote"];
+    search?: PiChatAgentRunRequest["tools"]["search"];
     signal?: AbortSignal;
   } = {},
 ): PiChatAgentRunRequest {
@@ -54,9 +56,7 @@ function createRunRequest(
       async readNote() {
         throw new Error("not used");
       },
-      async search() {
-        return [];
-      },
+      search: options.search ?? (async () => []),
     },
     emit: vi.fn(),
     signal: options.signal ?? new AbortController().signal,
@@ -132,5 +132,48 @@ describe("createPiSdkChatAgentService", () => {
     expect(session.prompt).not.toHaveBeenCalled();
     expect(session.dispose).toHaveBeenCalledOnce();
     expect(service.status().running).toBe(false);
+  });
+
+  it("does not create a provider session when Dashboard search context fails", async () => {
+    const service = createPiSdkChatAgentService();
+
+    await expect(service.run(createRunRequest({
+      search: async () => {
+        throw new Error("Index reconciliation failed");
+      },
+    }))).rejects.toThrow("Index reconciliation failed");
+
+    expect(sdkMocks.createAgentSession).not.toHaveBeenCalled();
+    expect(service.status().running).toBe(false);
+  });
+});
+
+describe("createFakePiChatAgentService", () => {
+  it("keeps the aborted run reserved until it settles and permits a later run", async () => {
+    const emitGate = deferred<void>();
+    let emittedChunks = 0;
+    const service = createFakePiChatAgentService();
+    const firstRequest = createRunRequest();
+    firstRequest.emit = async () => {
+      emittedChunks += 1;
+      if (emittedChunks === 1) {
+        await emitGate.promise;
+      }
+    };
+
+    const firstRun = service.run(firstRequest);
+    await vi.waitFor(() => expect(emittedChunks).toBe(1));
+    await service.abort();
+
+    expect(service.status().running).toBe(true);
+    await expect(service.run(createRunRequest())).rejects.toThrow(
+      "Pi chat is already responding.",
+    );
+
+    emitGate.resolve();
+    await expect(firstRun).rejects.toThrow("Pi chat response aborted.");
+    expect(service.status().running).toBe(false);
+
+    await expect(service.run(createRunRequest())).resolves.toBeUndefined();
   });
 });

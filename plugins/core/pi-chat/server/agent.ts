@@ -143,7 +143,7 @@ function textDeltaFromPiEvent(event: unknown): string | null {
 async function buildDashboardContextPrompt(request: PiChatAgentRunRequest): Promise<string> {
   const [selectedNote, searchResults] = await Promise.all([
     request.tools.readSelectedNote(),
-    request.tools.search(request.prompt).catch(() => []),
+    request.tools.search(request.prompt),
   ]);
   const selectedNoteBlock = selectedNote
     ? [
@@ -297,11 +297,9 @@ export function createFakePiChatAgentService(): PiChatAgentService {
         throw new Error("Pi chat is already responding.");
       }
 
-      currentAbortController = new AbortController();
-      const clearRunning = () => {
-        currentAbortController = null;
-      };
-      const abortListener = () => currentAbortController?.abort();
+      const runAbortController = new AbortController();
+      currentAbortController = runAbortController;
+      const abortListener = () => runAbortController.abort();
       request.signal.addEventListener("abort", abortListener, { once: true });
 
       try {
@@ -314,7 +312,7 @@ export function createFakePiChatAgentService(): PiChatAgentService {
         ];
 
         for (const chunk of chunks) {
-          if (request.signal.aborted || currentAbortController.signal.aborted) {
+          if (request.signal.aborted || runAbortController.signal.aborted) {
             throw new Error("Pi chat response aborted.");
           }
 
@@ -323,12 +321,13 @@ export function createFakePiChatAgentService(): PiChatAgentService {
         }
       } finally {
         request.signal.removeEventListener("abort", abortListener);
-        clearRunning();
+        if (currentAbortController === runAbortController) {
+          currentAbortController = null;
+        }
       }
     },
     async abort(): Promise<void> {
       currentAbortController?.abort();
-      currentAbortController = null;
     },
   };
 }

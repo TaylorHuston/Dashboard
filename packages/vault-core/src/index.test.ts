@@ -9,6 +9,7 @@ import {
   rm,
   stat,
   symlink,
+  utimes,
   writeFile,
 } from "node:fs/promises";
 import { createHash } from "node:crypto";
@@ -360,6 +361,31 @@ describe("dashboard index catalog", () => {
     expect(reconciled.find((entry) => entry.path === "Archive/Moved.md")?.contentHash).not.toBe(
       originalToday?.contentHash,
     );
+  });
+
+  it("DASH-008 R2 reconciles same-size external edits when the file mtime is restored", async () => {
+    const notePath = path.join(vaultRoot, "Same-metadata.md");
+    await writeFile(notePath, "# Same\n\noldword\n", "utf8");
+    await reconcileDashboardIndex(vaultRoot);
+    const before = (await getDashboardIndexedFiles(vaultRoot)).find(
+      (entry) => entry.path === "Same-metadata.md",
+    );
+    const beforeStat = await stat(notePath);
+
+    await writeFile(notePath, "# Same\n\nnewword\n", "utf8");
+    await utimes(notePath, beforeStat.atime, beforeStat.mtime);
+    expect((await stat(notePath)).mtime.toISOString()).toBe(beforeStat.mtime.toISOString());
+
+    await reconcileDashboardIndex(vaultRoot);
+
+    const after = (await getDashboardIndexedFiles(vaultRoot)).find(
+      (entry) => entry.path === "Same-metadata.md",
+    );
+    expect(after?.contentHash).not.toBe(before?.contentHash);
+    await expect(searchDashboardIndex(vaultRoot, "oldword")).resolves.toEqual([]);
+    await expect(searchDashboardIndex(vaultRoot, "newword")).resolves.toMatchObject([
+      { path: "Same-metadata.md", title: "Same-metadata" },
+    ]);
   });
 
   it("DASH-008 R3-S1 refreshes an affected entry after a Dashboard write", async () => {
@@ -986,6 +1012,21 @@ describe("markdown notes", () => {
     await expect(readMarkdownNote(vaultRoot, "Today.md")).rejects.toThrow();
   });
 
+  it("returns a slash-normalized path when renaming a nested Markdown note", async () => {
+    await writeFile(path.join(vaultRoot, "Projects", "Nested.md"), "# Nested\n", "utf8");
+    const opened = await readMarkdownNote(vaultRoot, "Projects/Nested.md");
+
+    await expect(renameMarkdownNote(
+      vaultRoot,
+      "Projects/Nested.md",
+      "Renamed Nested",
+      opened.version,
+    )).resolves.toMatchObject({
+      path: "Projects/Renamed Nested.md",
+      title: "Renamed Nested",
+    });
+  });
+
   it("rejects a rename when the opened source version changed externally", async () => {
     const opened = await readMarkdownNote(vaultRoot, "Today.md");
     const externalContent = "# External rename edit\n";
@@ -1110,6 +1151,26 @@ describe("markdown notes", () => {
     });
 
     expect(parseMarkdownYamlProperties("# Body\n\n---\ntitle: Body block\n---\n")).toMatchObject({
+      yamlProperties: [],
+      yamlParseError: null,
+    });
+  });
+
+  it("parses CR-only YAML frontmatter while preserving body-only delimiters", () => {
+    expect(parseMarkdownYamlProperties("---\rtitle: Classic Mac\rtags:\r  - one\r---\r# Body\r"))
+      .toEqual({
+        yamlProperties: [
+          { name: "title", value: "Classic Mac" },
+          { name: "tags", value: ["one"] },
+        ],
+        yamlParseError: null,
+      });
+
+    expect(parseMarkdownYamlProperties("---\rtitle: Missing\r# Body\r")).toMatchObject({
+      yamlProperties: [],
+      yamlParseError: "YAML frontmatter is missing a closing delimiter",
+    });
+    expect(parseMarkdownYamlProperties("# Body\r\r---\rtitle: Body block\r---\r")).toEqual({
       yamlProperties: [],
       yamlParseError: null,
     });

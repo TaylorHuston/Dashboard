@@ -61,6 +61,24 @@ class SerializedDashboardIndexController implements DashboardIndexController {
   }
 }
 
+class VaultRootConflictError extends Error {
+  readonly code = "vault_root_conflict";
+
+  constructor() {
+    super("Active vault changed");
+  }
+}
+
+class SerializedVaultOperations {
+  private tail: Promise<void> = Promise.resolve();
+
+  run<T>(operation: () => Promise<T>): Promise<T> {
+    const result = this.tail.then(operation);
+    this.tail = result.then(() => undefined, () => undefined);
+    return result;
+  }
+}
+
 interface DashboardServerOptions {
   agent?: PiChatAgentService;
   index?: DashboardIndexController;
@@ -311,6 +329,33 @@ function reconcileActiveIndex(
   return reconciliation.promise;
 }
 
+async function searchAuthorizedIndex(
+  state: DashboardServerState,
+  index: DashboardIndexController,
+  vaultRoot: string,
+  query: string,
+): Promise<DashboardSearchResult[]> {
+  if (state.vaultRoot !== vaultRoot) {
+    throw new VaultRootConflictError();
+  }
+
+  if (!state.readonly && state.indexNeedsReconciliation) {
+    const reconciled = await reconcileActiveIndex(state, index, vaultRoot);
+    if (!reconciled) {
+      throw new Error("Index reconciliation failed");
+    }
+  }
+
+  if (state.vaultRoot !== vaultRoot) {
+    throw new VaultRootConflictError();
+  }
+  const results = await index.search(vaultRoot, query);
+  if (state.vaultRoot !== vaultRoot) {
+    throw new VaultRootConflictError();
+  }
+  return results;
+}
+
 function sendJson(response: ServerResponse, { status = 200, body }: JsonResponse): void {
   response.writeHead(status, {
     "Content-Type": "application/json; charset=utf-8",
@@ -338,6 +383,7 @@ async function routeRequest(
   index: DashboardIndexController,
   agent: PiChatAgentService,
   indexWatcher: DashboardIndexWatcher | null,
+  vaultOperations: SerializedVaultOperations,
 ): Promise<void> {
   const url = new URL(request.url ?? "/", `http://${request.headers.host ?? "localhost"}`);
 
@@ -389,17 +435,30 @@ async function routeRequest(
       });
       return;
     }
+    const enabled = payload.enabled;
+    const expectedVaultRoot = payload.expectedVaultRoot;
 
-    if (payload.expectedVaultRoot !== requestVaultRoot) {
-      sendJson(response, {
-        status: 409,
-        body: { error: "Active vault changed", code: "vault_root_conflict" },
+    try {
+      await vaultOperations.run(async () => {
+        if (expectedVaultRoot !== requestVaultRoot || state.vaultRoot !== requestVaultRoot) {
+          throw new VaultRootConflictError();
+        }
+        if (!enabled) {
+          await agent.abort();
+        }
+        await setDashboardPluginEnabled(requestVaultRoot, piChatPluginManifest.id, enabled);
       });
-      return;
+      sendJson(response, { body: pluginResponse(piChatPluginManifest, enabled) });
+    } catch (error) {
+      if (error instanceof VaultRootConflictError) {
+        sendJson(response, {
+          status: 409,
+          body: { error: error.message, code: error.code },
+        });
+        return;
+      }
+      throw error;
     }
-
-    await setDashboardPluginEnabled(requestVaultRoot, piChatPluginManifest.id, payload.enabled);
-    sendJson(response, { body: pluginResponse(piChatPluginManifest, payload.enabled) });
     return;
   }
 
@@ -430,16 +489,24 @@ async function routeRequest(
       });
       return;
     }
-    if (payload.expectedVaultRoot !== requestVaultRoot) {
-      sendJson(response, {
-        status: 409,
-        body: { error: "Active vault changed", code: "vault_root_conflict" },
+    try {
+      const layout = await vaultOperations.run(async () => {
+        if (payload.expectedVaultRoot !== requestVaultRoot || state.vaultRoot !== requestVaultRoot) {
+          throw new VaultRootConflictError();
+        }
+        return setDashboardSidebarLayout(requestVaultRoot, payload.layout);
       });
-      return;
+      sendJson(response, { body: layout });
+    } catch (error) {
+      if (error instanceof VaultRootConflictError) {
+        sendJson(response, {
+          status: 409,
+          body: { error: error.message, code: error.code },
+        });
+        return;
+      }
+      throw error;
     }
-    sendJson(response, {
-      body: await setDashboardSidebarLayout(requestVaultRoot, payload.layout),
-    });
     return;
   }
 
@@ -468,32 +535,32 @@ async function routeRequest(
       return;
     }
 
-    let summary;
     try {
-      const nextVaultRoot = await validateVaultRoot(payload.path);
-      if (!state.readonly) {
-        await ensureDashboardAppState(nextVaultRoot);
-        await index.reconcile(nextVaultRoot);
-      }
-      summary = {
-        ...(await getVaultSummary(nextVaultRoot, state.readonly)),
-        index: { needsReconciliation: state.readonly },
-      };
-      if (nextVaultRoot !== state.vaultRoot) {
-        await agent.abort();
-      }
-      state.vaultRoot = nextVaultRoot;
-      state.indexNeedsReconciliation = state.readonly;
-      if (!state.readonly) {
-        indexWatcher?.rebind(nextVaultRoot);
-      }
+      const summary = await vaultOperations.run(async () => {
+        const nextVaultRoot = await validateVaultRoot(payload.path!);
+        if (!state.readonly) {
+          await ensureDashboardAppState(nextVaultRoot);
+          await index.reconcile(nextVaultRoot);
+        }
+        const nextSummary = {
+          ...(await getVaultSummary(nextVaultRoot, state.readonly)),
+          index: { needsReconciliation: state.readonly },
+        };
+        if (nextVaultRoot !== state.vaultRoot) {
+          await agent.abort();
+        }
+        state.vaultRoot = nextVaultRoot;
+        state.indexNeedsReconciliation = state.readonly;
+        if (!state.readonly) {
+          indexWatcher?.rebind(nextVaultRoot);
+        }
+        return nextSummary;
+      });
+      sendJson(response, { body: summary });
     } catch (error) {
       const message = error instanceof Error ? error.message : "Invalid vault path";
       sendJson(response, { status: 400, body: { error: message } });
-      return;
     }
-
-    sendJson(response, { body: summary });
     return;
   }
 
@@ -516,8 +583,8 @@ async function routeRequest(
       return;
     }
 
-    const requestVaultRoot = state.vaultRoot;
-    if (expectedVaultRoot !== requestVaultRoot) {
+    const requestVaultRoot = expectedVaultRoot;
+    if (state.vaultRoot !== requestVaultRoot) {
       sendJson(response, {
         status: 409,
         body: { error: "Active vault changed", code: "vault_root_conflict" },
@@ -526,30 +593,19 @@ async function routeRequest(
     }
 
     try {
-      if (!state.readonly && state.indexNeedsReconciliation) {
-        const reconciled = await reconcileActiveIndex(state, index, requestVaultRoot);
-        if (!reconciled) {
-          throw new Error("Index reconciliation failed");
-        }
-      }
-      if (state.vaultRoot !== requestVaultRoot) {
-        sendJson(response, {
-          status: 409,
-          body: { error: "Active vault changed", code: "vault_root_conflict" },
-        });
-        return;
-      }
-      const results = await index.search(requestVaultRoot, query);
-      if (state.vaultRoot !== requestVaultRoot) {
-        sendJson(response, {
-          status: 409,
-          body: { error: "Active vault changed", code: "vault_root_conflict" },
-        });
-        return;
-      }
+      const results = await searchAuthorizedIndex(state, index, requestVaultRoot, query);
       sendJson(response, { body: results });
-    } catch {
-      state.indexNeedsReconciliation = true;
+    } catch (error) {
+      if (error instanceof VaultRootConflictError) {
+        sendJson(response, {
+          status: 409,
+          body: { error: error.message, code: error.code },
+        });
+        return;
+      }
+      if (state.vaultRoot === requestVaultRoot) {
+        state.indexNeedsReconciliation = true;
+      }
       sendJson(response, { status: 500, body: { error: "Failed to search index" } });
     }
     return;
@@ -696,7 +752,7 @@ async function routeRequest(
           tools: createPiChatAgentTools({
             vaultRoot: requestVaultRoot,
             selectedNotePath: payload.selectedNotePath,
-            search: index.search.bind(index),
+            search: (vaultRoot, query) => searchAuthorizedIndex(state, index, vaultRoot, query),
           }),
           emit(chunk) {
             response.write(chunk);
@@ -782,34 +838,37 @@ async function routeRequest(
       return;
     }
 
-    const requestVaultRoot = state.vaultRoot;
-    if (payload.expectedVaultRoot !== requestVaultRoot) {
-      sendJson(response, {
-        status: 409,
-        body: {
-          error: "Active vault changed",
-          code: "vault_root_conflict",
-        },
-      });
-      return;
-    }
+    const requestVaultRoot = payload.expectedVaultRoot;
 
     try {
-      const note = await writeMarkdownNote(
-        requestVaultRoot,
-        payload.path,
-        payload.content,
-        payload.expectedVersion,
-      );
-      try {
-        await index.refreshEntry(requestVaultRoot, note.path);
-      } catch {
-        if (state.vaultRoot === requestVaultRoot) {
-          state.indexNeedsReconciliation = true;
+      const note = await vaultOperations.run(async () => {
+        if (state.vaultRoot !== requestVaultRoot) {
+          throw new VaultRootConflictError();
         }
-      }
+        const writtenNote = await writeMarkdownNote(
+          requestVaultRoot,
+          payload.path!,
+          payload.content!,
+          payload.expectedVersion!,
+        );
+        try {
+          await index.refreshEntry(requestVaultRoot, writtenNote.path);
+        } catch {
+          if (state.vaultRoot === requestVaultRoot) {
+            state.indexNeedsReconciliation = true;
+          }
+        }
+        return writtenNote;
+      });
       sendJson(response, { body: note });
     } catch (error) {
+      if (error instanceof VaultRootConflictError) {
+        sendJson(response, {
+          status: 409,
+          body: { error: error.message, code: error.code },
+        });
+        return;
+      }
       if (error instanceof MarkdownNoteVersionConflictError) {
         sendJson(response, {
           status: 409,
@@ -855,44 +914,47 @@ async function routeRequest(
       return;
     }
 
-    const requestVaultRoot = state.vaultRoot;
-    if (payload.expectedVaultRoot !== requestVaultRoot) {
-      sendJson(response, {
-        status: 409,
-        body: {
-          error: "Active vault changed",
-          code: "vault_root_conflict",
-        },
-      });
-      return;
-    }
+    const requestVaultRoot = payload.expectedVaultRoot;
 
     try {
-      const note = await renameMarkdownNote(
-        requestVaultRoot,
-        payload.path,
-        payload.title,
-        payload.expectedVersion,
-      );
-      try {
-        const isCaseOnlyRename = payload.path !== note.path &&
-          payload.path.toLowerCase() === note.path.toLowerCase();
-        if (isCaseOnlyRename) {
-          await index.reconcile(requestVaultRoot);
-          if (state.vaultRoot === requestVaultRoot) {
-            state.indexNeedsReconciliation = false;
+      const note = await vaultOperations.run(async () => {
+        if (state.vaultRoot !== requestVaultRoot) {
+          throw new VaultRootConflictError();
+        }
+        const renamedNote = await renameMarkdownNote(
+          requestVaultRoot,
+          payload.path!,
+          payload.title!,
+          payload.expectedVersion!,
+        );
+        try {
+          const isCaseOnlyRename = payload.path !== renamedNote.path &&
+            payload.path!.toLowerCase() === renamedNote.path.toLowerCase();
+          if (isCaseOnlyRename) {
+            await index.reconcile(requestVaultRoot);
+            if (state.vaultRoot === requestVaultRoot) {
+              state.indexNeedsReconciliation = false;
+            }
+          } else {
+            await index.refreshEntry(requestVaultRoot, payload.path!);
+            await index.refreshEntry(requestVaultRoot, renamedNote.path);
           }
-        } else {
-          await index.refreshEntry(requestVaultRoot, payload.path);
-          await index.refreshEntry(requestVaultRoot, note.path);
+        } catch {
+          if (state.vaultRoot === requestVaultRoot) {
+            state.indexNeedsReconciliation = true;
+          }
         }
-      } catch {
-        if (state.vaultRoot === requestVaultRoot) {
-          state.indexNeedsReconciliation = true;
-        }
-      }
+        return renamedNote;
+      });
       sendJson(response, { body: note });
     } catch (error) {
+      if (error instanceof VaultRootConflictError) {
+        sendJson(response, {
+          status: 409,
+          body: { error: error.message, code: error.code },
+        });
+        return;
+      }
       if (error instanceof MarkdownNoteVersionConflictError) {
         sendJson(response, {
           status: 409,
@@ -929,6 +991,7 @@ export function createDashboardServer(config: ServerConfig, options: DashboardSe
       : createUnavailablePiChatAgentService()
   );
   const index = new SerializedDashboardIndexController(options.index ?? defaultIndexController);
+  const vaultOperations = new SerializedVaultOperations();
   const indexWatcher = options.watchFiles && !state.readonly
     ? new DashboardIndexWatcher(state.vaultRoot, index, () => {
         state.indexNeedsReconciliation = true;
@@ -940,7 +1003,7 @@ export function createDashboardServer(config: ServerConfig, options: DashboardSe
   }
 
   const server = createServer((request, response) => {
-    routeRequest(request, response, state, index, agent, indexWatcher).catch((error: unknown) => {
+    routeRequest(request, response, state, index, agent, indexWatcher, vaultOperations).catch((error: unknown) => {
       const message = error instanceof Error ? error.message : "Unknown server error";
       sendJson(response, { status: 500, body: { error: message } });
     });

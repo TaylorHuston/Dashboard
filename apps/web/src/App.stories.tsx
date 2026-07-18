@@ -41,6 +41,24 @@ function contrastRatio(foreground: string, background: string) {
   return (lighter + 0.05) / (darker + 0.05);
 }
 
+function piDisableWhileStreamingHandlers() {
+  const plugin = {
+    id: "core.pi-chat",
+    name: "Pi Chat",
+    enabled: true,
+    capabilities: ["saved-note-read", "vault-search"],
+  };
+
+  return [
+    http.put("/api/plugins/core.pi-chat/enabled", async ({ request }) => {
+      const payload = await request.json() as { enabled: boolean };
+      plugin.enabled = payload.enabled;
+      return HttpResponse.json(plugin);
+    }),
+    ...dashboardHandlers({ plugins: [plugin], streamPiResponse: true }),
+  ];
+}
+
 export const Ready: Story = {
   parameters: {
     msw: { handlers: dashboardHandlers() },
@@ -358,6 +376,28 @@ export const PiStreaming: Story = {
     await expect(prompt).toBeDisabled();
     await userEvent.click(abort);
     await expect(await canvas.findByText("Response aborted.")).toBeVisible();
+  },
+};
+
+export const PiDisableWhileStreaming: Story = {
+  parameters: {
+    msw: { handlers: piDisableWhileStreamingHandlers() },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const prompt = await canvas.findByLabelText("Pi chat prompt");
+    await userEvent.type(prompt, "Summarize this fixture");
+    await userEvent.click(canvas.getByRole("button", { name: "Send" }));
+    await expect(await canvas.findByText("Working")).toBeVisible();
+
+    await userEvent.click(canvas.getByRole("button", { name: "Open settings" }));
+    const settings = await canvas.findByRole("dialog", { name: "Settings" });
+    await userEvent.click(within(settings).getByRole("button", { name: "Enabled" }));
+    await waitFor(() => expect(within(settings).getByRole("button", { name: "Disabled" })).toBeVisible());
+    await userEvent.click(within(settings).getByRole("button", { name: "Close settings" }));
+
+    await waitFor(() => expect(canvas.queryByRole("heading", { name: "Pi Chat" })).toBeNull());
+    await expect(canvas.queryByText("Working")).toBeNull();
   },
 };
 

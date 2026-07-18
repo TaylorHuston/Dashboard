@@ -106,6 +106,17 @@ function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+function deferred<T = void>() {
+  let resolve!: (value: T | PromiseLike<T>) => void;
+  let reject!: (reason?: unknown) => void;
+  const promise = new Promise<T>((resolvePromise, rejectPromise) => {
+    resolve = resolvePromise;
+    reject = rejectPromise;
+  });
+
+  return { promise, reject, resolve };
+}
+
 function sidebarLayoutPayload(
   expectedVaultRoot: string,
   layout: {
@@ -224,6 +235,48 @@ describe("Dashboard API", () => {
         { id: "core.pi-chat", enabled: true },
       ]);
     });
+  });
+
+  it("DASH-011 R3-S2 aborts an active Pi run before disabling the plugin", async () => {
+    let abortCalls = 0;
+    const activeAgent: PiChatAgentService = {
+      status() {
+        return {
+          available: true,
+          running: abortCalls === 0,
+          message: "Disable test",
+          toolPolicy: {
+            rawFilesystemToolsEnabled: false,
+            shellToolsEnabled: false,
+            writeToolsEnabled: false,
+            dashboardTools: ["dashboard.searchIndex"],
+          },
+        };
+      },
+      async run(): Promise<void> {},
+      async abort(): Promise<void> {
+        abortCalls += 1;
+      },
+    };
+
+    await withServer(
+      false,
+      async (baseUrl) => {
+        const response = await fetch(`${baseUrl}/api/plugins/core.pi-chat/enabled`, {
+          method: "PUT",
+          body: JSON.stringify({ enabled: false, expectedVaultRoot: vaultRoot }),
+        });
+
+        expect(response.status).toBe(200);
+        expect(abortCalls).toBe(1);
+        await expect(response.json()).resolves.toMatchObject({ enabled: false });
+        const pluginsResponse = await fetch(`${baseUrl}/api/plugins`);
+        await expect(pluginsResponse.json()).resolves.toMatchObject([
+          { id: "core.pi-chat", enabled: false },
+        ]);
+      },
+      { agent: activeAgent, piChatEnabled: true },
+    );
   });
 
   it("DASH-011 R1-S2 rejects Pi chat enablement updates in read-only mode", async () => {
@@ -1022,6 +1075,81 @@ describe("Dashboard API", () => {
     });
   });
 
+  it("DASH-009 R4-S1 permits read-only search to initialize disposable app state", async () => {
+    await withServer(
+      true,
+      async (baseUrl) => {
+        const response = await fetch(searchUrl(baseUrl, "Daily"));
+
+        expect(response.status).toBe(200);
+        await expect(response.json()).resolves.toEqual([]);
+        expect((await stat(path.join(vaultRoot, ".dashboard", "index.sqlite"))).isFile()).toBe(true);
+        await expect(readFile(path.join(vaultRoot, "Daily.md"), "utf8")).resolves.toBe(
+          "# Daily\n\n- [ ] Review\n",
+        );
+      },
+      { initializeAppState: false },
+    );
+  });
+
+  it("DASH-011 R2-S2 reconciles a stale writable index before Pi search context", async () => {
+    const operations: string[] = [];
+    const searchAgent: PiChatAgentService = {
+      status() {
+        return {
+          available: true,
+          running: false,
+          message: "Search context test",
+          toolPolicy: {
+            rawFilesystemToolsEnabled: false,
+            shellToolsEnabled: false,
+            writeToolsEnabled: false,
+            dashboardTools: ["dashboard.searchIndex"],
+          },
+        };
+      },
+      async run(request): Promise<void> {
+        const results = await request.tools.search("fresh-context");
+        await request.emit(results[0]?.path ?? "missing");
+      },
+      async abort(): Promise<void> {},
+    };
+
+    await withServer(
+      false,
+      async (baseUrl) => {
+        const response = await fetch(`${baseUrl}/api/agent/prompt`, {
+          method: "POST",
+          body: JSON.stringify({ prompt: "Find context", expectedVaultRoot: vaultRoot }),
+        });
+
+        expect(response.status).toBe(200);
+        await expect(response.text()).resolves.toBe("Fresh.md");
+        expect(operations).toEqual(["reconcile", "search:fresh-context"]);
+      },
+      {
+        agent: searchAgent,
+        piChatEnabled: true,
+        reconcileOnStart: false,
+        index: {
+          async reconcile(): Promise<void> {
+            operations.push("reconcile");
+          },
+          async refreshEntry(): Promise<void> {},
+          async search(_root, query) {
+            operations.push(`search:${query}`);
+            return [{
+              path: "Fresh.md",
+              title: "Fresh",
+              snippet: "fresh-context",
+              mtimeIso: new Date(0).toISOString(),
+            }];
+          },
+        },
+      },
+    );
+  });
+
   it("DASH-008 R1-S1 reconciles the writable index before the first search", async () => {
     await writeFile(
       path.join(vaultRoot, "Projects", "Startup.md"),
@@ -1361,6 +1489,129 @@ describe("Dashboard API", () => {
       await expect(stat(path.join(vaultRoot, "Stale Rename.md"))).rejects.toThrow();
       await expect(stat(path.join(otherVaultRoot, "Stale Rename.md"))).rejects.toThrow();
     });
+  });
+
+  it("DASH-005 R3-S10 lets an active note write settle before switching roots", async () => {
+    const refreshStarted = deferred();
+    const releaseRefresh = deferred();
+    const operations: string[] = [];
+
+    await withServer(
+      false,
+      async (baseUrl) => {
+        const expectedVersion = await readNoteVersion(baseUrl, "Daily.md");
+        const writeRequest = fetch(`${baseUrl}/api/notes/write`, {
+          method: "PUT",
+          body: JSON.stringify({
+            path: "Daily.md",
+            content: "# Serialized write\n",
+            expectedVersion,
+            expectedVaultRoot: vaultRoot,
+          }),
+        });
+        await refreshStarted.promise;
+
+        let switchSettled = false;
+        const switchRequest = fetch(`${baseUrl}/api/vault/root`, {
+          method: "PUT",
+          body: JSON.stringify({ path: otherVaultRoot }),
+        }).then((response) => {
+          switchSettled = true;
+          return response;
+        });
+        await sleep(25);
+        expect(switchSettled).toBe(false);
+
+        const summaryResponse = await fetch(`${baseUrl}/api/vault/summary`);
+        await expect(summaryResponse.json()).resolves.toMatchObject({ vaultRoot });
+
+        releaseRefresh.resolve();
+        expect((await writeRequest).status).toBe(200);
+        expect((await switchRequest).status).toBe(200);
+        expect(operations).toEqual(["refresh:Daily.md", `reconcile:${otherVaultRoot}`]);
+        await expect(readFile(path.join(vaultRoot, "Daily.md"), "utf8")).resolves.toBe(
+          "# Serialized write\n",
+        );
+      },
+      {
+        reconcileOnStart: false,
+        index: {
+          async reconcile(root): Promise<void> {
+            operations.push(`reconcile:${root}`);
+          },
+          async refreshEntry(_root, notePath): Promise<void> {
+            operations.push(`refresh:${notePath}`);
+            refreshStarted.resolve();
+            await releaseRefresh.promise;
+          },
+          async search(): Promise<[]> {
+            return [];
+          },
+        },
+      },
+    );
+  });
+
+  it("DASH-005 R3-S10 rejects old-root writes and renames queued behind a root switch", async () => {
+    const switchReconcileStarted = deferred();
+    const releaseSwitchReconcile = deferred();
+
+    await withServer(
+      false,
+      async (baseUrl) => {
+        const expectedVersion = await readNoteVersion(baseUrl, "Daily.md");
+        const switchRequest = fetch(`${baseUrl}/api/vault/root`, {
+          method: "PUT",
+          body: JSON.stringify({ path: otherVaultRoot }),
+        });
+        await switchReconcileStarted.promise;
+
+        const writeRequest = fetch(`${baseUrl}/api/notes/write`, {
+          method: "PUT",
+          body: JSON.stringify({
+            path: "Daily.md",
+            content: "# Must not write\n",
+            expectedVersion,
+            expectedVaultRoot: vaultRoot,
+          }),
+        });
+        const renameRequest = fetch(`${baseUrl}/api/notes/rename`, {
+          method: "PUT",
+          body: JSON.stringify({
+            path: "Daily.md",
+            title: "Must Not Rename",
+            expectedVersion,
+            expectedVaultRoot: vaultRoot,
+          }),
+        });
+
+        releaseSwitchReconcile.resolve();
+        expect((await switchRequest).status).toBe(200);
+        for (const response of [await writeRequest, await renameRequest]) {
+          expect(response.status).toBe(409);
+          await expect(response.json()).resolves.toMatchObject({ code: "vault_root_conflict" });
+        }
+        await expect(readFile(path.join(vaultRoot, "Daily.md"), "utf8")).resolves.toBe(
+          "# Daily\n\n- [ ] Review\n",
+        );
+        await expect(stat(path.join(vaultRoot, "Must Not Rename.md"))).rejects.toThrow();
+      },
+      {
+        reconcileOnStart: false,
+        index: {
+          async reconcile(root): Promise<void> {
+            if (root === path.resolve(otherVaultRoot)) {
+              switchReconcileStarted.resolve();
+              await releaseSwitchReconcile.promise;
+            }
+          },
+          async refreshEntry(): Promise<void> {},
+          async search(): Promise<[]> {
+            return [];
+          },
+        },
+      },
+    );
   });
 
   it("DASH-008 R3-S1 refreshes the index after API writes", async () => {
