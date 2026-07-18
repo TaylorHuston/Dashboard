@@ -334,12 +334,13 @@ async function searchAuthorizedIndex(
   index: DashboardIndexController,
   vaultRoot: string,
   query: string,
+  options: { forceReconcile?: boolean } = {},
 ): Promise<DashboardSearchResult[]> {
   if (state.vaultRoot !== vaultRoot) {
     throw new VaultRootConflictError();
   }
 
-  if (!state.readonly && state.indexNeedsReconciliation) {
+  if (options.forceReconcile || state.readonly || state.indexNeedsReconciliation) {
     const reconciled = await reconcileActiveIndex(state, index, vaultRoot);
     if (!reconciled) {
       throw new Error("Index reconciliation failed");
@@ -443,10 +444,10 @@ async function routeRequest(
         if (expectedVaultRoot !== requestVaultRoot || state.vaultRoot !== requestVaultRoot) {
           throw new VaultRootConflictError();
         }
+        await setDashboardPluginEnabled(requestVaultRoot, piChatPluginManifest.id, enabled);
         if (!enabled) {
           await agent.abort();
         }
-        await setDashboardPluginEnabled(requestVaultRoot, piChatPluginManifest.id, enabled);
       });
       sendJson(response, { body: pluginResponse(piChatPluginManifest, enabled) });
     } catch (error) {
@@ -738,11 +739,6 @@ async function routeRequest(
         });
         return;
       }
-      response.writeHead(200, {
-        "Content-Type": "text/plain; charset=utf-8",
-        "Cache-Control": "no-store",
-      });
-
       try {
         await agent.run({
           prompt: payload.prompt,
@@ -752,13 +748,31 @@ async function routeRequest(
           tools: createPiChatAgentTools({
             vaultRoot: requestVaultRoot,
             selectedNotePath: payload.selectedNotePath,
-            search: (vaultRoot, query) => searchAuthorizedIndex(state, index, vaultRoot, query),
+            search: (vaultRoot, query) => searchAuthorizedIndex(
+              state,
+              index,
+              vaultRoot,
+              query,
+              { forceReconcile: true },
+            ),
           }),
           emit(chunk) {
+            if (!response.headersSent) {
+              response.writeHead(200, {
+                "Content-Type": "text/plain; charset=utf-8",
+                "Cache-Control": "no-store",
+              });
+            }
             response.write(chunk);
           },
           signal: abortController.signal,
         });
+        if (!response.headersSent) {
+          response.writeHead(200, {
+            "Content-Type": "text/plain; charset=utf-8",
+            "Cache-Control": "no-store",
+          });
+        }
         response.end();
       } catch (error) {
         if (response.destroyed) {

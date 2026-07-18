@@ -571,8 +571,13 @@ async function ensureDashboardIndexDatabase(indexDatabasePath: string): Promise<
 }
 
 export async function ensureDashboardAppState(vaultRoot: string): Promise<DashboardAppStatePaths> {
-  const paths = await ensureDashboardAppStateDirectory(vaultRoot);
+  const paths = await ensureDashboardIndexState(vaultRoot);
   await loadDashboardAppConfig(vaultRoot);
+  return paths;
+}
+
+async function ensureDashboardIndexState(vaultRoot: string): Promise<DashboardAppStatePaths> {
+  const paths = await ensureDashboardAppStateDirectory(vaultRoot);
   await ensureDashboardIndexDatabase(paths.indexDatabasePath);
   return paths;
 }
@@ -581,8 +586,8 @@ function openDashboardIndexDatabase(indexDatabasePath: string): DatabaseSync {
   return new DatabaseSync(indexDatabasePath);
 }
 
-function normalizeVaultPathSeparators(notePath: string): string {
-  return notePath.split(path.sep).join("/");
+function normalizeVaultPathSeparators(notePath: string, pathSeparator = path.sep): string {
+  return notePath.split(pathSeparator).join("/");
 }
 
 function contentHash(content: string): string {
@@ -739,7 +744,7 @@ function upsertIndexedFile(database: DatabaseSync, entry: DashboardIndexedFileWi
 }
 
 export async function reconcileDashboardIndex(vaultRoot: string): Promise<DashboardIndexedFile[]> {
-  const paths = await ensureDashboardAppState(vaultRoot);
+  const paths = await ensureDashboardIndexState(vaultRoot);
   const indexedAt = new Date().toISOString();
   const notes = await listMarkdownNotes(vaultRoot);
   const database = openDashboardIndexDatabase(paths.indexDatabasePath);
@@ -820,7 +825,7 @@ export async function refreshDashboardIndexEntry(
   vaultRoot: string,
   notePath: string,
 ): Promise<DashboardIndexedFile | null> {
-  const paths = await ensureDashboardAppState(vaultRoot);
+  const paths = await ensureDashboardIndexState(vaultRoot);
   const indexedAt = new Date().toISOString();
   const normalizedNotePath = normalizeVaultPathSeparators(notePath);
   let canonicalNotePath = normalizedNotePath;
@@ -860,7 +865,7 @@ export async function refreshDashboardIndexEntry(
 }
 
 export async function getDashboardIndexedFiles(vaultRoot: string): Promise<DashboardIndexedFile[]> {
-  const paths = await ensureDashboardAppState(vaultRoot);
+  const paths = await ensureDashboardIndexState(vaultRoot);
   const database = openDashboardIndexDatabase(paths.indexDatabasePath);
 
   try {
@@ -907,7 +912,7 @@ export async function searchDashboardIndex(
     return [];
   }
 
-  const paths = await ensureDashboardAppState(vaultRoot);
+  const paths = await ensureDashboardIndexState(vaultRoot);
   const database = openDashboardIndexDatabase(paths.indexDatabasePath);
   const limit = Math.max(1, Math.min(options.limit ?? 30, 100));
 
@@ -1293,18 +1298,9 @@ export async function renameMarkdownNote(
   targetTitle: string,
   expectedVersion: string,
 ): Promise<MarkdownNote> {
-  if (!isMarkdownFile(notePath)) {
-    throw new Error("Only Markdown notes can be renamed");
-  }
-
-  const titleStem = normalizeTargetNoteTitle(targetTitle);
   const normalizedNotePath = normalizeVaultPathSeparators(notePath);
+  const targetRelativePath = resolveRenamedMarkdownNotePath(notePath, targetTitle);
   const currentAbsolutePath = await assertNoteContentPath(vaultRoot, normalizedNotePath);
-  const currentDirectory = path.posix.dirname(normalizedNotePath);
-  const targetRelativePath =
-    currentDirectory === "."
-      ? `${titleStem}.md`
-      : path.posix.join(currentDirectory, `${titleStem}.md`);
   const targetAbsolutePath = await assertNoteContentPath(vaultRoot, targetRelativePath);
 
   return withNoteWriteLocks([currentAbsolutePath, targetAbsolutePath], async () => {
@@ -1340,6 +1336,23 @@ export async function renameMarkdownNote(
     await fs.rename(currentAbsolutePath, targetAbsolutePath);
     return readMarkdownNote(vaultRoot, targetRelativePath);
   });
+}
+
+export function resolveRenamedMarkdownNotePath(
+  notePath: string,
+  targetTitle: string,
+  pathSeparator = path.sep,
+): string {
+  if (!isMarkdownFile(notePath)) {
+    throw new Error("Only Markdown notes can be renamed");
+  }
+
+  const titleStem = normalizeTargetNoteTitle(targetTitle);
+  const normalizedNotePath = normalizeVaultPathSeparators(notePath, pathSeparator);
+  const currentDirectory = path.posix.dirname(normalizedNotePath);
+  return currentDirectory === "."
+    ? `${titleStem}.md`
+    : path.posix.join(currentDirectory, `${titleStem}.md`);
 }
 
 export async function getVaultSummary(

@@ -237,8 +237,9 @@ describe("Dashboard API", () => {
     });
   });
 
-  it("DASH-011 R3-S2 aborts an active Pi run before disabling the plugin", async () => {
+  it("DASH-011 R1-S4 persists disabled state before aborting an active Pi run", async () => {
     let abortCalls = 0;
+    let disabledBeforeAbort = false;
     const activeAgent: PiChatAgentService = {
       status() {
         return {
@@ -256,6 +257,9 @@ describe("Dashboard API", () => {
       async run(): Promise<void> {},
       async abort(): Promise<void> {
         abortCalls += 1;
+        disabledBeforeAbort = JSON.parse(
+          await readFile(path.join(vaultRoot, ".dashboard", "config.json"), "utf8"),
+        ).plugins?.["core.pi-chat"]?.enabled === false;
       },
     };
 
@@ -269,6 +273,7 @@ describe("Dashboard API", () => {
 
         expect(response.status).toBe(200);
         expect(abortCalls).toBe(1);
+        expect(disabledBeforeAbort).toBe(true);
         await expect(response.json()).resolves.toMatchObject({ enabled: false });
         const pluginsResponse = await fetch(`${baseUrl}/api/plugins`);
         await expect(pluginsResponse.json()).resolves.toMatchObject([
@@ -1082,8 +1087,11 @@ describe("Dashboard API", () => {
         const response = await fetch(searchUrl(baseUrl, "Daily"));
 
         expect(response.status).toBe(200);
-        await expect(response.json()).resolves.toEqual([]);
+        await expect(response.json()).resolves.toMatchObject([
+          { path: "Daily.md", title: "Daily" },
+        ]);
         expect((await stat(path.join(vaultRoot, ".dashboard", "index.sqlite"))).isFile()).toBe(true);
+        await expect(stat(path.join(vaultRoot, ".dashboard", "config.json"))).rejects.toThrow();
         await expect(readFile(path.join(vaultRoot, "Daily.md"), "utf8")).resolves.toBe(
           "# Daily\n\n- [ ] Review\n",
         );
@@ -1092,7 +1100,7 @@ describe("Dashboard API", () => {
     );
   });
 
-  it("DASH-011 R2-S2 reconciles a stale writable index before Pi search context", async () => {
+  it("DASH-011 R4-S2 reconciles the active index before Pi search context", async () => {
     const operations: string[] = [];
     const searchAgent: PiChatAgentService = {
       status() {
@@ -1125,7 +1133,18 @@ describe("Dashboard API", () => {
 
         expect(response.status).toBe(200);
         await expect(response.text()).resolves.toBe("Fresh.md");
-        expect(operations).toEqual(["reconcile", "search:fresh-context"]);
+        const secondResponse = await fetch(`${baseUrl}/api/agent/prompt`, {
+          method: "POST",
+          body: JSON.stringify({ prompt: "Find context again", expectedVaultRoot: vaultRoot }),
+        });
+        expect(secondResponse.status).toBe(200);
+        await expect(secondResponse.text()).resolves.toBe("Fresh.md");
+        expect(operations).toEqual([
+          "reconcile",
+          "search:fresh-context",
+          "reconcile",
+          "search:fresh-context",
+        ]);
       },
       {
         agent: searchAgent,
@@ -1144,6 +1163,59 @@ describe("Dashboard API", () => {
               snippet: "fresh-context",
               mtimeIso: new Date(0).toISOString(),
             }];
+          },
+        },
+      },
+    );
+  });
+
+  it("DASH-011 R5-S2 returns a non-success response when Pi context setup fails", async () => {
+    let searchCalls = 0;
+    const searchAgent: PiChatAgentService = {
+      status() {
+        return {
+          available: true,
+          running: false,
+          message: "Context failure test",
+          toolPolicy: {
+            rawFilesystemToolsEnabled: false,
+            shellToolsEnabled: false,
+            writeToolsEnabled: false,
+            dashboardTools: ["dashboard.searchIndex"],
+          },
+        };
+      },
+      async run(request): Promise<void> {
+        await request.tools.search("unavailable-context");
+      },
+      async abort(): Promise<void> {},
+    };
+
+    await withServer(
+      false,
+      async (baseUrl) => {
+        const response = await fetch(`${baseUrl}/api/agent/prompt`, {
+          method: "POST",
+          body: JSON.stringify({ prompt: "Find context", expectedVaultRoot: vaultRoot }),
+        });
+
+        expect(response.status).toBe(500);
+        expect(response.headers.get("content-type")).toContain("application/json");
+        await expect(response.json()).resolves.toEqual({ error: "Index reconciliation failed" });
+        expect(searchCalls).toBe(0);
+      },
+      {
+        agent: searchAgent,
+        piChatEnabled: true,
+        reconcileOnStart: false,
+        index: {
+          async reconcile(): Promise<void> {
+            throw new Error("Injected reconciliation failure");
+          },
+          async refreshEntry(): Promise<void> {},
+          async search(): Promise<[]> {
+            searchCalls += 1;
+            return [];
           },
         },
       },
@@ -1552,7 +1624,7 @@ describe("Dashboard API", () => {
     );
   });
 
-  it("DASH-005 R3-S10 rejects old-root writes and renames queued behind a root switch", async () => {
+  it("DASH-005 R3-S10 rejects old-root mutations queued behind a root switch", async () => {
     const switchReconcileStarted = deferred();
     const releaseSwitchReconcile = deferred();
 
@@ -1560,6 +1632,10 @@ describe("Dashboard API", () => {
       false,
       async (baseUrl) => {
         const expectedVersion = await readNoteVersion(baseUrl, "Daily.md");
+        const originalConfig = await readFile(
+          path.join(vaultRoot, ".dashboard", "config.json"),
+          "utf8",
+        );
         const switchRequest = fetch(`${baseUrl}/api/vault/root`, {
           method: "PUT",
           body: JSON.stringify({ path: otherVaultRoot }),
@@ -1584,10 +1660,28 @@ describe("Dashboard API", () => {
             expectedVaultRoot: vaultRoot,
           }),
         });
+        const pluginRequest = fetch(`${baseUrl}/api/plugins/core.pi-chat/enabled`, {
+          method: "PUT",
+          body: JSON.stringify({ enabled: true, expectedVaultRoot: vaultRoot }),
+        });
+        const layoutRequest = fetch(`${baseUrl}/api/layout/sidebars`, {
+          method: "PUT",
+          body: JSON.stringify(sidebarLayoutPayload(vaultRoot, {
+            leftWidth: 360,
+            rightWidth: 380,
+            leftCollapsed: true,
+            rightCollapsed: true,
+          })),
+        });
 
         releaseSwitchReconcile.resolve();
         expect((await switchRequest).status).toBe(200);
-        for (const response of [await writeRequest, await renameRequest]) {
+        for (const response of [
+          await writeRequest,
+          await renameRequest,
+          await pluginRequest,
+          await layoutRequest,
+        ]) {
           expect(response.status).toBe(409);
           await expect(response.json()).resolves.toMatchObject({ code: "vault_root_conflict" });
         }
@@ -1595,6 +1689,8 @@ describe("Dashboard API", () => {
           "# Daily\n\n- [ ] Review\n",
         );
         await expect(stat(path.join(vaultRoot, "Must Not Rename.md"))).rejects.toThrow();
+        await expect(readFile(path.join(vaultRoot, ".dashboard", "config.json"), "utf8"))
+          .resolves.toBe(originalConfig);
       },
       {
         reconcileOnStart: false,

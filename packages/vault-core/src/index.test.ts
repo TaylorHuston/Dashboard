@@ -33,6 +33,7 @@ import {
   reconcileDashboardIndex,
   refreshDashboardIndexEntry,
   renameMarkdownNote,
+  resolveRenamedMarkdownNotePath,
   resolveDashboardPluginStates,
   resolveVaultPath,
   searchDashboardIndex,
@@ -1025,6 +1026,19 @@ describe("markdown notes", () => {
       path: "Projects/Renamed Nested.md",
       title: "Renamed Nested",
     });
+  });
+
+  it("builds a canonical nested rename path under Windows separator semantics", () => {
+    expect(resolveRenamedMarkdownNotePath(
+      "Projects\\Nested.md",
+      "Renamed Nested",
+      "\\",
+    )).toBe("Projects/Renamed Nested.md");
+    expect(resolveRenamedMarkdownNotePath(
+      "literal\\backslash.md",
+      "Renamed Literal",
+      "/",
+    )).toBe("Renamed Literal.md");
   });
 
   it("rejects a rename when the opened source version changed externally", async () => {
